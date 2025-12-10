@@ -1039,9 +1039,13 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
             food_name = item.get("food_name", "")
             grams = item.get("grams", 100)
             
+            # Escape regex special characters for safe matching
+            import re
+            escaped_food_name = re.escape(food_name)
+            
             # Search for food in database (case-insensitive, partial match)
             food = await db.foods.find_one({
-                "name": {"$regex": food_name, "$options": "i"}
+                "name": {"$regex": escaped_food_name, "$options": "i"}
             })
             
             if food:
