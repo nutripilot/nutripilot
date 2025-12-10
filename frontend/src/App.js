@@ -1831,6 +1831,26 @@ function DiaryView({ token, user }) {
           </div>
         </div>
       )}
+
+      {/* Barcode Scanner Modal */}
+      <BarcodeScanner
+        isOpen={showBarcodeScanner}
+        onClose={() => setShowBarcodeScanner(false)}
+        onProductFound={handleProductFound}
+        token={token}
+      />
+
+      {/* Product Result Modal */}
+      {showProductResult && scannedProduct && (
+        <ProductResult
+          product={scannedProduct}
+          onAddToDiary={handleAddScannedProduct}
+          onClose={() => {
+            setShowProductResult(false);
+            setScannedProduct(null);
+          }}
+        />
+      )}
     </div>
   );
 }
