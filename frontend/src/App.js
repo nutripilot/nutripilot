@@ -719,7 +719,7 @@ function Dashboard({ token, user }) {
 }
 
 // ==================== MEAL CARD ====================
-function MealCard({ mealType, meal, onSwap, onFavorite, isSwapping }) {
+function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping }) {
   const [showRecipe, setShowRecipe] = useState(false);
 
   const mealTypeNames = {
