@@ -963,6 +963,126 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
     
     return convert_objectid_to_str(entries)
 
+
+# Food Query with Natural Language Processing
+@app.post("/api/foods/query")
+async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
+    """Parse natural language food query and return calories + macros"""
+    query = request.query.lower().strip()
+    
+    # Use AI to parse the query
+    system_message = """You are a food query parser. Extract food items and their amounts from natural language queries.
+    
+    Return ONLY valid JSON in this exact format:
+    {
+      "items": [
+        {
+          "food_name": "banana",
+          "grams": 120
+        }
+      ]
+    }
+    
+    Examples:
+    - "How many calories are in 120g banana?" → {"items": [{"food_name": "banana", "grams": 120}]}
+    - "2 eggs and 100g rice" → {"items": [{"food_name": "eggs", "grams": 100}, {"food_name": "rice", "grams": 100}]}
+    - "150g chicken breast" → {"items": [{"food_name": "chicken breast", "grams": 150}]}
+    
+    For "2 eggs", assume 1 egg = 50g.
+    For items without grams, assume 100g.
+    """
+    
+    try:
+        # Parse query with AI
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"food-query-{uuid.uuid4()}",
+            system_message=system_message
+        ).with_model("openai", "gpt-4.1")
+        
+        response = await chat.send_message(UserMessage(text=query))
+        
+        # Parse JSON response
+        import json
+        response_text = response.strip()
+        if response_text.startswith("```json"):
+            response_text = response_text[7:]
+        if response_text.startswith("```"):
+            response_text = response_text[3:]
+        if response_text.endswith("```"):
+            response_text = response_text[:-3]
+        
+        parsed = json.loads(response_text.strip())
+        items = parsed.get("items", [])
+        
+        # Look up each food in database
+        results = []
+        total_calories = 0
+        total_protein = 0
+        total_carbs = 0
+        total_fats = 0
+        
+        for item in items:
+            food_name = item.get("food_name", "")
+            grams = item.get("grams", 100)
+            
+            # Search for food in database (case-insensitive, partial match)
+            food = await db.foods.find_one({
+                "name": {"$regex": food_name, "$options": "i"}
+            })
+            
+            if food:
+                # Calculate macros for requested amount
+                ratio = grams / 100
+                calories = food["calories_per_100g"] * ratio
+                protein = food["protein_per_100g"] * ratio
+                carbs = food["carbs_per_100g"] * ratio
+                fats = food["fats_per_100g"] * ratio
+                
+                total_calories += calories
+                total_protein += protein
+                total_carbs += carbs
+                total_fats += fats
+                
+                results.append({
+                    "food_id": food["food_id"],
+                    "name": food["name"],
+                    "grams": grams,
+                    "calories": round(calories, 1),
+                    "protein": round(protein, 1),
+                    "carbs": round(carbs, 1),
+                    "fats": round(fats, 1),
+                    "per_100g": {
+                        "calories": food["calories_per_100g"],
+                        "protein": food["protein_per_100g"],
+                        "carbs": food["carbs_per_100g"],
+                        "fats": food["fats_per_100g"]
+                    }
+                })
+            else:
+                # Food not found in database
+                results.append({
+                    "food_id": None,
+                    "name": food_name,
+                    "grams": grams,
+                    "error": "Food not found in database"
+                })
+        
+        return {
+            "query": request.query,
+            "items": results,
+            "totals": {
+                "calories": round(total_calories, 1),
+                "protein": round(total_protein, 1),
+                "carbs": round(total_carbs, 1),
+                "fats": round(total_fats, 1)
+            }
+        }
+        
+    except Exception as e:
+        print(f"Error parsing food query: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to parse query: {str(e)}")
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
