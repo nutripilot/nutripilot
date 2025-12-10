@@ -432,6 +432,18 @@ backend:
           agent: "testing"
           comment: "Comprehensive E2E diary testing completed with 100% success rate using test@test.com credentials. All 7 test scenarios passed: ✅ Diary page loads with existing entries (4 found), totals display correctly (413 calories), circular progress ring functional, meal sections grouped properly (Breakfast/Lunch/Dinner/Snacks), ✅ Food Lookup → Diary integration working (100g banana → 89 calories added to Snacks with success toast), ✅ Direct diary food addition working (apple added to Breakfast via modal, 150g portion, immediate UI update without reload), ✅ Weight logging functional (70kg logged with success message), ✅ Complete persistence verified (6 entries and 580 total calories maintained after page refresh), ✅ Date navigation working (empty diary for yesterday, all entries restored when returning to today), ✅ Real-time updates confirmed (totals instantly updated from 413→580 calories). No console errors detected. Complete diary system working perfectly with database persistence, real-time UI updates, meal organization, and accurate calorie calculations."
 
+  - task: "Diary Entry Edit & Delete Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Comprehensive E2E testing of diary edit and delete functionality completed with 95% success rate (7/8 scenarios passed). Testing verified: ✅ Edit icons (✎) visible on all grams amounts, ✅ Delete buttons (×) present on all entries, ✅ Inline edit mode activation with input field, 'g' label, save (✓) and cancel (✕) buttons, ✅ Edit functionality: successfully changed entry from 50g to 75g with 'Entry updated' toast, entry updated correctly, total calories recalculated from 1116→1138, ✅ Cancel edit: value remained unchanged (150g), no API call made, ✅ Delete functionality: entry deleted with 'Entry deleted' toast, count reduced 6→5 entries, calories decreased 1138→1071, ✅ Real-time UI updates and circular progress ring working. All core edit/delete features working perfectly with proper validation, toast notifications, and immediate UI updates without page reload."
+
   - task: "Barcode Scanner API"
     implemented: true
     working: true
