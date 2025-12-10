@@ -959,37 +959,6 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
     
     return convert_objectid_to_str(entries)
 
-# Get calorie average for period
-@app.get("/api/diary/average-calories")
-async def get_average_calories(days: int = 7, current_user: dict = Depends(get_current_user)):
-    """Get average daily calories for the last N days"""
-    start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
-    
-    # Get all entries since start_date
-    entries = await db.diary_entries.find({
-        "user_id": current_user["user_id"],
-        "date": {"$gte": start_date}
-    }).to_list(length=1000)
-    
-    # Group by date
-    daily_totals = {}
-    for entry in entries:
-        date = entry["date"]
-        if date not in daily_totals:
-            daily_totals[date] = 0
-        daily_totals[date] += entry.get("calories", 0)
-    
-    if not daily_totals:
-        return {"average_calories": 0, "days_tracked": 0}
-    
-    average = sum(daily_totals.values()) / len(daily_totals)
-    
-    return {
-        "average_calories": round(average, 1),
-        "days_tracked": len(daily_totals),
-        "daily_totals": daily_totals
-    }
-
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
