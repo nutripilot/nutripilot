@@ -1477,6 +1477,8 @@ function DiaryView({ token, user }) {
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
+  const [editingEntry, setEditingEntry] = useState(null);
+  const [editGrams, setEditGrams] = useState('');
 
   useEffect(() => {
     loadDiary(selectedDate);
