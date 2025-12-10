@@ -1626,6 +1626,14 @@ function DiaryView({ token, user }) {
         </div>
       </div>
 
+      {/* Weight Tracking */}
+      {weightHistory.length > 0 && (
+        <WeightChart 
+          weightHistory={weightHistory} 
+          goalWeight={user?.profile?.weight}
+        />
+      )}
+
       {/* Meals */}
       {loading ? (
         <div className="loading-state">
