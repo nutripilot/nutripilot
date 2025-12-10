@@ -546,7 +546,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Phase 2 Food Tracking & Macro System testing completed successfully"
+    - "Food Lookup to Diary Integration Flow testing completed successfully"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
