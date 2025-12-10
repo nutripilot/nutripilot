@@ -1097,6 +1097,302 @@ function FavoritesView({ token }) {
   );
 }
 
+
+// ==================== DIARY VIEW ====================
+function DiaryView({ token, user }) {
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [diaryData, setDiaryData] = useState(null);
+  const [showFoodModal, setShowFoodModal] = useState(false);
+  const [currentMealType, setCurrentMealType] = useState('breakfast');
+  const [loading, setLoading] = useState(false);
+  const [showWeightModal, setShowWeightModal] = useState(false);
+  const [weightValue, setWeightValue] = useState('');
+
+  useEffect(() => {
+    loadDiary(selectedDate);
+  }, [selectedDate]);
+
+  const loadDiary = async (date) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/diary/${date}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setDiaryData(data);
+      }
+    } catch (err) {
+      console.error('Error loading diary:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddFood = async (foodData) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          meal_type: currentMealType,
+          food_id: foodData.food_id,
+          grams: foodData.grams,
+          calories: foodData.calories,
+          protein: foodData.protein,
+          carbs: foodData.carbs,
+          fats: foodData.fats
+        })
+      });
+
+      if (response.ok) {
+        toast.success('Food added to diary!');
+        loadDiary(selectedDate);
+      } else {
+        toast.error('Failed to add food');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
+  const handleDeleteEntry = async (entryId) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry/${entryId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        toast.success('Entry deleted');
+        loadDiary(selectedDate);
+      }
+    } catch (err) {
+      toast.error('Failed to delete entry');
+    }
+  };
+
+  const handleLogWeight = async () => {
+    if (!weightValue) return;
+    
+    try {
+      const response = await fetch(`${API_URL}/api/weight`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          weight_kg: parseFloat(weightValue)
+        })
+      });
+
+      if (response.ok) {
+        toast.success('Weight logged!');
+        setShowWeightModal(false);
+        setWeightValue('');
+      }
+    } catch (err) {
+      toast.error('Failed to log weight');
+    }
+  };
+
+  const calorieTarget = user?.profile?.calorie_target || 2000;
+  const totalCalories = diaryData?.totals?.calories || 0;
+  const calorieProgress = (totalCalories / calorieTarget) * 100;
+
+  const mealTypes = [
+    { key: 'breakfast', label: 'Breakfast' },
+    { key: 'lunch', label: 'Lunch' },
+    { key: 'dinner', label: 'Dinner' },
+    { key: 'snack', label: 'Snacks' }
+  ];
+
+  return (
+    <div className="diary-container">
+      <div className="diary-header">
+        <div>
+          <h1 className="heading-1">Food Diary</h1>
+          <p className="body-large">Track your daily food intake</p>
+        </div>
+        
+        <div className="diary-actions">
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="date-input"
+          />
+          <button 
+            className="btn-secondary btn-small"
+            onClick={() => setShowWeightModal(true)}
+          >
+            Log Weight
+          </button>
+        </div>
+      </div>
+
+      {/* Daily Summary */}
+      <div className="diary-summary-card">
+        <div className="summary-row">
+          <div className="summary-item">
+            <h3 className="heading-4">Calorie Goal</h3>
+            <p className="calorie-value">{calorieTarget} cal</p>
+          </div>
+          <div className="summary-item">
+            <h3 className="heading-4">Consumed</h3>
+            <p className="calorie-value" style={{color: calorieProgress > 100 ? '#ef4444' : '#10b981'}}>
+              {Math.round(totalCalories)} cal
+            </p>
+          </div>
+          <div className="summary-item">
+            <h3 className="heading-4">Remaining</h3>
+            <p className="calorie-value">{Math.max(0, Math.round(calorieTarget - totalCalories))} cal</p>
+          </div>
+        </div>
+
+        <div className="progress-bar" style={{marginTop: '16px'}}>
+          <div 
+            className="progress-fill" 
+            style={{ 
+              width: `${Math.min(calorieProgress, 100)}%`,
+              background: calorieProgress > 100 ? '#ef4444' : 'linear-gradient(90deg, var(--brand-primary), var(--brand-hover))'
+            }}
+          ></div>
+        </div>
+
+        <div className="macros-summary">
+          <div className="macro">
+            <span className="macro-value">{Math.round(diaryData?.totals?.protein || 0)}g</span>
+            <span className="macro-label">protein</span>
+          </div>
+          <div className="macro">
+            <span className="macro-value">{Math.round(diaryData?.totals?.carbs || 0)}g</span>
+            <span className="macro-label">carbs</span>
+          </div>
+          <div className="macro">
+            <span className="macro-value">{Math.round(diaryData?.totals?.fats || 0)}g</span>
+            <span className="macro-label">fats</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Meals */}
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+        </div>
+      ) : (
+        <div className="diary-meals">
+          {mealTypes.map(({ key, label }) => {
+            const mealEntries = diaryData?.meals?.[key] || [];
+            const mealTotal = mealEntries.reduce((sum, entry) => sum + (entry.calories || 0), 0);
+
+            return (
+              <div key={key} className="diary-meal-section">
+                <div className="diary-meal-header">
+                  <div>
+                    <h3 className="meal-section-title">{label}</h3>
+                    <span className="meal-total-cal">{Math.round(mealTotal)} cal</span>
+                  </div>
+                  <button
+                    className="btn-secondary btn-small"
+                    onClick={() => {
+                      setCurrentMealType(key);
+                      setShowFoodModal(true);
+                    }}
+                  >
+                    + Add Food
+                  </button>
+                </div>
+
+                <div className="diary-entries">
+                  {mealEntries.length === 0 ? (
+                    <p className="no-entries">No food logged yet</p>
+                  ) : (
+                    mealEntries.map((entry) => (
+                      <div key={entry.entry_id} className="diary-entry">
+                        <div className="entry-info">
+                          <span className="entry-name">
+                            {entry.custom_food_name || entry.food_id}
+                          </span>
+                          {entry.grams > 0 && (
+                            <span className="entry-grams">{entry.grams}g</span>
+                          )}
+                        </div>
+                        <div className="entry-macros">
+                          <span>{Math.round(entry.calories)} cal</span>
+                          <span>P: {Math.round(entry.protein)}g</span>
+                          <span>C: {Math.round(entry.carbs)}g</span>
+                          <span>F: {Math.round(entry.fats)}g</span>
+                        </div>
+                        <button
+                          className="entry-delete"
+                          onClick={() => handleDeleteEntry(entry.entry_id)}
+                          title="Delete"
+                        >
+                          \u00d7
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Food Search Modal */}
+      <FoodSearchModal
+        isOpen={showFoodModal}
+        onClose={() => setShowFoodModal(false)}
+        onAddFood={handleAddFood}
+        mealType={currentMealType}
+        token={token}
+      />
+
+      {/* Weight Modal */}
+      {showWeightModal && (
+        <div className="modal-overlay" onClick={() => setShowWeightModal(false)}>
+          <div className="modal-content weight-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">Log Weight</h2>
+              <button className="modal-close" onClick={() => setShowWeightModal(false)}>\u00d7</button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>Weight (kg)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={weightValue}
+                  onChange={(e) => setWeightValue(e.target.value)}
+                  placeholder="70.5"
+                  autoFocus
+                />
+              </div>
+              <p className="body-small" style={{marginTop: '8px'}}>
+                Date: {new Date(selectedDate).toLocaleDateString()}
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={() => setShowWeightModal(false)}>Cancel</button>
+              <button className="btn-primary" onClick={handleLogWeight}>Log Weight</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ==================== PROFILE EDIT ====================
 function ProfileEdit({ token, setUser, setCurrentView }) {
   const [formData, setFormData] = useState({
