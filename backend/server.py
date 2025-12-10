@@ -631,6 +631,7 @@ async def seed_food_database():
     
     common_foods = [
         # Grains & Carbs
+        {"food_id": str(uuid.uuid4()), "name": "White Rice (raw)", "brand": None, "calories_per_100g": 365, "protein_per_100g": 7.1, "carbs_per_100g": 80, "fats_per_100g": 0.7, "fiber_per_100g": 1.3, "sugar_per_100g": 0.1},
         {"food_id": str(uuid.uuid4()), "name": "White Rice (cooked)", "brand": None, "calories_per_100g": 130, "protein_per_100g": 2.7, "carbs_per_100g": 28, "fats_per_100g": 0.3, "fiber_per_100g": 0.4, "sugar_per_100g": 0.1},
         {"food_id": str(uuid.uuid4()), "name": "Brown Rice (cooked)", "brand": None, "calories_per_100g": 112, "protein_per_100g": 2.6, "carbs_per_100g": 24, "fats_per_100g": 0.9, "fiber_per_100g": 1.8, "sugar_per_100g": 0.4},
         {"food_id": str(uuid.uuid4()), "name": "Oats (dry)", "brand": None, "calories_per_100g": 389, "protein_per_100g": 16.9, "carbs_per_100g": 66.3, "fats_per_100g": 6.9, "fiber_per_100g": 10.6, "sugar_per_100g": 0.0},
