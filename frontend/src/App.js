@@ -547,6 +547,20 @@ function Dashboard({ token, user }) {
     loadMealPlan(selectedDate);
   }, [selectedDate]);
 
+  // Autocomplete filtering
+  useEffect(() => {
+    if (foodQuery.trim().length > 0) {
+      const filtered = commonFoods.filter(food => 
+        food.toLowerCase().includes(foodQuery.toLowerCase())
+      ).slice(0, 8); // Limit to 8 suggestions
+      setAutocompleteSuggestions(filtered);
+      setShowAutocomplete(filtered.length > 0);
+    } else {
+      setShowAutocomplete(false);
+      setAutocompleteSuggestions([]);
+    }
+  }, [foodQuery]);
+
   const loadMealPlan = async (date) => {
     try {
       const response = await fetch(`${API_URL}/api/meal-plans/${date}`, {
