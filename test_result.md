@@ -405,6 +405,18 @@ backend:
           agent: "testing"
           comment: "AI meal to diary conversion working correctly. POST /api/diary/add-ai-meal converts AI-generated meals to diary entries, preserves nutritional data, marks entries as from_ai_plan."
 
+  - task: "Food Lookup to Diary Integration Flow"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Complete Food Lookup → Diary Integration flow working perfectly. Tested end-to-end: user registration/login, profile completion, natural language food queries (POST /api/foods/query), diary entry creation with parsed food data, diary retrieval with proper meal grouping and totals calculation. Successfully tested single food (120g banana → 106.8 calories) and multiple foods (2 eggs + 100g rice → 391.8 total calories). All macro calculations accurate, meal type grouping working correctly (breakfast/lunch/dinner/snack), and totals properly accumulated across all entries."
+
 frontend:
   - task: "User Registration Flow"
     implemented: true
