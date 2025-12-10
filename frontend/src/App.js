@@ -677,6 +677,9 @@ function Dashboard({ token, user }) {
 
   const addQueryItemToDiary = async (item) => {
     try {
+      // Always use today's date for food lookup entries
+      const today = new Date().toISOString().split('T')[0];
+      
       const response = await fetch(`${API_URL}/api/diary/entry`, {
         method: 'POST',
         headers: {
@@ -684,7 +687,7 @@ function Dashboard({ token, user }) {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          date: selectedDate,
+          date: today,
           meal_type: 'snack',
           food_id: item.food_id,
           custom_food_name: item.name,
@@ -697,11 +700,17 @@ function Dashboard({ token, user }) {
       });
 
       if (response.ok) {
-        toast.success(`${item.name} added to diary!`);
+        const data = await response.json();
+        toast.success(`✓ ${item.name} (${item.grams}g) added to today's diary! Check the Diary tab to see it.`, {
+          duration: 4000
+        });
+        console.log('Added to diary:', data);
       } else {
-        toast.error('Failed to add to diary');
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to add to diary');
       }
     } catch (err) {
+      console.error('Error adding to diary:', err);
       toast.error('Network error');
     }
   };
