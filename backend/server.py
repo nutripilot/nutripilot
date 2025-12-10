@@ -100,6 +100,7 @@ class MealEntryCreate(BaseModel):
     protein: float
     carbs: float
     fats: float
+    source: Optional[str] = "manual"  # database/llm_estimate/manual
 
 class MealEntryUpdate(BaseModel):
     grams: float
