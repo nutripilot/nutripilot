@@ -866,6 +866,87 @@ body {
 
 .history-meal {
   display: flex;
+
+/* Weekly Stats & Weight Chart */
+.weekly-stats-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.stat-card {
+  padding: 20px;
+  background: var(--bg-section);
+  border-radius: 8px;
+}
+
+.stat-card h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  display: block;
+  margin: 12px 0;
+}
+
+.weight-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 100px;
+  margin: 16px 0;
+}
+
+.weight-bar-wrapper {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.weight-bar {
+  width: 100%;
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-hover));
+  border-radius: 4px 4px 0 0;
+  min-height: 5%;
+  transition: all 0.3s ease;
+}
+
+.weight-bar:hover {
+  opacity: 0.8;
+}
+
+.weight-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+@media (max-width: 809px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
   align-items: center;
   gap: 8px;
 
