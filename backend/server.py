@@ -611,6 +611,354 @@ async def remove_favorite(favorite_id: str, current_user: dict = Depends(get_cur
     
     return {"message": "Removed from favorites"}
 
+
+# ==================== PHASE 2: FOOD TRACKING & MACROS ====================
+
+# Seed food database with common foods
+async def seed_food_database():
+    """Seed the database with common foods if empty"""
+    count = await db.foods.count_documents({})
+    if count > 0:
+        return  # Already seeded
+    
+    common_foods = [
+        # Grains & Carbs
+        {"food_id": str(uuid.uuid4()), "name": "White Rice (cooked)", "brand": None, "calories_per_100g": 130, "protein_per_100g": 2.7, "carbs_per_100g": 28, "fats_per_100g": 0.3, "fiber_per_100g": 0.4, "sugar_per_100g": 0.1},
+        {"food_id": str(uuid.uuid4()), "name": "Brown Rice (cooked)", "brand": None, "calories_per_100g": 112, "protein_per_100g": 2.6, "carbs_per_100g": 24, "fats_per_100g": 0.9, "fiber_per_100g": 1.8, "sugar_per_100g": 0.4},
+        {"food_id": str(uuid.uuid4()), "name": "Oats (dry)", "brand": None, "calories_per_100g": 389, "protein_per_100g": 16.9, "carbs_per_100g": 66.3, "fats_per_100g": 6.9, "fiber_per_100g": 10.6, "sugar_per_100g": 0.0},
+        {"food_id": str(uuid.uuid4()), "name": "Whole Wheat Pasta (cooked)", "brand": None, "calories_per_100g": 124, "protein_per_100g": 5.3, "carbs_per_100g": 26, "fats_per_100g": 0.5, "fiber_per_100g": 3.5, "sugar_per_100g": 0.6},
+        {"food_id": str(uuid.uuid4()), "name": "White Bread", "brand": None, "calories_per_100g": 265, "protein_per_100g": 9, "carbs_per_100g": 49, "fats_per_100g": 3.2, "fiber_per_100g": 2.7, "sugar_per_100g": 5},
+        {"food_id": str(uuid.uuid4()), "name": "Sweet Potato (baked)", "brand": None, "calories_per_100g": 90, "protein_per_100g": 2, "carbs_per_100g": 21, "fats_per_100g": 0.2, "fiber_per_100g": 3.3, "sugar_per_100g": 6.5},
+        {"food_id": str(uuid.uuid4()), "name": "Potato (baked)", "brand": None, "calories_per_100g": 93, "protein_per_100g": 2.5, "carbs_per_100g": 21, "fats_per_100g": 0.1, "fiber_per_100g": 2.2, "sugar_per_100g": 1},
+        
+        # Proteins
+        {"food_id": str(uuid.uuid4()), "name": "Chicken Breast (cooked)", "brand": None, "calories_per_100g": 165, "protein_per_100g": 31, "carbs_per_100g": 0, "fats_per_100g": 3.6, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Ground Beef 90% Lean (cooked)", "brand": None, "calories_per_100g": 176, "protein_per_100g": 25.5, "carbs_per_100g": 0, "fats_per_100g": 7.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Salmon (cooked)", "brand": None, "calories_per_100g": 206, "protein_per_100g": 22.5, "carbs_per_100g": 0, "fats_per_100g": 12.4, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Tuna (canned in water)", "brand": None, "calories_per_100g": 116, "protein_per_100g": 25.5, "carbs_per_100g": 0, "fats_per_100g": 1, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Eggs (whole, cooked)", "brand": None, "calories_per_100g": 155, "protein_per_100g": 13, "carbs_per_100g": 1.1, "fats_per_100g": 11, "fiber_per_100g": 0, "sugar_per_100g": 1.1},
+        {"food_id": str(uuid.uuid4()), "name": "Egg Whites", "brand": None, "calories_per_100g": 52, "protein_per_100g": 11, "carbs_per_100g": 0.7, "fats_per_100g": 0.2, "fiber_per_100g": 0, "sugar_per_100g": 0.7},
+        {"food_id": str(uuid.uuid4()), "name": "Turkey Breast (cooked)", "brand": None, "calories_per_100g": 135, "protein_per_100g": 30, "carbs_per_100g": 0, "fats_per_100g": 1.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Pork Loin (cooked)", "brand": None, "calories_per_100g": 143, "protein_per_100g": 26, "carbs_per_100g": 0, "fats_per_100g": 3.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        
+        # Dairy
+        {"food_id": str(uuid.uuid4()), "name": "Greek Yogurt (plain, non-fat)", "brand": None, "calories_per_100g": 59, "protein_per_100g": 10, "carbs_per_100g": 3.6, "fats_per_100g": 0.4, "fiber_per_100g": 0, "sugar_per_100g": 3.2},
+        {"food_id": str(uuid.uuid4()), "name": "Cottage Cheese (low-fat)", "brand": None, "calories_per_100g": 72, "protein_per_100g": 12, "carbs_per_100g": 4.3, "fats_per_100g": 1, "fiber_per_100g": 0, "sugar_per_100g": 2.7},
+        {"food_id": str(uuid.uuid4()), "name": "Milk (whole)", "brand": None, "calories_per_100g": 61, "protein_per_100g": 3.2, "carbs_per_100g": 4.8, "fats_per_100g": 3.3, "fiber_per_100g": 0, "sugar_per_100g": 5.1},
+        {"food_id": str(uuid.uuid4()), "name": "Milk (skim)", "brand": None, "calories_per_100g": 34, "protein_per_100g": 3.4, "carbs_per_100g": 5, "fats_per_100g": 0.1, "fiber_per_100g": 0, "sugar_per_100g": 5.1},
+        {"food_id": str(uuid.uuid4()), "name": "Cheddar Cheese", "brand": None, "calories_per_100g": 403, "protein_per_100g": 24.9, "carbs_per_100g": 1.3, "fats_per_100g": 33.1, "fiber_per_100g": 0, "sugar_per_100g": 0.5},
+        {"food_id": str(uuid.uuid4()), "name": "Mozzarella (part-skim)", "brand": None, "calories_per_100g": 254, "protein_per_100g": 24.3, "carbs_per_100g": 2.8, "fats_per_100g": 15.9, "fiber_per_100g": 0, "sugar_per_100g": 1.2},
+        
+        # Fruits
+        {"food_id": str(uuid.uuid4()), "name": "Banana", "brand": None, "calories_per_100g": 89, "protein_per_100g": 1.1, "carbs_per_100g": 23, "fats_per_100g": 0.3, "fiber_per_100g": 2.6, "sugar_per_100g": 12},
+        {"food_id": str(uuid.uuid4()), "name": "Apple", "brand": None, "calories_per_100g": 52, "protein_per_100g": 0.3, "carbs_per_100g": 14, "fats_per_100g": 0.2, "fiber_per_100g": 2.4, "sugar_per_100g": 10},
+        {"food_id": str(uuid.uuid4()), "name": "Orange", "brand": None, "calories_per_100g": 47, "protein_per_100g": 0.9, "carbs_per_100g": 12, "fats_per_100g": 0.1, "fiber_per_100g": 2.4, "sugar_per_100g": 9},
+        {"food_id": str(uuid.uuid4()), "name": "Strawberries", "brand": None, "calories_per_100g": 32, "protein_per_100g": 0.7, "carbs_per_100g": 7.7, "fats_per_100g": 0.3, "fiber_per_100g": 2, "sugar_per_100g": 4.9},
+        {"food_id": str(uuid.uuid4()), "name": "Blueberries", "brand": None, "calories_per_100g": 57, "protein_per_100g": 0.7, "carbs_per_100g": 14, "fats_per_100g": 0.3, "fiber_per_100g": 2.4, "sugar_per_100g": 10},
+        {"food_id": str(uuid.uuid4()), "name": "Grapes", "brand": None, "calories_per_100g": 69, "protein_per_100g": 0.7, "carbs_per_100g": 18, "fats_per_100g": 0.2, "fiber_per_100g": 0.9, "sugar_per_100g": 15},
+        
+        # Vegetables
+        {"food_id": str(uuid.uuid4()), "name": "Broccoli (cooked)", "brand": None, "calories_per_100g": 35, "protein_per_100g": 2.4, "carbs_per_100g": 7, "fats_per_100g": 0.4, "fiber_per_100g": 3.3, "sugar_per_100g": 1.4},
+        {"food_id": str(uuid.uuid4()), "name": "Spinach (cooked)", "brand": None, "calories_per_100g": 23, "protein_per_100g": 3, "carbs_per_100g": 3.8, "fats_per_100g": 0.3, "fiber_per_100g": 2.4, "sugar_per_100g": 0.4},
+        {"food_id": str(uuid.uuid4()), "name": "Carrots (raw)", "brand": None, "calories_per_100g": 41, "protein_per_100g": 0.9, "carbs_per_100g": 10, "fats_per_100g": 0.2, "fiber_per_100g": 2.8, "sugar_per_100g": 4.7},
+        {"food_id": str(uuid.uuid4()), "name": "Tomato (raw)", "brand": None, "calories_per_100g": 18, "protein_per_100g": 0.9, "carbs_per_100g": 3.9, "fats_per_100g": 0.2, "fiber_per_100g": 1.2, "sugar_per_100g": 2.6},
+        {"food_id": str(uuid.uuid4()), "name": "Bell Pepper (raw)", "brand": None, "calories_per_100g": 31, "protein_per_100g": 1, "carbs_per_100g": 6, "fats_per_100g": 0.3, "fiber_per_100g": 2.1, "sugar_per_100g": 4.2},
+        {"food_id": str(uuid.uuid4()), "name": "Cucumber (raw)", "brand": None, "calories_per_100g": 15, "protein_per_100g": 0.7, "carbs_per_100g": 3.6, "fats_per_100g": 0.1, "fiber_per_100g": 0.5, "sugar_per_100g": 1.7},
+        {"food_id": str(uuid.uuid4()), "name": "Lettuce (raw)", "brand": None, "calories_per_100g": 15, "protein_per_100g": 1.4, "carbs_per_100g": 2.9, "fats_per_100g": 0.2, "fiber_per_100g": 1.3, "sugar_per_100g": 0.8},
+        
+        # Legumes & Nuts
+        {"food_id": str(uuid.uuid4()), "name": "Black Beans (cooked)", "brand": None, "calories_per_100g": 132, "protein_per_100g": 8.9, "carbs_per_100g": 24, "fats_per_100g": 0.5, "fiber_per_100g": 8.7, "sugar_per_100g": 0.3},
+        {"food_id": str(uuid.uuid4()), "name": "Chickpeas (cooked)", "brand": None, "calories_per_100g": 164, "protein_per_100g": 8.9, "carbs_per_100g": 27, "fats_per_100g": 2.6, "fiber_per_100g": 7.6, "sugar_per_100g": 4.8},
+        {"food_id": str(uuid.uuid4()), "name": "Lentils (cooked)", "brand": None, "calories_per_100g": 116, "protein_per_100g": 9, "carbs_per_100g": 20, "fats_per_100g": 0.4, "fiber_per_100g": 7.9, "sugar_per_100g": 1.8},
+        {"food_id": str(uuid.uuid4()), "name": "Almonds", "brand": None, "calories_per_100g": 579, "protein_per_100g": 21, "carbs_per_100g": 22, "fats_per_100g": 50, "fiber_per_100g": 12.5, "sugar_per_100g": 4.4},
+        {"food_id": str(uuid.uuid4()), "name": "Peanut Butter", "brand": None, "calories_per_100g": 588, "protein_per_100g": 25, "carbs_per_100g": 20, "fats_per_100g": 50, "fiber_per_100g": 6, "sugar_per_100g": 9},
+        {"food_id": str(uuid.uuid4()), "name": "Walnuts", "brand": None, "calories_per_100g": 654, "protein_per_100g": 15, "carbs_per_100g": 14, "fats_per_100g": 65, "fiber_per_100g": 6.7, "sugar_per_100g": 2.6},
+        
+        # Oils & Fats
+        {"food_id": str(uuid.uuid4()), "name": "Olive Oil", "brand": None, "calories_per_100g": 884, "protein_per_100g": 0, "carbs_per_100g": 0, "fats_per_100g": 100, "fiber_per_100g": 0, "sugar_per_100g": 0},
+        {"food_id": str(uuid.uuid4()), "name": "Butter", "brand": None, "calories_per_100g": 717, "protein_per_100g": 0.9, "carbs_per_100g": 0.1, "fats_per_100g": 81, "fiber_per_100g": 0, "sugar_per_100g": 0.1},
+        {"food_id": str(uuid.uuid4()), "name": "Avocado", "brand": None, "calories_per_100g": 160, "protein_per_100g": 2, "carbs_per_100g": 8.5, "fats_per_100g": 15, "fiber_per_100g": 6.7, "sugar_per_100g": 0.7},
+        
+        # Other Common Items
+        {"food_id": str(uuid.uuid4()), "name": "Protein Powder (Whey)", "brand": None, "calories_per_100g": 400, "protein_per_100g": 80, "carbs_per_100g": 8, "fats_per_100g": 5, "fiber_per_100g": 0, "sugar_per_100g": 5},
+        {"food_id": str(uuid.uuid4()), "name": "Quinoa (cooked)", "brand": None, "calories_per_100g": 120, "protein_per_100g": 4.4, "carbs_per_100g": 21, "fats_per_100g": 1.9, "fiber_per_100g": 2.8, "sugar_per_100g": 0.9},
+        {"food_id": str(uuid.uuid4()), "name": "Tofu (firm)", "brand": None, "calories_per_100g": 76, "protein_per_100g": 8, "carbs_per_100g": 1.9, "fats_per_100g": 4.8, "fiber_per_100g": 0.3, "sugar_per_100g": 0.7},
+        {"food_id": str(uuid.uuid4()), "name": "Honey", "brand": None, "calories_per_100g": 304, "protein_per_100g": 0.3, "carbs_per_100g": 82, "fats_per_100g": 0, "fiber_per_100g": 0.2, "sugar_per_100g": 82},
+    ]
+    
+    await db.foods.insert_many(common_foods)
+    print(f"✓ Seeded {len(common_foods)} foods to database")
+
+# Initialize food database on startup
+@app.on_event("startup")
+async def startup_event():
+    await seed_food_database()
+
+# Food Search API
+@app.get("/api/foods")
+async def search_foods(query: str = "", limit: int = 20, current_user: dict = Depends(get_current_user)):
+    """Search for foods by name"""
+    if not query:
+        # Return all foods if no query
+        foods = await db.foods.find().limit(limit).to_list(length=limit)
+    else:
+        # Case-insensitive partial match
+        foods = await db.foods.find({
+            "name": {"$regex": query, "$options": "i"}
+        }).limit(limit).to_list(length=limit)
+    
+    return convert_objectid_to_str(foods)
+
+# Get single food
+@app.get("/api/foods/{food_id}")
+async def get_food(food_id: str, current_user: dict = Depends(get_current_user)):
+    """Get a specific food by ID"""
+    food = await db.foods.find_one({"food_id": food_id})
+    if not food:
+        raise HTTPException(status_code=404, detail="Food not found")
+    return convert_objectid_to_str(food)
+
+# Add Meal Entry to Diary
+@app.post("/api/diary/entry")
+async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(get_current_user)):
+    """Add a food entry to the diary"""
+    entry_id = str(uuid.uuid4())
+    meal_entry = {
+        "entry_id": entry_id,
+        "user_id": current_user["user_id"],
+        "date": entry.date,
+        "meal_type": entry.meal_type,
+        "food_id": entry.food_id,
+        "custom_food_name": entry.custom_food_name,
+        "grams": entry.grams,
+        "calories": entry.calories,
+        "protein": entry.protein,
+        "carbs": entry.carbs,
+        "fats": entry.fats,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    await db.diary_entries.insert_one(meal_entry)
+    return convert_objectid_to_str(meal_entry)
+
+# Get Diary for a specific date
+@app.get("/api/diary/{date}")
+async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
+    """Get all entries for a specific date"""
+    entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": date
+    }).to_list(length=100)
+    
+    # Calculate totals
+    totals = {
+        "calories": sum(e.get("calories", 0) for e in entries),
+        "protein": sum(e.get("protein", 0) for e in entries),
+        "carbs": sum(e.get("carbs", 0) for e in entries),
+        "fats": sum(e.get("fats", 0) for e in entries)
+    }
+    
+    # Group by meal type
+    meals = {
+        "breakfast": [],
+        "lunch": [],
+        "dinner": [],
+        "snack": []
+    }
+    
+    for entry in entries:
+        meal_type = entry.get("meal_type", "snack")
+        if meal_type not in meals:
+            meal_type = "snack"
+        meals[meal_type].append(entry)
+    
+    return {
+        "date": date,
+        "entries": convert_objectid_to_str(entries),
+        "meals": convert_objectid_to_str(meals),
+        "totals": totals
+    }
+
+# Update Meal Entry
+@app.put("/api/diary/entry/{entry_id}")
+async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user: dict = Depends(get_current_user)):
+    """Update grams for an entry and recalculate macros"""
+    entry = await db.diary_entries.find_one({
+        "entry_id": entry_id,
+        "user_id": current_user["user_id"]
+    })
+    
+    if not entry:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    
+    # Get original food to recalculate
+    if entry.get("food_id"):
+        food = await db.foods.find_one({"food_id": entry["food_id"]})
+        if food:
+            # Recalculate macros based on new grams
+            ratio = update.grams / 100
+            new_calories = food["calories_per_100g"] * ratio
+            new_protein = food["protein_per_100g"] * ratio
+            new_carbs = food["carbs_per_100g"] * ratio
+            new_fats = food["fats_per_100g"] * ratio
+        else:
+            # If food not found, scale proportionally
+            ratio = update.grams / entry["grams"]
+            new_calories = entry["calories"] * ratio
+            new_protein = entry["protein"] * ratio
+            new_carbs = entry["carbs"] * ratio
+            new_fats = entry["fats"] * ratio
+    else:
+        # Custom food - scale proportionally
+        ratio = update.grams / entry["grams"]
+        new_calories = entry["calories"] * ratio
+        new_protein = entry["protein"] * ratio
+        new_carbs = entry["carbs"] * ratio
+        new_fats = entry["fats"] * ratio
+    
+    # Update entry
+    await db.diary_entries.update_one(
+        {"entry_id": entry_id},
+        {"$set": {
+            "grams": update.grams,
+            "calories": round(new_calories, 1),
+            "protein": round(new_protein, 1),
+            "carbs": round(new_carbs, 1),
+            "fats": round(new_fats, 1),
+            "updated_at": datetime.utcnow().isoformat()
+        }}
+    )
+    
+    updated_entry = await db.diary_entries.find_one({"entry_id": entry_id})
+    return convert_objectid_to_str(updated_entry)
+
+# Delete Meal Entry
+@app.delete("/api/diary/entry/{entry_id}")
+async def delete_meal_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a diary entry"""
+    result = await db.diary_entries.delete_one({
+        "entry_id": entry_id,
+        "user_id": current_user["user_id"]
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    
+    return {"message": "Entry deleted successfully"}
+
+# Add AI Meal to Diary
+@app.post("/api/diary/add-ai-meal")
+async def add_ai_meal_to_diary(request: AddAIMealToDiary, current_user: dict = Depends(get_current_user)):
+    """Convert an AI-generated meal to diary entries"""
+    # Get the meal plan
+    meal_plan = await db.meal_plans.find_one({
+        "meal_plan_id": request.meal_plan_id,
+        "user_id": current_user["user_id"]
+    })
+    
+    if not meal_plan:
+        raise HTTPException(status_code=404, detail="Meal plan not found")
+    
+    meal = meal_plan["meals"].get(request.meal_type)
+    if not meal:
+        raise HTTPException(status_code=404, detail="Meal not found in plan")
+    
+    # Create a single entry for the entire meal
+    entry_id = str(uuid.uuid4())
+    meal_entry = {
+        "entry_id": entry_id,
+        "user_id": current_user["user_id"],
+        "date": request.date,
+        "meal_type": request.meal_type,
+        "food_id": None,
+        "custom_food_name": meal["name"],
+        "grams": 0,  # AI meals don't have grams
+        "calories": meal["calories"],
+        "protein": meal["protein"],
+        "carbs": meal["carbs"],
+        "fats": meal["fats"],
+        "created_at": datetime.utcnow().isoformat(),
+        "from_ai_plan": True
+    }
+    
+    await db.diary_entries.insert_one(meal_entry)
+    return convert_objectid_to_str(meal_entry)
+
+# Weight Tracking
+@app.post("/api/weight")
+async def add_weight_entry(entry: WeightEntryCreate, current_user: dict = Depends(get_current_user)):
+    """Log weight for a specific date"""
+    # Check if weight already exists for this date
+    existing = await db.weight_entries.find_one({
+        "user_id": current_user["user_id"],
+        "date": entry.date
+    })
+    
+    if existing:
+        # Update existing entry
+        await db.weight_entries.update_one(
+            {"user_id": current_user["user_id"], "date": entry.date},
+            {"$set": {"weight_kg": entry.weight_kg, "updated_at": datetime.utcnow().isoformat()}}
+        )
+        updated = await db.weight_entries.find_one({"user_id": current_user["user_id"], "date": entry.date})
+        return convert_objectid_to_str(updated)
+    else:
+        # Create new entry
+        weight_entry_id = str(uuid.uuid4())
+        weight_entry = {
+            "weight_entry_id": weight_entry_id,
+            "user_id": current_user["user_id"],
+            "date": entry.date,
+            "weight_kg": entry.weight_kg,
+            "created_at": datetime.utcnow().isoformat()
+        }
+        await db.weight_entries.insert_one(weight_entry)
+        return convert_objectid_to_str(weight_entry)
+
+# Get Weight History
+@app.get("/api/weight/history")
+async def get_weight_history(days: int = 30, current_user: dict = Depends(get_current_user)):
+    """Get weight history for the last N days"""
+    start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
+    
+    entries = await db.weight_entries.find({
+        "user_id": current_user["user_id"],
+        "date": {"$gte": start_date}
+    }).sort("date", 1).to_list(length=days)
+    
+    return convert_objectid_to_str(entries)
+
+# Get calorie average for period
+@app.get("/api/diary/average-calories")
+async def get_average_calories(days: int = 7, current_user: dict = Depends(get_current_user)):
+    """Get average daily calories for the last N days"""
+    start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
+    
+    # Get all entries since start_date
+    entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": {"$gte": start_date}
+    }).to_list(length=1000)
+    
+    # Group by date
+    daily_totals = {}
+    for entry in entries:
+        date = entry["date"]
+        if date not in daily_totals:
+            daily_totals[date] = 0
+        daily_totals[date] += entry.get("calories", 0)
+    
+    if not daily_totals:
+        return {"average_calories": 0, "days_tracked": 0}
+    
+    average = sum(daily_totals.values()) / len(daily_totals)
+    
+    return {
+        "average_calories": round(average, 1),
+        "days_tracked": len(daily_totals),
+        "daily_totals": daily_totals
+    }
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
