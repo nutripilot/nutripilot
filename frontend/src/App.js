@@ -1095,4 +1095,248 @@ function FavoritesView({ token }) {
   );
 }
 
+// ==================== PROFILE EDIT ====================
+function ProfileEdit({ token, setUser, setCurrentView }) {
+  const [formData, setFormData] = useState({
+    weight: '',
+    height: '',
+    age: '',
+    gender: 'male',
+    goal: 'maintain',
+    activity_level: 'moderate',
+    diet_type: 'regular',
+    foods_to_avoid: '',
+    allergens: '',
+    cuisine_preferences: ''
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
+
+  const loadProfile = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/profile`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setFormData({
+          weight: data.weight,
+          height: data.height,
+          age: data.age,
+          gender: data.gender,
+          goal: data.goal,
+          activity_level: data.activity_level,
+          diet_type: data.diet_type,
+          foods_to_avoid: data.foods_to_avoid.join(', '),
+          allergens: data.allergens.join(', '),
+          cuisine_preferences: data.cuisine_preferences.join(', ')
+        });
+      }
+    } catch (err) {
+      toast.error('Failed to load profile');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+
+    try {
+      const profileData = {
+        ...formData,
+        weight: parseFloat(formData.weight),
+        height: parseFloat(formData.height),
+        age: parseInt(formData.age),
+        foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
+        allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
+        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : []
+      };
+
+      const response = await fetch(`${API_URL}/api/profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success(`Profile updated! New calorie target: ${data.calorie_target} cal`);
+        
+        // Fetch updated user
+        const userResponse = await fetch(`${API_URL}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const userData = await userResponse.json();
+        setUser(userData);
+        
+        setTimeout(() => setCurrentView('dashboard'), 1500);
+      } else {
+        toast.error(data.detail || 'Failed to update profile');
+      }
+    } catch (err) {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className=\"loading-state\" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center' }}>
+        <div>
+          <div className=\"spinner\"></div>
+          <p className=\"body-medium\">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className=\"profile-edit-container\">
+      <div className=\"profile-edit-card\">
+        <div className=\"profile-header\">
+          <h1 className=\"heading-2\">Edit Your Profile</h1>
+          <p className=\"body-medium\">Update your information to recalculate your calorie target</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className=\"profile-form\">
+          <div className=\"form-row\">
+            <div className=\"form-group\">
+              <label>Weight (kg)</label>
+              <input
+                type=\"number\"
+                step=\"0.1\"
+                value={formData.weight}
+                onChange={(e) => setFormData({...formData, weight: e.target.value})}
+                required
+              />
+            </div>
+
+            <div className=\"form-group\">
+              <label>Height (cm)</label>
+              <input
+                type=\"number\"
+                step=\"0.1\"
+                value={formData.height}
+                onChange={(e) => setFormData({...formData, height: e.target.value})}
+                required
+              />
+            </div>
+
+            <div className=\"form-group\">
+              <label>Age</label>
+              <input
+                type=\"number\"
+                value={formData.age}
+                onChange={(e) => setFormData({...formData, age: e.target.value})}
+                required
+              />
+            </div>
+          </div>
+
+          <div className=\"form-row\">
+            <div className=\"form-group\">
+              <label>Gender</label>
+              <select value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})}>
+                <option value=\"male\">Male</option>
+                <option value=\"female\">Female</option>
+                <option value=\"other\">Other</option>
+              </select>
+            </div>
+
+            <div className=\"form-group\">
+              <label>Goal</label>
+              <select value={formData.goal} onChange={(e) => setFormData({...formData, goal: e.target.value})}>
+                <option value=\"lose\">Lose Weight</option>
+                <option value=\"maintain\">Maintain Weight</option>
+                <option value=\"gain\">Gain Weight</option>
+              </select>
+            </div>
+          </div>
+
+          <div className=\"form-row\">
+            <div className=\"form-group\">
+              <label>Activity Level</label>
+              <select value={formData.activity_level} onChange={(e) => setFormData({...formData, activity_level: e.target.value})}>
+                <option value=\"sedentary\">Sedentary (little or no exercise)</option>
+                <option value=\"light\">Light (exercise 1-3 days/week)</option>
+                <option value=\"moderate\">Moderate (exercise 3-5 days/week)</option>
+                <option value=\"active\">Active (exercise 6-7 days/week)</option>
+                <option value=\"very_active\">Very Active (intense exercise daily)</option>
+              </select>
+            </div>
+
+            <div className=\"form-group\">
+              <label>Diet Type</label>
+              <select value={formData.diet_type} onChange={(e) => setFormData({...formData, diet_type: e.target.value})}>
+                <option value=\"regular\">Regular</option>
+                <option value=\"high_protein\">High Protein</option>
+                <option value=\"low_carb\">Low Carb</option>
+                <option value=\"vegetarian\">Vegetarian</option>
+                <option value=\"vegan\">Vegan</option>
+              </select>
+            </div>
+          </div>
+
+          <div className=\"form-group\">
+            <label>Foods to Avoid (comma-separated)</label>
+            <input
+              type=\"text\"
+              value={formData.foods_to_avoid}
+              onChange={(e) => setFormData({...formData, foods_to_avoid: e.target.value})}
+              placeholder=\"e.g., seafood, spicy food\"
+            />
+          </div>
+
+          <div className=\"form-group\">
+            <label>Allergens (comma-separated)</label>
+            <input
+              type=\"text\"
+              value={formData.allergens}
+              onChange={(e) => setFormData({...formData, allergens: e.target.value})}
+              placeholder=\"e.g., nuts, dairy, gluten\"
+            />
+          </div>
+
+          <div className=\"form-group\">
+            <label>Cuisine Preferences (comma-separated, optional)</label>
+            <input
+              type=\"text\"
+              value={formData.cuisine_preferences}
+              onChange={(e) => setFormData({...formData, cuisine_preferences: e.target.value})}
+              placeholder=\"e.g., Italian, Asian, Mediterranean\"
+            />
+          </div>
+
+          <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+            <button type=\"submit\" className=\"btn-primary\" disabled={saving} style={{ flex: 1 }}>
+              {saving ? 'Saving...' : 'Update Profile'}
+            </button>
+            <button 
+              type=\"button\" 
+              className=\"btn-secondary\" 
+              onClick={() => setCurrentView('dashboard')}
+              disabled={saving}
+              style={{ flex: 1 }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default App;
