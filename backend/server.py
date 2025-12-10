@@ -1129,16 +1129,25 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
             else:
                 # Food not found in database - use LLM estimation as fallback
                 try:
-                    llm_system_msg = """You are a nutrition expert. Estimate nutritional values per 100g for the given food.
+                    # Determine if LLM should estimate raw or cooked
+                    food_state = "raw/uncooked" if not has_cooking_keyword else "cooked/prepared"
+                    
+                    llm_system_msg = f"""You are a nutrition expert. Estimate nutritional values per 100g for the given food in its {food_state} state.
+
 Return ONLY valid JSON in this exact format:
-{
+{{
   "calories_per_100g": number,
   "protein_per_100g": number,
   "carbs_per_100g": number,
   "fats_per_100g": number
-}
+}}
 
-Provide realistic estimates based on standard nutritional data."""
+Provide realistic estimates based on standard nutritional data for {food_state} foods.
+For example:
+- Raw rice: ~365 cal/100g, 7g protein, 80g carbs, 0.7g fat
+- Cooked rice: ~130 cal/100g, 2.7g protein, 28g carbs, 0.3g fat
+- Raw pasta: ~360 cal/100g, 13g protein, 75g carbs, 1.5g fat
+- Cooked pasta: ~130 cal/100g, 5g protein, 25g carbs, 1g fat"""
                     
                     llm_chat = LlmChat(
                         api_key=EMERGENT_LLM_KEY,
