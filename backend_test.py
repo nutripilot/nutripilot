@@ -1079,7 +1079,13 @@ class NutripilotAPITester:
             self.test_weight_history,
             self.test_average_calories,
             self.test_add_ai_meal_to_diary,
-            self.test_delete_diary_entry
+            self.test_delete_diary_entry,
+            
+            # Phase 3 tests (barcode scanner functionality)
+            self.test_barcode_scan_valid,
+            self.test_barcode_scan_invalid,
+            self.test_barcode_scan_no_auth,
+            self.test_barcode_scan_alternative_product
         ]
         
         passed = 0
