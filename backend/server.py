@@ -1048,17 +1048,34 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
         parsed = json.loads(response_text.strip())
         items = parsed.get("items", [])
         
-        # Normalize rice queries: default to raw rice unless preparation keyword is present
-        preparation_keywords = ["cooked", "boiled", "steamed", "fried"]
+        # Smart raw/cooked normalization for common foods
+        # Mapping: generic name -> (raw_variant, cooked_variant)
+        raw_cooked_map = {
+            "rice": ("White Rice (raw)", "White Rice (cooked)"),
+            "white rice": ("White Rice (raw)", "White Rice (cooked)"),
+            "brown rice": ("Brown Rice (raw)", "Brown Rice (cooked)"),
+            "pasta": ("Whole Wheat Pasta (dry)", "Whole Wheat Pasta (cooked)"),
+            "chicken breast": ("Chicken Breast (raw)", "Chicken Breast (cooked)"),
+            "chicken": ("Chicken Breast (raw)", "Chicken Breast (cooked)"),
+            "oats": ("Oats (dry)", "Oats (cooked)"),
+            "potato": ("Potato (raw)", "Potato (baked)"),
+            "sweet potato": ("Sweet Potato (raw)", "Sweet Potato (baked)")
+        }
+        
         for item in items:
-            food_name_lower = item.get("food_name", "").lower()
-            if "rice" in food_name_lower:
-                if any(keyword in food_name_lower for keyword in preparation_keywords):
-                    # Preparation keyword found, use cooked rice
-                    item["food_name"] = "White Rice (cooked)"
+            food_name_lower = item.get("food_name", "").lower().strip()
+            
+            # Check if this food has raw/cooked variants
+            if food_name_lower in raw_cooked_map:
+                raw_variant, cooked_variant = raw_cooked_map[food_name_lower]
+                
+                # Check if cooking keyword is in the original query or item name
+                item_has_cooking = any(keyword in food_name_lower for keyword in cooking_keywords)
+                
+                if has_cooking_keyword or item_has_cooking:
+                    item["food_name"] = cooked_variant
                 else:
-                    # No preparation keyword found, use raw rice
-                    item["food_name"] = "White Rice (raw)"
+                    item["food_name"] = raw_variant
         
         # Look up each food in database
         results = []
