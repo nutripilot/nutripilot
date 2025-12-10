@@ -1567,6 +1567,46 @@ function DiaryView({ token, user }) {
     }
   };
 
+  const handleEditEntry = (entry) => {
+    setEditingEntry(entry.entry_id);
+    setEditGrams(entry.grams.toString());
+  };
+
+  const handleSaveEdit = async (entryId) => {
+    const newGrams = parseFloat(editGrams);
+    if (!newGrams || newGrams <= 0) {
+      toast.error('Please enter a valid amount');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry/${entryId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ grams: newGrams })
+      });
+
+      if (response.ok) {
+        toast.success('Entry updated');
+        setEditingEntry(null);
+        setEditGrams('');
+        loadDiary(selectedDate);
+      } else {
+        toast.error('Failed to update entry');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingEntry(null);
+    setEditGrams('');
+  };
+
   const handleLogWeight = async () => {
     if (!weightValue) return;
     
