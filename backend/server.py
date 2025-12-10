@@ -553,10 +553,7 @@ async def add_favorite(request: FavoriteMealRequest, current_user: dict = Depend
 async def get_favorites(current_user: dict = Depends(get_current_user)):
     favorites = await db.favorites.find({"user_id": current_user["user_id"]}).to_list(length=100)
     
-    for fav in favorites:
-        fav["_id"] = str(fav["_id"])
-    
-    return favorites
+    return convert_objectid_to_str(favorites)
 
 @app.delete("/api/favorites/{favorite_id}")
 async def remove_favorite(favorite_id: str, current_user: dict = Depends(get_current_user)):
