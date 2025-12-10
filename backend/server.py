@@ -577,10 +577,7 @@ async def get_meal_history(limit: int = 30, current_user: dict = Depends(get_cur
         {"user_id": current_user["user_id"]}
     ).sort("date", -1).limit(limit).to_list(length=limit)
     
-    for plan in meal_plans:
-        plan["_id"] = str(plan["_id"])
-    
-    return meal_plans
+    return convert_objectid_to_str(meal_plans)
 
 if __name__ == "__main__":
     import uvicorn
