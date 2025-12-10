@@ -510,6 +510,11 @@ function Dashboard({ token, user }) {
   const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [swappingMeal, setSwappingMeal] = useState(null);
+  
+  // Food Lookup state
+  const [foodQuery, setFoodQuery] = useState('');
+  const [queryResult, setQueryResult] = useState(null);
+  const [queryLoading, setQueryLoading] = useState(false);
 
   useEffect(() => {
     loadMealPlan(selectedDate);
