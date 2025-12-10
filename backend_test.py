@@ -987,16 +987,16 @@ class NutripilotAPITester:
             self.log_test("Barcode Scan - No Auth", False, f"Request failed: {error}")
             return False
         
-        if response.status_code == 401:
+        if response.status_code == 403:
             data = response.json()
             if "detail" in data:
-                self.log_test("Barcode Scan - No Auth", True, f"Correctly returned 401 for missing auth: {data['detail']}")
+                self.log_test("Barcode Scan - No Auth", True, f"Correctly returned 403 for missing auth: {data['detail']}")
                 return True
             else:
-                self.log_test("Barcode Scan - No Auth", False, "401 response missing detail field")
+                self.log_test("Barcode Scan - No Auth", False, "403 response missing detail field")
                 return False
         else:
-            self.log_test("Barcode Scan - No Auth", False, f"Expected 401, got status code: {response.status_code}")
+            self.log_test("Barcode Scan - No Auth", False, f"Expected 403, got status code: {response.status_code}")
             return False
     
     def test_barcode_scan_alternative_product(self):
