@@ -1543,7 +1543,8 @@ function DiaryView({ token, user }) {
           calories: productData.calories,
           protein: productData.protein,
           carbs: productData.carbs,
-          fats: productData.fats
+          fats: productData.fats,
+          source: 'openfoodfacts'
         })
       });
 
