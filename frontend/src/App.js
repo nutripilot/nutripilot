@@ -518,6 +518,30 @@ function Dashboard({ token, user }) {
   const [foodQuery, setFoodQuery] = useState('');
   const [queryResult, setQueryResult] = useState(null);
   const [queryLoading, setQueryLoading] = useState(false);
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const [autocompleteSuggestions, setAutocompleteSuggestions] = useState([]);
+
+  // Static food autocomplete list
+  const commonFoods = [
+    "rice", "white rice (raw)", "white rice (cooked)", "brown rice (raw)", "brown rice (cooked)",
+    "pasta", "pasta (dry)", "pasta (cooked)", "whole wheat pasta", 
+    "oats", "oatmeal", "porridge",
+    "egg", "eggs", "egg white", "egg yolk",
+    "banana", "apple", "orange", "strawberry", "blueberry", "grapes", "watermelon", "mango",
+    "chicken breast", "chicken breast (raw)", "chicken breast (cooked)", "chicken breast (grilled)",
+    "chicken thigh", "turkey", "beef", "pork", "salmon", "tuna", "shrimp",
+    "mozzarella", "mozzarella light", "cheddar cheese", "parmesan", "feta cheese",
+    "yogurt", "greek yogurt", "milk", "almond milk", "skim milk",
+    "bread", "white bread", "whole wheat bread", "brown bread", "sourdough",
+    "olive oil", "butter", "coconut oil", "vegetable oil",
+    "sugar", "brown sugar", "honey", "maple syrup",
+    "flour", "all-purpose flour", "whole wheat flour",
+    "potato", "sweet potato", "potato (baked)", "potato (boiled)",
+    "tomato", "cucumber", "lettuce", "spinach", "broccoli", "carrot",
+    "avocado", "nuts", "almonds", "walnuts", "peanuts", "peanut butter",
+    "lentils", "chickpeas", "black beans", "kidney beans",
+    "quinoa", "barley", "couscous"
+  ];
 
   useEffect(() => {
     loadMealPlan(selectedDate);
