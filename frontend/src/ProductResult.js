@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import './BarcodeScanner.css';
+
+export function ProductResult({ product, onAddToDiary, onClose }) {
+  const [grams, setGrams] = useState(100);
+
+  const calculateMacros = () => {
+    const ratio = grams / 100;
+    return {
+      calories: Math.round(product.calories_per_100g * ratio),
+      protein: Math.round(product.protein_per_100g * ratio * 10) / 10,
+      carbs: Math.round(product.carbs_per_100g * ratio * 10) / 10,
+      fats: Math.round(product.fats_per_100g * ratio * 10) / 10
+    };
+  };
+
+  const macros = calculateMacros();
+
+  const handleAdd = () => {
+    onAddToDiary({
+      name: product.product_name,
+      grams: grams,
+      calories: macros.calories,
+      protein: macros.protein,
+      carbs: macros.carbs,
+      fats: macros.fats,
+      barcode: product.barcode
+    });
+    onClose();
+  };
+
+  return (
+    <div className="barcode-modal-overlay" onClick={onClose}>
+      <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="barcode-modal-header">
+          <h2 className="heading-3">Scanned Product</h2>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+
+        <div className="barcode-modal-body">
+          <div className="product-result-card">
+            <div className="product-header">
+              {product.image_url && (
+                <img 
+                  src={product.image_url} 
+                  alt={product.product_name}
+                  className="product-image"
+                />
+              )}
+              <div className="product-info">
+                <h3>{product.product_name}</h3>
+                {product.brands && <p>{product.brands}</p>}
+                {product.quantity && <p>{product.quantity}</p>}
+              </div>
+            </div>
+
+            <div className="serving-size-input">
+              <label>Amount (grams)</label>
+              <input
+                type="number"
+                value={grams}
+                onChange={(e) => setGrams(parseFloat(e.target.value) || 100)}
+                min="1"
+                step="1"
+              />
+            </div>
+
+            <div className="product-macros-grid">
+              <div className="product-macro-item">
+                <span className="value">{macros.calories}</span>
+                <span className="label">Calories</span>
+              </div>
+              <div className="product-macro-item">
+                <span className="value">{macros.protein}g</span>
+                <span className="label">Protein</span>
+              </div>
+              <div className="product-macro-item">
+                <span className="value">{macros.carbs}g</span>
+                <span className="label">Carbs</span>
+              </div>
+              <div className="product-macro-item">
+                <span className="value">{macros.fats}g</span>
+                <span className="label">Fats</span>
+              </div>
+            </div>
+
+            <div style={{ 
+              marginTop: '16px', 
+              padding: '12px', 
+              background: 'rgba(0, 128, 255, 0.05)', 
+              borderRadius: '8px',
+              fontSize: '13px',
+              color: 'var(--text-secondary)'
+            }}>
+              <strong>Per 100g:</strong> {product.calories_per_100g} cal | 
+              P: {product.protein_per_100g}g | 
+              C: {product.carbs_per_100g}g | 
+              F: {product.fats_per_100g}g
+            </div>
+          </div>
+        </div>
+
+        <div className="barcode-modal-footer">
+          <button className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary" onClick={handleAdd}>
+            Add to Diary
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
