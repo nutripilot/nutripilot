@@ -837,13 +837,17 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
 }
 
 // ==================== WEEKLY VIEW ====================
-function WeeklyView({ token }) {
+function WeeklyView({ token, user }) {
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
   const [mealPlans, setMealPlans] = useState([]);
+  const [weightHistory, setWeightHistory] = useState([]);
+  const [averageCalories, setAverageCalories] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     loadWeeklyPlans();
+    loadWeightHistory();
+    loadAverageCalories();
   }, [weekStart]);
 
   function getMonday(date) {
