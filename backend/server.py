@@ -576,15 +576,6 @@ async def remove_favorite(favorite_id: str, current_user: dict = Depends(get_cur
     
     return {"message": "Removed from favorites"}
 
-@app.get("/api/meal-plans/history")
-async def get_meal_history(limit: int = 30, current_user: dict = Depends(get_current_user)):
-    """Get meal plan history"""
-    meal_plans = await db.meal_plans.find(
-        {"user_id": current_user["user_id"]}
-    ).sort("date", -1).limit(limit).to_list(length=limit)
-    
-    return convert_objectid_to_str(meal_plans)
-
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
