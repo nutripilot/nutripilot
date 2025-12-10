@@ -515,7 +515,7 @@ class NutripilotAPITester:
             return False
         
         headers = {"Authorization": f"Bearer {self.token}"}
-        response, success, error = self.make_request("GET", "/foods", headers=headers)
+        response, success, error = self.make_request("GET", "/foods?limit=50", headers=headers)
         
         if not success:
             self.log_test("Food Database - Get All", False, f"Request failed: {error}")
