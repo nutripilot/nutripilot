@@ -486,6 +486,13 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
 
       <div className="nav-user">
         <span className="user-name">{user?.name}</span>
+        <button 
+          className="btn-secondary btn-small" 
+          onClick={() => setCurrentView('profile')}
+          style={{ marginRight: '8px' }}
+        >
+          Profile
+        </button>
         <button className="btn-secondary btn-small" onClick={handleLogout}>
           Logout
         </button>
