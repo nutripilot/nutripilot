@@ -420,6 +420,18 @@ backend:
           agent: "testing"
           comment: "Frontend UI integration testing completed successfully. Comprehensive Playwright testing verified: Login with test-diary-user@example.com works, Food Lookup feature accessible in AI Plans tab, AI query processing functional (banana: 106.8 cal for 120g), Add to Diary button working with toast notifications, Diary navigation functional, food entries appearing in correct meal sections (Snacks), circular progress ring displaying consumed/remaining calories correctly, multiple food accumulation working (found 10+ diary entries including 3 banana entries), date selection working (today's date), delete buttons available, macro information displayed properly. Complete end-to-end flow from Food Lookup → Diary integration working flawlessly."
 
+  - task: "Barcode Scanner API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Barcode Scanner API (POST /api/barcode/scan) working perfectly. Successfully tested with valid barcodes (737628064502 - Thai peanut noodle kit, 3017620422003 - Nutella), returns complete product data with nutritional info (calories, protein, carbs, fats per 100g), product name, brands, image_url. Invalid barcode handling correct (404 response). Authentication required (403 without token). Open Food Facts API integration working, product caching implemented. Fixed HTTPException handling to properly return 404 for invalid products instead of 500 error. All required response fields present: barcode, product_name, calories_per_100g, protein_per_100g, carbs_per_100g, fats_per_100g, image_url."
+
 frontend:
   - task: "User Registration Flow"
     implemented: true
