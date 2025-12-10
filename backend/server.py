@@ -428,6 +428,15 @@ async def generate_meal_plan(request: MealPlanRequest, current_user: dict = Depe
     
     return convert_objectid_to_str(meal_plan)
 
+@app.get("/api/meal-plans/history")
+async def get_meal_history(limit: int = 30, current_user: dict = Depends(get_current_user)):
+    """Get meal plan history"""
+    meal_plans = await db.meal_plans.find(
+        {"user_id": current_user["user_id"]}
+    ).sort("date", -1).limit(limit).to_list(length=limit)
+    
+    return convert_objectid_to_str(meal_plans)
+
 @app.get("/api/meal-plans/{date}")
 async def get_meal_plan(date: str, current_user: dict = Depends(get_current_user)):
     meal_plan = await db.meal_plans.find_one({
