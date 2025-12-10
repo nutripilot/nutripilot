@@ -63,12 +63,14 @@ function App() {
 
   return (
     <div className="app-container">
+      <ToastContainer />
       <Navigation currentView={currentView} setCurrentView={setCurrentView} handleLogout={handleLogout} user={user} />
       
       {currentView === 'dashboard' && <Dashboard token={token} user={user} />}
       {currentView === 'weekly' && <WeeklyView token={token} />}
       {currentView === 'history' && <HistoryView token={token} />}
       {currentView === 'favorites' && <FavoritesView token={token} />}
+      {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} />}
     </div>
   );
 }
