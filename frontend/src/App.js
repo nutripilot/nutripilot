@@ -1389,10 +1389,27 @@ function DiaryView({ token, user }) {
   const [loading, setLoading] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [weightValue, setWeightValue] = useState('');
+  const [weightHistory, setWeightHistory] = useState([]);
 
   useEffect(() => {
     loadDiary(selectedDate);
+    loadWeightHistory();
   }, [selectedDate]);
+
+  const loadWeightHistory = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/weight/history?days=30`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setWeightHistory(data);
+      }
+    } catch (err) {
+      console.error('Error loading weight history:', err);
+    }
+  };
 
   const loadDiary = async (date) => {
     setLoading(true);
