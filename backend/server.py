@@ -117,6 +117,10 @@ class FoodQueryRequest(BaseModel):
     query: str  # Natural language query like "120g banana"
 
 
+class BarcodeRequest(BaseModel):
+    barcode: str
+
+
 
 # ==================== UTILITIES ====================
 
