@@ -1046,7 +1046,7 @@ class NutripilotAPITester:
     
     def run_all_tests(self):
         """Run all tests in sequence"""
-        print(f"🚀 Starting Nutripilot API Tests - Phase 2: Food Tracking & Macro System")
+        print(f"🚀 Starting Nutripilot API Tests - Phase 3: Barcode Scanner Feature")
         print(f"📍 Base URL: {self.base_url}")
         print("=" * 60)
         
