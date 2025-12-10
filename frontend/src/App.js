@@ -645,6 +645,66 @@ function Dashboard({ token, user }) {
     }
   };
 
+  const handleFoodQuery = async () => {
+    if (!foodQuery.trim()) return;
+    
+    setQueryLoading(true);
+    setQueryResult(null);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/foods/query`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ query: foodQuery })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setQueryResult(data);
+      } else {
+        toast.error('Failed to process query');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setQueryLoading(false);
+    }
+  };
+
+  const addQueryItemToDiary = async (item) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          meal_type: 'snack',
+          food_id: item.food_id,
+          custom_food_name: item.name,
+          grams: item.grams,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fats: item.fats
+        })
+      });
+
+      if (response.ok) {
+        toast.success(`${item.name} added to diary!`);
+      } else {
+        toast.error('Failed to add to diary');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
 
