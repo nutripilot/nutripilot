@@ -615,6 +615,31 @@ function Dashboard({ token, user }) {
     }
   };
 
+  const addMealToDiary = async (mealType) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/add-ai-meal`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          meal_plan_id: mealPlan.meal_plan_id,
+          meal_type: mealType,
+          date: selectedDate
+        })
+      });
+
+      if (response.ok) {
+        toast.success('Meal added to diary!');
+      } else {
+        toast.error('Failed to add to diary');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
 
