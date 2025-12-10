@@ -1,52 +1,1086 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import './App.css';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
-const Home = () => {
-  const helloWorldApi = async () => {
+function App() {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [currentView, setCurrentView] = useState('login');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (token) {
+      fetchUserProfile();
+    }
+  }, [token]);
+
+  const fetchUserProfile = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setUser(data);
+        
+        if (!data.profile_completed) {
+          setCurrentView('profile-setup');
+        } else {
+          setCurrentView('dashboard');
+        }
+      } else {
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+      }
+    } catch (err) {
+      console.error('Error fetching profile:', err);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+    setCurrentView('login');
+  };
+
+  if (!token) {
+    return currentView === 'login' ? 
+      <LoginView setToken={setToken} setCurrentView={setCurrentView} /> :
+      <RegisterView setToken={setToken} setCurrentView={setCurrentView} />;
+  }
+
+  if (currentView === 'profile-setup') {
+    return <ProfileSetup token={token} setUser={setUser} setCurrentView={setCurrentView} />;
+  }
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="app-container">
+      <Navigation currentView={currentView} setCurrentView={setCurrentView} handleLogout={handleLogout} user={user} />
+      
+      {currentView === 'dashboard' && <Dashboard token={token} user={user} />}
+      {currentView === 'weekly' && <WeeklyView token={token} />}
+      {currentView === 'history' && <HistoryView token={token} />}
+      {currentView === 'favorites' && <FavoritesView token={token} />}
     </div>
   );
-};
+}
 
-function App() {
+// ==================== LOGIN VIEW ====================
+function LoginView({ setToken, setCurrentView }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem('token', data.token);
+        setToken(data.token);
+      } else {
+        setError(data.detail || 'Login failed');
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-header">
+          <h1 className="brand-title">Nutripilot</h1>
+          <p className="auth-subtitle">AI-Powered Meal Planning</p>
+        </div>
+
+        <form onSubmit={handleLogin} className="auth-form">
+          <div className="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="your@email.com"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+            />
+          </div>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+
+        <div className="auth-footer">
+          <p>Don't have an account?{' '}
+            <button className="link-button" onClick={() => setCurrentView('register')}>
+              Sign Up
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== REGISTER VIEW ====================
+function RegisterView({ setToken, setCurrentView }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem('token', data.token);
+        setToken(data.token);
+      } else {
+        setError(data.detail || 'Registration failed');
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-header">
+          <h1 className="brand-title">Nutripilot</h1>
+          <p className="auth-subtitle">Create your account</p>
+        </div>
+
+        <form onSubmit={handleRegister} className="auth-form">
+          <div className="form-group">
+            <label>Full Name</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              placeholder="John Doe"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="your@email.com"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength="6"
+              placeholder="••••••••"
+            />
+          </div>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? 'Creating account...' : 'Sign Up'}
+          </button>
+        </form>
+
+        <div className="auth-footer">
+          <p>Already have an account?{' '}
+            <button className="link-button" onClick={() => setCurrentView('login')}>
+              Sign In
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== PROFILE SETUP ====================
+function ProfileSetup({ token, setUser, setCurrentView }) {
+  const [formData, setFormData] = useState({
+    weight: '',
+    height: '',
+    age: '',
+    gender: 'male',
+    goal: 'maintain',
+    activity_level: 'moderate',
+    diet_type: 'regular',
+    foods_to_avoid: '',
+    allergens: '',
+    cuisine_preferences: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const profileData = {
+        ...formData,
+        weight: parseFloat(formData.weight),
+        height: parseFloat(formData.height),
+        age: parseInt(formData.age),
+        foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
+        allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
+        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : []
+      };
+
+      const response = await fetch(`${API_URL}/api/profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        // Fetch updated user
+        const userResponse = await fetch(`${API_URL}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const userData = await userResponse.json();
+        setUser(userData);
+        setCurrentView('dashboard');
+      } else {
+        setError(data.detail || 'Failed to save profile');
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="profile-setup-container">
+      <div className="profile-setup-card">
+        <div className="profile-header">
+          <h1 className="heading-2">Complete Your Profile</h1>
+          <p className="body-medium">Help us personalize your meal plans</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="profile-form">
+          <div className="form-row">
+            <div className="form-group">
+              <label>Weight (kg)</label>
+              <input
+                type="number"
+                step="0.1"
+                value={formData.weight}
+                onChange={(e) => setFormData({...formData, weight: e.target.value})}
+                required
+                placeholder="70"
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Height (cm)</label>
+              <input
+                type="number"
+                step="0.1"
+                value={formData.height}
+                onChange={(e) => setFormData({...formData, height: e.target.value})}
+                required
+                placeholder="170"
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Age</label>
+              <input
+                type="number"
+                value={formData.age}
+                onChange={(e) => setFormData({...formData, age: e.target.value})}
+                required
+                placeholder="30"
+              />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>Gender</label>
+              <select value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})}>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Goal</label>
+              <select value={formData.goal} onChange={(e) => setFormData({...formData, goal: e.target.value})}>
+                <option value="lose">Lose Weight</option>
+                <option value="maintain">Maintain Weight</option>
+                <option value="gain">Gain Weight</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>Activity Level</label>
+              <select value={formData.activity_level} onChange={(e) => setFormData({...formData, activity_level: e.target.value})}>
+                <option value="sedentary">Sedentary (little or no exercise)</option>
+                <option value="light">Light (exercise 1-3 days/week)</option>
+                <option value="moderate">Moderate (exercise 3-5 days/week)</option>
+                <option value="active">Active (exercise 6-7 days/week)</option>
+                <option value="very_active">Very Active (intense exercise daily)</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Diet Type</label>
+              <select value={formData.diet_type} onChange={(e) => setFormData({...formData, diet_type: e.target.value})}>
+                <option value="regular">Regular</option>
+                <option value="high_protein">High Protein</option>
+                <option value="low_carb">Low Carb</option>
+                <option value="vegetarian">Vegetarian</option>
+                <option value="vegan">Vegan</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Foods to Avoid (comma-separated)</label>
+            <input
+              type="text"
+              value={formData.foods_to_avoid}
+              onChange={(e) => setFormData({...formData, foods_to_avoid: e.target.value})}
+              placeholder="e.g., seafood, spicy food"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Allergens (comma-separated)</label>
+            <input
+              type="text"
+              value={formData.allergens}
+              onChange={(e) => setFormData({...formData, allergens: e.target.value})}
+              placeholder="e.g., nuts, dairy, gluten"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Cuisine Preferences (comma-separated, optional)</label>
+            <input
+              type="text"
+              value={formData.cuisine_preferences}
+              onChange={(e) => setFormData({...formData, cuisine_preferences: e.target.value})}
+              placeholder="e.g., Italian, Asian, Mediterranean"
+            />
+          </div>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? 'Saving...' : 'Complete Profile'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ==================== NAVIGATION ====================
+function Navigation({ currentView, setCurrentView, handleLogout, user }) {
+  return (
+    <nav className="nav-header">
+      <div className="nav-brand">
+        <h2 className="brand-title-small">Nutripilot</h2>
+      </div>
+      
+      <div className="nav-links">
+        <button 
+          className={`nav-link ${currentView === 'dashboard' ? 'active' : ''}`}
+          onClick={() => setCurrentView('dashboard')}
+        >
+          Dashboard
+        </button>
+        <button 
+          className={`nav-link ${currentView === 'weekly' ? 'active' : ''}`}
+          onClick={() => setCurrentView('weekly')}
+        >
+          Weekly
+        </button>
+        <button 
+          className={`nav-link ${currentView === 'history' ? 'active' : ''}`}
+          onClick={() => setCurrentView('history')}
+        >
+          History
+        </button>
+        <button 
+          className={`nav-link ${currentView === 'favorites' ? 'active' : ''}`}
+          onClick={() => setCurrentView('favorites')}
+        >
+          Favorites
+        </button>
+      </div>
+
+      <div className="nav-user">
+        <span className="user-name">{user?.name}</span>
+        <button className="btn-secondary btn-small" onClick={handleLogout}>
+          Logout
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+// ==================== DASHBOARD ====================
+function Dashboard({ token, user }) {
+  const [mealPlan, setMealPlan] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [swappingMeal, setSwappingMeal] = useState(null);
+
+  useEffect(() => {
+    loadMealPlan(selectedDate);
+  }, [selectedDate]);
+
+  const loadMealPlan = async (date) => {
+    try {
+      const response = await fetch(`${API_URL}/api/meal-plans/${date}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setMealPlan(data);
+      } else {
+        setMealPlan(null);
+      }
+    } catch (err) {
+      console.error('Error loading meal plan:', err);
+    }
+  };
+
+  const generateMealPlan = async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch(`${API_URL}/api/meal-plans/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          date: selectedDate,
+          regenerate: mealPlan !== null 
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMealPlan(data);
+      } else {
+        setError(data.detail || 'Failed to generate meal plan');
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const swapMeal = async (mealType) => {
+    setSwappingMeal(mealType);
+
+    try {
+      const response = await fetch(`${API_URL}/api/meal-plans/swap`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          meal_plan_id: mealPlan.meal_plan_id,
+          meal_type: mealType
+        })
+      });
+
+      if (response.ok) {
+        // Reload meal plan
+        await loadMealPlan(selectedDate);
+      }
+    } catch (err) {
+      console.error('Error swapping meal:', err);
+    } finally {
+      setSwappingMeal(null);
+    }
+  };
+
+  const addToFavorites = async (mealType) => {
+    try {
+      const response = await fetch(`${API_URL}/api/favorites/add`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          meal_plan_id: mealPlan.meal_plan_id,
+          meal_type: mealType
+        })
+      });
+
+      if (response.ok) {
+        alert('Added to favorites!');
+      } else {
+        const data = await response.json();
+        alert(data.detail || 'Failed to add to favorites');
+      }
+    } catch (err) {
+      alert('Network error');
+    }
+  };
+
+  const calorieTarget = user?.profile?.calorie_target || 2000;
+  const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
+
+  return (
+    <div className="dashboard-container">
+      <div className="dashboard-header">
+        <div>
+          <h1 className="heading-1">Your Meal Plan</h1>
+          <p className="body-large">AI-powered nutrition tailored for you</p>
+        </div>
+        
+        <div className="date-selector">
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="date-input"
+          />
+        </div>
+      </div>
+
+      <div className="calorie-card">
+        <div className="calorie-info">
+          <div>
+            <h3 className="heading-4">Daily Calorie Target</h3>
+            <p className="calorie-target">{calorieTarget} cal</p>
+          </div>
+          {mealPlan && (
+            <div>
+              <h3 className="heading-4">Today's Total</h3>
+              <p className="calorie-current">{mealPlan.totals.calories} cal</p>
+            </div>
+          )}
+        </div>
+        
+        {mealPlan && (
+          <div className="calorie-progress">
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: `${Math.min(calorieProgress, 100)}%` }}></div>
+            </div>
+            <p className="caption">{Math.round(calorieProgress)}% of daily goal</p>
+          </div>
+        )}
+      </div>
+
+      {!mealPlan && !loading && (
+        <div className="empty-state">
+          <p className="body-large">No meal plan for this date yet</p>
+          <button className="btn-primary" onClick={generateMealPlan}>
+            Generate Today's Plan
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <div className="loading-state">
+          <div className="spinner"></div>
+          <p className="body-medium">Generating your personalized meal plan...</p>
+        </div>
+      )}
+
+      {error && <div className="error-message">{error}</div>}
+
+      {mealPlan && !loading && (
+        <>
+          <div className="meals-grid">
+            {Object.entries(mealPlan.meals).map(([mealType, meal]) => (
+              <MealCard
+                key={mealType}
+                mealType={mealType}
+                meal={meal}
+                onSwap={() => swapMeal(mealType)}
+                onFavorite={() => addToFavorites(mealType)}
+                isSwapping={swappingMeal === mealType}
+              />
+            ))}
+          </div>
+
+          <div className="action-buttons">
+            <button className="btn-primary" onClick={generateMealPlan}>
+              Regenerate Plan
+            </button>
+          </div>
+
+          {mealPlan.shopping_list && mealPlan.shopping_list.length > 0 && (
+            <div className="shopping-list-card">
+              <h3 className="heading-3">Shopping List</h3>
+              <div className="shopping-items">
+                {mealPlan.shopping_list.map((item, index) => (
+                  <div key={index} className="shopping-item">
+                    <span className="checkmark">✓</span>
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ==================== MEAL CARD ====================
+function MealCard({ mealType, meal, onSwap, onFavorite, isSwapping }) {
+  const [showRecipe, setShowRecipe] = useState(false);
+
+  const mealTypeNames = {
+    breakfast: 'Breakfast',
+    lunch: 'Lunch',
+    dinner: 'Dinner',
+    snack1: 'Snack 1',
+    snack2: 'Snack 2'
+  };
+
+  return (
+    <div className="meal-card">
+      <div className="meal-header">
+        <h3 className="meal-type">{mealTypeNames[mealType]}</h3>
+        <div className="meal-actions">
+          <button className="icon-button" onClick={onFavorite} title="Add to favorites">
+            ♡
+          </button>
+          <button 
+            className="icon-button" 
+            onClick={onSwap} 
+            disabled={isSwapping}
+            title="Swap meal"
+          >
+            {isSwapping ? '⟳' : '↻'}
+          </button>
+        </div>
+      </div>
+
+      <h4 className="meal-name">{meal.name}</h4>
+
+      <div className="meal-macros">
+        <div className="macro">
+          <span className="macro-value">{meal.calories}</span>
+          <span className="macro-label">cal</span>
+        </div>
+        <div className="macro">
+          <span className="macro-value">{meal.protein}g</span>
+          <span className="macro-label">protein</span>
+        </div>
+        <div className="macro">
+          <span className="macro-value">{meal.carbs}g</span>
+          <span className="macro-label">carbs</span>
+        </div>
+        <div className="macro">
+          <span className="macro-value">{meal.fats}g</span>
+          <span className="macro-label">fats</span>
+        </div>
+      </div>
+
+      <button 
+        className="recipe-toggle"
+        onClick={() => setShowRecipe(!showRecipe)}
+      >
+        {showRecipe ? 'Hide Recipe' : 'Show Recipe'}
+      </button>
+
+      {showRecipe && (
+        <div className="meal-recipe">
+          <p className="recipe-text">{meal.recipe}</p>
+          
+          {meal.ingredients && meal.ingredients.length > 0 && (
+            <>
+              <h5 className="ingredients-title">Ingredients:</h5>
+              <ul className="ingredients-list">
+                {meal.ingredients.map((ingredient, index) => (
+                  <li key={index}>{ingredient}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== WEEKLY VIEW ====================
+function WeeklyView({ token }) {
+  const [weekStart, setWeekStart] = useState(getMonday(new Date()));
+  const [mealPlans, setMealPlans] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    loadWeeklyPlans();
+  }, [weekStart]);
+
+  function getMonday(date) {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(d.setDate(diff)).toISOString().split('T')[0];
+  }
+
+  const loadWeeklyPlans = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/meal-plans/week/${weekStart}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setMealPlans(data);
+      }
+    } catch (err) {
+      console.error('Error loading weekly plans:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getDayNames = () => {
+    const days = [];
+    const start = new Date(weekStart);
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + i);
+      days.push({
+        name: date.toLocaleDateString('en-US', { weekday: 'short' }),
+        date: date.toISOString().split('T')[0]
+      });
+    }
+    return days;
+  };
+
+  const navigateWeek = (direction) => {
+    const current = new Date(weekStart);
+    current.setDate(current.getDate() + (direction * 7));
+    setWeekStart(current.toISOString().split('T')[0]);
+  };
+
+  const days = getDayNames();
+
+  return (
+    <div className="weekly-container">
+      <div className="weekly-header">
+        <h1 className="heading-1">Weekly Overview</h1>
+        <div className="week-navigation">
+          <button className="btn-secondary btn-small" onClick={() => navigateWeek(-1)}>← Previous</button>
+          <span className="week-label">Week of {new Date(weekStart).toLocaleDateString()}</span>
+          <button className="btn-secondary btn-small" onClick={() => navigateWeek(1)}>Next →</button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+        </div>
+      ) : (
+        <div className="weekly-grid">
+          {days.map(day => {
+            const plan = mealPlans.find(p => p.date === day.date);
+            return (
+              <div key={day.date} className="day-card">
+                <h3 className="day-name">{day.name}</h3>
+                <p className="day-date">{new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                
+                {plan ? (
+                  <>
+                    <div className="day-summary">
+                      <div className="summary-item">
+                        <span className="summary-value">{plan.totals.calories}</span>
+                        <span className="summary-label">calories</span>
+                      </div>
+                      <div className="summary-item">
+                        <span className="summary-value">{plan.totals.protein}g</span>
+                        <span className="summary-label">protein</span>
+                      </div>
+                    </div>
+                    <div className="day-meals">
+                      {Object.keys(plan.meals).map(mealType => (
+                        <div key={mealType} className="day-meal-item">
+                          <span className="meal-icon">•</span>
+                          <span className="meal-name-small">{plan.meals[mealType].name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="no-plan">No plan yet</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== HISTORY VIEW ====================
+function HistoryView({ token }) {
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const loadHistory = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/meal-plans/history?limit=30`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setHistory(data);
+      }
+    } catch (err) {
+      console.error('Error loading history:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="history-container">
+      <h1 className="heading-1">Meal Plan History</h1>
+
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+        </div>
+      ) : history.length === 0 ? (
+        <div className="empty-state">
+          <p className="body-large">No meal plan history yet</p>
+        </div>
+      ) : (
+        <div className="history-list">
+          {history.map(plan => (
+            <div key={plan.meal_plan_id} className="history-item">
+              <div className="history-date">
+                <h3 className="heading-4">{new Date(plan.date).toLocaleDateString('en-US', { 
+                  weekday: 'long', 
+                  year: 'numeric', 
+                  month: 'long', 
+                  day: 'numeric' 
+                })}</h3>
+              </div>
+              
+              <div className="history-summary">
+                <div className="summary-stat">
+                  <span className="stat-value">{plan.totals.calories}</span>
+                  <span className="stat-label">calories</span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-value">{plan.totals.protein}g</span>
+                  <span className="stat-label">protein</span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-value">{plan.totals.carbs}g</span>
+                  <span className="stat-label">carbs</span>
+                </div>
+                <div className="summary-stat">
+                  <span className="stat-value">{plan.totals.fats}g</span>
+                  <span className="stat-label">fats</span>
+                </div>
+              </div>
+
+              <div className="history-meals">
+                {Object.entries(plan.meals).map(([mealType, meal]) => (
+                  <div key={mealType} className="history-meal">
+                    <span className="meal-type-badge">{mealType}</span>
+                    <span className="meal-name">{meal.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== FAVORITES VIEW ====================
+function FavoritesView({ token }) {
+  const [favorites, setFavorites] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadFavorites();
+  }, []);
+
+  const loadFavorites = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/favorites`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setFavorites(data);
+      }
+    } catch (err) {
+      console.error('Error loading favorites:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeFavorite = async (favoriteId) => {
+    try {
+      const response = await fetch(`${API_URL}/api/favorites/${favoriteId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setFavorites(favorites.filter(f => f.favorite_id !== favoriteId));
+      }
+    } catch (err) {
+      console.error('Error removing favorite:', err);
+    }
+  };
+
+  return (
+    <div className="favorites-container">
+      <h1 className="heading-1">Favorite Meals</h1>
+
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+        </div>
+      ) : favorites.length === 0 ? (
+        <div className="empty-state">
+          <p className="body-large">No favorite meals yet</p>
+          <p className="body-small">Add meals to favorites from your meal plans</p>
+        </div>
+      ) : (
+        <div className="favorites-grid">
+          {favorites.map(favorite => (
+            <div key={favorite.favorite_id} className="favorite-card">
+              <div className="favorite-header">
+                <span className="meal-type-badge">{favorite.meal_type}</span>
+                <button 
+                  className="remove-button"
+                  onClick={() => removeFavorite(favorite.favorite_id)}
+                >
+                  ×
+                </button>
+              </div>
+              
+              <h3 className="favorite-name">{favorite.meal.name}</h3>
+              
+              <div className="favorite-macros">
+                <div className="macro">
+                  <span className="macro-value">{favorite.meal.calories}</span>
+                  <span className="macro-label">cal</span>
+                </div>
+                <div className="macro">
+                  <span className="macro-value">{favorite.meal.protein}g</span>
+                  <span className="macro-label">protein</span>
+                </div>
+                <div className="macro">
+                  <span className="macro-value">{favorite.meal.carbs}g</span>
+                  <span className="macro-label">carbs</span>
+                </div>
+                <div className="macro">
+                  <span className="macro-value">{favorite.meal.fats}g</span>
+                  <span className="macro-label">fats</span>
+                </div>
+              </div>
+
+              {favorite.meal.recipe && (
+                <p className="favorite-recipe">{favorite.meal.recipe.substring(0, 150)}...</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
