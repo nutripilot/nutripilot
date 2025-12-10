@@ -101,3 +101,210 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Test the Nutripilot meal planning app backend thoroughly with comprehensive API endpoint testing including health check, authentication, profile management, AI-powered meal plan generation, meal swapping, favorites, and history functionality."
+
+backend:
+  - task: "Health Check API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Health check endpoint working correctly, returns status healthy"
+
+  - task: "User Registration API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "User registration working correctly, returns token and user data, handles existing users appropriately"
+
+  - task: "User Login API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "User login working correctly, validates credentials and returns JWT token"
+
+  - task: "Get Current User API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Authentication middleware working correctly, returns user profile data"
+
+  - task: "Profile Management - Calorie Calculation"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Profile update working correctly, BMR/TDEE/calorie target calculations accurate (2633 calories for test profile), uses Mifflin-St Jeor equation"
+
+  - task: "Get Profile API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Profile retrieval working correctly, returns complete profile with calorie target"
+
+  - task: "AI Meal Plan Generation"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Initial test failed with MongoDB ObjectId serialization error"
+        - working: true
+          agent: "testing"
+          comment: "Fixed ObjectId serialization issue by adding convert_objectid_to_str utility function. AI integration working correctly, generates complete meal plans with all required fields (breakfast, lunch, dinner, snack1, snack2), includes recipes, nutritional info, and shopping lists"
+
+  - task: "Get Meal Plan by Date API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Meal plan retrieval by date working correctly, returns complete meal plan data"
+
+  - task: "AI Meal Swapping"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Meal swapping working correctly, AI generates new meals with proper structure, updates totals and shopping list"
+
+  - task: "Add to Favorites API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Add to favorites working correctly, prevents duplicates, returns favorite ID"
+
+  - task: "Get Favorites API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Get favorites working correctly, returns list of user's favorite meals"
+
+  - task: "Weekly Meal Plans API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Weekly meal plans working correctly, returns meal plans for 7-day period"
+
+  - task: "Meal History API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Initial test failed due to FastAPI route ordering conflict - /meal-plans/history was being matched by /meal-plans/{date}"
+        - working: true
+          agent: "testing"
+          comment: "Fixed route ordering issue by moving history route before date route. Meal history working correctly, returns sorted meal plan history"
+
+  - task: "Remove Favorite API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Remove favorite working correctly, deletes favorite and returns confirmation"
+
+frontend:
+  - task: "Frontend Testing"
+    implemented: false
+    working: "NA"
+    file: "N/A"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Frontend testing not performed as per testing agent instructions - backend testing only"
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "All backend API endpoints tested"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Comprehensive backend testing completed. Fixed critical ObjectId serialization issue and route ordering problem. All 14 API endpoints now working correctly with 100% test success rate. AI integration (meal generation and swapping) working properly with GPT-4.1. Calorie calculations accurate using proper BMR/TDEE formulas."
