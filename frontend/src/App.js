@@ -1854,8 +1854,42 @@ function DiaryView({ token, user }) {
                             <h4 className="food-card-name">
                               {entry.custom_food_name || entry.food_id}
                             </h4>
-                            {entry.grams > 0 && (
-                              <span className="food-card-amount">{entry.grams}g</span>
+                            {editingEntry === entry.entry_id ? (
+                              <div className="edit-grams-inline">
+                                <input
+                                  type="number"
+                                  value={editGrams}
+                                  onChange={(e) => setEditGrams(e.target.value)}
+                                  className="edit-grams-input"
+                                  autoFocus
+                                  onKeyPress={(e) => e.key === 'Enter' && handleSaveEdit(entry.entry_id)}
+                                />
+                                <span>g</span>
+                                <button 
+                                  className="btn-save-edit"
+                                  onClick={() => handleSaveEdit(entry.entry_id)}
+                                >
+                                  ✓
+                                </button>
+                                <button 
+                                  className="btn-cancel-edit"
+                                  onClick={handleCancelEdit}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                {entry.grams > 0 && (
+                                  <span 
+                                    className="food-card-amount editable"
+                                    onClick={() => handleEditEntry(entry)}
+                                    title="Click to edit"
+                                  >
+                                    {entry.grams}g ✎
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                           <button
