@@ -686,9 +686,15 @@ function Dashboard({ token, user }) {
     }
   };
 
+  const handleAutocompleteSelect = (suggestion) => {
+    setFoodQuery(suggestion);
+    setShowAutocomplete(false);
+  };
+
   const handleFoodQuery = async () => {
     if (!foodQuery.trim()) return;
     
+    setShowAutocomplete(false); // Hide autocomplete when submitting
     setQueryLoading(true);
     setQueryResult(null);
     
