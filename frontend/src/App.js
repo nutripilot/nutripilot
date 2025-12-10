@@ -1594,37 +1594,70 @@ function DiaryView({ token, user }) {
                   </button>
                 </div>
 
-                <div className="diary-entries">
+                <div className="diary-entries-grid">
                   {mealEntries.length === 0 ? (
-                    <p className="no-entries">No food logged yet</p>
+                    <div className="empty-meal-state">
+                      <div className="empty-icon">🍽️</div>
+                      <p className="empty-text">No food logged yet</p>
+                      <p className="empty-hint">Click "+ Add Food" to start tracking</p>
+                    </div>
                   ) : (
                     mealEntries.map((entry) => (
-                      <div key={entry.entry_id} className="diary-entry">
-                        <div className="entry-info">
-                          <span className="entry-name">
-                            {entry.custom_food_name || entry.food_id}
-                          </span>
-                          {entry.grams > 0 && (
-                            <span className="entry-grams">{entry.grams}g</span>
-                          )}
+                      <div key={entry.entry_id} className="food-entry-card">
+                        <div className="food-card-header">
+                          <div className="food-icon">🥗</div>
+                          <div className="food-info">
+                            <h4 className="food-card-name">
+                              {entry.custom_food_name || entry.food_id}
+                            </h4>
+                            {entry.grams > 0 && (
+                              <span className="food-card-amount">{entry.grams}g</span>
+                            )}
+                          </div>
+                          <button
+                            className="food-card-delete"
+                            onClick={() => handleDeleteEntry(entry.entry_id)}
+                            title="Delete"
+                          >
+                            ×
+                          </button>
                         </div>
-                        <div className="entry-macros">
-                          <span>{Math.round(entry.calories)} cal</span>
-                          <span>P: {Math.round(entry.protein)}g</span>
-                          <span>C: {Math.round(entry.carbs)}g</span>
-                          <span>F: {Math.round(entry.fats)}g</span>
+                        
+                        <div className="food-card-calories">
+                          <span className="calories-large">{Math.round(entry.calories)}</span>
+                          <span className="calories-label">calories</span>
                         </div>
-                        <button
-                          className="entry-delete"
-                          onClick={() => handleDeleteEntry(entry.entry_id)}
-                          title="Delete"
-                        >
-                          \u00d7
-                        </button>
+                        
+                        <div className="food-card-macros">
+                          <div className="macro-pill">
+                            <span className="macro-icon">💪</span>
+                            <span className="macro-text">{Math.round(entry.protein)}g protein</span>
+                          </div>
+                          <div className="macro-pill">
+                            <span className="macro-icon">🌾</span>
+                            <span className="macro-text">{Math.round(entry.carbs)}g carbs</span>
+                          </div>
+                          <div className="macro-pill">
+                            <span className="macro-icon">🥑</span>
+                            <span className="macro-text">{Math.round(entry.fats)}g fats</span>
+                          </div>
+                        </div>
                       </div>
                     ))
                   )}
                 </div>
+                
+                {mealEntries.length > 0 && (
+                  <button
+                    className="add-more-btn"
+                    onClick={() => {
+                      setCurrentMealType(key);
+                      setShowFoodModal(true);
+                    }}
+                  >
+                    + Add More
+                  </button>
+                )}
               </div>
             );
           })}
