@@ -1297,6 +1297,375 @@ body {
   max-width: 400px;
 }
 
+/* Premium Diary Upgrade */
+.diary-summary-premium {
+  background: linear-gradient(135deg, rgba(243, 234, 255, 0.4), rgba(232, 244, 255, 0.4));
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 32px;
+  margin-bottom: 32px;
+  box-shadow: 0px 8px 32px rgba(0, 0, 0, 0.06);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.summary-progress-ring {
+  position: relative;
+  width: 140px;
+  height: 140px;
+}
+
+.progress-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(0deg);
+}
+
+.ring-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.ring-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.ring-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 4px 0 2px;
+}
+
+.ring-unit {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.summary-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.stat-card-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card-mini.consumed {
+  border-left: 3px solid #10b981;
+}
+
+.stat-card-mini.remaining {
+  border-left: 3px solid #3b82f6;
+}
+
+.stat-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.macros-premium {
+  display: flex;
+  gap: 16px;
+}
+
+.macro-premium {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+}
+
+.macro-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.macro-icon-circle.protein {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.macro-icon-circle.carbs {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.macro-icon-circle.fats {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.macro-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.macro-value-premium {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.macro-label-premium {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Premium Food Entry Cards */
+.diary-entries-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.empty-meal-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--bg-section);
+  border-radius: 12px;
+  border: 2px dashed var(--border-medium);
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.empty-text {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.empty-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.food-entry-card {
+  background: white;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s ease;
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.food-entry-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.food-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.food-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.food-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.food-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.food-card-amount {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.food-card-delete {
+  background: rgba(255, 0, 0, 0.08);
+  border: none;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 20px;
+  color: #ef4444;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.food-card-delete:hover {
+  background: rgba(255, 0, 0, 0.15);
+  transform: scale(1.1);
+}
+
+.food-card-calories {
+  text-align: center;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(0, 128, 255, 0.08), rgba(0, 153, 255, 0.08));
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.calories-large {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  line-height: 1;
+}
+
+.calories-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.food-card-macros {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.macro-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-section);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.macro-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.macro-text {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.add-more-btn {
+  margin-top: 16px;
+  width: 100%;
+  padding: 12px;
+  background: rgba(0, 128, 255, 0.05);
+  border: 2px dashed rgba(0, 128, 255, 0.3);
+  border-radius: 8px;
+  color: var(--brand-primary);
+  font-family: 'Satoshi';
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.add-more-btn:hover {
+  background: rgba(0, 128, 255, 0.1);
+  border-color: var(--brand-primary);
+}
+
+/* Responsive */
+@media (max-width: 809px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .summary-progress-ring {
+    margin: 0 auto;
+  }
+
+  .stat-row {
+    grid-template-columns: 1fr;
+  }
+
+  .macros-premium {
+    flex-direction: column;
+  }
+
+  .diary-entries-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 @media (max-width: 809px) {
   .diary-header {
     flex-direction: column;
