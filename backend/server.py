@@ -975,7 +975,32 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
     """Parse natural language food query and return calories + macros"""
-    query = request.query.lower().strip()
+    original_query = request.query
+    query = original_query.lower().strip()
+    
+    # Synonym/normalization mapping (in-code, no extra LLM calls)
+    synonym_map = {
+        "moxarella": "mozzarella",
+        "moxarella light": "mozzarella light",
+        "mozarella": "mozzarella",
+        "chicken": "chicken breast",
+        "oat": "oats",
+        "oatmeal": "oats",
+        "brown bread": "whole wheat bread",
+        "whole-wheat bread": "whole wheat bread",
+        "wholemeal bread": "whole wheat bread"
+    }
+    
+    # Apply synonym normalization
+    for synonym, normalized in synonym_map.items():
+        if synonym in query:
+            query = query.replace(synonym, normalized)
+    
+    # Detect cooking keywords to determine raw vs cooked preference
+    cooking_keywords = ["cooked", "boiled", "grilled", "roasted", "baked", "fried", 
+                       "steamed", "soup", "stew", "porridge", "risotto", "pilaf", 
+                       "sauteed", "sautéed", "pan-fried", "deep-fried"]
+    has_cooking_keyword = any(keyword in query for keyword in cooking_keywords)
     
     # Use AI to parse the query
     system_message = """You are a food query parser. Extract food items and their amounts from natural language queries.
@@ -997,6 +1022,7 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
     
     For "2 eggs", assume 1 egg = 50g.
     For items without grams, assume 100g.
+    Keep food names simple and generic (e.g., "rice" not "white rice", "pasta" not "spaghetti").
     """
     
     try:
