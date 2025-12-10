@@ -1496,6 +1496,8 @@ function DiaryView({ token, user }) {
         toast.success('Weight logged!');
         setShowWeightModal(false);
         setWeightValue('');
+        // Reload weight history to update the chart
+        loadWeightHistory();
       }
     } catch (err) {
       toast.error('Failed to log weight');
