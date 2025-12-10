@@ -382,8 +382,7 @@ async def generate_meal_plan(request: MealPlanRequest, current_user: dict = Depe
             "date": request.date
         })
         if existing_plan:
-            existing_plan["_id"] = str(existing_plan["_id"])
-            return existing_plan
+            return convert_objectid_to_str(existing_plan)
     
     # Generate meal plan with AI
     meal_plan_data = await generate_meal_plan_with_ai(profile, calorie_target, request.date)
