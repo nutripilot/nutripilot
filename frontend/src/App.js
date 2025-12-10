@@ -938,6 +938,55 @@ function WeeklyView({ token, user }) {
         </div>
       </div>
 
+      {/* Weight & Calorie Stats */}
+      {(weightHistory.length > 0 || averageCalories) && (
+        <div className="weekly-stats-card">
+          <h2 className="heading-3">Your Progress</h2>
+          <div className="stats-grid">
+            {weightHistory.length > 0 && (
+              <div className="stat-card">
+                <h4>Weight Trend (30 days)</h4>
+                <div className="weight-chart">
+                  {weightHistory.map((entry, index) => {
+                    const maxWeight = Math.max(...weightHistory.map(e => e.weight_kg));
+                    const minWeight = Math.min(...weightHistory.map(e => e.weight_kg));
+                    const range = maxWeight - minWeight || 1;
+                    const height = ((entry.weight_kg - minWeight) / range) * 100;
+                    
+                    return (
+                      <div key={entry.date} className="weight-bar-wrapper">
+                        <div 
+                          className="weight-bar" 
+                          style={{ height: `${Math.max(height, 5)}%` }}
+                          title={`${entry.date}: ${entry.weight_kg}kg`}
+                        ></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="weight-labels">
+                  <span>Start: {weightHistory[0]?.weight_kg}kg</span>
+                  <span>Latest: {weightHistory[weightHistory.length - 1]?.weight_kg}kg</span>
+                </div>
+              </div>
+            )}
+            
+            {averageCalories && (
+              <div className="stat-card">
+                <h4>7-Day Average</h4>
+                <p className="stat-value">{averageCalories.average_calories} cal/day</p>
+                <p className="body-small">Based on {averageCalories.days_tracked} days tracked</p>
+                {user?.profile?.calorie_target && (
+                  <p className="body-small" style={{marginTop: '8px'}}>
+                    Target: {user.profile.calorie_target} cal/day
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="loading-state">
           <div className="spinner"></div>
