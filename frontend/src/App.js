@@ -697,7 +697,8 @@ function Dashboard({ token, user }) {
           calories: item.calories,
           protein: item.protein,
           carbs: item.carbs,
-          fats: item.fats
+          fats: item.fats,
+          source: item.source || 'manual'
         })
       });
 
