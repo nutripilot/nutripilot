@@ -1520,47 +1520,88 @@ function DiaryView({ token, user }) {
         </div>
       </div>
 
-      {/* Daily Summary */}
-      <div className="diary-summary-card">
-        <div className="summary-row">
-          <div className="summary-item">
-            <h3 className="heading-4">Calorie Goal</h3>
-            <p className="calorie-value">{calorieTarget} cal</p>
+      {/* Daily Summary - Premium Design */}
+      <div className="diary-summary-premium">
+        <div className="summary-grid">
+          <div className="summary-progress-ring">
+            <svg className="progress-ring-svg" viewBox="0 0 120 120">
+              <circle
+                className="progress-ring-bg"
+                cx="60"
+                cy="60"
+                r="54"
+                fill="none"
+                stroke="rgba(0, 128, 255, 0.1)"
+                strokeWidth="8"
+              />
+              <circle
+                className="progress-ring-fill"
+                cx="60"
+                cy="60"
+                r="54"
+                fill="none"
+                stroke={calorieProgress > 100 ? '#ef4444' : 'url(#gradient)'}
+                strokeWidth="8"
+                strokeDasharray={`${Math.min(calorieProgress, 100) * 3.39} 339`}
+                strokeLinecap="round"
+                transform="rotate(-90 60 60)"
+              />
+              <defs>
+                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="rgb(0, 128, 255)" />
+                  <stop offset="100%" stopColor="rgb(0, 153, 255)" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="ring-content">
+              <div className="ring-value">{Math.round(totalCalories)}</div>
+              <div className="ring-label">of {calorieTarget}</div>
+              <div className="ring-unit">calories</div>
+            </div>
           </div>
-          <div className="summary-item">
-            <h3 className="heading-4">Consumed</h3>
-            <p className="calorie-value" style={{color: calorieProgress > 100 ? '#ef4444' : '#10b981'}}>
-              {Math.round(totalCalories)} cal
-            </p>
-          </div>
-          <div className="summary-item">
-            <h3 className="heading-4">Remaining</h3>
-            <p className="calorie-value">{Math.max(0, Math.round(calorieTarget - totalCalories))} cal</p>
-          </div>
-        </div>
-
-        <div className="progress-bar" style={{marginTop: '16px'}}>
-          <div 
-            className="progress-fill" 
-            style={{ 
-              width: `${Math.min(calorieProgress, 100)}%`,
-              background: calorieProgress > 100 ? '#ef4444' : 'linear-gradient(90deg, var(--brand-primary), var(--brand-hover))'
-            }}
-          ></div>
-        </div>
-
-        <div className="macros-summary">
-          <div className="macro">
-            <span className="macro-value">{Math.round(diaryData?.totals?.protein || 0)}g</span>
-            <span className="macro-label">protein</span>
-          </div>
-          <div className="macro">
-            <span className="macro-value">{Math.round(diaryData?.totals?.carbs || 0)}g</span>
-            <span className="macro-label">carbs</span>
-          </div>
-          <div className="macro">
-            <span className="macro-value">{Math.round(diaryData?.totals?.fats || 0)}g</span>
-            <span className="macro-label">fats</span>
+          
+          <div className="summary-stats">
+            <div className="stat-row">
+              <div className="stat-card-mini consumed">
+                <div className="stat-icon">✓</div>
+                <div className="stat-content">
+                  <div className="stat-value">{Math.round(totalCalories)}</div>
+                  <div className="stat-label">Consumed</div>
+                </div>
+              </div>
+              
+              <div className="stat-card-mini remaining">
+                <div className="stat-icon">⚡</div>
+                <div className="stat-content">
+                  <div className="stat-value">{Math.max(0, Math.round(calorieTarget - totalCalories))}</div>
+                  <div className="stat-label">Remaining</div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="macros-premium">
+              <div className="macro-premium">
+                <div className="macro-icon-circle protein">💪</div>
+                <div className="macro-content">
+                  <span className="macro-value-premium">{Math.round(diaryData?.totals?.protein || 0)}g</span>
+                  <span className="macro-label-premium">Protein</span>
+                </div>
+              </div>
+              <div className="macro-premium">
+                <div className="macro-icon-circle carbs">🌾</div>
+                <div className="macro-content">
+                  <span className="macro-value-premium">{Math.round(diaryData?.totals?.carbs || 0)}g</span>
+                  <span className="macro-label-premium">Carbs</span>
+                </div>
+              </div>
+              <div className="macro-premium">
+                <div className="macro-icon-circle fats">🥑</div>
+                <div className="macro-content">
+                  <span className="macro-value-premium">{Math.round(diaryData?.totals?.fats || 0)}g</span>
+                  <span className="macro-label-premium">Fats</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
