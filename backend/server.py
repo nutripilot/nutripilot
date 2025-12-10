@@ -81,6 +81,17 @@ class FavoriteMealRequest(BaseModel):
 
 # ==================== UTILITIES ====================
 
+def convert_objectid_to_str(item: Any) -> Any:
+    """Recursively convert ObjectId to str in a dict/list."""
+    if isinstance(item, dict):
+        return {key: convert_objectid_to_str(value) for key, value in item.items()}
+    elif isinstance(item, list):
+        return [convert_objectid_to_str(element) for element in item]
+    elif isinstance(item, ObjectId):
+        return str(item)
+    else:
+        return item
+
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
