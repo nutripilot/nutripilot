@@ -506,6 +506,399 @@ class NutripilotAPITester:
             self.log_test("Remove Favorite", False, f"Status code: {response.status_code}")
             return False
     
+    # ==================== PHASE 2: FOOD TRACKING & MACRO TESTS ====================
+    
+    def test_food_database_all(self):
+        """Test 15: Food Database - Get All Foods"""
+        if not self.token:
+            self.log_test("Food Database - Get All", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/foods", headers=headers)
+        
+        if not success:
+            self.log_test("Food Database - Get All", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, list) and len(data) > 0:
+                # Verify we have the expected 47 foods
+                if len(data) >= 40:  # Allow some flexibility
+                    # Store a food ID for later tests
+                    chicken_foods = [f for f in data if "chicken" in f.get("name", "").lower()]
+                    if chicken_foods:
+                        self.food_id = chicken_foods[0]["food_id"]
+                    else:
+                        self.food_id = data[0]["food_id"]  # Use first food as fallback
+                    
+                    self.log_test("Food Database - Get All", True, f"Retrieved {len(data)} foods from database")
+                    return True
+                else:
+                    self.log_test("Food Database - Get All", False, f"Expected ~47 foods, got {len(data)}")
+                    return False
+            else:
+                self.log_test("Food Database - Get All", False, f"Expected non-empty list, got: {data}")
+                return False
+        else:
+            self.log_test("Food Database - Get All", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_food_search_chicken(self):
+        """Test 16: Food Database - Search for Chicken"""
+        if not self.token:
+            self.log_test("Food Search - Chicken", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/foods?query=chicken", headers=headers)
+        
+        if not success:
+            self.log_test("Food Search - Chicken", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, list):
+                chicken_foods = [f for f in data if "chicken" in f.get("name", "").lower()]
+                if chicken_foods:
+                    # Store chicken breast food ID for diary tests
+                    chicken_breast = next((f for f in chicken_foods if "breast" in f.get("name", "").lower()), chicken_foods[0])
+                    self.food_id = chicken_breast["food_id"]
+                    self.log_test("Food Search - Chicken", True, f"Found {len(chicken_foods)} chicken foods")
+                    return True
+                else:
+                    self.log_test("Food Search - Chicken", False, "No chicken foods found in search results")
+                    return False
+            else:
+                self.log_test("Food Search - Chicken", False, f"Expected list, got: {type(data)}")
+                return False
+        else:
+            self.log_test("Food Search - Chicken", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_food_search_apple(self):
+        """Test 17: Food Database - Search for Apple"""
+        if not self.token:
+            self.log_test("Food Search - Apple", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/foods?query=apple", headers=headers)
+        
+        if not success:
+            self.log_test("Food Search - Apple", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, list):
+                apple_foods = [f for f in data if "apple" in f.get("name", "").lower()]
+                if apple_foods:
+                    self.log_test("Food Search - Apple", True, f"Found {len(apple_foods)} apple foods")
+                    return True
+                else:
+                    self.log_test("Food Search - Apple", False, "No apple foods found in search results")
+                    return False
+            else:
+                self.log_test("Food Search - Apple", False, f"Expected list, got: {type(data)}")
+                return False
+        else:
+            self.log_test("Food Search - Apple", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_add_diary_entry(self):
+        """Test 18: Add Food Entry to Diary"""
+        if not self.token or not self.food_id:
+            self.log_test("Add Diary Entry", False, "No authentication token or food ID available")
+            return False
+        
+        today = datetime.now().strftime("%Y-%m-%d")
+        entry_data = {
+            "date": today,
+            "meal_type": "breakfast",
+            "food_id": self.food_id,
+            "grams": 150,
+            "calories": 247.5,
+            "protein": 46.5,
+            "carbs": 0,
+            "fats": 5.4
+        }
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/diary/entry", entry_data, headers)
+        
+        if not success:
+            self.log_test("Add Diary Entry", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "entry_id" in data and "calories" in data:
+                self.entry_id = data["entry_id"]
+                self.log_test("Add Diary Entry", True, f"Added diary entry with {data['calories']} calories")
+                return True
+            else:
+                self.log_test("Add Diary Entry", False, f"Missing entry_id or calories: {data}")
+                return False
+        else:
+            self.log_test("Add Diary Entry", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_get_diary_day(self):
+        """Test 19: Get Diary Entries for Day"""
+        if not self.token:
+            self.log_test("Get Diary Day", False, "No authentication token available")
+            return False
+        
+        today = datetime.now().strftime("%Y-%m-%d")
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", f"/diary/{today}", headers=headers)
+        
+        if not success:
+            self.log_test("Get Diary Day", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            required_fields = ["date", "entries", "meals", "totals"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Get Diary Day", False, f"Missing fields: {missing_fields}")
+                return False
+            
+            # Verify totals structure
+            totals = data.get("totals", {})
+            total_fields = ["calories", "protein", "carbs", "fats"]
+            missing_total_fields = [field for field in total_fields if field not in totals]
+            
+            if missing_total_fields:
+                self.log_test("Get Diary Day", False, f"Missing total fields: {missing_total_fields}")
+                return False
+            
+            # Verify meals structure
+            meals = data.get("meals", {})
+            expected_meal_types = ["breakfast", "lunch", "dinner", "snack"]
+            for meal_type in expected_meal_types:
+                if meal_type not in meals:
+                    self.log_test("Get Diary Day", False, f"Missing meal type: {meal_type}")
+                    return False
+            
+            self.log_test("Get Diary Day", True, f"Retrieved diary with {totals['calories']} total calories")
+            return True
+        else:
+            self.log_test("Get Diary Day", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_update_diary_entry(self):
+        """Test 20: Update Diary Entry Grams"""
+        if not self.token or not self.entry_id:
+            self.log_test("Update Diary Entry", False, "No authentication token or entry ID available")
+            return False
+        
+        update_data = {"grams": 200}
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("PUT", f"/diary/entry/{self.entry_id}", update_data, headers)
+        
+        if not success:
+            self.log_test("Update Diary Entry", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "grams" in data and "calories" in data:
+                if data["grams"] == 200:
+                    # Verify calories were recalculated (should be higher than original 247.5)
+                    if data["calories"] > 300:  # Proportionally increased
+                        self.log_test("Update Diary Entry", True, f"Updated to {data['grams']}g with {data['calories']} calories")
+                        return True
+                    else:
+                        self.log_test("Update Diary Entry", False, f"Calories not recalculated properly: {data['calories']}")
+                        return False
+                else:
+                    self.log_test("Update Diary Entry", False, f"Grams not updated: {data['grams']}")
+                    return False
+            else:
+                self.log_test("Update Diary Entry", False, f"Missing grams or calories: {data}")
+                return False
+        else:
+            self.log_test("Update Diary Entry", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_weight_tracking(self):
+        """Test 21: Weight Tracking"""
+        if not self.token:
+            self.log_test("Weight Tracking", False, "No authentication token available")
+            return False
+        
+        today = datetime.now().strftime("%Y-%m-%d")
+        weight_data = {
+            "date": today,
+            "weight_kg": 75.5
+        }
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/weight", weight_data, headers)
+        
+        if not success:
+            self.log_test("Weight Tracking", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "weight_kg" in data and "date" in data:
+                if data["weight_kg"] == 75.5 and data["date"] == today:
+                    self.log_test("Weight Tracking", True, f"Logged weight: {data['weight_kg']}kg on {data['date']}")
+                    return True
+                else:
+                    self.log_test("Weight Tracking", False, f"Weight or date mismatch: {data}")
+                    return False
+            else:
+                self.log_test("Weight Tracking", False, f"Missing weight_kg or date: {data}")
+                return False
+        else:
+            self.log_test("Weight Tracking", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_weight_history(self):
+        """Test 22: Weight History"""
+        if not self.token:
+            self.log_test("Weight History", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/weight/history?days=30", headers=headers)
+        
+        if not success:
+            self.log_test("Weight History", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, list):
+                # Should have at least the weight we just logged
+                if len(data) >= 1:
+                    # Verify structure of weight entries
+                    for entry in data:
+                        required_fields = ["weight_kg", "date"]
+                        missing_fields = [field for field in required_fields if field not in entry]
+                        if missing_fields:
+                            self.log_test("Weight History", False, f"Missing fields in weight entry: {missing_fields}")
+                            return False
+                    
+                    self.log_test("Weight History", True, f"Retrieved {len(data)} weight entries")
+                    return True
+                else:
+                    self.log_test("Weight History", False, "No weight entries found")
+                    return False
+            else:
+                self.log_test("Weight History", False, f"Expected list, got: {type(data)}")
+                return False
+        else:
+            self.log_test("Weight History", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_average_calories(self):
+        """Test 23: Average Calories"""
+        if not self.token:
+            self.log_test("Average Calories", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/diary/average-calories?days=7", headers=headers)
+        
+        if not success:
+            self.log_test("Average Calories", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            required_fields = ["average_calories", "days_tracked"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Average Calories", False, f"Missing fields: {missing_fields}")
+                return False
+            
+            # Should have at least 1 day tracked (from our diary entry)
+            if data["days_tracked"] >= 1:
+                self.log_test("Average Calories", True, f"Average: {data['average_calories']} calories over {data['days_tracked']} days")
+                return True
+            else:
+                self.log_test("Average Calories", False, f"No days tracked: {data}")
+                return False
+        else:
+            self.log_test("Average Calories", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_add_ai_meal_to_diary(self):
+        """Test 24: Add AI Meal to Diary"""
+        if not self.token or not self.meal_plan_id:
+            self.log_test("Add AI Meal to Diary", False, "No authentication token or meal plan ID available")
+            return False
+        
+        today = datetime.now().strftime("%Y-%m-%d")
+        ai_meal_data = {
+            "meal_plan_id": self.meal_plan_id,
+            "meal_type": "lunch",
+            "date": today
+        }
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/diary/add-ai-meal", ai_meal_data, headers)
+        
+        if not success:
+            self.log_test("Add AI Meal to Diary", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            required_fields = ["entry_id", "custom_food_name", "calories", "protein", "carbs", "fats"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Add AI Meal to Diary", False, f"Missing fields: {missing_fields}")
+                return False
+            
+            # Verify it's marked as from AI plan
+            if data.get("from_ai_plan") == True:
+                self.log_test("Add AI Meal to Diary", True, f"Added AI meal '{data['custom_food_name']}' with {data['calories']} calories")
+                return True
+            else:
+                self.log_test("Add AI Meal to Diary", False, "AI meal not properly marked as from_ai_plan")
+                return False
+        else:
+            self.log_test("Add AI Meal to Diary", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_delete_diary_entry(self):
+        """Test 25: Delete Diary Entry"""
+        if not self.token or not self.entry_id:
+            self.log_test("Delete Diary Entry", False, "No authentication token or entry ID available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("DELETE", f"/diary/entry/{self.entry_id}", headers=headers)
+        
+        if not success:
+            self.log_test("Delete Diary Entry", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "message" in data:
+                self.log_test("Delete Diary Entry", True, "Diary entry deleted successfully")
+                return True
+            else:
+                self.log_test("Delete Diary Entry", False, f"Missing message: {data}")
+                return False
+        else:
+            self.log_test("Delete Diary Entry", False, f"Status code: {response.status_code}")
+            return False
+    
     def run_all_tests(self):
         """Run all tests in sequence"""
         print(f"🚀 Starting Nutripilot API Tests")
