@@ -607,6 +607,181 @@ body {
   color: var(--brand-primary);
 }
 
+
+/* Food Lookup */
+.food-lookup-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 32px;
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.food-lookup-input-group {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.food-lookup-input {
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  font-family: 'Satoshi';
+  font-size: 16px;
+  transition: all 0.2s ease;
+}
+
+.food-lookup-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(0, 128, 255, 0.1);
+}
+
+.food-lookup-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.food-lookup-item {
+  padding: 20px;
+  background: var(--bg-section);
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.food-lookup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.food-result-name {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: var(--text-primary);
+}
+
+.food-result-amount {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.food-result-macros {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 16px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.macro-item {
+  text-align: center;
+}
+
+.macro-item .macro-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.macro-item .macro-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.food-per-100g {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px;
+  background: rgba(0, 128, 255, 0.05);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.per-100g-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.food-lookup-totals {
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(0, 128, 255, 0.1), rgba(0, 153, 255, 0.1));
+  border-radius: 12px;
+  border: 2px solid var(--brand-primary);
+}
+
+.food-lookup-totals h4 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  color: var(--brand-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.totals-row {
+  display: flex;
+  gap: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.food-lookup-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.food-lookup-error .food-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.food-lookup-error .error-text {
+  color: #ef4444;
+  font-size: 14px;
+}
+
+@media (max-width: 809px) {
+  .food-lookup-input-group {
+    flex-direction: column;
+  }
+
+  .food-result-macros {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .food-lookup-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .food-lookup-header button {
+    width: 100%;
+  }
+
+  .totals-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
 /* Shopping List */
 .shopping-list-card {
   background: var(--bg-card);
