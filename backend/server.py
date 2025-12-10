@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from motor.motor_asyncio import AsyncIOMotorClient
 from passlib.context import CryptContext
 from jose import JWTError, jwt
+from bson import ObjectId
 import os
 from dotenv import load_dotenv
 import uuid
