@@ -3,6 +3,8 @@ import './App.css';
 import { ToastContainer, toast } from './Toast';
 import { FoodSearchModal } from './FoodSearchModal';
 import { WeightChart } from './WeightChart';
+import { BarcodeScanner } from './BarcodeScanner';
+import { ProductResult } from './ProductResult';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
