@@ -750,6 +750,101 @@ function Dashboard({ token, user }) {
         )}
       </div>
 
+      {/* Food Lookup Section */}
+      <div className="food-lookup-card">
+        <h2 className="heading-3">Quick Food Lookup</h2>
+        <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
+          Ask: "How many calories in 120g banana?" or "2 eggs and 100g rice"
+        </p>
+        
+        <div className="food-lookup-input-group">
+          <input
+            type="text"
+            placeholder="e.g., How many calories are in 150g chicken breast?"
+            value={foodQuery}
+            onChange={(e) => setFoodQuery(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && handleFoodQuery()}
+            className="food-lookup-input"
+          />
+          <button 
+            className="btn-primary"
+            onClick={handleFoodQuery}
+            disabled={queryLoading || !foodQuery.trim()}
+          >
+            {queryLoading ? 'Calculating...' : 'Calculate'}
+          </button>
+        </div>
+
+        {queryResult && (
+          <div className="food-lookup-results">
+            {queryResult.items.map((item, index) => (
+              <div key={index} className="food-lookup-item">
+                {item.error ? (
+                  <div className="food-lookup-error">
+                    <span className="food-name">{item.name}</span>
+                    <span className="error-text">{item.error}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="food-lookup-header">
+                      <div>
+                        <h4 className="food-result-name">{item.name}</h4>
+                        <p className="food-result-amount">{item.grams}g</p>
+                      </div>
+                      <button
+                        className="btn-secondary btn-small"
+                        onClick={() => addQueryItemToDiary(item)}
+                      >
+                        Add to Diary
+                      </button>
+                    </div>
+                    
+                    <div className="food-result-macros">
+                      <div className="macro-item">
+                        <span className="macro-value">{item.calories}</span>
+                        <span className="macro-label">calories</span>
+                      </div>
+                      <div className="macro-item">
+                        <span className="macro-value">{item.protein}g</span>
+                        <span className="macro-label">protein</span>
+                      </div>
+                      <div className="macro-item">
+                        <span className="macro-value">{item.carbs}g</span>
+                        <span className="macro-label">carbs</span>
+                      </div>
+                      <div className="macro-item">
+                        <span className="macro-value">{item.fats}g</span>
+                        <span className="macro-label">fats</span>
+                      </div>
+                    </div>
+                    
+                    <div className="food-per-100g">
+                      <span className="per-100g-label">Per 100g:</span>
+                      <span>{item.per_100g.calories} cal</span>
+                      <span>P: {item.per_100g.protein}g</span>
+                      <span>C: {item.per_100g.carbs}g</span>
+                      <span>F: {item.per_100g.fats}g</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+            
+            {queryResult.items.length > 1 && (
+              <div className="food-lookup-totals">
+                <h4>Total</h4>
+                <div className="totals-row">
+                  <span>{queryResult.totals.calories} cal</span>
+                  <span>P: {queryResult.totals.protein}g</span>
+                  <span>C: {queryResult.totals.carbs}g</span>
+                  <span>F: {queryResult.totals.fats}g</span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {!mealPlan && !loading && (
         <div className="empty-state">
           <p className="body-large">No meal plan for this date yet</p>
