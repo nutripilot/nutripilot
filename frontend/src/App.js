@@ -603,13 +603,13 @@ function Dashboard({ token, user }) {
       });
 
       if (response.ok) {
-        alert('Added to favorites!');
+        toast.success('Added to favorites!');
       } else {
         const data = await response.json();
-        alert(data.detail || 'Failed to add to favorites');
+        toast.error(data.detail || 'Failed to add to favorites');
       }
     } catch (err) {
-      alert('Network error');
+      toast.error('Network error');
     }
   };
 
