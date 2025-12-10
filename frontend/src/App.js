@@ -463,19 +463,19 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
           className={`nav-link ${currentView === 'dashboard' ? 'active' : ''}`}
           onClick={() => setCurrentView('dashboard')}
         >
-          Dashboard
+          AI Plans
+        </button>
+        <button 
+          className={`nav-link ${currentView === 'diary' ? 'active' : ''}`}
+          onClick={() => setCurrentView('diary')}
+        >
+          Diary
         </button>
         <button 
           className={`nav-link ${currentView === 'weekly' ? 'active' : ''}`}
           onClick={() => setCurrentView('weekly')}
         >
           Weekly
-        </button>
-        <button 
-          className={`nav-link ${currentView === 'history' ? 'active' : ''}`}
-          onClick={() => setCurrentView('history')}
-        >
-          History
         </button>
         <button 
           className={`nav-link ${currentView === 'favorites' ? 'active' : ''}`}
