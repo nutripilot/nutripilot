@@ -453,10 +453,7 @@ async def get_weekly_meal_plans(start_date: str, current_user: dict = Depends(ge
         "date": {"$in": dates}
     }).to_list(length=7)
     
-    for plan in meal_plans:
-        plan["_id"] = str(plan["_id"])
-    
-    return meal_plans
+    return convert_objectid_to_str(meal_plans)
 
 @app.post("/api/meal-plans/swap")
 async def swap_meal(request: SwapMealRequest, current_user: dict = Depends(get_current_user)):
