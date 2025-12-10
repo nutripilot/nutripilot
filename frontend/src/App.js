@@ -1457,11 +1457,13 @@ function DiaryView({ token, user }) {
           date: selectedDate,
           meal_type: currentMealType,
           food_id: foodData.food_id,
+          custom_food_name: foodData.name,
           grams: foodData.grams,
           calories: foodData.calories,
           protein: foodData.protein,
           carbs: foodData.carbs,
-          fats: foodData.fats
+          fats: foodData.fats,
+          source: foodData.source || 'manual'
         })
       });
 
