@@ -1519,6 +1519,44 @@ function DiaryView({ token, user }) {
     }
   };
 
+  const handleProductFound = (product) => {
+    setScannedProduct(product);
+    setShowProductResult(true);
+  };
+
+  const handleAddScannedProduct = async (productData) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          meal_type: 'snack',
+          custom_food_name: productData.name,
+          grams: productData.grams,
+          calories: productData.calories,
+          protein: productData.protein,
+          carbs: productData.carbs,
+          fats: productData.fats
+        })
+      });
+
+      if (response.ok) {
+        toast.success(`Added ${productData.name} to diary!`);
+        loadDiary(selectedDate);
+        setShowProductResult(false);
+        setScannedProduct(null);
+      } else {
+        toast.error('Failed to add to diary');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const totalCalories = diaryData?.totals?.calories || 0;
   const calorieProgress = (totalCalories / calorieTarget) * 100;
