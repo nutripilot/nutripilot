@@ -1024,9 +1024,13 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
         preparation_keywords = ["cooked", "boiled", "steamed", "fried"]
         for item in items:
             food_name_lower = item.get("food_name", "").lower()
-            if "rice" in food_name_lower and not any(keyword in food_name_lower for keyword in preparation_keywords):
-                # No preparation keyword found, use raw rice
-                item["food_name"] = "White Rice (raw)"
+            if "rice" in food_name_lower:
+                if any(keyword in food_name_lower for keyword in preparation_keywords):
+                    # Preparation keyword found, use cooked rice
+                    item["food_name"] = "White Rice (cooked)"
+                else:
+                    # No preparation keyword found, use raw rice
+                    item["food_name"] = "White Rice (raw)"
         
         # Look up each food in database
         results = []
