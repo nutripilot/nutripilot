@@ -1087,6 +1087,80 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
         print(f"Error parsing food query: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to parse query: {str(e)}")
 
+
+# ==================== BARCODE SCANNER ====================
+
+@app.post("/api/barcode/scan")
+async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
+    """Look up product by barcode using Open Food Facts API"""
+    barcode = request.barcode.strip()
+    
+    try:
+        # First check if we have it cached in our database
+        cached_product = await db.barcode_products.find_one({"barcode": barcode})
+        
+        if cached_product:
+            return convert_objectid_to_str(cached_product)
+        
+        # Query Open Food Facts API
+        import httpx
+        async with httpx.AsyncClient() as client:
+            url = f"https://world.openfoodfacts.org/api/v0/product/{barcode}.json"
+            response = await client.get(url, timeout=10.0)
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=404, detail="Product not found")
+            
+            data = response.json()
+            
+            if data.get("status") != 1:
+                raise HTTPException(status_code=404, detail="Product not found in database")
+            
+            product = data.get("product", {})
+            
+            # Extract and normalize nutrition data
+            nutriments = product.get("nutriments", {})
+            
+            # Get per 100g values (Open Food Facts standard)
+            product_data = {
+                "barcode": barcode,
+                "product_name": product.get("product_name", "Unknown Product"),
+                "brands": product.get("brands", ""),
+                "quantity": product.get("quantity", ""),
+                "image_url": product.get("image_url", ""),
+                "categories": product.get("categories", ""),
+                
+                # Nutrition per 100g
+                "calories_per_100g": nutriments.get("energy-kcal_100g", 0),
+                "protein_per_100g": nutriments.get("proteins_100g", 0),
+                "carbs_per_100g": nutriments.get("carbohydrates_100g", 0),
+                "fats_per_100g": nutriments.get("fat_100g", 0),
+                "fiber_per_100g": nutriments.get("fiber_100g", 0),
+                "sugar_per_100g": nutriments.get("sugars_100g", 0),
+                "sodium_per_100g": nutriments.get("sodium_100g", 0),
+                
+                # Serving size info
+                "serving_size": product.get("serving_size", "100g"),
+                
+                "created_at": datetime.utcnow().isoformat(),
+                "source": "Open Food Facts"
+            }
+            
+            # Cache the product in our database for future lookups
+            await db.barcode_products.insert_one(product_data.copy())
+            
+            return product_data
+            
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=408, detail="Request timeout - please try again")
+    except httpx.RequestError as e:
+        print(f"Barcode lookup error: {str(e)}")
+        raise HTTPException(status_code=503, detail="Unable to connect to product database")
+    except Exception as e:
+        print(f"Error scanning barcode: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to scan barcode: {str(e)}")
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
