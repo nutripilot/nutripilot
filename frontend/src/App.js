@@ -713,6 +713,7 @@ function Dashboard({ token, user }) {
                 meal={meal}
                 onSwap={() => swapMeal(mealType)}
                 onFavorite={() => addToFavorites(mealType)}
+                onAddToDiary={() => addMealToDiary(mealType)}
                 isSwapping={swappingMeal === mealType}
               />
             ))}
