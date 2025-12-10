@@ -23,6 +23,8 @@ class NutripilotAPITester:
         self.user_id = None
         self.meal_plan_id = None
         self.favorite_id = None
+        self.food_id = None
+        self.entry_id = None
         self.test_results = []
         
     def log_test(self, test_name: str, success: bool, details: str = ""):
