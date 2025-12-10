@@ -438,8 +438,7 @@ async def get_meal_plan(date: str, current_user: dict = Depends(get_current_user
     if not meal_plan:
         raise HTTPException(status_code=404, detail="No meal plan found for this date")
     
-    meal_plan["_id"] = str(meal_plan["_id"])
-    return meal_plan
+    return convert_objectid_to_str(meal_plan)
 
 @app.get("/api/meal-plans/week/{start_date}")
 async def get_weekly_meal_plans(start_date: str, current_user: dict = Depends(get_current_user)):
