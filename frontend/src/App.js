@@ -875,6 +875,36 @@ function WeeklyView({ token, user }) {
     }
   };
 
+  const loadWeightHistory = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/weight/history?days=30`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setWeightHistory(data);
+      }
+    } catch (err) {
+      console.error('Error loading weight history:', err);
+    }
+  };
+
+  const loadAverageCalories = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/average-calories?days=7`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setAverageCalories(data);
+      }
+    } catch (err) {
+      console.error('Error loading average calories:', err);
+    }
+  };
+
   const getDayNames = () => {
     const days = [];
     const start = new Date(weekStart);
