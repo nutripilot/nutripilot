@@ -643,6 +643,7 @@ async def seed_food_database():
         {"food_id": str(uuid.uuid4()), "name": "Potato (baked)", "brand": None, "calories_per_100g": 93, "protein_per_100g": 2.5, "carbs_per_100g": 21, "fats_per_100g": 0.1, "fiber_per_100g": 2.2, "sugar_per_100g": 1},
         
         # Proteins
+        {"food_id": str(uuid.uuid4()), "name": "Chicken Breast (raw)", "brand": None, "calories_per_100g": 120, "protein_per_100g": 22.5, "carbs_per_100g": 0, "fats_per_100g": 2.6, "fiber_per_100g": 0, "sugar_per_100g": 0},
         {"food_id": str(uuid.uuid4()), "name": "Chicken Breast (cooked)", "brand": None, "calories_per_100g": 165, "protein_per_100g": 31, "carbs_per_100g": 0, "fats_per_100g": 3.6, "fiber_per_100g": 0, "sugar_per_100g": 0},
         {"food_id": str(uuid.uuid4()), "name": "Ground Beef 90% Lean (cooked)", "brand": None, "calories_per_100g": 176, "protein_per_100g": 25.5, "carbs_per_100g": 0, "fats_per_100g": 7.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
         {"food_id": str(uuid.uuid4()), "name": "Salmon (cooked)", "brand": None, "calories_per_100g": 206, "protein_per_100g": 22.5, "carbs_per_100g": 0, "fats_per_100g": 12.4, "fiber_per_100g": 0, "sugar_per_100g": 0},
