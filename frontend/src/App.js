@@ -814,13 +814,25 @@ function Dashboard({ token, user }) {
           Ask: "How many calories in 120g banana?" or "2 eggs and 100g rice"
         </p>
         
-        <div className="food-lookup-input-group">
+        <div className="food-lookup-input-group" style={{position: 'relative'}}>
           <input
             type="text"
             placeholder="e.g., How many calories are in 150g chicken breast?"
             value={foodQuery}
             onChange={(e) => setFoodQuery(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleFoodQuery()}
+            onKeyPress={(e) => {
+              if (e.key === 'Enter') {
+                handleFoodQuery();
+              } else if (e.key === 'Escape') {
+                setShowAutocomplete(false);
+              }
+            }}
+            onBlur={() => setTimeout(() => setShowAutocomplete(false), 200)}
+            onFocus={() => {
+              if (foodQuery.trim().length > 0 && autocompleteSuggestions.length > 0) {
+                setShowAutocomplete(true);
+              }
+            }}
             className="food-lookup-input"
           />
           <button 
@@ -830,6 +842,21 @@ function Dashboard({ token, user }) {
           >
             {queryLoading ? 'Calculating...' : 'Calculate'}
           </button>
+
+          {/* Autocomplete Dropdown */}
+          {showAutocomplete && autocompleteSuggestions.length > 0 && (
+            <div className="autocomplete-dropdown">
+              {autocompleteSuggestions.map((suggestion, index) => (
+                <div
+                  key={index}
+                  className="autocomplete-item"
+                  onClick={() => handleAutocompleteSelect(suggestion)}
+                >
+                  {suggestion}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {queryResult && (
