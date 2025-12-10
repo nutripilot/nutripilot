@@ -79,6 +79,41 @@ class FavoriteMealRequest(BaseModel):
     meal_plan_id: str
     meal_type: str
 
+# New Models for Phase 2: Food Tracking
+class FoodItem(BaseModel):
+    name: str
+    brand: Optional[str] = None
+    calories_per_100g: float
+    protein_per_100g: float
+    carbs_per_100g: float
+    fats_per_100g: float
+    fiber_per_100g: Optional[float] = 0
+    sugar_per_100g: Optional[float] = 0
+
+class MealEntryCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    meal_type: str  # breakfast/lunch/dinner/snack
+    food_id: Optional[str] = None
+    custom_food_name: Optional[str] = None
+    grams: float
+    calories: float
+    protein: float
+    carbs: float
+    fats: float
+
+class MealEntryUpdate(BaseModel):
+    grams: float
+
+class WeightEntryCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    weight_kg: float
+
+class AddAIMealToDiary(BaseModel):
+    meal_plan_id: str
+    meal_type: str
+    date: str  # YYYY-MM-DD
+
+
 # ==================== UTILITIES ====================
 
 def convert_objectid_to_str(item: Any) -> Any:
