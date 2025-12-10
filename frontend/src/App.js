@@ -770,12 +770,25 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
         </div>
       </div>
 
-      <button 
-        className="recipe-toggle"
-        onClick={() => setShowRecipe(!showRecipe)}
-      >
-        {showRecipe ? 'Hide Recipe' : 'Show Recipe'}
-      </button>
+      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+        <button 
+          className="recipe-toggle"
+          onClick={() => setShowRecipe(!showRecipe)}
+          style={{ flex: 1 }}
+        >
+          {showRecipe ? 'Hide Recipe' : 'Show Recipe'}
+        </button>
+        
+        {onAddToDiary && (
+          <button 
+            className="btn-primary btn-small"
+            onClick={onAddToDiary}
+            style={{ flex: 1 }}
+          >
+            Add to Diary
+          </button>
+        )}
+      </div>
 
       {showRecipe && (
         <div className="meal-recipe">
