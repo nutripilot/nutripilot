@@ -1585,6 +1585,12 @@ function DiaryView({ token, user }) {
           />
           <button 
             className="btn-secondary btn-small"
+            onClick={() => setShowBarcodeScanner(true)}
+          >
+            📷 Scan Barcode
+          </button>
+          <button 
+            className="btn-secondary btn-small"
             onClick={() => setShowWeightModal(true)}
           >
             Log Weight
