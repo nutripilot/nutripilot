@@ -901,12 +901,13 @@ class NutripilotAPITester:
     
     def run_all_tests(self):
         """Run all tests in sequence"""
-        print(f"🚀 Starting Nutripilot API Tests")
+        print(f"🚀 Starting Nutripilot API Tests - Phase 2: Food Tracking & Macro System")
         print(f"📍 Base URL: {self.base_url}")
         print("=" * 60)
         
         # Test sequence following the review request flow
         tests = [
+            # Phase 1 tests (existing functionality)
             self.test_health_check,
             self.test_user_registration,
             self.test_user_login,
@@ -920,7 +921,20 @@ class NutripilotAPITester:
             self.test_get_favorites,
             self.test_weekly_meal_plans,
             self.test_meal_history,
-            self.test_remove_favorite
+            self.test_remove_favorite,
+            
+            # Phase 2 tests (new food tracking functionality)
+            self.test_food_database_all,
+            self.test_food_search_chicken,
+            self.test_food_search_apple,
+            self.test_add_diary_entry,
+            self.test_get_diary_day,
+            self.test_update_diary_entry,
+            self.test_weight_tracking,
+            self.test_weight_history,
+            self.test_average_calories,
+            self.test_add_ai_meal_to_diary,
+            self.test_delete_diary_entry
         ]
         
         passed = 0
