@@ -27,12 +27,12 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
       qrbox: { width: 250, height: 250 },
       aspectRatio: 1.0,
       formatsToSupport: [
-        Html5QrcodeScanner.FORMATS.EAN_13,
-        Html5QrcodeScanner.FORMATS.EAN_8,
-        Html5QrcodeScanner.FORMATS.UPC_A,
-        Html5QrcodeScanner.FORMATS.UPC_E,
-        Html5QrcodeScanner.FORMATS.CODE_128,
-        Html5QrcodeScanner.FORMATS.CODE_39
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39
       ]
     };
 
