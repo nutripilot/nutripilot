@@ -426,7 +426,7 @@ async def generate_meal_plan(request: MealPlanRequest, current_user: dict = Depe
     
     await db.meal_plans.insert_one(meal_plan)
     
-    return meal_plan
+    return convert_objectid_to_str(meal_plan)
 
 @app.get("/api/meal-plans/{date}")
 async def get_meal_plan(date: str, current_user: dict = Depends(get_current_user)):
