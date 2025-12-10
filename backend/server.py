@@ -1151,6 +1151,9 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
             
             return product_data
             
+    except HTTPException:
+        # Re-raise HTTPExceptions (like 404) without modification
+        raise
     except httpx.TimeoutException:
         raise HTTPException(status_code=408, detail="Request timeout - please try again")
     except httpx.RequestError as e:
