@@ -113,6 +113,10 @@ class AddAIMealToDiary(BaseModel):
     meal_type: str
     date: str  # YYYY-MM-DD
 
+class FoodQueryRequest(BaseModel):
+    query: str  # Natural language query like "120g banana"
+
+
 
 # ==================== UTILITIES ====================
 
