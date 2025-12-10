@@ -899,6 +899,151 @@ class NutripilotAPITester:
             self.log_test("Delete Diary Entry", False, f"Status code: {response.status_code}")
             return False
     
+    # ==================== BARCODE SCANNER TESTS ====================
+    
+    def test_barcode_scan_valid(self):
+        """Test 26: Barcode Scanner - Valid Barcode (Coca Cola)"""
+        if not self.token:
+            self.log_test("Barcode Scan - Valid", False, "No authentication token available")
+            return False
+        
+        # Test with Coca Cola barcode as mentioned in review request
+        barcode_data = {"barcode": "737628064502"}
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/barcode/scan", barcode_data, headers)
+        
+        if not success:
+            self.log_test("Barcode Scan - Valid", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Verify required fields for barcode response
+            required_fields = ["barcode", "product_name", "calories_per_100g", "protein_per_100g", "carbs_per_100g", "fats_per_100g"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Barcode Scan - Valid", False, f"Missing required fields: {missing_fields}")
+                return False
+            
+            # Verify barcode matches
+            if data["barcode"] != "737628064502":
+                self.log_test("Barcode Scan - Valid", False, f"Barcode mismatch: expected 737628064502, got {data['barcode']}")
+                return False
+            
+            # Verify nutritional data is present and reasonable
+            if data["calories_per_100g"] <= 0:
+                self.log_test("Barcode Scan - Valid", False, f"Invalid calories: {data['calories_per_100g']}")
+                return False
+            
+            self.log_test("Barcode Scan - Valid", True, f"Successfully scanned {data['product_name']} - {data['calories_per_100g']} cal/100g")
+            return True
+            
+        elif response.status_code == 404:
+            self.log_test("Barcode Scan - Valid", False, "Product not found in Open Food Facts database")
+            return False
+        else:
+            self.log_test("Barcode Scan - Valid", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_barcode_scan_invalid(self):
+        """Test 27: Barcode Scanner - Invalid Barcode"""
+        if not self.token:
+            self.log_test("Barcode Scan - Invalid", False, "No authentication token available")
+            return False
+        
+        # Test with invalid/non-existent barcode
+        barcode_data = {"barcode": "0000000000000"}
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/barcode/scan", barcode_data, headers)
+        
+        if not success:
+            self.log_test("Barcode Scan - Invalid", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 404:
+            data = response.json()
+            if "detail" in data:
+                self.log_test("Barcode Scan - Invalid", True, f"Correctly returned 404 for invalid barcode: {data['detail']}")
+                return True
+            else:
+                self.log_test("Barcode Scan - Invalid", False, "404 response missing detail field")
+                return False
+        else:
+            self.log_test("Barcode Scan - Invalid", False, f"Expected 404, got status code: {response.status_code}")
+            return False
+    
+    def test_barcode_scan_no_auth(self):
+        """Test 28: Barcode Scanner - No Authentication"""
+        barcode_data = {"barcode": "737628064502"}
+        
+        # Don't include Authorization header
+        response, success, error = self.make_request("POST", "/barcode/scan", barcode_data)
+        
+        if not success:
+            self.log_test("Barcode Scan - No Auth", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 401:
+            data = response.json()
+            if "detail" in data:
+                self.log_test("Barcode Scan - No Auth", True, f"Correctly returned 401 for missing auth: {data['detail']}")
+                return True
+            else:
+                self.log_test("Barcode Scan - No Auth", False, "401 response missing detail field")
+                return False
+        else:
+            self.log_test("Barcode Scan - No Auth", False, f"Expected 401, got status code: {response.status_code}")
+            return False
+    
+    def test_barcode_scan_alternative_product(self):
+        """Test 29: Barcode Scanner - Alternative Product"""
+        if not self.token:
+            self.log_test("Barcode Scan - Alternative", False, "No authentication token available")
+            return False
+        
+        # Test with another common product barcode (Nutella)
+        barcode_data = {"barcode": "3017620422003"}
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("POST", "/barcode/scan", barcode_data, headers)
+        
+        if not success:
+            self.log_test("Barcode Scan - Alternative", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Verify basic structure
+            required_fields = ["barcode", "product_name", "calories_per_100g"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Barcode Scan - Alternative", False, f"Missing required fields: {missing_fields}")
+                return False
+            
+            # Verify optional fields are present (even if 0)
+            optional_fields = ["protein_per_100g", "carbs_per_100g", "fats_per_100g", "image_url"]
+            for field in optional_fields:
+                if field not in data:
+                    self.log_test("Barcode Scan - Alternative", False, f"Missing optional field: {field}")
+                    return False
+            
+            self.log_test("Barcode Scan - Alternative", True, f"Successfully scanned alternative product: {data['product_name']}")
+            return True
+            
+        elif response.status_code == 404:
+            # This is acceptable - not all barcodes exist in Open Food Facts
+            self.log_test("Barcode Scan - Alternative", True, "Alternative product not found (acceptable)")
+            return True
+        else:
+            self.log_test("Barcode Scan - Alternative", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
     def run_all_tests(self):
         """Run all tests in sequence"""
         print(f"🚀 Starting Nutripilot API Tests - Phase 2: Food Tracking & Macro System")
