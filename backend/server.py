@@ -1078,16 +1078,82 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
                         "protein": food["protein_per_100g"],
                         "carbs": food["carbs_per_100g"],
                         "fats": food["fats_per_100g"]
-                    }
+                    },
+                    "source": "database"
                 })
             else:
-                # Food not found in database
-                results.append({
-                    "food_id": None,
-                    "name": food_name,
-                    "grams": grams,
-                    "error": "Food not found in database"
-                })
+                # Food not found in database - use LLM estimation as fallback
+                try:
+                    llm_system_msg = """You are a nutrition expert. Estimate nutritional values per 100g for the given food.
+Return ONLY valid JSON in this exact format:
+{
+  "calories_per_100g": number,
+  "protein_per_100g": number,
+  "carbs_per_100g": number,
+  "fats_per_100g": number
+}
+
+Provide realistic estimates based on standard nutritional data."""
+                    
+                    llm_chat = LlmChat(
+                        api_key=EMERGENT_LLM_KEY,
+                        session_id=f"nutrition-estimate-{uuid.uuid4()}",
+                        system_message=llm_system_msg
+                    ).with_model("openai", "gpt-4.1")
+                    
+                    llm_response = await llm_chat.send_message(
+                        UserMessage(text=f"Estimate nutritional values per 100g for: {food_name}")
+                    )
+                    
+                    # Parse LLM response
+                    llm_text = llm_response.strip()
+                    if llm_text.startswith("```json"):
+                        llm_text = llm_text[7:]
+                    if llm_text.startswith("```"):
+                        llm_text = llm_text[3:]
+                    if llm_text.endswith("```"):
+                        llm_text = llm_text[:-3]
+                    
+                    nutrition_data = json.loads(llm_text.strip())
+                    
+                    # Calculate macros for requested amount
+                    ratio = grams / 100
+                    calories = nutrition_data["calories_per_100g"] * ratio
+                    protein = nutrition_data["protein_per_100g"] * ratio
+                    carbs = nutrition_data["carbs_per_100g"] * ratio
+                    fats = nutrition_data["fats_per_100g"] * ratio
+                    
+                    total_calories += calories
+                    total_protein += protein
+                    total_carbs += carbs
+                    total_fats += fats
+                    
+                    results.append({
+                        "food_id": None,
+                        "name": food_name,
+                        "grams": grams,
+                        "calories": round(calories, 1),
+                        "protein": round(protein, 1),
+                        "carbs": round(carbs, 1),
+                        "fats": round(fats, 1),
+                        "per_100g": {
+                            "calories": nutrition_data["calories_per_100g"],
+                            "protein": nutrition_data["protein_per_100g"],
+                            "carbs": nutrition_data["carbs_per_100g"],
+                            "fats": nutrition_data["fats_per_100g"]
+                        },
+                        "source": "llm_estimate"
+                    })
+                    
+                except Exception as llm_error:
+                    # Both database and LLM failed
+                    print(f"LLM estimation failed for {food_name}: {str(llm_error)}")
+                    results.append({
+                        "food_id": None,
+                        "name": food_name,
+                        "grams": grams,
+                        "error": "Unable to estimate nutritional values"
+                    })
         
         return {
             "query": request.query,
