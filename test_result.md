@@ -279,6 +279,132 @@ backend:
           agent: "testing"
           comment: "Remove favorite working correctly, deletes favorite and returns confirmation"
 
+  - task: "Food Database Seeding"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Food database seeded successfully with 47 common foods including grains, proteins, dairy, fruits, vegetables, legumes, nuts, and oils. Startup event working correctly."
+
+  - task: "Food Search API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Food search working correctly with partial matching. GET /api/foods returns all foods (limit 20 default), GET /api/foods?query=chicken finds chicken foods, case-insensitive search working properly."
+
+  - task: "Diary Entry Creation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Diary entry creation working correctly. POST /api/diary/entry creates entries with proper macro tracking, supports both food_id references and custom foods."
+
+  - task: "Diary Day Retrieval API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Initial test failed due to route ordering - /api/diary/average-calories was being matched by /api/diary/{date}"
+        - working: true
+          agent: "testing"
+          comment: "Fixed route ordering issue by moving average-calories route before date route. GET /api/diary/{date} working correctly, returns entries grouped by meal type with accurate totals calculation."
+
+  - task: "Diary Entry Update API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Diary entry update working correctly. PUT /api/diary/entry/{entry_id} recalculates macros proportionally when grams are updated, handles both food database references and custom foods."
+
+  - task: "Diary Entry Deletion API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Diary entry deletion working correctly. DELETE /api/diary/entry/{entry_id} removes entries and returns confirmation."
+
+  - task: "Weight Tracking API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Weight tracking working correctly. POST /api/weight logs weight entries, handles updates for existing dates, returns proper weight entry data."
+
+  - task: "Weight History API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Weight history working correctly. GET /api/weight/history?days=30 returns weight entries sorted by date, proper date filtering working."
+
+  - task: "Average Calories API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Initial test failed due to route ordering conflict with /api/diary/{date}"
+        - working: true
+          agent: "testing"
+          comment: "Fixed route ordering issue. GET /api/diary/average-calories?days=7 working correctly, calculates average daily calories over specified period, returns days tracked and daily totals."
+
+  - task: "AI Meal to Diary Conversion API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "AI meal to diary conversion working correctly. POST /api/diary/add-ai-meal converts AI-generated meals to diary entries, preserves nutritional data, marks entries as from_ai_plan."
+
 frontend:
   - task: "User Registration Flow"
     implemented: true
