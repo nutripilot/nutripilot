@@ -868,6 +868,22 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+
+/* Profile Edit */
+.profile-edit-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.profile-edit-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 48px;
+  box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.08);
+}
+
   padding: 6px 12px;
   background: rgba(0, 128, 255, 0.1);
   border-radius: 6px;
