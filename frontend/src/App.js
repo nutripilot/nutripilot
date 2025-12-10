@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 import { ToastContainer, toast } from './Toast';
 import { FoodSearchModal } from './FoodSearchModal';
+import { WeightChart } from './WeightChart';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
