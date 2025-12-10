@@ -745,6 +745,7 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "protein": entry.protein,
         "carbs": entry.carbs,
         "fats": entry.fats,
+        "source": entry.source,
         "created_at": datetime.utcnow().isoformat()
     }
     
