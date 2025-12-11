@@ -295,7 +295,11 @@ function ProfileSetup({ token, setUser, setCurrentView }) {
         age: parseInt(formData.age),
         foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
         allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
-        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : []
+        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : [],
+        daily_protein_target: formData.daily_protein_target ? parseFloat(formData.daily_protein_target) : null,
+        daily_carb_target: formData.daily_carb_target ? parseFloat(formData.daily_carb_target) : null,
+        daily_fat_target: formData.daily_fat_target ? parseFloat(formData.daily_fat_target) : null,
+        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null
       };
 
       const response = await fetch(`${API_URL}/api/profile`, {
@@ -2251,7 +2255,11 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         age: parseInt(formData.age),
         foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
         allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
-        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : []
+        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : [],
+        daily_protein_target: formData.daily_protein_target ? parseFloat(formData.daily_protein_target) : null,
+        daily_carb_target: formData.daily_carb_target ? parseFloat(formData.daily_carb_target) : null,
+        daily_fat_target: formData.daily_fat_target ? parseFloat(formData.daily_fat_target) : null,
+        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null
       };
 
       const response = await fetch(`${API_URL}/api/profile`, {
