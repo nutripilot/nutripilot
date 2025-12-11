@@ -1042,6 +1042,69 @@ function Dashboard({ token, user }) {
           </div>
         )}
       </div>
+      {/* Auto-Generate Meals for Remaining Calories */}
+      <div className="food-lookup-card">
+        <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
+        <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
+          Generate 2-3 meals to fill your remaining daily calories using foods from our database
+        </p>
+        
+        <button 
+          className="btn-primary"
+          onClick={generateMealsForRemaining}
+          disabled={generatingMeals}
+          style={{marginBottom: '16px'}}
+        >
+          {generatingMeals ? 'Generating Meals...' : 'Generate Meals for Remaining Calories'}
+        </button>
+
+        {generatedMeals && (
+          <div className="generated-meals-result">
+            <div className="generated-meals-summary">
+              <h4>Generated Meals Summary</h4>
+              <div className="summary-stats">
+                <span>Calories Remaining: {generatedMeals.calories_remaining} cal</span>
+                <span>Generated: {generatedMeals.totals.calories} cal</span>
+                <span>P: {generatedMeals.totals.protein}g</span>
+                <span>C: {generatedMeals.totals.carbs}g</span>
+                <span>F: {generatedMeals.totals.fats}g</span>
+              </div>
+            </div>
+
+            <div className="generated-meals-list">
+              {generatedMeals.meals.map((meal, mealIndex) => (
+                <div key={mealIndex} className="generated-meal-card">
+                  <h5>{meal.name}</h5>
+                  <div className="meal-totals">
+                    <span>{meal.totals.calories} cal</span>
+                    <span>P: {meal.totals.protein}g</span>
+                    <span>C: {meal.totals.carbs}g</span>
+                    <span>F: {meal.totals.fats}g</span>
+                  </div>
+                  <div className="meal-foods">
+                    {meal.foods.map((food, foodIndex) => (
+                      <div key={foodIndex} className="meal-food-item">
+                        <span className="food-name">{food.name}</span>
+                        <span className="food-amount">{food.grams}g</span>
+                        <span className="food-calories">{food.calories} cal</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button 
+              className="btn-primary"
+              onClick={addGeneratedMealsToDiary}
+              disabled={addingMeals}
+              style={{marginTop: '16px'}}
+            >
+              {addingMeals ? 'Adding to Diary...' : 'Add All Meals to Diary'}
+            </button>
+          </div>
+        )}
+      </div>
 
       {!mealPlan && !loading && (
         <div className="empty-state">
