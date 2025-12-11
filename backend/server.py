@@ -225,6 +225,8 @@ async def generate_meal_plan_with_ai(user_profile: dict, calorie_target: int, da
     Generate a detailed meal plan in JSON format with breakfast, lunch, dinner, and 2 snacks.
     Each meal should include: name, recipe instructions, calories, protein (g), carbs (g), fats (g), and ingredients for shopping list.
     
+    IMPORTANT: DO NOT include any pork products (pork, bacon, ham, prosciutto, salami, pepperoni, pancetta, lard, chorizo, sausage, hot dog, hog, gammon, ribs, cutlet, pork chop, pulled pork, pork belly, pork loin, tenderloin, spare rib). Use alternative proteins like chicken, turkey, beef, fish, eggs, or plant-based options.
+    
     User Profile:
     - Daily Calorie Target: {calorie_target} calories
     - Diet Type: {user_profile.get('diet_type', 'regular')}
