@@ -808,6 +808,64 @@ function Dashboard({ token, user }) {
       toast.error('Network error');
     }
   };
+  const generateMealsForRemaining = async () => {
+    setGeneratingMeals(true);
+    setGeneratedMeals(null);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/meals/generate-for-remaining?date=${selectedDate}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setGeneratedMeals(data);
+        toast.success('Generated meals for remaining calories!');
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to generate meals');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setGeneratingMeals(false);
+    }
+  };
+
+  const addGeneratedMealsToDiary = async () => {
+    if (!generatedMeals) return;
+    
+    setAddingMeals(true);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/diary/add-generated-meals`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          meals: generatedMeals.meals
+        })
+      });
+
+      if (response.ok) {
+        toast.success('Added all meals to diary!');
+        setGeneratedMeals(null);
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to add meals to diary');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setAddingMeals(false);
+    }
+  };
 
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
