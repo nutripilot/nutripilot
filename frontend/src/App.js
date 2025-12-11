@@ -1180,7 +1180,7 @@ function WeeklyView({ token, user }) {
 
   const loadAverageCalories = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/diary/average-calories?days=7`, {
+      const response = await fetch(`${API_URL}/api/diary/average-calories?week_start=${weekStart}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
