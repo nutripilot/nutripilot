@@ -294,6 +294,8 @@ async def swap_meal_with_ai(original_meal: dict, meal_type: str, user_profile: d
     
     system_message = f"""You are a professional nutritionist. Generate a single replacement meal in JSON format.
     
+    IMPORTANT: DO NOT include any pork products (pork, bacon, ham, prosciutto, salami, pepperoni, pancetta, lard, chorizo, sausage, hot dog, hog, gammon, ribs, cutlet, pork chop, pulled pork, pork belly, pork loin, tenderloin, spare rib). Use alternative proteins like chicken, turkey, beef, fish, eggs, or plant-based options.
+    
     Meal Type: {meal_type}
     Target Calories: {target_calories} (±50 calories)
     Diet Type: {user_profile.get('diet_type', 'regular')}
