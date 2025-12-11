@@ -1441,7 +1441,7 @@ function FavoritesView({ token }) {
 
   return (
     <div className="favorites-container">
-      <h1 className="heading-1">Favorite Meals</h1>
+      <h1 className="heading-1">Favorite Foods</h1>
 
       {loading ? (
         <div className="loading-state">
@@ -1449,20 +1449,21 @@ function FavoritesView({ token }) {
         </div>
       ) : favorites.length === 0 ? (
         <div className="empty-state">
-          <p className="body-large">No favorite meals yet</p>
-          <p className="body-small">Add meals to favorites from your meal plans</p>
+          <p className="body-large">No favorite foods yet</p>
+          <p className="body-small">Add foods to favorites from Quick Lookup or Diary</p>
         </div>
       ) : (
         <div className="favorites-grid">
           {favorites.map(favorite => (
             <div key={favorite.favorite_id} className="favorite-card">
               <div className="favorite-header">
-                <span className="meal-type-badge">{favorite.meal_type}</span>
+                <h3 className="food-name">{favorite.food_name}</h3>
                 <button 
-                  className="remove-button"
+                  className="star-button favorited"
                   onClick={() => removeFavorite(favorite.favorite_id)}
+                  title="Remove from favorites"
                 >
-                  ×
+                  ⭐
                 </button>
               </div>
               
