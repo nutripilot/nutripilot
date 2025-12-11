@@ -1260,6 +1260,16 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
                 })
             else:
                 # Food not found in database - use LLM estimation as fallback
+                # Check if food name contains pork keywords
+                if contains_pork(food_name):
+                    results.append({
+                        "food_id": None,
+                        "name": food_name,
+                        "grams": grams,
+                        "error": PORK_ERROR_MESSAGE
+                    })
+                    continue
+                
                 try:
                     # Determine if LLM should estimate raw or cooked
                     food_state = "raw/uncooked" if not has_cooking_keyword else "cooked/prepared"
