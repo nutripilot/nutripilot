@@ -1102,6 +1102,10 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
     original_query = request.query
     query = original_query.lower().strip()
     
+    # Check if query contains pork keywords
+    if contains_pork(query):
+        raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+    
     # Synonym/normalization mapping (in-code, no extra LLM calls)
     synonym_map = {
         "moxarella": "mozzarella",
