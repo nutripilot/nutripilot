@@ -1201,6 +1201,164 @@ async def add_generated_meals_to_diary(request: AddGeneratedMealsToDiary, curren
         "entries": entries_added
     }
 
+@app.post("/api/diary/generate-smart-meal")
+async def generate_smart_meal_for_day(date: str, current_user: dict = Depends(get_current_user)):
+    """Generate smart meal suggestions based on remaining calories and macros for the day"""
+    
+    # Get user profile
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {})
+    
+    if not profile:
+        return {"error": "Please complete your profile to generate smart meals"}
+    
+    daily_calorie_target = profile.get("calorie_target", 2000)
+    daily_protein_target = profile.get("daily_protein_target") or (profile.get("weight", 70) * 1.6)
+    daily_carb_target = profile.get("daily_carb_target") or 200
+    daily_fat_target = profile.get("daily_fat_target") or 50
+    daily_fiber_target = profile.get("daily_fiber_target") or 30
+    
+    # Get diary entries for the date
+    diary_entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": date
+    }).to_list(length=1000)
+    
+    # Calculate consumed totals
+    consumed_calories = sum(e.get("calories", 0) for e in diary_entries)
+    consumed_protein = sum(e.get("protein", 0) for e in diary_entries)
+    consumed_carbs = sum(e.get("carbs", 0) for e in diary_entries)
+    consumed_fats = sum(e.get("fats", 0) for e in diary_entries)
+    consumed_fiber = sum(e.get("fiber", 0) for e in diary_entries)
+    
+    # Calculate remaining
+    remaining_calories = max(0, daily_calorie_target - consumed_calories)
+    remaining_protein = max(0, daily_protein_target - consumed_protein)
+    remaining_carbs = max(0, daily_carb_target - consumed_carbs)
+    remaining_fats = max(0, daily_fat_target - consumed_fats)
+    remaining_fiber = max(0, daily_fiber_target - consumed_fiber)
+    
+    # Check if already close to target
+    if remaining_calories <= 100:
+        return {
+            "message": "You're already very close to your calorie target for today.",
+            "suggestions": []
+        }
+    
+    # Get available foods (excluding pork)
+    foods = await db.foods.find({}, {"_id": 0}).to_list(length=100)
+    foods = [f for f in foods if not contains_pork(f.get("name", ""))]
+    
+    # Get user's favorites
+    favorites = await db.favorite_foods.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).to_list(length=50)
+    
+    # Generate meal using AI
+    prompt = f"""Generate 2-3 balanced meal options to fill these remaining nutritional needs:
+
+Remaining targets:
+- Calories: {remaining_calories:.0f} (±10% tolerance)
+- Protein: {remaining_protein:.1f}g (PRIORITY - try to meet this)
+- Carbs: {remaining_carbs:.1f}g
+- Fats: {remaining_fats:.1f}g
+- Fiber: {remaining_fiber:.1f}g
+
+Available foods from database:
+{chr(10).join([f"- {f['name']}: {f['calories_per_100g']} cal, P:{f['protein_per_100g']}g C:{f['carbs_per_100g']}g F:{f['fats_per_100g']}g per 100g" for f in foods[:25]])}
+
+User's favorite foods (prioritize these):
+{chr(10).join([f"- {f['food_name']}: {f['calories_per_100g']} cal per 100g" for f in favorites[:10]]) if favorites else "None"}
+
+Rules:
+- NO pork products
+- Use ONLY foods from the lists above
+- Prioritize protein if remaining > 0
+- Don't overshoot targets by more than 20%
+- Keep portions realistic (100-300g for most foods)
+- Create 2-3 different meal options
+
+Return ONLY valid JSON:
+{{
+  "suggestions": [
+    {{
+      "title": "High-Protein Dinner",
+      "foods": [
+        {{"name": "Chicken Breast (cooked)", "grams": 200}},
+        {{"name": "Brown Rice (cooked)", "grams": 150}}
+      ]
+    }}
+  ]
+}}"""
+    
+    llm_chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"smart-meal-{uuid.uuid4()}",
+        system_message="You are a nutrition expert."
+    ).with_model("openai", "gpt-4.1")
+    
+    response = await llm_chat.send_message(UserMessage(text=prompt))
+    
+    # Parse response
+    response_text = response.strip()
+    if response_text.startswith("```json"):
+        response_text = response_text[7:]
+    if response_text.startswith("```"):
+        response_text = response_text[3:]
+    if response_text.endswith("```"):
+        response_text = response_text[:-3]
+    
+    meal_data = json.loads(response_text.strip())
+    
+    # Calculate macros for each suggestion
+    foods_db = {f["name"]: f for f in foods}
+    
+    for suggestion in meal_data.get("suggestions", []):
+        suggestion["id"] = str(uuid.uuid4())
+        
+        total_calories = 0
+        total_protein = 0
+        total_carbs = 0
+        total_fats = 0
+        total_fiber = 0
+        
+        for food_item in suggestion.get("foods", []):
+            food_data = foods_db.get(food_item["name"])
+            if food_data:
+                grams = food_item["grams"]
+                ratio = grams / 100
+                
+                food_item["foodId"] = food_data.get("food_id", "")
+                food_item["calories"] = round(food_data["calories_per_100g"] * ratio, 1)
+                food_item["protein"] = round(food_data["protein_per_100g"] * ratio, 1)
+                food_item["carbs"] = round(food_data["carbs_per_100g"] * ratio, 1)
+                food_item["fats"] = round(food_data["fats_per_100g"] * ratio, 1)
+                food_item["fiber"] = round(food_data.get("fiber_per_100g", 0) * ratio, 1)
+                
+                total_calories += food_item["calories"]
+                total_protein += food_item["protein"]
+                total_carbs += food_item["carbs"]
+                total_fats += food_item["fats"]
+                total_fiber += food_item["fiber"]
+        
+        suggestion["totalCalories"] = round(total_calories, 1)
+        suggestion["protein"] = round(total_protein, 1)
+        suggestion["carbs"] = round(total_carbs, 1)
+        suggestion["fats"] = round(total_fats, 1)
+        suggestion["fiber"] = round(total_fiber, 1)
+    
+    return {
+        "remaining": {
+            "calories": round(remaining_calories, 1),
+            "protein": round(remaining_protein, 1),
+            "carbs": round(remaining_carbs, 1),
+            "fats": round(remaining_fats, 1),
+            "fiber": round(remaining_fiber, 1)
+        },
+        "suggestions": meal_data.get("suggestions", [])
+    }
+
 @app.post("/api/diary/add-ai-meal")
 async def add_ai_meal_to_diary(request: AddAIMealToDiary, current_user: dict = Depends(get_current_user)):
     """Convert an AI-generated meal to diary entries"""
