@@ -83,6 +83,10 @@ class UserProfile(BaseModel):
     foods_to_avoid: List[str] = []
     allergens: List[str] = []
     cuisine_preferences: List[str] = []
+    daily_protein_target: Optional[float] = None  # grams
+    daily_carb_target: Optional[float] = None  # grams
+    daily_fat_target: Optional[float] = None  # grams
+    daily_fiber_target: Optional[float] = None  # grams
 
 class MealPlanRequest(BaseModel):
     date: str  # YYYY-MM-DD
