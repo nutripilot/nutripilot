@@ -2078,13 +2078,27 @@ function DiaryView({ token, user }) {
             </div>
             <div className="modal-body">
               <div className="form-group">
-                <label>Weight (kg)</label>
+                <label>Weight</label>
+                <div className="weight-unit-toggle">
+                  <button
+                    className={`unit-btn ${weightUnit === 'kg' ? 'active' : ''}`}
+                    onClick={() => handleWeightUnitToggle('kg')}
+                  >
+                    KG
+                  </button>
+                  <button
+                    className={`unit-btn ${weightUnit === 'lbs' ? 'active' : ''}`}
+                    onClick={() => handleWeightUnitToggle('lbs')}
+                  >
+                    LBS
+                  </button>
+                </div>
                 <input
                   type="number"
                   step="0.1"
                   value={weightValue}
                   onChange={(e) => setWeightValue(e.target.value)}
-                  placeholder="70.5"
+                  placeholder={weightUnit === 'kg' ? '70.5' : '155.4'}
                   autoFocus
                 />
               </div>
