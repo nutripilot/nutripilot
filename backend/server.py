@@ -424,6 +424,25 @@ async def update_profile(profile: UserProfile, current_user: dict = Depends(get_
     profile_data["calorie_target"] = calorie_target
     profile_data["bmr"] = bmr
     profile_data["tdee"] = tdee
+    
+    # Calculate default macro targets if not provided
+    if profile_data["daily_protein_target"] is None:
+        profile_data["daily_protein_target"] = round(profile.weight * 1.6, 1)  # 1.6g per kg
+    
+    if profile_data["daily_fat_target"] is None:
+        fat_calories = calorie_target * 0.25  # 25% of calories
+        profile_data["daily_fat_target"] = round(fat_calories / 9, 1)  # 9 cal per gram of fat
+    
+    if profile_data["daily_fiber_target"] is None:
+        profile_data["daily_fiber_target"] = 30  # Default 30g
+    
+    if profile_data["daily_carb_target"] is None:
+        # Remaining calories from carbs
+        protein_cals = profile_data["daily_protein_target"] * 4  # 4 cal per gram
+        fat_cals = profile_data["daily_fat_target"] * 9  # 9 cal per gram
+        remaining_cals = calorie_target - protein_cals - fat_cals
+        profile_data["daily_carb_target"] = round(remaining_cals / 4, 1)  # 4 cal per gram of carbs
+    
     profile_data["updated_at"] = datetime.utcnow().isoformat()
     
     await db.users.update_one(
