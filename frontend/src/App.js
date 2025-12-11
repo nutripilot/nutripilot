@@ -1374,7 +1374,7 @@ function FavoritesView({ token }) {
 
   const loadFavorites = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/favorites`, {
+      const response = await fetch(`${API_URL}/api/favorites/foods`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -1391,16 +1391,51 @@ function FavoritesView({ token }) {
 
   const removeFavorite = async (favoriteId) => {
     try {
-      const response = await fetch(`${API_URL}/api/favorites/${favoriteId}`, {
+      const response = await fetch(`${API_URL}/api/favorites/foods/${favoriteId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok) {
+        toast.success('Removed from favorites');
         setFavorites(favorites.filter(f => f.favorite_id !== favoriteId));
       }
     } catch (err) {
-      console.error('Error removing favorite:', err);
+      toast.error('Failed to remove favorite');
+    }
+  };
+
+  const addToDiary = async (favorite) => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const ratio = favorite.default_grams / 100;
+      
+      const response = await fetch(`${API_URL}/api/diary/entry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: today,
+          meal_type: 'snack',
+          custom_food_name: favorite.food_name,
+          grams: favorite.default_grams,
+          calories: favorite.calories_per_100g * ratio,
+          protein: favorite.protein_per_100g * ratio,
+          carbs: favorite.carbs_per_100g * ratio,
+          fats: favorite.fats_per_100g * ratio,
+          source: favorite.source
+        })
+      });
+
+      if (response.ok) {
+        toast.success(`Added ${favorite.food_name} to diary!`);
+      } else {
+        toast.error('Failed to add to diary');
+      }
+    } catch (err) {
+      toast.error('Network error');
     }
   };
 
