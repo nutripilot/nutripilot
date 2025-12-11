@@ -79,6 +79,15 @@ class FavoriteMealRequest(BaseModel):
     meal_plan_id: str
     meal_type: str
 
+class FavoriteFoodCreate(BaseModel):
+    food_name: str
+    default_grams: float = 100
+    calories_per_100g: float
+    protein_per_100g: float
+    carbs_per_100g: float
+    fats_per_100g: float
+    source: str = "manual"  # database/llm_estimate/openfoodfacts/manual
+
 # New Models for Phase 2: Food Tracking
 class FoodItem(BaseModel):
     name: str
