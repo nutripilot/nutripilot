@@ -818,15 +818,29 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
 
 # Get calorie average for period (MUST be before diary/{date} route)
 @app.get("/api/diary/average-calories")
-async def get_average_calories(days: int = 7, current_user: dict = Depends(get_current_user)):
-    """Get average daily calories for the last N days"""
-    start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
+async def get_average_calories(days: int = 7, week_start: str = None, current_user: dict = Depends(get_current_user)):
+    """Get average daily calories for the last N days or a specific week"""
     
-    # Get all entries since start_date
-    entries = await db.diary_entries.find({
-        "user_id": current_user["user_id"],
-        "date": {"$gte": start_date}
-    }).to_list(length=1000)
+    if week_start:
+        # Use specific week range (Monday to Sunday)
+        start_date_obj = datetime.strptime(week_start, "%Y-%m-%d")
+        end_date_obj = start_date_obj + timedelta(days=6)
+        start_date = week_start
+        end_date = end_date_obj.strftime("%Y-%m-%d")
+        
+        # Get all entries for that week
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": start_date, "$lte": end_date}
+        }).to_list(length=1000)
+    else:
+        # Use rolling N days (old behavior)
+        start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
+        
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": start_date}
+        }).to_list(length=1000)
     
     # Group by date
     daily_totals = {}
