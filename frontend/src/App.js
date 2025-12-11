@@ -273,7 +273,11 @@ function ProfileSetup({ token, setUser, setCurrentView }) {
     diet_type: 'regular',
     foods_to_avoid: '',
     allergens: '',
-    cuisine_preferences: ''
+    cuisine_preferences: '',
+    daily_protein_target: '',
+    daily_carb_target: '',
+    daily_fat_target: '',
+    daily_fiber_target: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
