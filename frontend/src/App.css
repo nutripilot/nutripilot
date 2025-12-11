@@ -192,6 +192,25 @@ body {
   font-size: 14px;
 }
 
+.star-button {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: transform 0.2s ease;
+  opacity: 0.5;
+}
+
+.star-button:hover {
+  transform: scale(1.2);
+  opacity: 1;
+}
+
+.star-button.favorited {
+  opacity: 1;
+}
+
 .link-button {
   background: none;
   border: none;
