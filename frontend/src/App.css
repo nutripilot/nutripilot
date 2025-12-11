@@ -2007,3 +2007,126 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* Generated Meals for Remaining Calories */
+.generated-meals-result {
+  margin-top: 20px;
+  padding: 20px;
+  background: var(--bg-section);
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.generated-meals-summary {
+  margin-bottom: 20px;
+  padding: 16px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+}
+
+.generated-meals-summary h4 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.summary-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.summary-stats span {
+  padding: 6px 12px;
+  background: var(--bg-section);
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.generated-meals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.generated-meal-card {
+  background: white;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.generated-meal-card h5 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.meal-totals {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.meal-totals span {
+  padding: 4px 8px;
+  background: var(--bg-section);
+  border-radius: 4px;
+}
+
+.meal-foods {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-food-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-section);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.food-name {
+  font-weight: 500;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.food-amount {
+  color: var(--text-secondary);
+  margin-right: 8px;
+}
+
+.food-calories {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 809px) {
+  .summary-stats {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .meal-food-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  
+  .food-amount,
+  .food-calories {
+    margin-right: 0;
+  }
+}
