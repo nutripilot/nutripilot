@@ -1467,30 +1467,33 @@ function FavoritesView({ token }) {
                 </button>
               </div>
               
-              <h3 className="favorite-name">{favorite.meal.name}</h3>
+              <div className="favorite-info">
+                <p className="favorite-amount">{favorite.default_grams}g default</p>
+                <p className="favorite-cals">{Math.round(favorite.calories_per_100g)} cal per 100g</p>
+              </div>
               
               <div className="favorite-macros">
                 <div className="macro">
-                  <span className="macro-value">{favorite.meal.calories}</span>
-                  <span className="macro-label">cal</span>
-                </div>
-                <div className="macro">
-                  <span className="macro-value">{favorite.meal.protein}g</span>
+                  <span className="macro-value">{favorite.protein_per_100g}g</span>
                   <span className="macro-label">protein</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{favorite.meal.carbs}g</span>
+                  <span className="macro-value">{favorite.carbs_per_100g}g</span>
                   <span className="macro-label">carbs</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{favorite.meal.fats}g</span>
+                  <span className="macro-value">{favorite.fats_per_100g}g</span>
                   <span className="macro-label">fats</span>
                 </div>
               </div>
 
-              {favorite.meal.recipe && (
-                <p className="favorite-recipe">{favorite.meal.recipe.substring(0, 150)}...</p>
-              )}
+              <button 
+                className="btn-primary btn-small"
+                onClick={() => addToDiary(favorite)}
+                style={{marginTop: '12px', width: '100%'}}
+              >
+                Add to Diary
+              </button>
             </div>
           ))}
         </div>
