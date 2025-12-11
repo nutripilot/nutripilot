@@ -730,7 +730,6 @@ async def seed_food_database():
         {"food_id": str(uuid.uuid4()), "name": "Eggs (whole, cooked)", "brand": None, "calories_per_100g": 155, "protein_per_100g": 13, "carbs_per_100g": 1.1, "fats_per_100g": 11, "fiber_per_100g": 0, "sugar_per_100g": 1.1},
         {"food_id": str(uuid.uuid4()), "name": "Egg Whites", "brand": None, "calories_per_100g": 52, "protein_per_100g": 11, "carbs_per_100g": 0.7, "fats_per_100g": 0.2, "fiber_per_100g": 0, "sugar_per_100g": 0.7},
         {"food_id": str(uuid.uuid4()), "name": "Turkey Breast (cooked)", "brand": None, "calories_per_100g": 135, "protein_per_100g": 30, "carbs_per_100g": 0, "fats_per_100g": 1.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
-        {"food_id": str(uuid.uuid4()), "name": "Pork Loin (cooked)", "brand": None, "calories_per_100g": 143, "protein_per_100g": 26, "carbs_per_100g": 0, "fats_per_100g": 3.5, "fiber_per_100g": 0, "sugar_per_100g": 0},
         
         # Dairy
         {"food_id": str(uuid.uuid4()), "name": "Greek Yogurt (plain, non-fat)", "brand": None, "calories_per_100g": 59, "protein_per_100g": 10, "carbs_per_100g": 3.6, "fats_per_100g": 0.4, "fiber_per_100g": 0, "sugar_per_100g": 3.2},
