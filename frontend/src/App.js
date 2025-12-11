@@ -1555,6 +1555,7 @@ function DiaryView({ token, user }) {
   const [loading, setLoading] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [weightValue, setWeightValue] = useState('');
+  const [weightUnit, setWeightUnit] = useState(() => localStorage.getItem('weightUnit') || 'kg');
   const [weightHistory, setWeightHistory] = useState([]);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
