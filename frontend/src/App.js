@@ -529,7 +529,7 @@ function Dashboard({ token, user }) {
     "egg", "eggs", "egg white", "egg yolk",
     "banana", "apple", "orange", "strawberry", "blueberry", "grapes", "watermelon", "mango",
     "chicken breast", "chicken breast (raw)", "chicken breast (cooked)", "chicken breast (grilled)",
-    "chicken thigh", "turkey", "beef", "pork", "salmon", "tuna", "shrimp",
+    "chicken thigh", "turkey", "beef", "salmon", "tuna", "shrimp",
     "mozzarella", "mozzarella light", "cheddar cheese", "parmesan", "feta cheese",
     "yogurt", "greek yogurt", "milk", "almond milk", "skim milk",
     "bread", "white bread", "whole wheat bread", "brown bread", "sourdough",
