@@ -2090,23 +2090,47 @@ function DiaryView({ token, user }) {
                 <label>Weight</label>
                 
                 {/* Unit Toggle */}
-                <div className="weight-unit-toggle">
+                <div style={{display: 'flex', gap: '8px', marginBottom: '12px'}}>
                   <button
                     type="button"
-                    className={weightUnit === 'kg' ? 'unit-btn active' : 'unit-btn'}
                     onClick={(e) => {
                       e.preventDefault();
                       handleWeightUnitToggle('kg');
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '10px 16px',
+                      border: weightUnit === 'kg' ? '2px solid #0080FF' : '2px solid #e0e0e0',
+                      background: weightUnit === 'kg' ? '#0080FF' : 'white',
+                      borderRadius: '8px',
+                      fontFamily: 'Satoshi, sans-serif',
+                      fontSize: '14px',
+                      fontWeight: weightUnit === 'kg' ? '700' : '600',
+                      color: weightUnit === 'kg' ? 'white' : '#6b7280',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
                     }}
                   >
                     KG
                   </button>
                   <button
                     type="button"
-                    className={weightUnit === 'lbs' ? 'unit-btn active' : 'unit-btn'}
                     onClick={(e) => {
                       e.preventDefault();
                       handleWeightUnitToggle('lbs');
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '10px 16px',
+                      border: weightUnit === 'lbs' ? '2px solid #0080FF' : '2px solid #e0e0e0',
+                      background: weightUnit === 'lbs' ? '#0080FF' : 'white',
+                      borderRadius: '8px',
+                      fontFamily: 'Satoshi, sans-serif',
+                      fontSize: '14px',
+                      fontWeight: weightUnit === 'lbs' ? '700' : '600',
+                      color: weightUnit === 'lbs' ? 'white' : '#6b7280',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
                     }}
                   >
                     LBS
