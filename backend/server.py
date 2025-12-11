@@ -948,7 +948,8 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         "calories": sum(e.get("calories", 0) for e in entries),
         "protein": sum(e.get("protein", 0) for e in entries),
         "carbs": sum(e.get("carbs", 0) for e in entries),
-        "fats": sum(e.get("fats", 0) for e in entries)
+        "fats": sum(e.get("fats", 0) for e in entries),
+        "fiber": sum(e.get("fiber", 0) for e in entries)
     }
     
     # Group by meal type
