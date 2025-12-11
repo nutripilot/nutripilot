@@ -1365,6 +1365,11 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
         cached_product = await db.barcode_products.find_one({"barcode": barcode})
         
         if cached_product:
+            # Check if cached product contains pork
+            product_name = cached_product.get("product_name", "")
+            categories = cached_product.get("categories", "")
+            if contains_pork(product_name) or contains_pork(categories):
+                raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
             return convert_objectid_to_str(cached_product)
         
         # Query Open Food Facts API
