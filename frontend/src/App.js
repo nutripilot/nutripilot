@@ -1241,20 +1241,28 @@ function WeeklyView({ token, user }) {
                     const range = maxWeight - minWeight || 1;
                     const height = ((entry.weight_kg - minWeight) / range) * 100;
                     
+                    const displayWeight = weightUnit === 'lbs' 
+                      ? (entry.weight_kg * 2.20462).toFixed(1)
+                      : entry.weight_kg.toFixed(1);
+                    
                     return (
                       <div key={entry.date} className="weight-bar-wrapper">
                         <div 
                           className="weight-bar" 
                           style={{ height: `${Math.max(height, 5)}%` }}
-                          title={`${entry.date}: ${entry.weight_kg}kg`}
+                          title={`${entry.date}: ${displayWeight}${weightUnit}`}
                         ></div>
                       </div>
                     );
                   })}
                 </div>
                 <div className="weight-labels">
-                  <span>Start: {weightHistory[0]?.weight_kg}kg</span>
-                  <span>Latest: {weightHistory[weightHistory.length - 1]?.weight_kg}kg</span>
+                  <span>Start: {weightUnit === 'lbs' 
+                    ? (weightHistory[0]?.weight_kg * 2.20462).toFixed(1) 
+                    : weightHistory[0]?.weight_kg.toFixed(1)}{weightUnit}</span>
+                  <span>Latest: {weightUnit === 'lbs' 
+                    ? (weightHistory[weightHistory.length - 1]?.weight_kg * 2.20462).toFixed(1) 
+                    : weightHistory[weightHistory.length - 1]?.weight_kg.toFixed(1)}{weightUnit}</span>
                 </div>
               </div>
             )}
