@@ -2422,7 +2422,62 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
             />
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+          <div style={{marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--border-light)'}}>
+            <h3 className="heading-4" style={{marginBottom: '16px'}}>Daily Macro Targets (optional)</h3>
+            <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
+              Leave empty to use auto-calculated defaults based on your profile
+            </p>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Protein (g)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={formData.daily_protein_target}
+                  onChange={(e) => setFormData({...formData, daily_protein_target: e.target.value})}
+                  placeholder="Auto-calculated"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Carbs (g)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={formData.daily_carb_target}
+                  onChange={(e) => setFormData({...formData, daily_carb_target: e.target.value})}
+                  placeholder="Auto-calculated"
+                />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Fats (g)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={formData.daily_fat_target}
+                  onChange={(e) => setFormData({...formData, daily_fat_target: e.target.value})}
+                  placeholder="Auto-calculated"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Fiber (g)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={formData.daily_fiber_target}
+                  onChange={(e) => setFormData({...formData, daily_fiber_target: e.target.value})}
+                  placeholder="Auto-calculated"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
             <button type="submit" className="btn-primary" disabled={saving} style={{ flex: 1 }}>
               {saving ? 'Saving...' : 'Update Profile'}
             </button>
