@@ -1355,31 +1355,36 @@ body {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  width: 100%;
 }
 
-.unit-btn {
+.weight-unit-toggle .unit-btn {
   flex: 1;
-  padding: 8px 16px;
-  border: 1px solid var(--border-medium);
+  padding: 10px 16px;
+  border: 1.5px solid var(--border-medium);
   background: white;
-  border-radius: 6px;
-  font-family: 'Satoshi';
+  border-radius: 8px;
+  font-family: 'Satoshi', sans-serif;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
+  text-align: center;
+  min-width: 60px;
 }
 
-.unit-btn:hover {
+.weight-unit-toggle .unit-btn:hover {
   border-color: var(--brand-primary);
   color: var(--brand-primary);
+  background: rgba(0, 128, 255, 0.05);
 }
 
-.unit-btn.active {
+.weight-unit-toggle .unit-btn.active {
   background: var(--brand-primary);
   color: white;
   border-color: var(--brand-primary);
+  font-weight: 700;
 }
 
 /* Premium Diary Upgrade */
