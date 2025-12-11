@@ -1130,6 +1130,7 @@ function WeeklyView({ token, user }) {
   const [weightHistory, setWeightHistory] = useState([]);
   const [averageCalories, setAverageCalories] = useState(null);
   const [loading, setLoading] = useState(false);
+  const weightUnit = localStorage.getItem('weightUnit') || 'kg';
 
   useEffect(() => {
     loadWeeklyPlans();
