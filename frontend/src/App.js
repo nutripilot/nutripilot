@@ -1705,6 +1705,9 @@ function DiaryView({ token, user }) {
   const [scannedProduct, setScannedProduct] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editGrams, setEditGrams] = useState('');
+  const [showSmartMealModal, setShowSmartMealModal] = useState(false);
+  const [smartMealSuggestions, setSmartMealSuggestions] = useState(null);
+  const [generatingSmartMeal, setGeneratingSmartMeal] = useState(false);
 
   useEffect(() => {
     loadDiary(selectedDate);
