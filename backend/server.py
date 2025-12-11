@@ -1411,6 +1411,12 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
                 "source": "Open Food Facts"
             }
             
+            # Check if product contains pork
+            product_name = product_data["product_name"]
+            categories = product_data["categories"]
+            if contains_pork(product_name) or contains_pork(categories):
+                raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+            
             # Cache the product in our database for future lookups
             await db.barcode_products.insert_one(product_data.copy())
             
