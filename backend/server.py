@@ -629,6 +629,59 @@ async def remove_favorite(favorite_id: str, current_user: dict = Depends(get_cur
     
     return {"message": "Removed from favorites"}
 
+# Food Favorites
+@app.post("/api/favorites/foods")
+async def add_favorite_food(food: FavoriteFoodCreate, current_user: dict = Depends(get_current_user)):
+    """Add a food to favorites"""
+    # Check if already favorited
+    existing = await db.favorite_foods.find_one({
+        "user_id": current_user["user_id"],
+        "food_name": food.food_name
+    })
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="Food already in favorites")
+    
+    favorite_id = str(uuid.uuid4())
+    favorite = {
+        "favorite_id": favorite_id,
+        "user_id": current_user["user_id"],
+        "food_name": food.food_name,
+        "default_grams": food.default_grams,
+        "calories_per_100g": food.calories_per_100g,
+        "protein_per_100g": food.protein_per_100g,
+        "carbs_per_100g": food.carbs_per_100g,
+        "fats_per_100g": food.fats_per_100g,
+        "source": food.source,
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    await db.favorite_foods.insert_one(favorite)
+    return {"message": "Added to favorites", "favorite_id": favorite_id}
+
+@app.get("/api/favorites/foods")
+async def get_favorite_foods(current_user: dict = Depends(get_current_user)):
+    """Get all favorite foods"""
+    favorites = await db.favorite_foods.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).to_list(length=100)
+    
+    return favorites
+
+@app.delete("/api/favorites/foods/{favorite_id}")
+async def remove_favorite_food(favorite_id: str, current_user: dict = Depends(get_current_user)):
+    """Remove a food from favorites"""
+    result = await db.favorite_foods.delete_one({
+        "favorite_id": favorite_id,
+        "user_id": current_user["user_id"]
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Favorite not found")
+    
+    return {"message": "Removed from favorites"}
+
 
 # ==================== PHASE 2: FOOD TRACKING & MACROS ====================
 
