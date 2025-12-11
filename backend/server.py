@@ -1168,6 +1168,38 @@ Return ONLY valid JSON:
         }
     }
 
+@app.post("/api/diary/add-generated-meals")
+async def add_generated_meals_to_diary(request: AddGeneratedMealsToDiary, current_user: dict = Depends(get_current_user)):
+    """Add generated meals to diary"""
+    entries_added = []
+    
+    for meal in request.meals:
+        for food_item in meal.get("foods", []):
+            entry_id = str(uuid.uuid4())
+            meal_entry = {
+                "entry_id": entry_id,
+                "user_id": current_user["user_id"],
+                "date": request.date,
+                "meal_type": meal.get("name", "snack").lower(),
+                "food_id": None,
+                "custom_food_name": food_item["name"],
+                "grams": food_item["grams"],
+                "calories": food_item.get("calories", 0),
+                "protein": food_item.get("protein", 0),
+                "carbs": food_item.get("carbs", 0),
+                "fats": food_item.get("fats", 0),
+                "source": "ai_generated",
+                "created_at": datetime.utcnow().isoformat()
+            }
+            
+            await db.diary_entries.insert_one(meal_entry)
+            entries_added.append(convert_objectid_to_str(meal_entry))
+    
+    return {
+        "message": f"Added {len(entries_added)} food items to diary",
+        "entries": entries_added
+    }
+
 @app.post("/api/diary/add-ai-meal")
 async def add_ai_meal_to_diary(request: AddAIMealToDiary, current_user: dict = Depends(get_current_user)):
     """Convert an AI-generated meal to diary entries"""
