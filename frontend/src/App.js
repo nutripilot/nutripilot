@@ -529,6 +529,11 @@ function Dashboard({ token, user }) {
   const [showAutocomplete, setShowAutocomplete] = useState(false);
   const [autocompleteSuggestions, setAutocompleteSuggestions] = useState([]);
 
+  // Auto-Generate Meals state
+  const [generatedMeals, setGeneratedMeals] = useState(null);
+  const [generatingMeals, setGeneratingMeals] = useState(false);
+  const [addingMeals, setAddingMeals] = useState(false);
+
   // Static food autocomplete list
   const commonFoods = [
     "rice", "white rice (raw)", "white rice (cooked)", "brown rice (raw)", "brown rice (cooked)",
