@@ -2225,7 +2225,11 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           diet_type: data.diet_type,
           foods_to_avoid: data.foods_to_avoid.join(', '),
           allergens: data.allergens.join(', '),
-          cuisine_preferences: data.cuisine_preferences.join(', ')
+          cuisine_preferences: data.cuisine_preferences.join(', '),
+          daily_protein_target: data.daily_protein_target || '',
+          daily_carb_target: data.daily_carb_target || '',
+          daily_fat_target: data.daily_fat_target || '',
+          daily_fiber_target: data.daily_fiber_target || ''
         });
       }
     } catch (err) {
