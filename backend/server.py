@@ -151,6 +151,9 @@ class FoodQueryRequest(BaseModel):
 class BarcodeRequest(BaseModel):
     barcode: str
 
+class AddGeneratedMealsToDiary(BaseModel):
+    date: str  # YYYY-MM-DD
+    meals: List[Dict]  # List of generated meals to add
 
 
 # ==================== UTILITIES ====================
