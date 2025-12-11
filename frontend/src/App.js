@@ -875,12 +875,21 @@ function Dashboard({ token, user }) {
                         <h4 className="food-result-name">{item.name}</h4>
                         <p className="food-result-amount">{item.grams}g</p>
                       </div>
-                      <button
-                        className="btn-secondary btn-small"
-                        onClick={() => addQueryItemToDiary(item)}
-                      >
-                        Add to Diary
-                      </button>
+                      <div style={{display: 'flex', gap: '8px'}}>
+                        <button
+                          className="star-button"
+                          onClick={() => toggleFavorite(item)}
+                          title="Add to favorites"
+                        >
+                          ⭐
+                        </button>
+                        <button
+                          className="btn-secondary btn-small"
+                          onClick={() => addQueryItemToDiary(item)}
+                        >
+                          Add to Diary
+                        </button>
+                      </div>
                     </div>
                     
                     <div className="food-result-macros">
