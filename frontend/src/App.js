@@ -762,6 +762,40 @@ function Dashboard({ token, user }) {
     }
   };
 
+  const toggleFavorite = async (item) => {
+    try {
+      const response = await fetch(`${API_URL}/api/favorites/foods`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          food_name: item.name,
+          default_grams: item.grams,
+          calories_per_100g: item.per_100g.calories,
+          protein_per_100g: item.per_100g.protein,
+          carbs_per_100g: item.per_100g.carbs,
+          fats_per_100g: item.per_100g.fats,
+          source: item.source || 'manual'
+        })
+      });
+
+      if (response.ok) {
+        toast.success('Added to favorites!');
+      } else {
+        const errorData = await response.json();
+        if (errorData.detail && errorData.detail.includes('already')) {
+          toast.info('Already in favorites');
+        } else {
+          toast.error('Failed to add to favorites');
+        }
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
 
