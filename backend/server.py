@@ -1041,6 +1041,130 @@ async def delete_meal_entry(entry_id: str, current_user: dict = Depends(get_curr
     return {"message": "Entry deleted successfully"}
 
 # Add AI Meal to Diary
+@app.post("/api/meals/generate-for-remaining")
+async def generate_meals_for_remaining(date: str, current_user: dict = Depends(get_current_user)):
+    """Generate meals to fill remaining calories for the day"""
+    
+    # Get user profile with targets
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {})
+    
+    daily_calorie_target = profile.get("calorie_target", 2000)
+    daily_protein_target = profile.get("daily_protein_target", 100)
+    daily_carb_target = profile.get("daily_carb_target", 200)
+    daily_fat_target = profile.get("daily_fat_target", 50)
+    
+    # Get diary entries for the date
+    diary_entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": date
+    }).to_list(length=1000)
+    
+    # Calculate consumed calories
+    calories_consumed = sum(e.get("calories", 0) for e in diary_entries)
+    calories_remaining = max(0, daily_calorie_target - calories_consumed)
+    
+    # Get available foods from database (excluding pork)
+    foods = await db.foods.find({}, {"_id": 0}).to_list(length=100)
+    foods = [f for f in foods if not contains_pork(f.get("name", ""))]
+    
+    # Generate meal plan using AI
+    meal_prompt = f"""Generate 2-3 simple meals to fill approximately {calories_remaining:.0f} calories.
+
+Available foods database (name, calories per 100g):
+{chr(10).join([f"- {f['name']}: {f['calories_per_100g']} cal/100g, P:{f['protein_per_100g']}g C:{f['carbs_per_100g']}g F:{f['fats_per_100g']}g" for f in foods[:30]])}
+
+Target macros: Protein {daily_protein_target}g, Carbs {daily_carb_target}g, Fats {daily_fat_target}g
+
+IMPORTANT: 
+- NO pork products allowed
+- Use only foods from the list above
+- Keep meals simple and realistic
+- Total should be {calories_remaining:.0f} ±10% calories
+
+Return ONLY valid JSON:
+{{
+  "meals": [
+    {{
+      "name": "Lunch",
+      "foods": [
+        {{"name": "Chicken Breast (cooked)", "grams": 150}},
+        {{"name": "Brown Rice (cooked)", "grams": 200}}
+      ]
+    }}
+  ]
+}}"""
+    
+    llm_chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"meal-gen-{uuid.uuid4()}",
+        system_message="You are a nutrition expert meal planner."
+    ).with_model("openai", "gpt-4.1")
+    
+    response = await llm_chat.send_message(UserMessage(text=meal_prompt))
+    
+    # Parse response
+    response_text = response.strip()
+    if response_text.startswith("```json"):
+        response_text = response_text[7:]
+    if response_text.startswith("```"):
+        response_text = response_text[3:]
+    if response_text.endswith("```"):
+        response_text = response_text[:-3]
+    
+    meal_plan = json.loads(response_text.strip())
+    
+    # Calculate macros for each meal
+    foods_db = {f["name"]: f for f in foods}
+    
+    for meal in meal_plan["meals"]:
+        meal_calories = 0
+        meal_protein = 0
+        meal_carbs = 0
+        meal_fats = 0
+        
+        for food_item in meal["foods"]:
+            food_data = foods_db.get(food_item["name"])
+            if food_data:
+                grams = food_item["grams"]
+                ratio = grams / 100
+                
+                food_item["calories"] = food_data["calories_per_100g"] * ratio
+                food_item["protein"] = food_data["protein_per_100g"] * ratio
+                food_item["carbs"] = food_data["carbs_per_100g"] * ratio
+                food_item["fats"] = food_data["fats_per_100g"] * ratio
+                
+                meal_calories += food_item["calories"]
+                meal_protein += food_item["protein"]
+                meal_carbs += food_item["carbs"]
+                meal_fats += food_item["fats"]
+        
+        meal["totals"] = {
+            "calories": round(meal_calories, 1),
+            "protein": round(meal_protein, 1),
+            "carbs": round(meal_carbs, 1),
+            "fats": round(meal_fats, 1)
+        }
+    
+    # Calculate overall totals
+    total_calories = sum(m["totals"]["calories"] for m in meal_plan["meals"])
+    total_protein = sum(m["totals"]["protein"] for m in meal_plan["meals"])
+    total_carbs = sum(m["totals"]["carbs"] for m in meal_plan["meals"])
+    total_fats = sum(m["totals"]["fats"] for m in meal_plan["meals"])
+    
+    return {
+        "calories_remaining": round(calories_remaining, 1),
+        "calories_consumed": round(calories_consumed, 1),
+        "daily_target": daily_calorie_target,
+        "meals": meal_plan["meals"],
+        "totals": {
+            "calories": round(total_calories, 1),
+            "protein": round(total_protein, 1),
+            "carbs": round(total_carbs, 1),
+            "fats": round(total_fats, 1)
+        }
+    }
+
 @app.post("/api/diary/add-ai-meal")
 async def add_ai_meal_to_diary(request: AddAIMealToDiary, current_user: dict = Depends(get_current_user)):
     """Convert an AI-generated meal to diary entries"""
