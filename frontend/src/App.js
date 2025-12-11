@@ -1690,9 +1690,43 @@ function DiaryView({ token, user }) {
     setEditGrams('');
   };
 
+  const handleWeightUnitToggle = (unit) => {
+    if (unit === weightUnit || !weightValue) {
+      setWeightUnit(unit);
+      localStorage.setItem('weightUnit', unit);
+      return;
+    }
+
+    const currentValue = parseFloat(weightValue);
+    if (isNaN(currentValue)) {
+      setWeightUnit(unit);
+      localStorage.setItem('weightUnit', unit);
+      return;
+    }
+
+    let convertedValue;
+    if (unit === 'lbs') {
+      // Converting from kg to lbs
+      convertedValue = currentValue * 2.20462;
+    } else {
+      // Converting from lbs to kg
+      convertedValue = currentValue * 0.453592;
+    }
+
+    setWeightValue(convertedValue.toFixed(1));
+    setWeightUnit(unit);
+    localStorage.setItem('weightUnit', unit);
+  };
+
   const handleLogWeight = async () => {
     if (!weightValue) return;
     
+    // Convert to kg if in lbs
+    let weightInKg = parseFloat(weightValue);
+    if (weightUnit === 'lbs') {
+      weightInKg = weightInKg * 0.453592;
+    }
+
     try {
       const response = await fetch(`${API_URL}/api/weight`, {
         method: 'POST',
@@ -1702,7 +1736,7 @@ function DiaryView({ token, user }) {
         },
         body: JSON.stringify({
           date: selectedDate,
-          weight_kg: parseFloat(weightValue)
+          weight_kg: weightInKg
         })
       });
 
