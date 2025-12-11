@@ -1351,6 +1351,37 @@ body {
   max-width: 400px;
 }
 
+.weight-unit-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.unit-btn {
+  flex: 1;
+  padding: 8px 16px;
+  border: 1px solid var(--border-medium);
+  background: white;
+  border-radius: 6px;
+  font-family: 'Satoshi';
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.unit-btn:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.unit-btn.active {
+  background: var(--brand-primary);
+  color: white;
+  border-color: var(--brand-primary);
+}
+
 /* Premium Diary Upgrade */
 .diary-summary-premium {
   background: linear-gradient(135deg, rgba(243, 234, 255, 0.4), rgba(232, 244, 255, 0.4));
