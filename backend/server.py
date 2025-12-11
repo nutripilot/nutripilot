@@ -822,7 +822,7 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
     """Get average daily calories for the last N days or a specific week"""
     
     if week_start:
-        # Use specific week range (Monday to Sunday)
+        # Use specific week range (Monday to Sunday = 7 calendar days)
         start_date_obj = datetime.strptime(week_start, "%Y-%m-%d")
         end_date_obj = start_date_obj + timedelta(days=6)
         start_date = week_start
@@ -833,6 +833,29 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
             "user_id": current_user["user_id"],
             "date": {"$gte": start_date, "$lte": end_date}
         }).to_list(length=1000)
+        
+        # Group by date
+        daily_totals = {}
+        for entry in entries:
+            date = entry["date"]
+            if date not in daily_totals:
+                daily_totals[date] = 0
+            daily_totals[date] += entry.get("calories", 0)
+        
+        # Calculate total calories for the week
+        total_calories = sum(daily_totals.values())
+        
+        # Count days tracked (days with > 0 calories)
+        days_tracked = len([cal for cal in daily_totals.values() if cal > 0])
+        
+        # Average over all 7 calendar days (not just tracked days)
+        average = total_calories / 7
+        
+        return {
+            "average_calories": round(average, 1),
+            "days_tracked": days_tracked,
+            "daily_totals": daily_totals
+        }
     else:
         # Use rolling N days (old behavior)
         start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -841,25 +864,25 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
             "user_id": current_user["user_id"],
             "date": {"$gte": start_date}
         }).to_list(length=1000)
-    
-    # Group by date
-    daily_totals = {}
-    for entry in entries:
-        date = entry["date"]
-        if date not in daily_totals:
-            daily_totals[date] = 0
-        daily_totals[date] += entry.get("calories", 0)
-    
-    if not daily_totals:
-        return {"average_calories": 0, "days_tracked": 0}
-    
-    average = sum(daily_totals.values()) / len(daily_totals)
-    
-    return {
-        "average_calories": round(average, 1),
-        "days_tracked": len(daily_totals),
-        "daily_totals": daily_totals
-    }
+        
+        # Group by date
+        daily_totals = {}
+        for entry in entries:
+            date = entry["date"]
+            if date not in daily_totals:
+                daily_totals[date] = 0
+            daily_totals[date] += entry.get("calories", 0)
+        
+        if not daily_totals:
+            return {"average_calories": 0, "days_tracked": 0}
+        
+        average = sum(daily_totals.values()) / len(daily_totals)
+        
+        return {
+            "average_calories": round(average, 1),
+            "days_tracked": len(daily_totals),
+            "daily_totals": daily_totals
+        }
 
 # Get Diary for a specific date
 @app.get("/api/diary/{date}")
