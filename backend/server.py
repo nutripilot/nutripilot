@@ -26,6 +26,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Pork filter - global list of banned keywords
+PORK_KEYWORDS = [
+    "pork", "bacon", "ham", "prosciutto", "salami", "pepperoni", 
+    "pancetta", "lard", "chorizo", "sausage", "hot dog", "hog", 
+    "gammon", "ribs", "cutlet", "pork chop", "pulled pork", 
+    "pork belly", "pork loin", "tenderloin", "spare rib"
+]
+
+def contains_pork(text: str) -> bool:
+    """Check if text contains any pork-related keywords"""
+    if not text:
+        return False
+    text_lower = text.lower()
+    return any(keyword in text_lower for keyword in PORK_KEYWORDS)
+
+PORK_ERROR_MESSAGE = "This app does not support pork products. Please choose another protein source (chicken, turkey, beef, fish, eggs, etc.)."
+
 # MongoDB setup
 MONGO_URL = os.environ.get('MONGO_URL')
 client = AsyncIOMotorClient(MONGO_URL)
