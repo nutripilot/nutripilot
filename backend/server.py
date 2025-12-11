@@ -788,6 +788,10 @@ async def startup_event():
 @app.get("/api/foods")
 async def search_foods(query: str = "", limit: int = 20, current_user: dict = Depends(get_current_user)):
     """Search for foods by name"""
+    # Check if query contains pork keywords
+    if query and contains_pork(query):
+        raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+    
     if not query:
         # Return all foods if no query
         foods = await db.foods.find().limit(limit).to_list(length=limit)
@@ -797,7 +801,10 @@ async def search_foods(query: str = "", limit: int = 20, current_user: dict = De
             "name": {"$regex": query, "$options": "i"}
         }).limit(limit).to_list(length=limit)
     
-    return convert_objectid_to_str(foods)
+    # Filter out any pork products from results
+    filtered_foods = [food for food in foods if not contains_pork(food.get("name", ""))]
+    
+    return convert_objectid_to_str(filtered_foods)
 
 # Get single food
 @app.get("/api/foods/{food_id}")
