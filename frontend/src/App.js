@@ -1291,7 +1291,22 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
 }
 
 // ==================== WEEKLY VIEW ====================
-function WeeklyView({ token, user }) {
+function WeeklyView({ token, user, subscription, setCurrentView }) {
+  const isPro = subscription?.status === 'active';
+  
+  if (!isPro) {
+    return (
+      <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
+        <h1 className="heading-2" style={{marginBottom: '16px'}}>Weekly View - Pro Feature</h1>
+        <p className="body-large" style={{marginBottom: '32px'}}>
+          Upgrade to Pro to access weekly overview, statistics, and trends.
+        </p>
+        <button className="btn-primary" onClick={() => setCurrentView('pricing')}>
+          Upgrade to Pro
+        </button>
+      </div>
+    );
+  }
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
   const [mealPlans, setMealPlans] = useState([]);
   const [weightHistory, setWeightHistory] = useState([]);
