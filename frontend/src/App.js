@@ -24,7 +24,7 @@ function App() {
 
   const fetchUserProfile = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/auth/me`, {
+      const response = await fetch(`${API_URL}/api/me`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -34,21 +34,12 @@ function App() {
         const data = await response.json();
         setUser(data);
         
-        // Fetch subscription status
-        try {
-          const subResponse = await fetch(`${API_URL}/api/user/subscription`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          if (subResponse.ok) {
-            const subData = await subResponse.json();
-            setSubscription({
-              status: subData.subscription_status || 'free',
-              plan: subData.subscription_plan
-            });
-          }
-        } catch (err) {
-          console.error('Error fetching subscription:', err);
-        }
+        // Set subscription from /api/me response
+        setSubscription({
+          status: data.isPro ? 'active' : 'free',
+          plan: data.subscription_plan,
+          isPro: data.isPro
+        });
         
         if (!data.profile_completed) {
           setCurrentView('profile-setup');
