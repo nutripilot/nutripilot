@@ -2082,6 +2082,15 @@ async def get_payment_status(session_id: str, current_user: dict = Depends(get_c
                 }
             )
             
+            # Send Pro activation email (non-blocking)
+            asyncio.create_task(
+                send_email_async(
+                    recipient_email=current_user["email"],
+                    subject="🎉 Welcome to Nutripilot Pro!",
+                    html_content=get_pro_activation_email_html(current_user.get("name", "there"))
+                )
+            )
+            
             return {
                 "status": checkout_status.status,
                 "payment_status": checkout_status.payment_status,
