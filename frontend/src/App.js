@@ -2695,12 +2695,25 @@ function PaymentSuccess({ token, setSubscription, setCurrentView }) {
             
             if (data.payment_status === 'paid') {
               setSuccess(true);
-              setSubscription({
-                status: 'active',
-                plan: 'pro_monthly'
-              });
               setChecking(false);
               toast.success('Payment successful! You are now a Pro member.');
+              
+              // Re-fetch user info to update isPro status
+              try {
+                const meResponse = await fetch(`${API_URL}/api/me`, {
+                  headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (meResponse.ok) {
+                  const meData = await meResponse.json();
+                  setSubscription({
+                    status: meData.isPro ? 'active' : 'free',
+                    plan: meData.subscription_plan,
+                    isPro: meData.isPro
+                  });
+                }
+              } catch (err) {
+                console.error('Error refetching user:', err);
+              }
               
               // Redirect to dashboard after 2 seconds
               setTimeout(() => {
