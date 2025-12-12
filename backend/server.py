@@ -171,6 +171,13 @@ class AddGeneratedMealsToDiary(BaseModel):
     date: str  # YYYY-MM-DD
     meals: List[Dict]  # List of generated meals to add
 
+class CreateCheckoutRequest(BaseModel):
+    plan_id: str
+    origin_url: str
+
+class CheckoutStatusRequest(BaseModel):
+    session_id: str
+
 
 # ==================== UTILITIES ====================
 
