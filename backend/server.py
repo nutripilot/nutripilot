@@ -15,6 +15,7 @@ import asyncio
 import json
 import logging
 import resend
+import stripe
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 load_dotenv()
