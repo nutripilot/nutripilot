@@ -4,7 +4,7 @@
   /* Backgrounds */
   --bg-page: #FFFFFF;
   --bg-card: #FFFFFF;
-  --bg-section: rgba(243, 234, 255, 0.3);
+  --bg-section: #F5F7FA;
   
   /* Text */
   --text-primary: rgb(24, 24, 24);
@@ -16,14 +16,16 @@
   --border-medium: rgba(24, 24, 24, 0.2);
   --border-strong: rgba(24, 24, 24, 0.3);
   
-  /* Brand Colors */
-  --brand-primary: rgb(0, 128, 255);
-  --brand-hover: rgb(0, 153, 255);
-  --brand-active: rgb(0, 102, 204);
+  /* Brand Colors - Fitness/Nutrition Palette */
+  --brand-primary: #0F3D5E;
+  --brand-hover: #1A5780;
+  --brand-active: #0A2840;
+  --brand-accent: #4A90B8;
+  --brand-light: #E8F2F7;
   
   /* Gradients */
-  --gradient-button: linear-gradient(168deg, rgb(67, 67, 67) -63%, rgb(0, 0, 0) 100%);
-  --gradient-hero: linear-gradient(135deg, rgba(243, 234, 255, 0.8) 0%, rgba(255, 232, 240, 0.8) 25%, rgba(232, 244, 255, 0.8) 50%, rgba(255, 232, 213, 0.8) 75%, rgba(243, 234, 255, 0.8) 100%);
+  --gradient-button: linear-gradient(135deg, #0F3D5E 0%, #1A5780 100%);
+  --gradient-hero: linear-gradient(135deg, rgba(15, 61, 94, 0.05) 0%, rgba(74, 144, 184, 0.05) 100%);
 }
 
 * {
