@@ -403,12 +403,13 @@ body {
 }
 
 .nav-link:hover {
-  background: rgba(24, 24, 24, 0.05);
+  background: var(--brand-light);
   color: var(--brand-primary);
 }
 
 .nav-link.active {
-  background: rgba(24, 24, 24, 0.1);
+  background: var(--brand-light);
+  color: var(--brand-primary);
   font-weight: 600;
 }
 
