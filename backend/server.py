@@ -536,6 +536,15 @@ async def register(user_data: UserRegister):
     
     await db.users.insert_one(user)
     
+    # Send welcome email (non-blocking)
+    asyncio.create_task(
+        send_email_async(
+            recipient_email=user_data.email,
+            subject="Welcome to Nutripilot!",
+            html_content=get_welcome_email_html(user_data.name)
+        )
+    )
+    
     # Create token
     token = create_access_token({"sub": user_id})
     
