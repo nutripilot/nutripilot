@@ -215,6 +215,134 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
+async def send_email_async(recipient_email: str, subject: str, html_content: str):
+    """Send email using Resend API (non-blocking)"""
+    params = {
+        "from": SENDER_EMAIL,
+        "to": [recipient_email],
+        "subject": subject,
+        "html": html_content
+    }
+    
+    try:
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Email sent to {recipient_email} - ID: {email.get('id')}")
+        return {"status": "success", "email_id": email.get("id")}
+    except Exception as e:
+        logger.error(f"Failed to send email to {recipient_email}: {str(e)}")
+        return {"status": "error", "error": str(e)}
+
+def get_welcome_email_html(user_name: str) -> str:
+    """Generate welcome email HTML"""
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #0F3D5E; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">Welcome to Nutripilot!</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p>Thanks for joining Nutripilot! We're excited to help you achieve your nutrition goals.</p>
+            
+            <h3 style="color: #0F3D5E; margin-top: 25px;">What You Can Do (Free):</h3>
+            <ul style="line-height: 1.8;">
+                <li>Track your daily food intake with our diary</li>
+                <li>Monitor calories and macros</li>
+                <li>Log your weight progress</li>
+            </ul>
+            
+            <h3 style="color: #0F3D5E; margin-top: 25px;">Want More? Upgrade to Pro:</h3>
+            <ul style="line-height: 1.8;">
+                <li><strong>AI-Powered Meal Plans</strong> - Personalized nutrition tailored to your goals</li>
+                <li><strong>Auto-Generate Smart Meals</strong> - Fill remaining calories intelligently</li>
+                <li><strong>Weekly Statistics</strong> - Track trends and progress over time</li>
+                <li><strong>Barcode Scanner</strong> - Quick food logging</li>
+                <li><strong>Favorites System</strong> - Save and reuse your go-to meals</li>
+            </ul>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <p style="margin-bottom: 15px;">Ready to supercharge your nutrition journey?</p>
+                <a href="#" style="display: inline-block; background: #0F3D5E; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">Upgrade to Pro - $9.99/month</a>
+            </div>
+            
+            <p style="margin-top: 30px; color: #666; font-size: 14px;">Questions? Just reply to this email - we're here to help!</p>
+        </div>
+    </body>
+    </html>
+    """
+
+def get_pro_activation_email_html(user_name: str) -> str:
+    """Generate Pro activation email HTML"""
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #0F3D5E; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">🎉 Welcome to Pro!</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p><strong>Your payment was successful!</strong> Your Pro membership is now active.</p>
+            
+            <h3 style="color: #0F3D5E; margin-top: 25px;">You Now Have Access To:</h3>
+            <ul style="line-height: 1.8;">
+                <li>✓ <strong>AI-Powered Meal Plans</strong> - Get personalized nutrition plans</li>
+                <li>✓ <strong>Auto-Generate Smart Meals</strong> - Hit your macros effortlessly</li>
+                <li>✓ <strong>Weekly Statistics</strong> - Visualize your progress</li>
+                <li>✓ <strong>Barcode Scanner</strong> - Log food in seconds</li>
+                <li>✓ <strong>Favorites System</strong> - Quick access to your meals</li>
+            </ul>
+            
+            <div style="background: #E8F2F7; padding: 20px; border-radius: 8px; margin: 25px 0;">
+                <p style="margin: 0; font-size: 14px; color: #0F3D5E;"><strong>💡 Pro Tip:</strong> Start by generating your first AI meal plan in the "AI Plans" tab!</p>
+            </div>
+            
+            <p>Thanks for upgrading and supporting Nutripilot. We're committed to helping you achieve your nutrition goals!</p>
+            
+            <p style="margin-top: 30px; color: #666; font-size: 14px;">Questions about your subscription? Reply to this email anytime.</p>
+        </div>
+    </body>
+    </html>
+    """
+
+def get_checkout_reminder_email_html(user_name: str) -> str:
+    """Generate checkout reminder email HTML"""
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #0F3D5E; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">Don't Miss Out on Pro Features</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p>We noticed you started the upgrade process but didn't complete it. No worries - we're here when you're ready!</p>
+            
+            <h3 style="color: #0F3D5E; margin-top: 25px;">Here's What You're Missing:</h3>
+            <ul style="line-height: 1.8;">
+                <li><strong>AI Meal Plans</strong> - Stop guessing, let AI create perfect meal plans</li>
+                <li><strong>Smart Meal Generation</strong> - Auto-fill your remaining calories</li>
+                <li><strong>Weekly Insights</strong> - See your trends and make better decisions</li>
+            </ul>
+            
+            <div style="background: #E8F2F7; padding: 20px; border-radius: 8px; margin: 25px 0; text-align: center;">
+                <p style="margin: 0 0 15px 0; font-size: 18px; color: #0F3D5E;"><strong>Just $9.99/month</strong></p>
+                <a href="#" style="display: inline-block; background: #0F3D5E; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">Complete Your Upgrade</a>
+            </div>
+            
+            <p>Still have questions? Hit reply and we'll help you decide if Pro is right for you.</p>
+            
+            <p style="margin-top: 30px; color: #666; font-size: 14px;">You can upgrade anytime from your Nutripilot dashboard.</p>
+        </div>
+    </body>
+    </html>
+    """
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     token = credentials.credentials
     try:
