@@ -2512,6 +2512,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
 // ==================== PRICING PAGE ====================
 function PricingView({ token, subscription }) {
   const [creating, setCreating] = useState(false);
+  const [loadingPortal, setLoadingPortal] = useState(false);
 
   const handleUpgrade = async () => {
     setCreating(true);
@@ -2543,13 +2544,47 @@ function PricingView({ token, subscription }) {
     }
   };
 
+  const handleManageSubscription = async () => {
+    setLoadingPortal(true);
+    try {
+      const response = await fetch(`${API_URL}/api/payments/create-portal-session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          return_url: window.location.origin + '/pricing'
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        window.location.href = data.url;
+      } else {
+        toast.error('Failed to open subscription portal');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setLoadingPortal(false);
+    }
+  };
+
   if (subscription?.status === 'active') {
     return (
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
         <h1 className="heading-2" style={{marginBottom: '16px'}}>You're a Pro Member! 🎉</h1>
-        <p className="body-large">
+        <p className="body-large" style={{marginBottom: '32px'}}>
           You have full access to all premium features including AI meal plans, auto-generate meals, and weekly statistics.
         </p>
+        <button 
+          className="btn-secondary" 
+          onClick={handleManageSubscription}
+          disabled={loadingPortal}
+        >
+          {loadingPortal ? 'Loading...' : 'Manage Subscription'}
+        </button>
       </div>
     );
   }
