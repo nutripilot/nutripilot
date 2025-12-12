@@ -1836,6 +1836,69 @@ function DiaryView({ token, user }) {
     setEditGrams('');
   };
 
+  const handleGenerateSmartMeal = async () => {
+    setGeneratingSmartMeal(true);
+    try {
+      const response = await fetch(`${API_URL}/api/diary/generate-smart-meal?date=${selectedDate}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSmartMealSuggestions(data);
+        setShowSmartMealModal(true);
+      } else {
+        toast.error('Failed to generate meal suggestions');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setGeneratingSmartMeal(false);
+    }
+  };
+
+  const handleAddSmartMealToDiary = async (suggestion) => {
+    try {
+      // Add each food from the suggestion to diary
+      for (const food of suggestion.foods) {
+        const response = await fetch(`${API_URL}/api/diary/entry`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            date: selectedDate,
+            meal_type: 'snack',
+            food_id: food.foodId,
+            custom_food_name: food.name,
+            grams: food.grams,
+            calories: food.calories,
+            protein: food.protein,
+            carbs: food.carbs,
+            fats: food.fats,
+            fiber: food.fiber || 0,
+            source: 'ai_generated'
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to add food');
+        }
+      }
+
+      toast.success('Meal added to diary!');
+      setShowSmartMealModal(false);
+      loadDiary(selectedDate);
+    } catch (err) {
+      toast.error('Failed to add meal to diary');
+    }
+  };
+
   const handleWeightUnitToggle = (unit) => {
     if (unit === weightUnit || !weightValue) {
       setWeightUnit(unit);
