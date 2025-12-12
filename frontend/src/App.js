@@ -526,7 +526,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
 
 // ==================== DASHBOARD ====================
 function Dashboard({ token, user, subscription, setCurrentView }) {
-  const isPro = subscription?.status === 'active';
+  const isPro = subscription?.isPro === true;
   const [mealPlan, setMealPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -1283,7 +1283,7 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
 
 // ==================== WEEKLY VIEW ====================
 function WeeklyView({ token, user, subscription, setCurrentView }) {
-  const isPro = subscription?.status === 'active';
+  const isPro = subscription?.isPro === true;
   
   if (!isPro) {
     return (
@@ -1730,7 +1730,7 @@ function FavoritesView({ token }) {
 
 // ==================== DIARY VIEW ====================
 function DiaryView({ token, user, subscription, setCurrentView }) {
-  const isPro = subscription?.status === 'active';
+  const isPro = subscription?.isPro === true;
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
   const [showFoodModal, setShowFoodModal] = useState(false);
