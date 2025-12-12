@@ -2509,6 +2509,232 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   );
 }
 
+// ==================== PRICING PAGE ====================
+function PricingView({ token, subscription }) {
+  const [creating, setCreating] = useState(false);
+
+  const handleUpgrade = async () => {
+    setCreating(true);
+    try {
+      const originUrl = window.location.origin;
+      
+      const response = await fetch(`${API_URL}/api/payments/create-checkout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          plan_id: 'pro_monthly',
+          origin_url: originUrl
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        window.location.href = data.url;
+      } else {
+        toast.error('Failed to create checkout');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  if (subscription?.status === 'active') {
+    return (
+      <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
+        <h1 className="heading-2" style={{marginBottom: '16px'}}>You're a Pro Member! 🎉</h1>
+        <p className="body-large">
+          You have full access to all premium features including AI meal plans, auto-generate meals, and weekly statistics.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container" style={{maxWidth: '1000px', margin: '0 auto', padding: '64px 24px'}}>
+      <div style={{textAlign: 'center', marginBottom: '48px'}}>
+        <h1 className="heading-1" style={{marginBottom: '16px'}}>Upgrade to Pro</h1>
+        <p className="body-large">Unlock powerful AI features to achieve your nutrition goals faster</p>
+      </div>
+
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', maxWidth: '900px', margin: '0 auto'}}>
+        {/* Free Plan */}
+        <div style={{border: '1px solid var(--border-light)', borderRadius: '12px', padding: '32px', background: 'white'}}>
+          <h3 className="heading-3" style={{marginBottom: '8px'}}>Free</h3>
+          <div style={{fontSize: '32px', fontWeight: '700', marginBottom: '24px'}}>$0<span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span></div>
+          
+          <div style={{marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)'}}>
+            <div style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '12px'}}>What's included:</div>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px'}}>Food diary & manual logging</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px'}}>Calorie & macro tracking</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px'}}>Weight tracking</span>
+              </div>
+            </div>
+          </div>
+
+          <button className="btn-secondary" style={{width: '100%'}} disabled>
+            Current Plan
+          </button>
+        </div>
+
+        {/* Pro Plan */}
+        <div style={{border: '2px solid var(--brand-primary)', borderRadius: '12px', padding: '32px', background: 'white', position: 'relative'}}>
+          <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'var(--brand-primary)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
+            RECOMMENDED
+          </div>
+          
+          <h3 className="heading-3" style={{marginBottom: '8px'}}>Pro</h3>
+          <div style={{fontSize: '32px', fontWeight: '700', marginBottom: '24px'}}>$9.99<span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span></div>
+          
+          <div style={{marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)'}}>
+            <div style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '12px'}}>Everything in Free, plus:</div>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>AI-powered meal plans</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>Auto-generate smart meals</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>Weekly statistics & trends</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px'}}>Barcode scanner</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span>✓</span>
+                <span style={{fontSize: '14px'}}>Favorites system</span>
+              </div>
+            </div>
+          </div>
+
+          <button 
+            className="btn-primary" 
+            style={{width: '100%'}} 
+            onClick={handleUpgrade}
+            disabled={creating}
+          >
+            {creating ? 'Creating Checkout...' : 'Upgrade to Pro'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== PAYMENT SUCCESS ====================
+function PaymentSuccess({ token, setSubscription, setCurrentView }) {
+  const [checking, setChecking] = useState(true);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    const checkPayment = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get('session_id');
+
+      if (!sessionId) {
+        setChecking(false);
+        return;
+      }
+
+      // Poll for payment status
+      let attempts = 0;
+      const maxAttempts = 5;
+      
+      const poll = async () => {
+        try {
+          const response = await fetch(`${API_URL}/api/payments/status/${sessionId}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            
+            if (data.payment_status === 'paid') {
+              setSuccess(true);
+              setSubscription({
+                status: 'active',
+                plan: 'pro_monthly'
+              });
+              setChecking(false);
+              toast.success('Payment successful! You are now a Pro member.');
+              
+              // Redirect to dashboard after 2 seconds
+              setTimeout(() => {
+                setCurrentView('dashboard');
+              }, 2000);
+              return;
+            }
+          }
+
+          attempts++;
+          if (attempts < maxAttempts) {
+            setTimeout(poll, 2000);
+          } else {
+            setChecking(false);
+            toast.error('Payment verification timeout. Please refresh the page.');
+          }
+        } catch (err) {
+          attempts++;
+          if (attempts < maxAttempts) {
+            setTimeout(poll, 2000);
+          } else {
+            setChecking(false);
+            toast.error('Error verifying payment');
+          }
+        }
+      };
+
+      poll();
+    };
+
+    checkPayment();
+  }, [token, setSubscription, setCurrentView]);
+
+  return (
+    <div className="container" style={{maxWidth: '600px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
+      {checking ? (
+        <>
+          <h1 className="heading-2" style={{marginBottom: '16px'}}>Processing Payment...</h1>
+          <p className="body-large">Please wait while we verify your payment.</p>
+        </>
+      ) : success ? (
+        <>
+          <h1 className="heading-2" style={{marginBottom: '16px'}}>Welcome to Pro! 🎉</h1>
+          <p className="body-large">Your subscription is now active. Redirecting...</p>
+        </>
+      ) : (
+        <>
+          <h1 className="heading-2" style={{marginBottom: '16px'}}>Payment Incomplete</h1>
+          <p className="body-large" style={{marginBottom: '24px'}}>
+            We couldn't verify your payment. Please try again or contact support.
+          </p>
+          <button className="btn-primary" onClick={() => setCurrentView('pricing')}>
+            Return to Pricing
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ==================== PROFILE EDIT ====================
 function ProfileEdit({ token, setUser, setCurrentView }) {
   const [formData, setFormData] = useState({
