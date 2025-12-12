@@ -2297,8 +2297,40 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
     return {
         "subscription_status": user.get("subscription_status", "free"),
         "subscription_plan": user.get("subscription_plan"),
-        "subscription_started_at": user.get("subscription_started_at")
+        "subscription_started_at": user.get("subscription_started_at"),
+        "stripe_customer_id": user.get("stripe_customer_id")
     }
+
+@app.post("/api/payments/create-portal-session")
+async def create_portal_session(request: dict, current_user: dict = Depends(get_current_user)):
+    """Create Stripe customer portal session for subscription management"""
+    try:
+        user = await db.users.find_one({"user_id": current_user["user_id"]})
+        
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        stripe_customer_id = user.get("stripe_customer_id")
+        
+        if not stripe_customer_id:
+            raise HTTPException(status_code=400, detail="No active subscription found")
+        
+        # Create portal session
+        return_url = request.get("return_url", "https://app.example.com")
+        
+        session = stripe.billing_portal.Session.create(
+            customer=stripe_customer_id,
+            return_url=return_url
+        )
+        
+        return {"url": session.url}
+        
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error creating portal session: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        logger.error(f"Error creating portal session: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
