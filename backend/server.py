@@ -2176,13 +2176,33 @@ async def stripe_webhook(request: Request):
             
             logger.info(f"Checkout completed: {session_id}, payment_status: {payment_status}")
             
-            # Extract metadata
-            metadata = session.get('metadata', {})
-            user_id = metadata.get('user_id')
+            # Extract user_id from client_reference_id (primary) or metadata (fallback)
+            user_id = session.get('client_reference_id')
+            if not user_id:
+                metadata = session.get('metadata', {})
+                user_id = metadata.get('userId') or metadata.get('user_id')
             
             if not user_id:
-                logger.error(f"No user_id in metadata for session {session_id}")
+                logger.error(f"No userId found in session {session_id}")
                 return {"received": True}
+            
+            logger.info(f"Processing checkout for user {user_id}")
+            
+            # Get subscription details if exists
+            subscription_id = session.get('subscription')
+            customer_id = session.get('customer')
+            
+            subscription_data = {}
+            if subscription_id:
+                try:
+                    subscription = stripe.Subscription.retrieve(subscription_id)
+                    subscription_data = {
+                        "priceId": subscription['items']['data'][0]['price']['id'] if subscription.get('items') else None,
+                        "currentPeriodEnd": subscription.get('current_period_end')
+                    }
+                    logger.info(f"Retrieved subscription data: {subscription_data}")
+                except Exception as e:
+                    logger.error(f"Error retrieving subscription: {str(e)}")
             
             # Update transaction record
             await db.payment_transactions.update_one(
@@ -2190,8 +2210,8 @@ async def stripe_webhook(request: Request):
                 {
                     "$set": {
                         "payment_status": payment_status,
-                        "stripe_customer_id": session.get('customer'),
-                        "stripe_subscription_id": session.get('subscription'),
+                        "stripe_customer_id": customer_id,
+                        "stripe_subscription_id": subscription_id,
                         "webhook_received_at": datetime.utcnow().isoformat()
                     }
                 }
@@ -2199,20 +2219,29 @@ async def stripe_webhook(request: Request):
             
             # Activate subscription if paid
             if payment_status == 'paid':
-                logger.info(f"Activating Pro for user {user_id}")
+                logger.info(f"Setting isPro=true for user {user_id}")
                 
-                await db.users.update_one(
+                update_data = {
+                    "isPro": True,
+                    "subscription_status": "active",
+                    "stripeCustomerId": customer_id,
+                    "subscriptionId": subscription_id,
+                    "subscription_started_at": datetime.utcnow().isoformat()
+                }
+                
+                # Add subscription details if available
+                if subscription_data:
+                    update_data.update({
+                        "priceId": subscription_data.get("priceId"),
+                        "currentPeriodEnd": subscription_data.get("currentPeriodEnd")
+                    })
+                
+                result = await db.users.update_one(
                     {"user_id": user_id},
-                    {
-                        "$set": {
-                            "subscription_status": "active",
-                            "subscription_plan": metadata.get('plan_id', 'pro_monthly'),
-                            "stripe_customer_id": session.get('customer'),
-                            "stripe_subscription_id": session.get('subscription'),
-                            "subscription_started_at": datetime.utcnow().isoformat()
-                        }
-                    }
+                    {"$set": update_data}
                 )
+                
+                logger.info(f"Updated user {user_id}: matched={result.matched_count}, modified={result.modified_count}")
                 
                 # Send Pro activation email
                 user = await db.users.find_one({"user_id": user_id})
