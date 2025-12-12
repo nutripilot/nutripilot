@@ -2124,53 +2124,79 @@ async def get_payment_status(session_id: str, current_user: dict = Depends(get_c
 
 @app.post("/api/webhook/stripe")
 async def stripe_webhook(request: Request):
-    """Handle Stripe webhook events"""
+    """Handle Stripe webhook events with signature verification"""
     try:
         body = await request.body()
         signature = request.headers.get("Stripe-Signature")
         
         if not signature:
+            logger.error("Missing Stripe signature header")
             raise HTTPException(status_code=400, detail="Missing stripe signature")
         
-        # Initialize Stripe
-        webhook_url = "placeholder"  # Not needed for webhook handling
-        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        # Verify webhook signature
+        try:
+            event = stripe.Webhook.construct_event(
+                payload=body,
+                sig_header=signature,
+                secret=STRIPE_WEBHOOK_SECRET
+            )
+        except ValueError as e:
+            logger.error(f"Invalid payload: {str(e)}")
+            raise HTTPException(status_code=400, detail="Invalid payload")
+        except stripe.error.SignatureVerificationError as e:
+            logger.error(f"Invalid signature: {str(e)}")
+            raise HTTPException(status_code=400, detail="Invalid signature")
         
-        # Handle webhook
-        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        logger.info(f"Received Stripe webhook event: {event['type']}")
         
-        # Process based on event type
-        if webhook_response.event_type in ["checkout.session.completed", "payment_intent.succeeded"]:
-            # Update transaction
+        # Handle checkout.session.completed
+        if event['type'] == 'checkout.session.completed':
+            session = event['data']['object']
+            session_id = session.get('id')
+            payment_status = session.get('payment_status')
+            
+            logger.info(f"Checkout completed: {session_id}, payment_status: {payment_status}")
+            
+            # Extract metadata
+            metadata = session.get('metadata', {})
+            user_id = metadata.get('user_id')
+            
+            if not user_id:
+                logger.error(f"No user_id in metadata for session {session_id}")
+                return {"received": True}
+            
+            # Update transaction record
             await db.payment_transactions.update_one(
-                {"session_id": webhook_response.session_id},
+                {"session_id": session_id},
                 {
                     "$set": {
-                        "payment_status": webhook_response.payment_status,
-                        "event_id": webhook_response.event_id,
+                        "payment_status": payment_status,
+                        "stripe_customer_id": session.get('customer'),
+                        "stripe_subscription_id": session.get('subscription'),
                         "webhook_received_at": datetime.utcnow().isoformat()
                     }
                 }
             )
             
-            # Find transaction to get user_id
-            transaction = await db.payment_transactions.find_one({"session_id": webhook_response.session_id})
-            
-            if transaction and webhook_response.payment_status == "paid":
-                # Activate subscription
+            # Activate subscription if paid
+            if payment_status == 'paid':
+                logger.info(f"Activating Pro for user {user_id}")
+                
                 await db.users.update_one(
-                    {"user_id": transaction["user_id"]},
+                    {"user_id": user_id},
                     {
                         "$set": {
                             "subscription_status": "active",
-                            "subscription_plan": transaction["plan_id"],
+                            "subscription_plan": metadata.get('plan_id', 'pro_monthly'),
+                            "stripe_customer_id": session.get('customer'),
+                            "stripe_subscription_id": session.get('subscription'),
                             "subscription_started_at": datetime.utcnow().isoformat()
                         }
                     }
                 )
                 
-                # Send Pro activation email (non-blocking)
-                user = await db.users.find_one({"user_id": transaction["user_id"]})
+                # Send Pro activation email
+                user = await db.users.find_one({"user_id": user_id})
                 if user:
                     asyncio.create_task(
                         send_email_async(
@@ -2180,13 +2206,69 @@ async def stripe_webhook(request: Request):
                         )
                     )
         
-        # Handle expired/canceled sessions
-        if webhook_response.event_type in ["checkout.session.expired"]:
-            transaction = await db.payment_transactions.find_one({"session_id": webhook_response.session_id})
+        # Handle subscription events
+        elif event['type'] == 'customer.subscription.created':
+            subscription = event['data']['object']
+            customer_id = subscription.get('customer')
+            subscription_id = subscription.get('id')
+            status = subscription.get('status')
             
-            if transaction:
-                # Send reminder email for incomplete checkout
-                user = await db.users.find_one({"user_id": transaction["user_id"]})
+            logger.info(f"Subscription created: {subscription_id}, status: {status}")
+            
+            # Find user by customer_id and activate
+            if status == 'active':
+                await db.users.update_one(
+                    {"stripe_customer_id": customer_id},
+                    {
+                        "$set": {
+                            "subscription_status": "active",
+                            "stripe_subscription_id": subscription_id
+                        }
+                    }
+                )
+        
+        elif event['type'] == 'customer.subscription.updated':
+            subscription = event['data']['object']
+            customer_id = subscription.get('customer')
+            status = subscription.get('status')
+            
+            logger.info(f"Subscription updated: customer {customer_id}, status: {status}")
+            
+            # Update user subscription status
+            sub_status = "active" if status == "active" else "inactive"
+            await db.users.update_one(
+                {"stripe_customer_id": customer_id},
+                {"$set": {"subscription_status": sub_status}}
+            )
+        
+        elif event['type'] == 'customer.subscription.deleted':
+            subscription = event['data']['object']
+            customer_id = subscription.get('customer')
+            
+            logger.info(f"Subscription deleted: customer {customer_id}")
+            
+            # Deactivate subscription
+            await db.users.update_one(
+                {"stripe_customer_id": customer_id},
+                {
+                    "$set": {
+                        "subscription_status": "canceled",
+                        "subscription_ended_at": datetime.utcnow().isoformat()
+                    }
+                }
+            )
+        
+        # Handle expired checkout sessions
+        elif event['type'] == 'checkout.session.expired':
+            session = event['data']['object']
+            session_id = session.get('id')
+            metadata = session.get('metadata', {})
+            user_id = metadata.get('user_id')
+            
+            logger.info(f"Checkout expired: {session_id}")
+            
+            if user_id:
+                user = await db.users.find_one({"user_id": user_id})
                 if user:
                     asyncio.create_task(
                         send_email_async(
@@ -2198,8 +2280,10 @@ async def stripe_webhook(request: Request):
         
         return {"received": True}
         
+    except HTTPException:
+        raise
     except Exception as e:
-        print(f"Webhook error: {str(e)}")
+        logger.error(f"Webhook error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/api/user/subscription")
