@@ -2075,13 +2075,22 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             onChange={(e) => setSelectedDate(e.target.value)}
             className="date-input"
           />
-          <button 
-            className="btn-primary btn-small"
-            onClick={handleGenerateSmartMeal}
-            disabled={generatingSmartMeal}
-          >
-            {generatingSmartMeal ? '⏳ Generating...' : '✨ Auto-Generate Meal'}
-          </button>
+          {isPro ? (
+            <button 
+              className="btn-primary btn-small"
+              onClick={handleGenerateSmartMeal}
+              disabled={generatingSmartMeal}
+            >
+              {generatingSmartMeal ? '⏳ Generating...' : '✨ Auto-Generate Meal'}
+            </button>
+          ) : (
+            <button 
+              className="btn-secondary btn-small"
+              onClick={() => setCurrentView('pricing')}
+            >
+              ✨ Upgrade for Auto-Generate
+            </button>
+          )}
           <button 
             className="btn-secondary btn-small"
             onClick={() => setShowBarcodeScanner(true)}
