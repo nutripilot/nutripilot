@@ -2059,7 +2059,7 @@ function DiaryView({ token, user }) {
                 cy="60"
                 r="54"
                 fill="none"
-                stroke="rgba(0, 128, 255, 0.1)"
+                stroke="#E8F2F7"
                 strokeWidth="8"
               />
               <circle
