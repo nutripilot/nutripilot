@@ -2396,7 +2396,8 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
         
-        stripe_customer_id = user.get("stripe_customer_id")
+        # Try both field names for backward compatibility
+        stripe_customer_id = user.get("stripeCustomerId") or user.get("stripe_customer_id")
         
         if not stripe_customer_id:
             raise HTTPException(status_code=400, detail="No active subscription found")
@@ -2416,7 +2417,7 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
         logger.error(f"Error creating portal session: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)}
 
 
 if __name__ == "__main__":
