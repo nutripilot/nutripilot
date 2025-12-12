@@ -633,7 +633,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Auto-Generate Smart Meal Feature E2E Testing completed successfully"
+    - "Smart Meal Suggestions 'Add to Diary' functionality testing completed successfully"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
