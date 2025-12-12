@@ -34,6 +34,22 @@ function App() {
         const data = await response.json();
         setUser(data);
         
+        // Fetch subscription status
+        try {
+          const subResponse = await fetch(`${API_URL}/api/user/subscription`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (subResponse.ok) {
+            const subData = await subResponse.json();
+            setSubscription({
+              status: subData.subscription_status || 'free',
+              plan: subData.subscription_plan
+            });
+          }
+        } catch (err) {
+          console.error('Error fetching subscription:', err);
+        }
+        
         if (!data.profile_completed) {
           setCurrentView('profile-setup');
         } else {
