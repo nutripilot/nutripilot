@@ -405,6 +405,18 @@ backend:
           agent: "testing"
           comment: "AI meal to diary conversion working correctly. POST /api/diary/add-ai-meal converts AI-generated meals to diary entries, preserves nutritional data, marks entries as from_ai_plan."
 
+  - task: "Smart Meal Generation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Smart Meal Generation API (POST /api/diary/generate-smart-meal) working perfectly. Comprehensive testing verified: ✅ Calculates remaining calories/macros based on daily targets and consumed entries, ✅ GPT-4.1 AI integration generates 2-3 balanced meal suggestions using foods from database, ✅ Proper macro calculations for each suggestion (calories, protein, carbs, fats, fiber), ✅ Returns structured JSON with remaining targets and meal suggestions, ✅ Each suggestion includes title, total macros, and individual food items with portions, ✅ Handles empty diary (2507 cal remaining) and generates appropriate high-calorie suggestions, ✅ Uses user profile data for personalized targets, ✅ Excludes pork products as per dietary restrictions, ✅ Prioritizes user's favorite foods when available. Complete Smart Meal Generation system working correctly with proper AI integration and nutritional calculations."
+
   - task: "Food Lookup to Diary Integration Flow"
     implemented: true
     working: true
