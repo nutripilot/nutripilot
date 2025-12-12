@@ -83,6 +83,11 @@ SUBSCRIPTION_PLANS = {
     }
 }
 
+# Email Configuration
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+resend.api_key = RESEND_API_KEY
+
 # ==================== MODELS ====================
 
 class UserRegister(BaseModel):
