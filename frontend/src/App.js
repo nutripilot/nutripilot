@@ -14,6 +14,7 @@ function App() {
   const [currentView, setCurrentView] = useState('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [subscription, setSubscription] = useState({ status: 'free', plan: null });
 
   useEffect(() => {
     if (token) {
