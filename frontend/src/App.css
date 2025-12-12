@@ -1529,15 +1529,18 @@ body {
 }
 
 .macro-icon-circle.protein {
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--brand-light);
+  color: var(--brand-primary);
 }
 
 .macro-icon-circle.carbs {
-  background: rgba(245, 158, 11, 0.1);
+  background: var(--brand-light);
+  color: var(--brand-accent);
 }
 
 .macro-icon-circle.fats {
-  background: rgba(59, 130, 246, 0.1);
+  background: var(--brand-light);
+  color: var(--brand-hover);
 }
 
 .macro-content {
