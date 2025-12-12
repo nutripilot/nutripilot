@@ -63,6 +63,20 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 
+# Stripe Integration
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+
+# Subscription Plans (Server-side pricing)
+SUBSCRIPTION_PLANS = {
+    "pro_monthly": {
+        "name": "Pro Monthly",
+        "price": 9.99,
+        "currency": "usd",
+        "interval": "month",
+        "features": ["ai_meal_plans", "auto_generate_meals", "weekly_view", "favorites", "barcode_scanner"]
+    }
+}
+
 # ==================== MODELS ====================
 
 class UserRegister(BaseModel):
