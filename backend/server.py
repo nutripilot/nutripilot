@@ -2349,9 +2349,31 @@ async def stripe_webhook(request: Request):
         logger.error(f"Webhook error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
+@app.get("/api/me")
+async def get_current_user_info(current_user: dict = Depends(get_current_user)):
+    """Get current user info including subscription status"""
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "user_id": user.get("user_id"),
+        "email": user.get("email"),
+        "name": user.get("name"),
+        "isPro": user.get("isPro", False),
+        "subscription_status": user.get("subscription_status", "free"),
+        "subscription_plan": user.get("subscription_plan"),
+        "stripeCustomerId": user.get("stripeCustomerId"),
+        "subscriptionId": user.get("subscriptionId"),
+        "priceId": user.get("priceId"),
+        "currentPeriodEnd": user.get("currentPeriodEnd"),
+        "profile_completed": user.get("profile_completed", False)
+    }
+
 @app.get("/api/user/subscription")
 async def get_user_subscription(current_user: dict = Depends(get_current_user)):
-    """Get user's subscription status"""
+    """Get user's subscription status (legacy endpoint)"""
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     
     if not user:
@@ -2361,7 +2383,8 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
         "subscription_status": user.get("subscription_status", "free"),
         "subscription_plan": user.get("subscription_plan"),
         "subscription_started_at": user.get("subscription_started_at"),
-        "stripe_customer_id": user.get("stripe_customer_id")
+        "stripe_customer_id": user.get("stripe_customer_id"),
+        "isPro": user.get("isPro", False)
     }
 
 @app.post("/api/payments/create-portal-session")
