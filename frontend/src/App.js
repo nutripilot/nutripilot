@@ -2076,8 +2076,8 @@ function DiaryView({ token, user }) {
               />
               <defs>
                 <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="rgb(0, 128, 255)" />
-                  <stop offset="100%" stopColor="rgb(0, 153, 255)" />
+                  <stop offset="0%" stopColor="#0F3D5E" />
+                  <stop offset="100%" stopColor="#4A90B8" />
                 </linearGradient>
               </defs>
             </svg>
