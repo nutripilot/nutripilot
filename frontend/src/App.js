@@ -2562,7 +2562,7 @@ function PricingView({ token, subscription }) {
     }
   };
 
-  if (subscription?.status === 'active') {
+  if (subscription?.isPro === true) {
     return (
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
         <h1 className="heading-2" style={{marginBottom: '16px'}}>You're a Pro Member! 🎉</h1>
