@@ -1981,54 +1981,73 @@ async def create_checkout_session(request: CreateCheckoutRequest, current_user: 
         
         plan = SUBSCRIPTION_PLANS[request.plan_id]
         
-        # Initialize Stripe
-        webhook_url = f"{request.origin_url}/api/webhook/stripe"
-        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-        
         # Build success and cancel URLs
         success_url = f"{request.origin_url}/success?session_id={{CHECKOUT_SESSION_ID}}"
         cancel_url = f"{request.origin_url}/pricing"
         
-        # Create checkout session
-        checkout_request = CheckoutSessionRequest(
-            amount=plan["price"],
-            currency=plan["currency"],
+        # Create checkout session using raw Stripe SDK
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            payment_method_types=["card"],
+            line_items=[
+                {
+                    "price_data": {
+                        "currency": plan["currency"],
+                        "product_data": {
+                            "name": plan["name"],
+                            "description": "Access to all Pro features"
+                        },
+                        "unit_amount": int(plan["price"] * 100),  # Convert to cents
+                        "recurring": {
+                            "interval": plan["interval"]
+                        }
+                    },
+                    "quantity": 1
+                }
+            ],
             success_url=success_url,
             cancel_url=cancel_url,
+            client_reference_id=current_user["user_id"],
             metadata={
-                "user_id": current_user["user_id"],
+                "userId": current_user["user_id"],
                 "email": current_user["email"],
                 "plan_id": request.plan_id,
                 "plan_name": plan["name"]
             }
         )
         
-        session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+        logger.info(f"Created checkout session {session.id} for user {current_user['user_id']}")
         
         # Create payment transaction record
         transaction = {
             "transaction_id": str(uuid.uuid4()),
             "user_id": current_user["user_id"],
             "email": current_user["email"],
-            "session_id": session.session_id,
+            "session_id": session.id,
             "plan_id": request.plan_id,
             "amount": plan["price"],
             "currency": plan["currency"],
             "payment_status": "pending",
             "status": "initiated",
             "created_at": datetime.utcnow().isoformat(),
-            "metadata": checkout_request.metadata
+            "metadata": {
+                "userId": current_user["user_id"],
+                "email": current_user["email"]
+            }
         }
         
         await db.payment_transactions.insert_one(transaction)
         
         return {
             "url": session.url,
-            "session_id": session.session_id
+            "session_id": session.id
         }
         
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error creating checkout: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Stripe error: {str(e)}")
     except Exception as e:
-        print(f"Error creating checkout session: {str(e)}")
+        logger.error(f"Error creating checkout session: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to create checkout: {str(e)}")
 
 @app.get("/api/payments/status/{session_id}")
