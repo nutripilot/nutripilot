@@ -13,9 +13,15 @@ from dotenv import load_dotenv
 import uuid
 import asyncio
 import json
+import logging
+import resend
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 load_dotenv()
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Nutripilot API")
 
