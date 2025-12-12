@@ -1723,7 +1723,8 @@ function FavoritesView({ token }) {
 
 
 // ==================== DIARY VIEW ====================
-function DiaryView({ token, user }) {
+function DiaryView({ token, user, subscription, setCurrentView }) {
+  const isPro = subscription?.status === 'active';
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
   const [showFoodModal, setShowFoodModal] = useState(false);
