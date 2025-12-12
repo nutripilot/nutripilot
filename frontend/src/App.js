@@ -1064,19 +1064,32 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       </div>
       {/* Auto-Generate Meals for Remaining Calories */}
       <div className="food-lookup-card">
-        <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
+          <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
+          {!isPro && <span style={{fontSize: '12px', padding: '4px 8px', background: 'var(--brand-light)', color: 'var(--brand-primary)', borderRadius: '4px', fontWeight: '600'}}>PRO</span>}
+        </div>
         <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
           Generate 2-3 meals to fill your remaining daily calories using foods from our database
         </p>
         
-        <button 
-          className="btn-primary"
-          onClick={generateMealsForRemaining}
-          disabled={generatingMeals}
-          style={{marginBottom: '16px'}}
-        >
-          {generatingMeals ? 'Generating Meals...' : 'Generate Meals for Remaining Calories'}
-        </button>
+        {isPro ? (
+          <button 
+            className="btn-primary"
+            onClick={generateMealsForRemaining}
+            disabled={generatingMeals}
+            style={{marginBottom: '16px'}}
+          >
+            {generatingMeals ? 'Generating Meals...' : 'Generate Meals for Remaining Calories'}
+          </button>
+        ) : (
+          <button 
+            className="btn-secondary"
+            onClick={() => setCurrentView('pricing')}
+            style={{marginBottom: '16px'}}
+          >
+            Upgrade to Pro to Unlock
+          </button>
+        )}
 
         {generatedMeals && (
           <div className="generated-meals-result">
