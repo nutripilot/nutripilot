@@ -534,7 +534,8 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
 }
 
 // ==================== DASHBOARD ====================
-function Dashboard({ token, user }) {
+function Dashboard({ token, user, subscription, setCurrentView }) {
+  const isPro = subscription?.status === 'active';
   const [mealPlan, setMealPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
