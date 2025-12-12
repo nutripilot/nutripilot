@@ -2097,6 +2097,16 @@ async def get_payment_status(session_id: str, current_user: dict = Depends(get_c
                 "subscription_active": True
             }
         
+        # If checkout expired, send reminder email
+        if checkout_status.status == "expired":
+            asyncio.create_task(
+                send_email_async(
+                    recipient_email=current_user["email"],
+                    subject="Complete Your Nutripilot Pro Upgrade",
+                    html_content=get_checkout_reminder_email_html(current_user.get("name", "there"))
+                )
+            )
+        
         return {
             "status": checkout_status.status,
             "payment_status": checkout_status.payment_status,
