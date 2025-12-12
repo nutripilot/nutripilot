@@ -2385,6 +2385,68 @@ function DiaryView({ token, user }) {
           }}
         />
       )}
+
+      {/* Smart Meal Suggestions Modal */}
+      {showSmartMealModal && smartMealSuggestions && (
+        <div className="modal-overlay" onClick={() => setShowSmartMealModal(false)}>
+          <div className="modal-content" style={{maxWidth: '600px'}} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">Smart Meal Suggestions</h2>
+              <button className="modal-close" onClick={() => setShowSmartMealModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              {smartMealSuggestions.message ? (
+                <p className="body-medium">{smartMealSuggestions.message}</p>
+              ) : (
+                <>
+                  {smartMealSuggestions.remaining && (
+                    <div style={{marginBottom: '16px', padding: '12px', background: 'var(--bg-section)', borderRadius: '8px'}}>
+                      <p className="body-small" style={{marginBottom: '8px', fontWeight: '600'}}>Remaining for today:</p>
+                      <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '13px'}}>
+                        <span>{smartMealSuggestions.remaining.calories} cal</span>
+                        <span>P: {smartMealSuggestions.remaining.protein}g</span>
+                        <span>C: {smartMealSuggestions.remaining.carbs}g</span>
+                        <span>F: {smartMealSuggestions.remaining.fats}g</span>
+                        <span>Fiber: {smartMealSuggestions.remaining.fiber}g</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {smartMealSuggestions.suggestions && smartMealSuggestions.suggestions.map((suggestion) => (
+                    <div key={suggestion.id} style={{marginBottom: '16px', padding: '16px', border: '1px solid var(--border-light)', borderRadius: '8px'}}>
+                      <h4 className="heading-4" style={{marginBottom: '8px'}}>{suggestion.title}</h4>
+                      
+                      <div style={{marginBottom: '12px', display: 'flex', gap: '12px', fontSize: '13px', color: 'var(--text-secondary)'}}>
+                        <span>{suggestion.totalCalories} cal</span>
+                        <span>P: {suggestion.protein}g</span>
+                        <span>C: {suggestion.carbs}g</span>
+                        <span>F: {suggestion.fats}g</span>
+                        {suggestion.fiber > 0 && <span>Fiber: {suggestion.fiber}g</span>}
+                      </div>
+
+                      <div style={{marginBottom: '12px'}}>
+                        {suggestion.foods.map((food, idx) => (
+                          <div key={idx} style={{padding: '8px', background: 'var(--bg-section)', borderRadius: '6px', marginBottom: '4px', fontSize: '14px'}}>
+                            <span style={{fontWeight: '500'}}>{food.name}</span> - {food.grams}g ({food.calories} cal)
+                          </div>
+                        ))}
+                      </div>
+
+                      <button 
+                        className="btn-primary btn-small"
+                        onClick={() => handleAddSmartMealToDiary(suggestion)}
+                        style={{width: '100%'}}
+                      >
+                        Add this meal to diary
+                      </button>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
