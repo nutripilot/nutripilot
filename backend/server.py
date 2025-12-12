@@ -2155,6 +2155,33 @@ async def stripe_webhook(request: Request):
                         }
                     }
                 )
+                
+                # Send Pro activation email (non-blocking)
+                user = await db.users.find_one({"user_id": transaction["user_id"]})
+                if user:
+                    asyncio.create_task(
+                        send_email_async(
+                            recipient_email=user["email"],
+                            subject="🎉 Welcome to Nutripilot Pro!",
+                            html_content=get_pro_activation_email_html(user.get("name", "there"))
+                        )
+                    )
+        
+        # Handle expired/canceled sessions
+        if webhook_response.event_type in ["checkout.session.expired"]:
+            transaction = await db.payment_transactions.find_one({"session_id": webhook_response.session_id})
+            
+            if transaction:
+                # Send reminder email for incomplete checkout
+                user = await db.users.find_one({"user_id": transaction["user_id"]})
+                if user:
+                    asyncio.create_task(
+                        send_email_async(
+                            recipient_email=user["email"],
+                            subject="Complete Your Nutripilot Pro Upgrade",
+                            html_content=get_checkout_reminder_email_html(user.get("name", "there"))
+                        )
+                    )
         
         return {"received": True}
         
