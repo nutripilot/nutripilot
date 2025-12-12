@@ -2260,33 +2260,47 @@ async def stripe_webhook(request: Request):
             customer_id = subscription.get('customer')
             subscription_id = subscription.get('id')
             status = subscription.get('status')
+            current_period_end = subscription.get('current_period_end')
+            price_id = subscription['items']['data'][0]['price']['id'] if subscription.get('items') else None
             
             logger.info(f"Subscription created: {subscription_id}, status: {status}")
             
-            # Find user by customer_id and activate
-            if status == 'active':
-                await db.users.update_one(
-                    {"stripe_customer_id": customer_id},
-                    {
-                        "$set": {
-                            "subscription_status": "active",
-                            "stripe_subscription_id": subscription_id
-                        }
+            # Set isPro based on status (active or trialing)
+            is_pro = status in ['active', 'trialing']
+            
+            await db.users.update_one(
+                {"stripeCustomerId": customer_id},
+                {
+                    "$set": {
+                        "isPro": is_pro,
+                        "subscription_status": status,
+                        "subscriptionId": subscription_id,
+                        "priceId": price_id,
+                        "currentPeriodEnd": current_period_end
                     }
-                )
+                }
+            )
         
         elif event['type'] == 'customer.subscription.updated':
             subscription = event['data']['object']
             customer_id = subscription.get('customer')
             status = subscription.get('status')
+            current_period_end = subscription.get('current_period_end')
             
             logger.info(f"Subscription updated: customer {customer_id}, status: {status}")
             
-            # Update user subscription status
-            sub_status = "active" if status == "active" else "inactive"
+            # Set isPro based on status (active or trialing = true, canceled/unpaid = false)
+            is_pro = status in ['active', 'trialing']
+            
             await db.users.update_one(
-                {"stripe_customer_id": customer_id},
-                {"$set": {"subscription_status": sub_status}}
+                {"stripeCustomerId": customer_id},
+                {
+                    "$set": {
+                        "isPro": is_pro,
+                        "subscription_status": status,
+                        "currentPeriodEnd": current_period_end
+                    }
+                }
             )
         
         elif event['type'] == 'customer.subscription.deleted':
@@ -2295,11 +2309,12 @@ async def stripe_webhook(request: Request):
             
             logger.info(f"Subscription deleted: customer {customer_id}")
             
-            # Deactivate subscription
+            # Set isPro to false
             await db.users.update_one(
-                {"stripe_customer_id": customer_id},
+                {"stripeCustomerId": customer_id},
                 {
                     "$set": {
+                        "isPro": False,
                         "subscription_status": "canceled",
                         "subscription_ended_at": datetime.utcnow().isoformat()
                     }
