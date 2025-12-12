@@ -2417,7 +2417,7 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
         logger.error(f"Error creating portal session: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e)}
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
