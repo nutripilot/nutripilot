@@ -85,14 +85,16 @@ function App() {
   return (
     <div className="app-container">
       <ToastContainer />
-      <Navigation currentView={currentView} setCurrentView={setCurrentView} handleLogout={handleLogout} user={user} />
+      <Navigation currentView={currentView} setCurrentView={setCurrentView} handleLogout={handleLogout} user={user} subscription={subscription} />
       
-      {currentView === 'dashboard' && <Dashboard token={token} user={user} />}
-      {currentView === 'diary' && <DiaryView token={token} user={user} />}
-      {currentView === 'weekly' && <WeeklyView token={token} user={user} />}
+      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
+      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
+      {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} />}
       {currentView === 'favorites' && <FavoritesView token={token} />}
       {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} />}
+      {currentView === 'pricing' && <PricingView token={token} subscription={subscription} />}
+      {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} />}
     </div>
   );
 }
