@@ -1882,9 +1882,16 @@ body {
 
 /* Responsive */
 @media (max-width: 809px) {
+  .diary-summary-premium {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
   .summary-grid {
     grid-template-columns: 1fr;
     gap: 24px;
+    width: 100%;
   }
 
   .calorie-ring-wrapper {
