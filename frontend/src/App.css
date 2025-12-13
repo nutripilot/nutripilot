@@ -1944,9 +1944,17 @@ body {
 
 
 @media (max-width: 809px) {
+  .diary-container {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 16px 32px 16px;
+    box-sizing: border-box;
+  }
+
   .diary-header {
     flex-direction: column;
     gap: 16px;
+    width: 100%;
   }
 
   .diary-actions {
