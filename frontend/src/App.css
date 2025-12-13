@@ -1410,11 +1410,11 @@ body {
 
 .calorie-ring-wrapper {
   position: relative;
-  width: clamp(120px, 20vw, 160px);
-  height: clamp(120px, 20vw, 160px);
-  max-width: 160px;
-  max-height: 160px;
-  overflow: hidden;
+  width: 160px !important;
+  height: 160px !important;
+  max-width: 160px !important;
+  max-height: 160px !important;
+  overflow: hidden !important;
   flex-shrink: 0;
 }
 
