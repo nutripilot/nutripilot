@@ -2102,7 +2102,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       {/* Daily Summary - Premium Design */}
       <div className="diary-summary-premium">
         <div className="summary-grid">
-          <div className="summary-progress-ring">
+          <div className="calorie-ring-wrapper">
             <svg className="progress-ring-svg" viewBox="0 0 120 120" style={{overflow: 'hidden'}}>
               <circle
                 className="progress-ring-bg"
@@ -2158,22 +2158,22 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
               </div>
             </div>
             
-            <div className="macros-premium">
-              <div className="macro-premium">
+            <div className="macros">
+              <div className="macro-card">
                 <div className="macro-icon-circle protein">💪</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.protein || 0)}g</span>
                   <span className="macro-label-premium">Protein</span>
                 </div>
               </div>
-              <div className="macro-premium">
+              <div className="macro-card">
                 <div className="macro-icon-circle carbs">🌾</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.carbs || 0)}g</span>
                   <span className="macro-label-premium">Carbs</span>
                 </div>
               </div>
-              <div className="macro-premium">
+              <div className="macro-card">
                 <div className="macro-icon-circle fats">🥑</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.fats || 0)}g</span>
