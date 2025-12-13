@@ -1666,15 +1666,16 @@ body {
 }
 
 .empty-text {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
-  margin-bottom: 4px;
+  margin: 0 0 4px 0;
 }
 
 .empty-hint {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
+  margin: 0;
 }
 
 .food-entry-card {
