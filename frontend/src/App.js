@@ -2133,7 +2133,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             <div className="ring-content">
               <div className="ring-value">{Math.round(totalCalories)}</div>
               <div className="ring-label">of {calorieTarget}</div>
-              <div className="ring-unit">calories</div>
+              <div className="ring-unit">{Math.round(calorieProgress)}% · {Math.round(totalCalories - calorieTarget)} kcal</div>
             </div>
           </div>
           
