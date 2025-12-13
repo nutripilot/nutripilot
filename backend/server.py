@@ -2417,6 +2417,49 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
         "isPro": user.get("isPro", False)
     }
 
+@app.post("/api/payments/demo-activate-pro")
+async def demo_activate_pro(current_user: dict = Depends(get_current_user)):
+    """Demo mode: Activate Pro without payment (for development only)"""
+    try:
+        logger.warning(f"DEMO MODE: Activating Pro for user {current_user['user_id']}")
+        
+        # Check if Stripe is configured
+        if STRIPE_API_KEY and STRIPE_API_KEY != "sk_test_emergent":
+            raise HTTPException(
+                status_code=403,
+                detail="Demo mode disabled - Stripe is configured. Use real payment flow."
+            )
+        
+        # Activate Pro for demo
+        result = await db.users.update_one(
+            {"user_id": current_user["user_id"]},
+            {
+                "$set": {
+                    "isPro": True,
+                    "subscription_status": "active",
+                    "stripeCustomerId": "demo_customer",
+                    "subscriptionId": "demo_subscription",
+                    "priceId": "demo_price",
+                    "currentPeriodEnd": int((datetime.utcnow() + timedelta(days=30)).timestamp()),
+                    "subscription_started_at": datetime.utcnow().isoformat()
+                }
+            }
+        )
+        
+        logger.info(f"Demo activation: matched={result.matched_count}, modified={result.modified_count}")
+        
+        return {
+            "success": True,
+            "message": "Pro activated in demo mode",
+            "isPro": True
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in demo activation: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/payments/create-portal-session")
 async def create_portal_session(request: dict, current_user: dict = Depends(get_current_user)):
     """Create Stripe customer portal session for subscription management"""
