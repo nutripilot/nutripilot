@@ -1977,7 +1977,16 @@ async def create_checkout_session(request: CreateCheckoutRequest, current_user: 
     try:
         # Log request details
         logger.info(f"Creating checkout for user {current_user['user_id']}, plan: {request.plan_id}")
-        logger.info(f"Stripe API key configured: {bool(STRIPE_API_KEY)}, key prefix: {STRIPE_API_KEY[:7] if STRIPE_API_KEY else 'None'}...")
+        
+        # Check if Stripe is properly configured
+        if not STRIPE_API_KEY or STRIPE_API_KEY == "sk_test_emergent":
+            logger.warning("Stripe API key not configured - using demo mode")
+            raise HTTPException(
+                status_code=503,
+                detail="Payment system not configured. Please set STRIPE_API_KEY environment variable with a valid Stripe test key (get from https://dashboard.stripe.com/test/apikeys)"
+            )
+        
+        logger.info(f"Stripe API key configured: {bool(STRIPE_API_KEY)}, key prefix: {STRIPE_API_KEY[:12] if STRIPE_API_KEY else 'None'}...")
         
         # Validate plan
         if request.plan_id not in SUBSCRIPTION_PLANS:
