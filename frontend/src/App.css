@@ -1658,7 +1658,7 @@ body {
   background: white;
   border-radius: 8px;
   border: 1px dashed #D1D5DB;
-  margin-top: 8px;
+  margin: 12px 0;
 }
 
 .empty-icon {
