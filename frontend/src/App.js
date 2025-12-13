@@ -2119,7 +2119,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 fill="none"
                 stroke={calorieProgress > 100 ? '#ef4444' : 'url(#gradient)'}
                 strokeWidth="8"
-                strokeDasharray={`${Math.min(calorieProgress, 100) * 3.39} 339`}
+                strokeDasharray={`${Math.min(calorieProgress / 100, 1) * 339} 339`}
                 strokeLinecap="round"
                 transform="rotate(-90 60 60)"
               />
