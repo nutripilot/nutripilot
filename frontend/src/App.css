@@ -1902,8 +1902,46 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .diary-meals {
+    gap: 12px;
+  }
+
+  .diary-meal-section {
+    padding: 14px;
+  }
+
+  .diary-meal-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+  }
+
+  .diary-meal-header > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .diary-meal-header button {
+    width: 100%;
+  }
+
+  .meal-section-title {
+    font-size: 16px;
+  }
+
   .diary-entries-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .food-entry-card {
+    padding: 12px;
+  }
+
+  .empty-meal-state {
+    padding: 24px 16px;
   }
 }
 
