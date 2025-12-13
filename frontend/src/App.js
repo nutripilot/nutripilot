@@ -2695,12 +2695,25 @@ function PricingView({ token, subscription }) {
 
           <button 
             className="btn-primary" 
-            style={{width: '100%'}} 
+            style={{width: '100%', marginBottom: '12px'}} 
             onClick={handleUpgrade}
             disabled={creating}
           >
             {creating ? 'Creating Checkout...' : 'Upgrade to Pro'}
           </button>
+          
+          <button 
+            className="btn-secondary" 
+            style={{width: '100%', fontSize: '13px'}} 
+            onClick={handleDemoActivation}
+            disabled={creating}
+          >
+            Activate Pro (Demo Mode)
+          </button>
+          
+          <p style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '12px', textAlign: 'center'}}>
+            Demo mode available for testing without payment
+          </p>
         </div>
       </div>
     </div>
