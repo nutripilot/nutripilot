@@ -1321,7 +1321,7 @@ Rules:
         
         response = await llm_chat.send_message(UserMessage(text=prompt))
         
-        analysis = response.content.strip()
+        analysis = response.text.strip()
         
         logger.info(f"Generated analysis for user {current_user['user_id']}")
         
