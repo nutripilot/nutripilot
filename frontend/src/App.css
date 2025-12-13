@@ -1645,23 +1645,24 @@ body {
 .diary-entries-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-top: 10px;
 }
 
 .empty-meal-state {
   grid-column: 1 / -1;
   text-align: center;
-  padding: 48px 24px;
-  background: var(--bg-section);
-  border-radius: 12px;
-  border: 2px dashed var(--border-medium);
+  padding: 32px 20px;
+  background: white;
+  border-radius: 8px;
+  border: 1px dashed #D1D5DB;
+  margin-top: 8px;
 }
 
 .empty-icon {
-  font-size: 48px;
-  margin-bottom: 12px;
-  opacity: 0.5;
+  font-size: 36px;
+  margin-bottom: 8px;
+  opacity: 0.4;
 }
 
 .empty-text {
