@@ -1416,6 +1416,8 @@ body {
   max-height: 160px !important;
   overflow: hidden !important;
   flex-shrink: 0;
+  background: lime !important;
+  border: 10px solid red !important;
 }
 
 .progress-ring-svg {
