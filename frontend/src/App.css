@@ -1403,7 +1403,7 @@ body {
 
 .summary-grid {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(120px, 160px) 1fr;
   gap: 32px;
   align-items: center;
 }
