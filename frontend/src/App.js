@@ -2537,6 +2537,46 @@ function PricingView({ token, subscription }) {
     }
   };
 
+  const handleDemoActivation = async () => {
+    setCreating(true);
+    try {
+      const response = await fetch(`${API_URL}/api/payments/demo-activate-pro`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        toast.success('Pro activated! (Demo Mode)');
+        
+        // Re-fetch user info
+        const meResponse = await fetch(`${API_URL}/api/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (meResponse.ok) {
+          const meData = await meResponse.json();
+          setSubscription({
+            status: meData.isPro ? 'active' : 'free',
+            plan: meData.subscription_plan,
+            isPro: meData.isPro
+          });
+        }
+        
+        // Redirect to dashboard
+        setTimeout(() => window.location.href = '/', 1000);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        toast.error(errorData.detail || 'Failed to activate demo');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleManageSubscription = async () => {
     setLoadingPortal(true);
     try {
