@@ -859,8 +859,18 @@ body {
 }
 
 @media (max-width: 809px) {
+  .food-lookup-card {
+    padding: 16px;
+    margin-bottom: 80px;
+  }
+
   .food-lookup-input-group {
     flex-direction: column;
+    margin-bottom: 16px;
+  }
+
+  .food-lookup-calculate-btn {
+    width: 100%;
   }
 
   .food-result-macros {
