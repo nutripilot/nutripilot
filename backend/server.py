@@ -1313,14 +1313,13 @@ Rules:
 """
         
         # Call LLM
-        llm = LlmChat(
+        llm_chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
-            session_id=f"day-analysis-{current_user['user_id']}-{date}"
-        )
-        response = await asyncio.to_thread(
-            llm.ask,
-            UserMessage(content=prompt)
-        )
+            session_id=f"day-analysis-{uuid.uuid4()}",
+            system_message="You are NutriPilot, a professional nutrition assistant."
+        ).with_model("openai", "gpt-4.1")
+        
+        response = await llm_chat.send_message(UserMessage(text=prompt))
         
         analysis = response.content.strip()
         
