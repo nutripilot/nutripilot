@@ -2102,7 +2102,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       {/* Daily Summary - Premium Design */}
       <div className="diary-summary-premium">
         <div className="summary-grid">
-          <div className="calorie-ring-wrapper">
+          <div className="calorie-ring-wrapper" style={{position: 'relative', width: '160px', height: '160px', maxWidth: '160px', maxHeight: '160px', overflow: 'hidden', flexShrink: 0}}>
             <svg className="progress-ring-svg" viewBox="0 0 120 120">
               <circle
                 className="progress-ring-bg"
