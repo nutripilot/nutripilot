@@ -2043,6 +2043,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const totalCalories = diaryData?.totals?.calories || 0;
   const calorieProgress = (totalCalories / calorieTarget) * 100;
+  const visualProgress = Math.min(totalCalories / calorieTarget, 1); // Clamped to 1.0 for visual
 
   const mealTypes = [
     { key: 'breakfast', label: 'Breakfast' },
