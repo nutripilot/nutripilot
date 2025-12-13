@@ -1680,16 +1680,17 @@ body {
 
 .food-entry-card {
   background: white;
-  border: 1px solid var(--border-light);
-  border-radius: 12px;
-  padding: 16px;
+  border: 1px solid #EEF2F7;
+  border-radius: 10px;
+  padding: 14px;
   transition: all 0.2s ease;
-  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .food-entry-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0px 3px 10px rgba(0, 0, 0, 0.06);
+  border-color: var(--border-medium);
 }
 
 .food-card-header {
