@@ -1975,20 +1975,30 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
 async def create_checkout_session(request: CreateCheckoutRequest, current_user: dict = Depends(get_current_user)):
     """Create Stripe checkout session for subscription"""
     try:
+        # Log request details
+        logger.info(f"Creating checkout for user {current_user['user_id']}, plan: {request.plan_id}")
+        logger.info(f"Stripe API key configured: {bool(STRIPE_API_KEY)}, key prefix: {STRIPE_API_KEY[:7] if STRIPE_API_KEY else 'None'}...")
+        
         # Validate plan
         if request.plan_id not in SUBSCRIPTION_PLANS:
+            logger.error(f"Invalid plan_id: {request.plan_id}")
             raise HTTPException(status_code=400, detail="Invalid plan selected")
         
         plan = SUBSCRIPTION_PLANS[request.plan_id]
+        logger.info(f"Plan details: {plan['name']}, ${plan['price']}, {plan['interval']}")
         
         # Build success and cancel URLs
         success_url = f"{request.origin_url}/success?session_id={{CHECKOUT_SESSION_ID}}"
         cancel_url = f"{request.origin_url}/pricing"
         
+        logger.info(f"URLs - success: {success_url}, cancel: {cancel_url}")
+        
         # Create checkout session using raw Stripe SDK
+        logger.info("Calling stripe.checkout.Session.create...")
         session = stripe.checkout.Session.create(
             mode="subscription",
             payment_method_types=["card"],
+            customer_email=current_user["email"],  # Add customer email
             line_items=[
                 {
                     "price_data": {
