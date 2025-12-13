@@ -2103,7 +2103,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       <div className="diary-summary-premium">
         <div className="summary-grid">
           <div className="calorie-ring-wrapper">
-            <svg className="progress-ring-svg" viewBox="0 0 120 120" style={{overflow: 'hidden'}}>
+            <svg className="progress-ring-svg" viewBox="0 0 120 120">
               <circle
                 className="progress-ring-bg"
                 cx="60"
