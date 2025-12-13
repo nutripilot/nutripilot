@@ -1313,7 +1313,10 @@ Rules:
 """
         
         # Call LLM
-        llm = LlmChat(api_key=EMERGENT_LLM_KEY, model="gpt-4o-mini")
+        llm = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"day-analysis-{current_user['user_id']}-{date}"
+        )
         response = await asyncio.to_thread(
             llm.ask,
             UserMessage(content=prompt)
