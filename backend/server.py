@@ -2062,6 +2062,8 @@ async def create_checkout_session(request: CreateCheckoutRequest, current_user: 
             "session_id": session.id
         }
         
+    except HTTPException:
+        raise  # Re-raise HTTPException (like our Stripe not configured check)
     except stripe.error.AuthenticationError as e:
         error_msg = f"Stripe authentication failed. API key may be invalid. Error: {str(e)}"
         logger.error(error_msg)
