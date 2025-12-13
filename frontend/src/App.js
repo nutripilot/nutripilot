@@ -2102,12 +2102,12 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       <div className="diary-summary-premium">
         <div className="summary-grid">
           <div className="summary-progress-ring">
-            <svg className="progress-ring-svg" viewBox="0 0 120 120">
+            <svg className="progress-ring-svg" viewBox="0 0 120 120" style={{overflow: 'hidden'}}>
               <circle
                 className="progress-ring-bg"
                 cx="60"
                 cy="60"
-                r="54"
+                r="50"
                 fill="none"
                 stroke="#E8F2F7"
                 strokeWidth="8"
@@ -2116,12 +2116,12 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 className="progress-ring-fill"
                 cx="60"
                 cy="60"
-                r="54"
+                r="50"
                 fill="none"
                 stroke={calorieProgress > 100 ? '#ef4444' : 'url(#gradient)'}
                 strokeWidth="8"
-                strokeDasharray={`${visualProgress * 339} 339`}
-                strokeLinecap="round"
+                strokeDasharray={`${visualProgress * 314.16} 314.16`}
+                strokeLinecap="butt"
                 transform="rotate(-90 60 60)"
               />
               <defs>
