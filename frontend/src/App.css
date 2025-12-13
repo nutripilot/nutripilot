@@ -1828,8 +1828,8 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .macros-premium {
-    flex-direction: column;
+  .macros {
+    grid-template-columns: 1fr;
   }
 
   .diary-entries-grid {
