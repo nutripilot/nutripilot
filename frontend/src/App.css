@@ -1309,33 +1309,48 @@ body {
 .diary-meals {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .diary-meal-section {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
+  background: #F8FAFC;
+  border: 1px solid #E5E7EB;
   border-radius: 12px;
-  padding: 20px;
+  padding: 18px;
+  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.diary-meal-section:hover {
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .diary-meal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.diary-meal-header > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .meal-section-title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   margin: 0;
+  color: var(--text-primary);
 }
 
 .meal-total-cal {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-left: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .diary-entries {
