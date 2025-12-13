@@ -645,7 +645,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Smart Meal Suggestions 'Add to Diary' functionality testing completed successfully"
+    - "Pro Features Webhook Activation testing completed successfully"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
