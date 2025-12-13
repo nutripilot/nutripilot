@@ -926,7 +926,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       {/* Food Lookup Section */}
       <div className="food-lookup-card">
         <h2 className="heading-3">Quick Food Lookup</h2>
-        <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
+        <p className="helper-text">
           Ask: "How many calories in 120g banana?" or "2 eggs and 100g rice"
         </p>
         
@@ -952,7 +952,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
             className="food-lookup-input"
           />
           <button 
-            className="btn-primary"
+            className="food-lookup-calculate-btn"
             onClick={handleFoodQuery}
             disabled={queryLoading || !foodQuery.trim()}
           >
