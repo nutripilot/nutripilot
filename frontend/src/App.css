@@ -1904,11 +1904,11 @@ body {
   }
 
   .diary-meals {
-    gap: 12px;
+    gap: 20px;
   }
 
   .diary-meal-section {
-    padding: 14px;
+    padding: 16px;
   }
 
   .diary-meal-header {
