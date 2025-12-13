@@ -2526,7 +2526,9 @@ function PricingView({ token, subscription }) {
         const data = await response.json();
         window.location.href = data.url;
       } else {
-        toast.error('Failed to create checkout');
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData.detail || 'Failed to create checkout';
+        toast.error(errorMsg);
       }
     } catch (err) {
       toast.error('Network error');
