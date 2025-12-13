@@ -1204,6 +1204,139 @@ async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user
     return convert_objectid_to_str(updated_entry)
 
 # Delete Meal Entry
+@app.post("/api/diary/analyze-day")
+async def analyze_day(request: dict, current_user: dict = Depends(get_current_user)):
+    """Analyze a day's nutrition with AI and provide actionable feedback"""
+    try:
+        date = request.get("date")
+        if not date:
+            raise HTTPException(status_code=400, detail="Date is required")
+        
+        logger.info(f"Analyzing day {date} for user {current_user['user_id']}")
+        
+        # Get user profile for targets
+        user = await db.users.find_one({"user_id": current_user["user_id"]})
+        if not user or not user.get("profile_completed"):
+            raise HTTPException(status_code=400, detail="Please complete your profile first")
+        
+        # Get day's entries
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": date
+        }).to_list(length=100)
+        
+        if not entries:
+            raise HTTPException(status_code=400, detail="No food entries found for this day")
+        
+        # Calculate totals
+        actual = {
+            "calories": sum(e.get("calories", 0) for e in entries),
+            "protein": sum(e.get("protein", 0) for e in entries),
+            "carbs": sum(e.get("carbs", 0) for e in entries),
+            "fats": sum(e.get("fats", 0) for e in entries),
+            "fiber": sum(e.get("fiber", 0) for e in entries)
+        }
+        
+        # Get user targets
+        tdee = user.get("tdee", 2000)
+        targets = {
+            "calories": int(tdee),
+            "protein": user.get("dailyProteinTarget", int(tdee * 0.30 / 4)),  # 30% of calories
+            "carbs": user.get("dailyCarbTarget", int(tdee * 0.40 / 4)),       # 40% of calories
+            "fats": user.get("dailyFatTarget", int(tdee * 0.30 / 9)),         # 30% of calories
+            "fiber": user.get("dailyFiberTarget", 25)
+        }
+        
+        goal = user.get("goal", "maintain")
+        
+        # Build food list summary
+        food_summary = "\n".join([
+            f"• {e.get('custom_food_name', 'Unknown')} ({e.get('grams', 0)}g): "
+            f"{e.get('calories', 0)} kcal, "
+            f"{e.get('protein', 0)}g protein, "
+            f"{e.get('carbs', 0)}g carbs, "
+            f"{e.get('fats', 0)}g fat"
+            for e in entries[:15]  # Limit to 15 items to keep prompt size reasonable
+        ])
+        
+        if len(entries) > 15:
+            food_summary += f"\n• ... and {len(entries) - 15} more items"
+        
+        # Create AI prompt
+        prompt = f"""You are NutriPilot, a professional nutrition assistant.
+Analyze this day's nutrition and provide clear, actionable feedback.
+
+User's goal: {goal}
+
+Daily targets:
+• Calories: {targets['calories']} kcal
+• Protein: {targets['protein']} g
+• Carbohydrates: {targets['carbs']} g
+• Fat: {targets['fats']} g
+• Fiber: {targets['fiber']} g
+
+Actual intake today:
+• Calories: {actual['calories']:.0f} kcal
+• Protein: {actual['protein']:.1f} g
+• Carbohydrates: {actual['carbs']:.1f} g
+• Fat: {actual['fats']:.1f} g
+• Fiber: {actual['fiber']:.1f} g
+
+Foods logged:
+{food_summary}
+
+Provide your analysis in this exact format:
+
+Daily totals:
+• Calories: {actual['calories']:.0f} / {targets['calories']} kcal (XX% of target)
+• Protein: {actual['protein']:.1f} / {targets['protein']} g (XX% of target)
+• Carbohydrates: {actual['carbs']:.1f} / {targets['carbs']} g (XX% of target)
+• Fat: {actual['fats']:.1f} / {targets['fats']} g (XX% of target)
+• Fiber: {actual['fiber']:.1f} / {targets['fiber']} g (XX% of target)
+
+Assessment:
+[1-2 sentences on overall balance and goal alignment]
+
+Action items:
+• [Specific change 1 with quantity]
+• [Specific change 2 with quantity]
+• [Specific change 3 with quantity - only if needed]
+
+Rules:
+- Calculate percentages accurately
+- Focus on 2-3 most important gaps
+- Suggest specific foods with quantities
+- Be direct and practical
+- If under 200 kcal from target: "Close to target"
+- If protein < 70% of target: Priority #1
+- Never suggest supplements - only whole foods
+"""
+        
+        # Call LLM
+        llm = LlmChat(api_key=EMERGENT_LLM_KEY, model="gpt-4o-mini")
+        response = await asyncio.to_thread(
+            llm.ask,
+            UserMessage(content=prompt)
+        )
+        
+        analysis = response.content.strip()
+        
+        logger.info(f"Generated analysis for user {current_user['user_id']}")
+        
+        return {
+            "date": date,
+            "analysis": analysis,
+            "actual": actual,
+            "targets": targets,
+            "goal": goal
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error analyzing day: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to analyze day: {str(e)}")
+
 @app.delete("/api/diary/entry/{entry_id}")
 async def delete_meal_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
     """Delete a diary entry"""
