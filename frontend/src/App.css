@@ -1900,12 +1900,11 @@ body {
   }
 
   .diary-meals {
-    gap: 0;
+    gap: 12px;
   }
 
   .diary-meal-section {
-    padding: 16px;
-    margin-bottom: 20px;
+    padding: 14px;
   }
 
   .diary-meal-header {
