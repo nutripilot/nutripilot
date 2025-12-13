@@ -1715,9 +1715,9 @@ body {
   font-weight: 600;
   margin: 0 0 4px 0;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.4;
 }
 
 .food-card-amount {
