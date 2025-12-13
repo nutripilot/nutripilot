@@ -2053,12 +2053,23 @@ async def create_checkout_session(request: CreateCheckoutRequest, current_user: 
             "session_id": session.id
         }
         
+    except stripe.error.AuthenticationError as e:
+        error_msg = f"Stripe authentication failed. API key may be invalid. Error: {str(e)}"
+        logger.error(error_msg)
+        raise HTTPException(status_code=500, detail=error_msg)
+    except stripe.error.InvalidRequestError as e:
+        error_msg = f"Invalid request to Stripe: {str(e)}"
+        logger.error(error_msg)
+        raise HTTPException(status_code=500, detail=error_msg)
     except stripe.error.StripeError as e:
-        logger.error(f"Stripe error creating checkout: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Stripe error: {str(e)}")
+        error_msg = f"Stripe error: {type(e).__name__} - {str(e)}"
+        logger.error(error_msg)
+        raise HTTPException(status_code=500, detail=error_msg)
     except Exception as e:
-        logger.error(f"Error creating checkout session: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to create checkout: {str(e)}")
+        error_msg = f"Unexpected error creating checkout: {type(e).__name__} - {str(e)}"
+        logger.error(error_msg)
+        logger.exception("Full traceback:")
+        raise HTTPException(status_code=500, detail=error_msg)
 
 @app.get("/api/payments/status/{session_id}")
 async def get_payment_status(session_id: str, current_user: dict = Depends(get_current_user)):
