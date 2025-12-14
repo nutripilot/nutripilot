@@ -63,7 +63,17 @@ function App() {
     setCurrentView('login');
   };
 
+  // Check if we're on verification page (check URL)
+  useEffect(() => {
+    if (window.location.pathname === '/verify-email' || window.location.search.includes('token=')) {
+      setCurrentView('verify-email');
+    }
+  }, []);
+
   if (!token) {
+    if (currentView === 'verify-email') {
+      return <EmailVerificationView setCurrentView={setCurrentView} />;
+    }
     return currentView === 'login' ? 
       <LoginView setToken={setToken} setCurrentView={setCurrentView} /> :
       <RegisterView setToken={setToken} setCurrentView={setCurrentView} />;
