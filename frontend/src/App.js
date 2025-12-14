@@ -189,6 +189,18 @@ function LoginView({ setToken, setCurrentView }) {
           <button type="submit" className="btn-primary" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
+          
+          {error && error.includes('verify your email') && (
+            <button 
+              type="button" 
+              className="btn-secondary" 
+              onClick={handleResendVerification}
+              disabled={loading}
+              style={{marginTop: '10px'}}
+            >
+              Resend Verification Email
+            </button>
+          )}
         </form>
 
         <div className="auth-footer">
