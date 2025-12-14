@@ -590,45 +590,57 @@ async def health_check():
     return {"status": "healthy", "service": "Nutripilot API"}
 
 @app.post("/api/auth/register")
-async def register(user_data: UserRegister):
+async def register(user_data: UserRegister, request: Request):
+    # Validate email format
+    if not is_valid_email_format(user_data.email):
+        raise HTTPException(status_code=400, detail="Invalid email format")
+    
+    # Block disposable emails
+    if is_disposable_email(user_data.email):
+        raise HTTPException(status_code=400, detail="Disposable email addresses are not allowed")
+    
     # Check if user exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    # Create user
+    # Generate verification token
+    verification_token = generate_verification_token()
+    token_hash = hash_token(verification_token)
+    token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
+    
+    # Create user in pending state
     user_id = str(uuid.uuid4())
     user = {
         "user_id": user_id,
         "email": user_data.email,
         "password": hash_password(user_data.password),
         "name": user_data.name,
+        "email_verified": False,
+        "verification_token_hash": token_hash,
+        "verification_token_expires": token_expires.isoformat(),
         "profile_completed": False,
-        "created_at": datetime.utcnow().isoformat()
+        "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.users.insert_one(user)
     
-    # Send welcome email (non-blocking)
+    # Build verification link
+    frontend_url = os.environ.get('REACT_APP_BACKEND_URL', 'http://localhost:3000').replace('/api', '')
+    verification_link = f"{frontend_url}/verify-email?token={verification_token}&email={user_data.email}"
+    
+    # Send verification email (non-blocking)
     asyncio.create_task(
         send_email_async(
             recipient_email=user_data.email,
-            subject="Welcome to Nutripilot!",
-            html_content=get_welcome_email_html(user_data.name)
+            subject="Verify Your Email - Nutripilot",
+            html_content=get_verification_email_html(user_data.name, verification_link)
         )
     )
     
-    # Create token
-    token = create_access_token({"sub": user_id})
-    
     return {
-        "token": token,
-        "user": {
-            "user_id": user_id,
-            "email": user_data.email,
-            "name": user_data.name,
-            "profile_completed": False
-        }
+        "message": "Registration successful. Please check your email to verify your account.",
+        "email": user_data.email
     }
 
 @app.post("/api/auth/login")
