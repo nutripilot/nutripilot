@@ -115,7 +115,36 @@ function LoginView({ setToken, setCurrentView }) {
         localStorage.setItem('token', data.token);
         setToken(data.token);
       } else {
-        setError(data.detail || 'Login failed');
+        if (response.status === 403) {
+          setError(data.detail + ' Click below to resend.');
+        } else {
+          setError(data.detail || 'Login failed');
+        }
+      }
+    } catch (err) {
+      setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError('');
+    setLoading(true);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/auth/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        setError('✓ ' + data.message);
+      } else {
+        setError(data.detail || 'Failed to resend verification email');
       }
     } catch (err) {
       setError('Network error. Please try again.');
