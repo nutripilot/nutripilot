@@ -67,6 +67,239 @@ class NutripilotAPITester:
         except requests.exceptions.RequestException as e:
             return None, False, str(e)
     
+    # ==================== EMAIL VERIFICATION TESTS ====================
+    
+    def test_register_valid_email(self):
+        """Test Email Verification 1: Register with valid email"""
+        user_data = {
+            "email": self.verification_test_email,
+            "password": self.verification_test_password,
+            "name": self.verification_test_name
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/register", user_data)
+        
+        if not success:
+            self.log_test("Register Valid Email", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Should return message about checking email
+            if "message" in data and "check your email" in data["message"].lower():
+                # Should NOT return a token
+                if "token" not in data:
+                    self.log_test("Register Valid Email", True, f"Registration successful, no token returned: {data['message']}")
+                    return True
+                else:
+                    self.log_test("Register Valid Email", False, f"Token returned when it shouldn't be: {data}")
+                    return False
+            else:
+                self.log_test("Register Valid Email", False, f"Missing or incorrect message: {data}")
+                return False
+        elif response.status_code == 400 and "already registered" in response.text:
+            # User already exists, this is acceptable for testing
+            self.log_test("Register Valid Email", True, "User already exists (acceptable for testing)")
+            return True
+        else:
+            self.log_test("Register Valid Email", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_register_disposable_email(self):
+        """Test Email Verification 2: Block disposable email"""
+        user_data = {
+            "email": "test@mailinator.com",
+            "password": self.verification_test_password,
+            "name": self.verification_test_name
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/register", user_data)
+        
+        if not success:
+            self.log_test("Block Disposable Email", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and "disposable" in data["detail"].lower():
+                self.log_test("Block Disposable Email", True, f"Correctly blocked disposable email: {data['detail']}")
+                return True
+            else:
+                self.log_test("Block Disposable Email", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Block Disposable Email", False, f"Expected 400, got status code: {response.status_code}")
+            return False
+    
+    def test_register_invalid_email_format(self):
+        """Test Email Verification 3: Block invalid email format"""
+        user_data = {
+            "email": "notanemail",
+            "password": self.verification_test_password,
+            "name": self.verification_test_name
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/register", user_data)
+        
+        if not success:
+            self.log_test("Block Invalid Email Format", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and ("invalid" in data["detail"].lower() or "format" in data["detail"].lower()):
+                self.log_test("Block Invalid Email Format", True, f"Correctly blocked invalid email format: {data['detail']}")
+                return True
+            else:
+                self.log_test("Block Invalid Email Format", False, f"Wrong error message: {data}")
+                return False
+        elif response.status_code == 422:
+            # Pydantic validation error is also acceptable
+            self.log_test("Block Invalid Email Format", True, "Correctly blocked invalid email format (422 validation error)")
+            return True
+        else:
+            self.log_test("Block Invalid Email Format", False, f"Expected 400/422, got status code: {response.status_code}")
+            return False
+    
+    def test_login_without_verification(self):
+        """Test Email Verification 4: Login without verification"""
+        login_data = {
+            "email": self.verification_test_email,
+            "password": self.verification_test_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Login Without Verification", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "verify" in data["detail"].lower():
+                self.log_test("Login Without Verification", True, f"Correctly blocked unverified login: {data['detail']}")
+                return True
+            else:
+                self.log_test("Login Without Verification", False, f"Wrong error message: {data}")
+                return False
+        elif response.status_code == 401:
+            # User might not exist, which is also acceptable
+            self.log_test("Login Without Verification", True, "User not found or invalid credentials (acceptable)")
+            return True
+        else:
+            self.log_test("Login Without Verification", False, f"Expected 403, got status code: {response.status_code}")
+            return False
+    
+    def test_resend_verification_rate_limiting(self):
+        """Test Email Verification 5: Resend verification (rate limiting)"""
+        email_data = {"email": self.verification_test_email}
+        
+        # First request should succeed
+        response1, success1, error1 = self.make_request("POST", "/auth/resend-verification", email_data)
+        
+        if not success1:
+            self.log_test("Resend Verification Rate Limiting", False, f"First request failed: {error1}")
+            return False
+        
+        if response1.status_code != 200:
+            self.log_test("Resend Verification Rate Limiting", False, f"First request failed with status: {response1.status_code}")
+            return False
+        
+        # Make 3 more requests quickly to trigger rate limiting
+        for i in range(3):
+            response, success, error = self.make_request("POST", "/auth/resend-verification", email_data)
+            if not success:
+                self.log_test("Resend Verification Rate Limiting", False, f"Request {i+2} failed: {error}")
+                return False
+        
+        # The last request should be rate limited (429)
+        if response.status_code == 429:
+            data = response.json()
+            if "detail" in data and ("too many" in data["detail"].lower() or "rate" in data["detail"].lower()):
+                self.log_test("Resend Verification Rate Limiting", True, f"Rate limiting working: {data['detail']}")
+                return True
+            else:
+                self.log_test("Resend Verification Rate Limiting", False, f"Wrong rate limit message: {data}")
+                return False
+        else:
+            self.log_test("Resend Verification Rate Limiting", False, f"Expected 429 after rate limiting, got: {response.status_code}")
+            return False
+    
+    def test_verification_endpoint_invalid_token(self):
+        """Test Email Verification 6: Test verification endpoint with invalid token"""
+        verification_data = {
+            "email": self.verification_test_email,
+            "token": "dummy_token"
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/verify-email", verification_data)
+        
+        if not success:
+            self.log_test("Verification Endpoint Invalid Token", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and ("invalid" in data["detail"].lower() or "token" in data["detail"].lower()):
+                self.log_test("Verification Endpoint Invalid Token", True, f"Correctly rejected invalid token: {data['detail']}")
+                return True
+            else:
+                self.log_test("Verification Endpoint Invalid Token", False, f"Wrong error message: {data}")
+                return False
+        elif response.status_code == 404:
+            # User not found is also acceptable
+            self.log_test("Verification Endpoint Invalid Token", True, "User not found (acceptable)")
+            return True
+        else:
+            self.log_test("Verification Endpoint Invalid Token", False, f"Expected 400, got status code: {response.status_code}")
+            return False
+    
+    def test_check_user_created_unverified(self):
+        """Test Email Verification 7: Verify user created in DB with email_verified: false"""
+        # This test checks if we can query the user state indirectly
+        # Since we can't directly access MongoDB, we'll test the login behavior
+        login_data = {
+            "email": self.verification_test_email,
+            "password": self.verification_test_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Check User Created Unverified", False, f"Request failed: {error}")
+            return False
+        
+        # If user exists but is unverified, we should get 403
+        # If user doesn't exist, we get 401
+        if response.status_code == 403:
+            data = response.json()
+            if "verify" in data.get("detail", "").lower():
+                self.log_test("Check User Created Unverified", True, "User exists but unverified (correct state)")
+                return True
+            else:
+                self.log_test("Check User Created Unverified", False, f"Unexpected 403 message: {data}")
+                return False
+        elif response.status_code == 401:
+            # User might not exist, try to register again to confirm
+            user_data = {
+                "email": self.verification_test_email,
+                "password": self.verification_test_password,
+                "name": self.verification_test_name
+            }
+            
+            reg_response, reg_success, reg_error = self.make_request("POST", "/auth/register", user_data)
+            
+            if reg_success and reg_response.status_code == 400 and "already registered" in reg_response.text:
+                self.log_test("Check User Created Unverified", True, "User exists (confirmed by registration attempt)")
+                return True
+            else:
+                self.log_test("Check User Created Unverified", False, "User doesn't seem to exist")
+                return False
+        else:
+            self.log_test("Check User Created Unverified", False, f"Unexpected status code: {response.status_code}")
+            return False
+
     def test_health_check(self):
         """Test 1: Health Check"""
         response, success, error = self.make_request("GET", "/health")
