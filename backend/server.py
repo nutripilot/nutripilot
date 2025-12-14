@@ -746,8 +746,7 @@ async def resend_verification(email: EmailStr):
     )
     
     # Build verification link
-    frontend_url = os.environ.get('REACT_APP_BACKEND_URL', 'http://localhost:3000').replace('/api', '')
-    verification_link = f"{frontend_url}/verify-email?token={verification_token}&email={email}"
+    verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={email}"
     
     # Send verification email (non-blocking)
     asyncio.create_task(
