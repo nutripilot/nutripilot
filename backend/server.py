@@ -350,6 +350,72 @@ def get_checkout_reminder_email_html(user_name: str) -> str:
     </html>
     """
 
+def get_verification_email_html(user_name: str, verification_link: str) -> str:
+    """Generate email verification HTML"""
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #0F3D5E; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">📧 Verify Your Email</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p>Thanks for signing up for Nutripilot! Please verify your email address to activate your account.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="{verification_link}" style="display: inline-block; background: #0F3D5E; color: white; padding: 14px 35px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+            </div>
+            
+            <p style="color: #666; font-size: 14px;">This link will expire in 24 hours.</p>
+            
+            <p style="color: #666; font-size: 14px; margin-top: 20px;">If you didn't create an account, you can safely ignore this email.</p>
+        </div>
+    </body>
+    </html>
+    """
+
+# Email validation helpers
+def is_valid_email_format(email: str) -> bool:
+    """Validate email format"""
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+
+def is_disposable_email(email: str) -> bool:
+    """Check if email is from a disposable domain"""
+    domain = email.split('@')[-1].lower()
+    return domain in disposable_domains
+
+def generate_verification_token() -> str:
+    """Generate a secure random verification token"""
+    return secrets.token_urlsafe(32)
+
+def hash_token(token: str) -> str:
+    """Hash a token for secure storage"""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+# Rate limiting storage (in-memory for simplicity, use Redis in production)
+rate_limit_store = {}
+
+def check_rate_limit(identifier: str, max_attempts: int = 3, window_minutes: int = 60) -> bool:
+    """Check if identifier has exceeded rate limit"""
+    now = datetime.now(timezone.utc)
+    if identifier not in rate_limit_store:
+        rate_limit_store[identifier] = []
+    
+    # Clean old attempts
+    rate_limit_store[identifier] = [
+        timestamp for timestamp in rate_limit_store[identifier]
+        if (now - timestamp).total_seconds() < window_minutes * 60
+    ]
+    
+    if len(rate_limit_store[identifier]) >= max_attempts:
+        return False
+    
+    rate_limit_store[identifier].append(now)
+    return True
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     token = credentials.credentials
     try:
