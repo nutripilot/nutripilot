@@ -314,6 +314,98 @@ function RegisterView({ setToken, setCurrentView }) {
   );
 }
 
+// ==================== EMAIL VERIFICATION VIEW ====================
+function EmailVerificationView({ setCurrentView }) {
+  const [status, setStatus] = useState('verifying'); // verifying, success, error
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const verifyEmail = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
+      const email = params.get('email');
+
+      if (!token || !email) {
+        setStatus('error');
+        setMessage('Invalid verification link.');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/api/auth/verify-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, token })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          setStatus('success');
+          setMessage(data.message);
+        } else {
+          setStatus('error');
+          setMessage(data.detail || 'Verification failed');
+        }
+      } catch (err) {
+        setStatus('error');
+        setMessage('Network error. Please try again.');
+      }
+    };
+
+    verifyEmail();
+  }, []);
+
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-header">
+          <h1 className="brand-title">Nutripilot</h1>
+          <p className="auth-subtitle">Email Verification</p>
+        </div>
+
+        <div style={{textAlign: 'center', padding: '30px 20px'}}>
+          {status === 'verifying' && (
+            <>
+              <div className="spinner" style={{margin: '0 auto 20px'}}></div>
+              <p>Verifying your email...</p>
+            </>
+          )}
+
+          {status === 'success' && (
+            <>
+              <div style={{fontSize: '48px', marginBottom: '20px'}}>✅</div>
+              <h3 style={{color: '#0F3D5E', marginBottom: '10px'}}>Email Verified!</h3>
+              <p style={{color: '#666', marginBottom: '25px'}}>{message}</p>
+              <button 
+                className="btn-primary"
+                onClick={() => setCurrentView('login')}
+              >
+                Continue to Login
+              </button>
+            </>
+          )}
+
+          {status === 'error' && (
+            <>
+              <div style={{fontSize: '48px', marginBottom: '20px'}}>❌</div>
+              <h3 style={{color: '#ef4444', marginBottom: '10px'}}>Verification Failed</h3>
+              <p style={{color: '#666', marginBottom: '25px'}}>{message}</p>
+              <button 
+                className="btn-secondary"
+                onClick={() => setCurrentView('login')}
+              >
+                Back to Login
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 // ==================== PROFILE SETUP ====================
 function ProfileSetup({ token, setUser, setCurrentView }) {
   const [formData, setFormData] = useState({
