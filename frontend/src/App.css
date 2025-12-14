@@ -1881,18 +1881,23 @@ body {
 }
 
 /* Responsive */
-@media (max-width: 809px) {
+@media (max-width: 768px) {
   .diary-summary-premium {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
+    display: none;
   }
 
-  .summary-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
+  .diary-meals {
+    display: flex;
+    flex-direction: column;
     width: 100%;
+    max-width: 100%;
   }
+
+  .diary-meal-section {
+    width: 100%;
+    max-width: 100%;
+  }
+}
 
   .calorie-ring-wrapper {
     margin: 0 auto;
