@@ -1886,32 +1886,22 @@ body {
     display: none;
   }
 
+  .diary-container {
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 16px 32px 16px;
+    box-sizing: border-box;
+  }
+
+  .diary-header {
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
   .diary-meals {
     display: flex;
     flex-direction: column;
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .diary-meal-section {
-    width: 100%;
-    max-width: 100%;
-  }
-}
-
-  .calorie-ring-wrapper {
-    margin: 0 auto;
-  }
-
-  .stat-row {
-    grid-template-columns: 1fr;
-  }
-
-  .macros {
-    grid-template-columns: 1fr;
-  }
-
-  .diary-meals {
     gap: 12px;
     width: 100%;
     max-width: 100%;
