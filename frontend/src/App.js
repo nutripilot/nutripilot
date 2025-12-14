@@ -226,8 +226,10 @@ function RegisterView({ setToken, setCurrentView }) {
       const data = await response.json();
 
       if (response.ok) {
-        localStorage.setItem('token', data.token);
-        setToken(data.token);
+        setError('✓ ' + data.message);
+        // Clear form
+        setName('');
+        setPassword('');
       } else {
         setError(data.detail || 'Registration failed');
       }
