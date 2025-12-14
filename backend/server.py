@@ -710,9 +710,13 @@ async def verify_email(email: str, token: str):
     
     return {"message": "Email verified successfully! You can now log in."}
 
+class ResendVerification(BaseModel):
+    email: EmailStr
+
 @app.post("/api/auth/resend-verification")
-async def resend_verification(email: EmailStr):
+async def resend_verification(data: ResendVerification):
     """Resend verification email with rate limiting"""
+    email = data.email
     # Rate limiting
     if not check_rate_limit(f"resend_{email}", max_attempts=3, window_minutes=60):
         raise HTTPException(
