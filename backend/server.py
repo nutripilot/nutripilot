@@ -795,12 +795,12 @@ async def resend_verification(data: ResendVerification):
     logger.info(f"[RESEND-VERIFY] Attempt for: {email}")
     
     try:
-        # Rate limiting
+        # Rate limiting - stricter for resend
         if not check_rate_limit(f"resend_{email}", max_attempts=3, window_minutes=60):
             logger.warning(f"[RESEND-VERIFY] Rate limit exceeded for: {email}")
             raise HTTPException(
                 status_code=429, 
-                detail="Too many requests. Please try again later."
+                detail="Too many requests. Please wait before requesting another verification email."
             )
         
         user = await db.users.find_one({"email": email})
@@ -812,14 +812,34 @@ async def resend_verification(data: ResendVerification):
         # Check if already verified
         if user.get("email_verified", False):
             logger.info(f"[RESEND-VERIFY] Already verified: {email}")
-            return {"message": "Email is already verified"}
+            return {"message": "This email address is already verified. You can login now."}
         
         # Generate new token
         verification_token = generate_verification_token()
         token_hash = hash_token(verification_token)
         token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
         
-        # Update token
+        # Build verification link
+        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={email}"
+        logger.info(f"[RESEND-VERIFY] Sending email to: {email}")
+        
+        # Send verification email synchronously to catch errors
+        email_result = await send_email_async(
+            recipient_email=email,
+            subject="Verify Your Email - Nutripilot",
+            html_content=get_verification_email_html(user["name"], verification_link)
+        )
+        
+        # Check if email was sent successfully
+        if email_result.get("status") != "success":
+            error_msg = email_result.get("error", "Unknown error")
+            logger.error(f"[RESEND-VERIFY] Email sending failed for {email}: {error_msg}")
+            raise HTTPException(
+                status_code=503,
+                detail="Unable to send verification email. Please try again later or contact support."
+            )
+        
+        # Update token in DB only AFTER successful email send
         await db.users.update_one(
             {"email": email},
             {
@@ -830,22 +850,9 @@ async def resend_verification(data: ResendVerification):
             }
         )
         logger.info(f"[RESEND-VERIFY] Token updated for: {email}")
+        logger.info(f"[RESEND-VERIFY] Success for: {email}, email_id: {email_result.get('email_id')}")
         
-        # Build verification link
-        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={email}"
-        logger.info(f"[RESEND-VERIFY] Sending email to: {email}")
-        
-        # Send verification email (non-blocking)
-        asyncio.create_task(
-            send_email_async(
-                recipient_email=email,
-                subject="Verify Your Email - Nutripilot",
-                html_content=get_verification_email_html(user["name"], verification_link)
-            )
-        )
-        
-        logger.info(f"[RESEND-VERIFY] Success for: {email}")
-        return {"message": "Verification email sent. Please check your inbox."}
+        return {"message": "Verification email sent successfully. Please check your inbox."}
     except HTTPException:
         raise
     except Exception as e:
