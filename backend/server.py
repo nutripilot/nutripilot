@@ -694,46 +694,63 @@ async def login(credentials: UserLogin):
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
 
 
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    token: str
+
 @app.post("/api/auth/verify-email")
-async def verify_email(email: str, token: str):
+async def verify_email(data: VerifyEmailRequest):
     """Verify user email with token"""
-    user = await db.users.find_one({"email": email})
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    logger.info(f"[VERIFY-EMAIL] Attempt for: {data.email}")
     
-    # Check if already verified
-    if user.get("email_verified", False):
-        return {"message": "Email already verified", "already_verified": True}
-    
-    # Check token expiration
-    token_expires = datetime.fromisoformat(user.get("verification_token_expires"))
-    if datetime.now(timezone.utc) > token_expires:
-        raise HTTPException(status_code=400, detail="Verification link has expired. Please request a new one.")
-    
-    # Verify token
-    token_hash = hash_token(token)
-    if token_hash != user.get("verification_token_hash"):
-        raise HTTPException(status_code=400, detail="Invalid verification link")
-    
-    # Mark as verified and remove token
-    await db.users.update_one(
-        {"email": email},
-        {
-            "$set": {"email_verified": True},
-            "$unset": {"verification_token_hash": "", "verification_token_expires": ""}
-        }
-    )
-    
-    # Send welcome email (non-blocking)
-    asyncio.create_task(
-        send_email_async(
-            recipient_email=email,
-            subject="Welcome to Nutripilot!",
-            html_content=get_welcome_email_html(user["name"])
+    try:
+        user = await db.users.find_one({"email": data.email})
+        if not user:
+            logger.warning(f"[VERIFY-EMAIL] User not found: {data.email}")
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check if already verified
+        if user.get("email_verified", False):
+            logger.info(f"[VERIFY-EMAIL] Already verified: {data.email}")
+            return {"message": "Email already verified", "already_verified": True}
+        
+        # Check token expiration
+        token_expires = datetime.fromisoformat(user.get("verification_token_expires"))
+        if datetime.now(timezone.utc) > token_expires:
+            logger.warning(f"[VERIFY-EMAIL] Token expired for: {data.email}")
+            raise HTTPException(status_code=400, detail="Verification link has expired. Please request a new one.")
+        
+        # Verify token
+        token_hash = hash_token(data.token)
+        if token_hash != user.get("verification_token_hash"):
+            logger.warning(f"[VERIFY-EMAIL] Invalid token for: {data.email}")
+            raise HTTPException(status_code=400, detail="Invalid verification link")
+        
+        # Mark as verified and remove token
+        await db.users.update_one(
+            {"email": data.email},
+            {
+                "$set": {"email_verified": True},
+                "$unset": {"verification_token_hash": "", "verification_token_expires": ""}
+            }
         )
-    )
-    
-    return {"message": "Email verified successfully! You can now log in."}
+        logger.info(f"[VERIFY-EMAIL] Success for: {data.email}")
+        
+        # Send welcome email (non-blocking)
+        asyncio.create_task(
+            send_email_async(
+                recipient_email=data.email,
+                subject="Welcome to Nutripilot!",
+                html_content=get_welcome_email_html(user["name"])
+            )
+        )
+        
+        return {"message": "Email verified successfully! You can now log in."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[VERIFY-EMAIL] Unexpected error for {data.email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Verification failed. Please try again.")
 
 class ResendVerification(BaseModel):
     email: EmailStr
@@ -742,47 +759,55 @@ class ResendVerification(BaseModel):
 async def resend_verification(data: ResendVerification):
     """Resend verification email with rate limiting"""
     email = data.email
-    # Rate limiting
-    if not check_rate_limit(f"resend_{email}", max_attempts=3, window_minutes=60):
-        raise HTTPException(
-            status_code=429, 
-            detail="Too many requests. Please try again later."
-        )
+    logger.info(f"[RESEND-VERIFY] Attempt for: {email}")
     
-    user = await db.users.find_one({"email": email})
-    if not user:
-        # Don't reveal if user exists or not for security
-        return {"message": "If an account exists with this email, a verification link has been sent."}
-    
-    # Check if already verified
-    if user.get("email_verified", False):
-        return {"message": "Email is already verified"}
-    
-    # Generate new token
-    verification_token = generate_verification_token()
-    token_hash = hash_token(verification_token)
-    token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
-    
-    # Update token
-    await db.users.update_one(
-        {"email": email},
-        {
-            "$set": {
-                "verification_token_hash": token_hash,
-                "verification_token_expires": token_expires.isoformat()
+    try:
+        # Rate limiting
+        if not check_rate_limit(f"resend_{email}", max_attempts=3, window_minutes=60):
+            logger.warning(f"[RESEND-VERIFY] Rate limit exceeded for: {email}")
+            raise HTTPException(
+                status_code=429, 
+                detail="Too many requests. Please try again later."
+            )
+        
+        user = await db.users.find_one({"email": email})
+        if not user:
+            logger.info(f"[RESEND-VERIFY] User not found (returning generic message): {email}")
+            # Don't reveal if user exists or not for security
+            return {"message": "If an account exists with this email, a verification link has been sent."}
+        
+        # Check if already verified
+        if user.get("email_verified", False):
+            logger.info(f"[RESEND-VERIFY] Already verified: {email}")
+            return {"message": "Email is already verified"}
+        
+        # Generate new token
+        verification_token = generate_verification_token()
+        token_hash = hash_token(verification_token)
+        token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
+        
+        # Update token
+        await db.users.update_one(
+            {"email": email},
+            {
+                "$set": {
+                    "verification_token_hash": token_hash,
+                    "verification_token_expires": token_expires.isoformat()
+                }
             }
-        }
-    )
-    
-    # Build verification link
-    verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={email}"
-    
-    # Send verification email (non-blocking)
-    asyncio.create_task(
-        send_email_async(
-            recipient_email=email,
-            subject="Verify Your Email - Nutripilot",
-            html_content=get_verification_email_html(user["name"], verification_link)
+        )
+        logger.info(f"[RESEND-VERIFY] Token updated for: {email}")
+        
+        # Build verification link
+        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={email}"
+        logger.info(f"[RESEND-VERIFY] Sending email to: {email}")
+        
+        # Send verification email (non-blocking)
+        asyncio.create_task(
+            send_email_async(
+                recipient_email=email,
+                subject="Verify Your Email - Nutripilot",
+                html_content=get_verification_email_html(user["name"], verification_link)
         )
     )
     
