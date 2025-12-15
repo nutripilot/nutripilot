@@ -818,10 +818,16 @@ async def resend_verification(data: ResendVerification):
                 recipient_email=email,
                 subject="Verify Your Email - Nutripilot",
                 html_content=get_verification_email_html(user["name"], verification_link)
+            )
         )
-    )
-    
-    return {"message": "Verification email sent. Please check your inbox."}
+        
+        logger.info(f"[RESEND-VERIFY] Success for: {email}")
+        return {"message": "Verification email sent. Please check your inbox."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[RESEND-VERIFY] Unexpected error for {email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to resend verification. Please try again.")
 
 @app.get("/api/auth/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
