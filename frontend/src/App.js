@@ -119,7 +119,15 @@ function LoginView({ setToken, setCurrentView }) {
         body: JSON.stringify({ email, password })
       });
 
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        console.error('Failed to parse response:', parseError);
+        setError(`Server error (${response.status}). Please try again.`);
+        setLoading(false);
+        return;
+      }
 
       if (response.ok) {
         localStorage.setItem('token', data.token);
@@ -132,7 +140,8 @@ function LoginView({ setToken, setCurrentView }) {
         }
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      console.error('Login error:', err);
+      setError(`Network error: ${err.message}. Please check your connection.`);
     } finally {
       setLoading(false);
     }
@@ -245,7 +254,15 @@ function RegisterView({ setToken, setCurrentView }) {
         body: JSON.stringify({ name, email, password })
       });
 
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        console.error('Failed to parse response:', parseError);
+        setError(`Server error (${response.status}). Please try again.`);
+        setLoading(false);
+        return;
+      }
 
       if (response.ok) {
         setError('✓ ' + data.message);
@@ -256,7 +273,8 @@ function RegisterView({ setToken, setCurrentView }) {
         setError(data.detail || 'Registration failed');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      console.error('Registration error:', err);
+      setError(`Network error: ${err.message}. Please check your connection.`);
     } finally {
       setLoading(false);
     }
