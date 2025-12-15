@@ -700,17 +700,13 @@ async def login(credentials: UserLogin):
             logger.warning(f"[LOGIN] Invalid credentials for: {credentials.email}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
-        # Check if email verification is REQUIRED and user is not verified
-        if REQUIRE_EMAIL_VERIFICATION and not user.get("email_verified", False):
-            logger.warning(f"[LOGIN] Unverified email attempt (verification required): {credentials.email}")
+        # MANDATORY: Check email verification (security requirement)
+        if not user.get("email_verified", False):
+            logger.warning(f"[LOGIN] Login blocked - email not verified: {credentials.email}")
             raise HTTPException(
                 status_code=403, 
-                detail="Please verify your email before logging in. Check your inbox for the verification link."
+                detail="Email not verified. Please check your inbox for the verification link or request a new one."
             )
-        
-        # Log if user is unverified but we're allowing login anyway
-        if not user.get("email_verified", False):
-            logger.info(f"[LOGIN] Allowing unverified user (REQUIRE_EMAIL_VERIFICATION=false): {credentials.email}")
         
         token = create_access_token({"sub": user["user_id"]})
         logger.info(f"[LOGIN] Success for: {credentials.email}")
