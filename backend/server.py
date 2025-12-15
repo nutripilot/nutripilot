@@ -96,6 +96,16 @@ SENDER_EMAIL = os.environ.get('EMAIL_FROM', os.environ.get('SENDER_EMAIL', 'Nutr
 APP_URL = os.environ.get('APP_URL', 'http://localhost:3000')
 resend.api_key = RESEND_API_KEY
 
+# Log configuration on startup
+logger.info("=== Environment Configuration ===")
+logger.info(f"MONGO_URL: {'Set' if MONGO_URL else 'NOT SET'}")
+logger.info(f"JWT_SECRET: {'Set' if JWT_SECRET else 'NOT SET'}")
+logger.info(f"RESEND_API_KEY: {'Set' if RESEND_API_KEY else 'NOT SET'}")
+logger.info(f"EMAIL_FROM: {SENDER_EMAIL}")
+logger.info(f"APP_URL: {APP_URL}")
+logger.info(f"STRIPE_API_KEY: {'Set' if STRIPE_API_KEY else 'NOT SET'}")
+logger.info("==================================")
+
 # ==================== MODELS ====================
 
 class UserRegister(BaseModel):
