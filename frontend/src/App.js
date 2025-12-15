@@ -158,7 +158,15 @@ function LoginView({ setToken, setCurrentView }) {
         body: JSON.stringify({ email })
       });
       
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        console.error('Failed to parse response:', parseError);
+        setError(`Server error (${response.status}). Please try again.`);
+        setLoading(false);
+        return;
+      }
       
       if (response.ok) {
         setError('✓ ' + data.message);
@@ -166,7 +174,8 @@ function LoginView({ setToken, setCurrentView }) {
         setError(data.detail || 'Failed to resend verification email');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      console.error('Resend verification error:', err);
+      setError(`Network error: ${err.message}. Please check your connection.`);
     } finally {
       setLoading(false);
     }
@@ -366,7 +375,15 @@ function EmailVerificationView({ setCurrentView }) {
           body: JSON.stringify({ email, token })
         });
 
-        const data = await response.json();
+        let data;
+        try {
+          data = await response.json();
+        } catch (parseError) {
+          console.error('Failed to parse response:', parseError);
+          setStatus('error');
+          setMessage(`Server error (${response.status}). Please try again.`);
+          return;
+        }
 
         if (response.ok) {
           setStatus('success');
@@ -376,8 +393,9 @@ function EmailVerificationView({ setCurrentView }) {
           setMessage(data.detail || 'Verification failed');
         }
       } catch (err) {
+        console.error('Verification error:', err);
         setStatus('error');
-        setMessage('Network error. Please try again.');
+        setMessage(`Network error: ${err.message}. Please check your connection.`);
       }
     };
 
