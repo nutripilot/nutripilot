@@ -592,81 +592,106 @@ async def health_check():
 
 @app.post("/api/auth/register")
 async def register(user_data: UserRegister, request: Request):
-    # Validate email format
-    if not is_valid_email_format(user_data.email):
-        raise HTTPException(status_code=400, detail="Invalid email format")
+    logger.info(f"[REGISTER] Attempt for email: {user_data.email}")
     
-    # Block disposable emails
-    if is_disposable_email(user_data.email):
-        raise HTTPException(status_code=400, detail="Disposable email addresses are not allowed")
-    
-    # Check if user exists
-    existing_user = await db.users.find_one({"email": user_data.email})
-    if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    # Generate verification token
-    verification_token = generate_verification_token()
-    token_hash = hash_token(verification_token)
-    token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
-    
-    # Create user in pending state
-    user_id = str(uuid.uuid4())
-    user = {
-        "user_id": user_id,
-        "email": user_data.email,
-        "password": hash_password(user_data.password),
-        "name": user_data.name,
-        "email_verified": False,
-        "verification_token_hash": token_hash,
-        "verification_token_expires": token_expires.isoformat(),
-        "profile_completed": False,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.users.insert_one(user)
-    
-    # Build verification link
-    verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={user_data.email}"
-    
-    # Send verification email (non-blocking)
-    asyncio.create_task(
-        send_email_async(
-            recipient_email=user_data.email,
-            subject="Verify Your Email - Nutripilot",
-            html_content=get_verification_email_html(user_data.name, verification_link)
+    try:
+        # Validate email format
+        if not is_valid_email_format(user_data.email):
+            logger.warning(f"[REGISTER] Invalid email format: {user_data.email}")
+            raise HTTPException(status_code=400, detail="Invalid email format")
+        
+        # Block disposable emails
+        if is_disposable_email(user_data.email):
+            logger.warning(f"[REGISTER] Disposable email blocked: {user_data.email}")
+            raise HTTPException(status_code=400, detail="Disposable email addresses are not allowed")
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": user_data.email})
+        if existing_user:
+            logger.warning(f"[REGISTER] Email already exists: {user_data.email}")
+            raise HTTPException(status_code=400, detail="Email already registered")
+        
+        # Generate verification token
+        verification_token = generate_verification_token()
+        token_hash = hash_token(verification_token)
+        token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
+        
+        # Create user in pending state
+        user_id = str(uuid.uuid4())
+        user = {
+            "user_id": user_id,
+            "email": user_data.email,
+            "password": hash_password(user_data.password),
+            "name": user_data.name,
+            "email_verified": False,
+            "verification_token_hash": token_hash,
+            "verification_token_expires": token_expires.isoformat(),
+            "profile_completed": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.users.insert_one(user)
+        logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
+        
+        # Build verification link
+        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={user_data.email}"
+        logger.info(f"[REGISTER] Sending verification email to: {user_data.email}")
+        
+        # Send verification email (non-blocking)
+        asyncio.create_task(
+            send_email_async(
+                recipient_email=user_data.email,
+                subject="Verify Your Email - Nutripilot",
+                html_content=get_verification_email_html(user_data.name, verification_link)
+            )
         )
-    )
-    
-    return {
-        "message": "Registration successful. Please check your email to verify your account.",
-        "email": user_data.email
-    }
+        
+        logger.info(f"[REGISTER] Success for: {user_data.email}")
+        return {
+            "message": "Registration successful. Please check your email to verify your account.",
+            "email": user_data.email
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[REGISTER] Unexpected error for {user_data.email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Registration failed. Please try again.")
 
 @app.post("/api/auth/login")
 async def login(credentials: UserLogin):
-    user = await db.users.find_one({"email": credentials.email})
-    if not user or not verify_password(credentials.password, user["password"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    logger.info(f"[LOGIN] Attempt for email: {credentials.email}")
     
-    # Check if email is verified
-    if not user.get("email_verified", False):
-        raise HTTPException(
-            status_code=403, 
-            detail="Please verify your email before logging in. Check your inbox for the verification link."
-        )
-    
-    token = create_access_token({"sub": user["user_id"]})
-    
-    return {
-        "token": token,
-        "user": {
-            "user_id": user["user_id"],
-            "email": user["email"],
-            "name": user["name"],
-            "profile_completed": user.get("profile_completed", False)
+    try:
+        user = await db.users.find_one({"email": credentials.email})
+        if not user or not verify_password(credentials.password, user["password"]):
+            logger.warning(f"[LOGIN] Invalid credentials for: {credentials.email}")
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Check if email is verified
+        if not user.get("email_verified", False):
+            logger.warning(f"[LOGIN] Unverified email attempt: {credentials.email}")
+            raise HTTPException(
+                status_code=403, 
+                detail="Please verify your email before logging in. Check your inbox for the verification link."
+            )
+        
+        token = create_access_token({"sub": user["user_id"]})
+        logger.info(f"[LOGIN] Success for: {credentials.email}")
+        
+        return {
+            "token": token,
+            "user": {
+                "user_id": user["user_id"],
+                "email": user["email"],
+                "name": user["name"],
+                "profile_completed": user.get("profile_completed", False)
+            }
         }
-    }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[LOGIN] Unexpected error for {credentials.email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
 
 
 @app.post("/api/auth/verify-email")
