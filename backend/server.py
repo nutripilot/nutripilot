@@ -96,6 +96,11 @@ SENDER_EMAIL = os.environ.get('EMAIL_FROM', os.environ.get('SENDER_EMAIL', 'Nutr
 APP_URL = os.environ.get('APP_URL', 'http://localhost:3000')
 resend.api_key = RESEND_API_KEY
 
+# Email Verification Configuration
+# Set to "true" to REQUIRE email verification before login (production with valid Resend key)
+# Set to "false" to ALLOW login without verification (development or when email not configured)
+REQUIRE_EMAIL_VERIFICATION = os.environ.get('REQUIRE_EMAIL_VERIFICATION', 'false').lower() == 'true'
+
 # Log configuration on startup
 logger.info("=== Environment Configuration ===")
 logger.info(f"MONGO_URL: {'Set' if MONGO_URL else 'NOT SET'}")
@@ -104,6 +109,7 @@ logger.info(f"RESEND_API_KEY: {'Set' if RESEND_API_KEY else 'NOT SET'}")
 logger.info(f"EMAIL_FROM: {SENDER_EMAIL}")
 logger.info(f"APP_URL: {APP_URL}")
 logger.info(f"STRIPE_API_KEY: {'Set' if STRIPE_API_KEY else 'NOT SET'}")
+logger.info(f"REQUIRE_EMAIL_VERIFICATION: {REQUIRE_EMAIL_VERIFICATION}")
 logger.info("==================================")
 
 # ==================== MODELS ====================
@@ -677,13 +683,17 @@ async def login(credentials: UserLogin):
             logger.warning(f"[LOGIN] Invalid credentials for: {credentials.email}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
-        # Check if email is verified
-        if not user.get("email_verified", False):
-            logger.warning(f"[LOGIN] Unverified email attempt: {credentials.email}")
+        # Check if email verification is REQUIRED and user is not verified
+        if REQUIRE_EMAIL_VERIFICATION and not user.get("email_verified", False):
+            logger.warning(f"[LOGIN] Unverified email attempt (verification required): {credentials.email}")
             raise HTTPException(
                 status_code=403, 
                 detail="Please verify your email before logging in. Check your inbox for the verification link."
             )
+        
+        # Log if user is unverified but we're allowing login anyway
+        if not user.get("email_verified", False):
+            logger.info(f"[LOGIN] Allowing unverified user (REQUIRE_EMAIL_VERIFICATION=false): {credentials.email}")
         
         token = create_access_token({"sub": user["user_id"]})
         logger.info(f"[LOGIN] Success for: {credentials.email}")
