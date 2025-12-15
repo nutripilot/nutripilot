@@ -96,10 +96,9 @@ SENDER_EMAIL = os.environ.get('EMAIL_FROM', os.environ.get('SENDER_EMAIL', 'Nutr
 APP_URL = os.environ.get('APP_URL', 'http://localhost:3000')
 resend.api_key = RESEND_API_KEY
 
-# Email Verification Configuration
-# Set to "true" to REQUIRE email verification before login (production with valid Resend key)
-# Set to "false" to ALLOW login without verification (development or when email not configured)
-REQUIRE_EMAIL_VERIFICATION = os.environ.get('REQUIRE_EMAIL_VERIFICATION', 'false').lower() == 'true'
+# Email Verification Configuration - MANDATORY for security
+# Email verification is REQUIRED before login
+REQUIRE_EMAIL_VERIFICATION = True
 
 # Log configuration on startup
 logger.info("=== Environment Configuration ===")
@@ -611,6 +610,14 @@ async def register(user_data: UserRegister, request: Request):
     logger.info(f"[REGISTER] Attempt for email: {user_data.email}")
     
     try:
+        # Rate limiting for registration attempts
+        if not check_rate_limit(f"register_{user_data.email}", max_attempts=3, window_minutes=60):
+            logger.warning(f"[REGISTER] Rate limit exceeded for: {user_data.email}")
+            raise HTTPException(
+                status_code=429,
+                detail="Too many registration attempts. Please try again later."
+            )
+        
         # Validate email format
         if not is_valid_email_format(user_data.email):
             logger.warning(f"[REGISTER] Invalid email format: {user_data.email}")
@@ -632,7 +639,30 @@ async def register(user_data: UserRegister, request: Request):
         token_hash = hash_token(verification_token)
         token_expires = datetime.now(timezone.utc) + timedelta(hours=24)
         
-        # Create user in pending state
+        # Build verification link
+        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={user_data.email}"
+        
+        # CRITICAL: Send verification email BEFORE creating user
+        # This ensures we don't create accounts if email service is down
+        logger.info(f"[REGISTER] Sending verification email to: {user_data.email}")
+        email_result = await send_email_async(
+            recipient_email=user_data.email,
+            subject="Verify Your Email - Nutripilot",
+            html_content=get_verification_email_html(user_data.name, verification_link)
+        )
+        
+        # Check if email was sent successfully
+        if email_result.get("status") != "success":
+            error_msg = email_result.get("error", "Unknown error")
+            logger.error(f"[REGISTER] Email sending failed for {user_data.email}: {error_msg}")
+            raise HTTPException(
+                status_code=503,
+                detail="Unable to send verification email. Please try again later or contact support."
+            )
+        
+        logger.info(f"[REGISTER] Email sent successfully to {user_data.email}, email_id: {email_result.get('email_id')}")
+        
+        # Create user AFTER successful email send
         user_id = str(uuid.uuid4())
         user = {
             "user_id": user_id,
@@ -648,23 +678,10 @@ async def register(user_data: UserRegister, request: Request):
         
         await db.users.insert_one(user)
         logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
-        
-        # Build verification link
-        verification_link = f"{APP_URL}/verify-email?token={verification_token}&email={user_data.email}"
-        logger.info(f"[REGISTER] Sending verification email to: {user_data.email}")
-        
-        # Send verification email (non-blocking)
-        asyncio.create_task(
-            send_email_async(
-                recipient_email=user_data.email,
-                subject="Verify Your Email - Nutripilot",
-                html_content=get_verification_email_html(user_data.name, verification_link)
-            )
-        )
-        
         logger.info(f"[REGISTER] Success for: {user_data.email}")
+        
         return {
-            "message": "Registration successful. Please check your email to verify your account.",
+            "message": "Registration successful! A verification email has been sent to your email address. Please check your inbox and click the verification link to activate your account.",
             "email": user_data.email
         }
     except HTTPException:
