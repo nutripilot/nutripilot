@@ -728,6 +728,8 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
   
   // Submission state for preventing double-submit
   const [submittingItems, setSubmittingItems] = useState({});
+  // Ref for synchronous double-submit check (state updates are async)
+  const submittingRef = useRef({});
 
   // Static food autocomplete list
   const commonFoods = [
