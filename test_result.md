@@ -690,6 +690,8 @@ test_plan:
   test_priority: "high_first"
 
 agent_communication:
+    - agent: "main"
+      message: "Testing Barcode Scanner fix for 'Video element not found' error. The fix ensures the <video> element is always rendered in the DOM (hidden when not in use) and scanner initialization only happens after user clicks 'Start Camera' button. Key changes: 1) Video element is always in DOM, 2) Camera starts only on user gesture (button click), 3) Scanner initialization waits for video element to be ready. Need to verify: scanner modal opens, Start Camera button works, camera stream loads without 'Video element not found' error, barcode detection works, manual barcode entry works as fallback."
     - agent: "testing"
       message: "Comprehensive backend testing completed. Fixed critical ObjectId serialization issue and route ordering problem. All 14 API endpoints now working correctly with 100% test success rate. AI integration (meal generation and swapping) working properly with GPT-4.1. Calorie calculations accurate using proper BMR/TDEE formulas."
     - agent: "testing"
