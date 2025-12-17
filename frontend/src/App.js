@@ -2028,14 +2028,16 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     // Generate unique key for deduplication tracking
     const itemKey = `food-${foodData.name}-${foodData.grams}`;
     
-    // Prevent double-submit
-    if (submittingItems[itemKey]) return;
+    // Synchronous check using ref (state updates are async)
+    if (submittingRef.current[itemKey]) return;
+    
+    // Immediately mark as submitting (synchronous)
+    submittingRef.current[itemKey] = true;
+    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     // Generate idempotency key
     const idempotencyKey = crypto.randomUUID();
     const clientTs = new Date().toISOString();
-    
-    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     try {
       const response = await fetch(`${API_URL}/api/diary/entry`, {
@@ -2069,6 +2071,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     } catch (err) {
       toast.error('Network error');
     } finally {
+      submittingRef.current[itemKey] = false;
       setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
     }
   };
