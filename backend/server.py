@@ -2219,6 +2219,7 @@ Return ONLY the JSON, no other text."""
             carbs = item.get("carbs", 0)
             fats = item.get("fats", 0)
             fiber = item.get("fiber", 0)
+            note = item.get("note")
             
             # Calculate per_100g values
             if grams > 0:
@@ -2230,7 +2231,7 @@ Return ONLY the JSON, no other text."""
                     "fats": 0
                 }
             
-            results.append({
+            result_item = {
                 "food_id": None,
                 "name": name,
                 "grams": grams,
@@ -2241,7 +2242,13 @@ Return ONLY the JSON, no other text."""
                 "fiber": round(fiber, 1),
                 "per_100g": per_100g,
                 "source": "nutripilot"
-            })
+            }
+            
+            # Include note if present
+            if note:
+                result_item["note"] = note
+            
+            results.append(result_item)
         
         return {
             "query": query,
