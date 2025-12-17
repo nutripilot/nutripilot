@@ -986,8 +986,9 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       console.error('Error adding to diary:', err);
       toast.error('Network error');
     } finally {
-      submittingRef.current[itemKey] = false;
-      setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
+      // Keep the item as submitted (don't allow re-adding the same item)
+      // This prevents rapid re-clicks even after the request completes
+      // The state will reset when a new search is performed
     }
   };
 
