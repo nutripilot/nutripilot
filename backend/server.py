@@ -2132,12 +2132,42 @@ Return ONLY valid JSON in this exact format:
 }
 
 CRITICAL: When you estimate portion sizes for vague terms (bowl, plate, serving, slice, cup, glass), you MUST include the "note" field explaining your assumption.
-Examples:
-- "1 bowl of pasta" → "note": "Estimated 1 bowl as ~160g cooked"
-- "2 slices of pizza" → "note": "Estimated 2 slices as ~240g total"
-- "1 plate of chicken" → "note": "Estimated 1 plate as ~250g"
 
-Do NOT include "note" field for specific weights (e.g., "150g chicken" should have no note).
+Example with ambiguous portion:
+Input: "1 bowl of pasta"
+Output:
+{
+  "items": [
+    {
+      "name": "Pasta (cooked)",
+      "quantity": "160 g",
+      "grams": 160,
+      "calories": 248,
+      "protein": 8.0,
+      "carbs": 50.0,
+      "fats": 1.6,
+      "fiber": 2.0,
+      "note": "Estimated 1 bowl as ~160g cooked"
+    }
+  ],
+  "totals": {...}
+}
+
+Example with specific weight (no note):
+Input: "150g chicken"
+Output:
+{
+  "items": [
+    {
+      "name": "Chicken breast (raw)",
+      "quantity": "150 g",
+      "grams": 150,
+      ...
+      (NO "note" field)
+    }
+  ],
+  "totals": {...}
+}
 
 CALCULATION RULES:
 - Use standard nutrition databases (USDA / EFSA-equivalent values).
