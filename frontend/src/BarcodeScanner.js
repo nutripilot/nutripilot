@@ -92,10 +92,16 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   };
 
   const startCamera = async () => {
+    console.log('[CAMERA] Starting camera...');
     setError('');
     setScanning(true);
 
     try {
+      // Check if getUserMedia is supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera not supported on this browser');
+      }
+
       // Request camera access - must be triggered by user gesture on iOS
       const constraints = {
         video: {
@@ -105,56 +111,71 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
         }
       };
 
+      console.log('[CAMERA] Requesting camera access with constraints:', constraints);
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      console.log('[CAMERA] Stream obtained:', stream.getTracks());
       streamRef.current = stream;
 
       // Attach stream to video element with iOS-specific attributes
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute('playsinline', 'true'); // Critical for iOS
-        videoRef.current.setAttribute('autoplay', 'true');
-        videoRef.current.setAttribute('muted', 'true');
-
+        console.log('[CAMERA] Attaching stream to video element');
+        const video = videoRef.current;
+        
+        video.srcObject = stream;
+        video.setAttribute('playsinline', 'true'); // Critical for iOS
+        video.muted = true; // Critical for autoplay
+        
         // Wait for video metadata to load (iOS requirement)
+        console.log('[CAMERA] Waiting for metadata...');
         await new Promise((resolve, reject) => {
-          videoRef.current.onloadedmetadata = () => {
+          const timeout = setTimeout(() => {
+            reject(new Error('Video load timeout after 5 seconds'));
+          }, 5000);
+
+          video.onloadedmetadata = () => {
+            console.log('[CAMERA] Metadata loaded');
+            clearTimeout(timeout);
             resolve();
           };
-          videoRef.current.onerror = () => {
+          
+          video.onerror = (e) => {
+            console.error('[CAMERA] Video error:', e);
+            clearTimeout(timeout);
             reject(new Error('Failed to load video'));
           };
-          
-          // Timeout fallback
-          setTimeout(() => reject(new Error('Video load timeout')), 5000);
         });
 
         // Explicitly play video (iOS Safari requirement)
+        console.log('[CAMERA] Playing video...');
         try {
-          await videoRef.current.play();
+          await video.play();
+          console.log('[CAMERA] Video playing');
         } catch (playError) {
-          console.warn('Video play error:', playError);
+          console.warn('[CAMERA] First play attempt failed:', playError);
           // Try again after a short delay
-          await new Promise(resolve => setTimeout(resolve, 100));
-          await videoRef.current.play();
+          await new Promise(resolve => setTimeout(resolve, 200));
+          await video.play();
+          console.log('[CAMERA] Video playing after retry');
         }
 
         setCameraStarted(true);
+        console.log('[CAMERA] Camera started successfully');
 
         // Start barcode scanning
         startBarcodeDetection();
       }
     } catch (err) {
-      console.error('Camera error:', err);
+      console.error('[CAMERA] Error:', err);
       let errorMessage = 'Failed to access camera. ';
       
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        errorMessage += 'Please grant camera permission in your browser settings.';
+        errorMessage = 'Camera permission denied. Please grant camera access in your browser settings and try again.';
       } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-        errorMessage += 'No camera found on this device.';
+        errorMessage = 'No camera found. Please use the manual barcode entry below.';
       } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-        errorMessage += 'Camera is already in use by another application.';
+        errorMessage = 'Camera is in use by another app. Please close other apps and try again.';
       } else {
-        errorMessage += err.message || 'Please try again.';
+        errorMessage += err.message || 'Please use manual barcode entry below.';
       }
       
       setError(errorMessage);
