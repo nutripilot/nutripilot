@@ -1281,13 +1281,30 @@ async def seed_food_database():
 @app.on_event("startup")
 async def startup_event():
     await seed_food_database()
-    # Create index for idempotency key dedupe
-    # Use partialFilterExpression to only index documents where idempotency_key is not null
+    
+    # Create unique indexes for idempotency (prevents duplicate entries)
+    # Index on client_request_id (new field)
     try:
-        # First, try to drop any existing index with the old name
+        await db.diary_entries.drop_index("user_client_request_id_idx")
+    except Exception:
+        pass
+    
+    try:
+        await db.diary_entries.create_index(
+            [("user_id", 1), ("client_request_id", 1)],
+            unique=True,
+            name="user_client_request_id_idx",
+            partialFilterExpression={"client_request_id": {"$type": "string"}}
+        )
+        logger.info("[STARTUP] Created client_request_id index for diary_entries")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create client_request_id index: {e}")
+    
+    # Legacy index on idempotency_key (backward compatibility)
+    try:
         await db.diary_entries.drop_index("user_idempotency_key_idx")
     except Exception:
-        pass  # Index doesn't exist, that's fine
+        pass
     
     try:
         await db.diary_entries.create_index(
@@ -1296,9 +1313,9 @@ async def startup_event():
             name="user_idempotency_key_idx",
             partialFilterExpression={"idempotency_key": {"$type": "string"}}
         )
-        logger.info("[STARTUP] Created idempotency index for diary_entries")
+        logger.info("[STARTUP] Created legacy idempotency_key index for diary_entries")
     except Exception as e:
-        logger.warning(f"[STARTUP] Could not create idempotency index: {e}")
+        logger.warning(f"[STARTUP] Could not create idempotency_key index: {e}")
 
 # Food Search API
 @app.get("/api/foods")
