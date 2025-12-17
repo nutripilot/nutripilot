@@ -5,29 +5,23 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
   const [grams, setGrams] = useState(100);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const calculateMacros = () => {
-    const ratio = grams / 100;
-    return {
-      calories: Math.round(product.calories_per_100g * ratio),
-      protein: Math.round(product.protein_per_100g * ratio * 10) / 10,
-      carbs: Math.round(product.carbs_per_100g * ratio * 10) / 10,
-      fats: Math.round(product.fats_per_100g * ratio * 10) / 10
-    };
+  // Calculate macros for current serving size
+  const ratio = grams / 100;
+  const macros = {
+    calories: Math.round(product.calories_per_100g * ratio),
+    protein: Math.round(product.protein_per_100g * ratio * 10) / 10,
+    carbs: Math.round(product.carbs_per_100g * ratio * 10) / 10,
+    fats: Math.round(product.fats_per_100g * ratio * 10) / 10
   };
 
   // Calculate Per 100g values from current totals (per100 = total / grams * 100)
-  const calculatePer100g = () => {
-    if (!grams || grams <= 0) return null;
-    return {
-      calories: Math.round((macros.calories / grams) * 100),
-      protein: Math.round((macros.protein / grams) * 100 * 10) / 10,
-      carbs: Math.round((macros.carbs / grams) * 100 * 10) / 10,
-      fats: Math.round((macros.fats / grams) * 100 * 10) / 10
-    };
-  };
-
-  const macros = calculateMacros();
-  const per100g = calculatePer100g();
+  // Hide when grams is missing or <= 0
+  const per100g = (grams && grams > 0) ? {
+    calories: Math.round((macros.calories / grams) * 100),
+    protein: Math.round((macros.protein / grams) * 100 * 10) / 10,
+    carbs: Math.round((macros.carbs / grams) * 100 * 10) / 10,
+    fats: Math.round((macros.fats / grams) * 100 * 10) / 10
+  } : null;
 
   const handleAdd = async () => {
     // Prevent double-submit
