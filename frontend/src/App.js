@@ -2127,12 +2127,17 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   };
 
   const handleSaveEdit = async (entryId) => {
+    // Prevent double-saving (from Enter + onBlur firing together)
+    if (isSavingEdit) return;
+    
     const newGrams = parseFloat(editGrams);
     if (!newGrams || newGrams <= 0) {
       toast.error('Please enter a valid amount');
       return;
     }
 
+    setIsSavingEdit(true);
+    
     try {
       const response = await fetch(`${API_URL}/api/diary/entry/${entryId}`, {
         method: 'PUT',
@@ -2153,6 +2158,8 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       }
     } catch (err) {
       toast.error('Network error');
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
