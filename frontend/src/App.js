@@ -943,7 +943,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
     setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     // Generate idempotency key for deduplication
-    const idempotencyKey = crypto.randomUUID();
+    const clientRequestId = crypto.randomUUID();
     const clientTs = new Date().toISOString();
     
     try {
@@ -1885,7 +1885,7 @@ function FavoritesView({ token }) {
     setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
     
     // Generate idempotency key
-    const idempotencyKey = crypto.randomUUID();
+    const clientRequestId = crypto.randomUUID();
     const clientTs = new Date().toISOString();
     
     try {
@@ -2064,7 +2064,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     // Generate idempotency key
-    const idempotencyKey = crypto.randomUUID();
+    const clientRequestId = crypto.randomUUID();
     const clientTs = new Date().toISOString();
     
     try {
@@ -2200,7 +2200,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       // Add each food from the suggestion to diary
       for (const food of suggestion.foods) {
         // Generate unique idempotency key for each food item
-        const idempotencyKey = crypto.randomUUID();
+        const clientRequestId = crypto.randomUUID();
         const clientTs = new Date().toISOString();
         
         const response = await fetch(`${API_URL}/api/diary/entry`, {
@@ -2321,7 +2321,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     setSubmittingItems(prev => ({ ...prev, [productKey]: true }));
     
     // Generate idempotency key
-    const idempotencyKey = crypto.randomUUID();
+    const clientRequestId = crypto.randomUUID();
     const clientTs = new Date().toISOString();
     
     try {
