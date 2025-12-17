@@ -2761,9 +2761,10 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                       <button 
                         className="btn-primary btn-small"
                         onClick={() => handleAddSmartMealToDiary(suggestion)}
+                        disabled={submittingItems[`smart-meal-${suggestion.title}`]}
                         style={{width: '100%'}}
                       >
-                        Add this meal to diary
+                        {submittingItems[`smart-meal-${suggestion.title}`] ? 'Adding...' : 'Add this meal to diary'}
                       </button>
                     </div>
                   ))}
