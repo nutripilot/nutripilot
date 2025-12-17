@@ -279,10 +279,14 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
               <p>{error}</p>
               <button 
                 className="btn-secondary btn-small"
-                onClick={startCamera}
+                onClick={() => {
+                  setError('');
+                  startCamera();
+                }}
               >
-                Try Again
+                Try Camera Again
               </button>
+              <ManualBarcodeInput onSubmit={handleBarcodeDetected} />
             </div>
           )}
 
