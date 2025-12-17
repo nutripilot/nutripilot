@@ -1809,6 +1809,7 @@ function FavoritesView({ token }) {
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submittingItems, setSubmittingItems] = useState({});
+  const submittingRef = useRef({});
 
   useEffect(() => {
     loadFavorites();
