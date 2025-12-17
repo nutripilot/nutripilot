@@ -184,35 +184,53 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   };
 
   const startBarcodeDetection = () => {
-    if (!videoRef.current) return;
+    if (!videoRef.current) {
+      console.warn('[BARCODE] No video element available');
+      return;
+    }
 
-    // Use ZXing library for reliable barcode scanning
-    const codeReader = new BrowserMultiFormatReader();
-    readerRef.current = codeReader;
+    console.log('[BARCODE] Starting barcode detection');
+    
+    try {
+      // Use ZXing library for reliable barcode scanning
+      const codeReader = new BrowserMultiFormatReader();
+      readerRef.current = codeReader;
 
-    // Continuous decode from video
-    codeReader.decodeFromVideoDevice(
-      undefined, // Use current video element's stream
-      videoRef.current,
-      (result, error) => {
-        if (result) {
-          const barcodeText = result.getText();
-          console.log('Barcode detected:', barcodeText);
-          handleBarcodeDetected(barcodeText);
+      // Continuous decode from video
+      codeReader.decodeFromVideoDevice(
+        undefined, // Use current video element's stream
+        videoRef.current,
+        (result, error) => {
+          if (result) {
+            const barcodeText = result.getText();
+            console.log('[BARCODE] Detected:', barcodeText);
+            handleBarcodeDetected(barcodeText);
+          }
+          // Ignore errors - they're mostly "NotFoundException" during scanning
+          if (error && !error.message?.includes('NotFoundException')) {
+            console.warn('[BARCODE] Decode error:', error.message);
+          }
         }
-        // Ignore errors - they're mostly "NotFoundException" during scanning
-      }
-    );
+      );
+    } catch (err) {
+      console.error('[BARCODE] Failed to start detection:', err);
+      setError('Barcode detection failed. Please use manual entry.');
+    }
   };
 
   const handleBarcodeDetected = async (barcodeText) => {
+    console.log('[BARCODE] Looking up:', barcodeText);
+    
     // Stop scanning to prevent multiple detections
     setScanning(false);
     stopCamera();
     
     try {
       // Look up barcode in backend
-      const response = await fetch(`${API_URL}/api/barcode/scan`, {
+      const endpoint = `${API_URL}/api/barcode/lookup`;
+      console.log('[BARCODE] API call to:', endpoint);
+      
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -221,17 +239,22 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
         body: JSON.stringify({ barcode: barcodeText })
       });
 
+      console.log('[BARCODE] Response status:', response.status);
+
       if (response.ok) {
         const productData = await response.json();
+        console.log('[BARCODE] Product found:', productData.product_name);
         onProductFound(productData);
         onClose();
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || 'Product not found');
+        const errorMsg = errorData.detail || 'Product not found in database';
+        console.warn('[BARCODE] Not found:', errorMsg);
+        setError(errorMsg + '. Try another barcode or enter manually.');
       }
     } catch (err) {
-      console.error('Error looking up barcode:', err);
-      setError('Failed to look up product. Please try again.');
+      console.error('[BARCODE] Lookup error:', err);
+      setError('Failed to connect to server. Please check your connection and try again.');
     }
   };
 
