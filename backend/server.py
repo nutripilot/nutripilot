@@ -1334,20 +1334,38 @@ async def get_food(food_id: str, current_user: dict = Depends(get_current_user))
 # Add Meal Entry to Diary
 @app.post("/api/diary/entry")
 async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(get_current_user)):
-    """Add a food entry to the diary with idempotency protection"""
+    """Add a food entry to the diary with full idempotency protection.
+    
+    Idempotency guarantees:
+    - Same client_request_id from same user always returns same entry
+    - Protects against double-taps, slow network retries, duplicate submissions
+    - Keys are stored permanently with entries (no expiry needed - tied to entry lifecycle)
+    """
     user_id = current_user["user_id"]
     
-    # 1. Check idempotency_key first (primary dedupe mechanism)
-    if entry.idempotency_key:
+    # Use client_request_id as primary, fall back to idempotency_key for backward compat
+    request_id = entry.client_request_id or entry.idempotency_key
+    
+    # 1. Check client_request_id first (primary idempotency mechanism)
+    if request_id:
         existing = await db.diary_entries.find_one({
             "user_id": user_id,
-            "idempotency_key": entry.idempotency_key
+            "client_request_id": request_id
         }, {"_id": 0})
         if existing:
-            logger.info(f"[IDEMPOTENCY] Returning existing entry for key: {entry.idempotency_key}")
+            logger.info(f"[IDEMPOTENCY] Returning existing entry for request_id: {request_id}")
             return convert_objectid_to_str(existing)
+        
+        # Also check legacy idempotency_key field for backward compatibility
+        existing_legacy = await db.diary_entries.find_one({
+            "user_id": user_id,
+            "idempotency_key": request_id
+        }, {"_id": 0})
+        if existing_legacy:
+            logger.info(f"[IDEMPOTENCY] Returning existing entry for legacy key: {request_id}")
+            return convert_objectid_to_str(existing_legacy)
     
-    # 2. Fallback dedupe: check for duplicate within 5 seconds
+    # 2. Fallback dedupe: check for duplicate within 5 seconds (handles clients without request_id)
     now = datetime.utcnow()
     five_seconds_ago = (now - timedelta(seconds=5)).isoformat()
     food_name = entry.custom_food_name or entry.food_id or "unknown"
@@ -1364,7 +1382,7 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         logger.info(f"[DEDUPE] Returning duplicate entry for {food_name} ({entry.grams}g) created within 5s")
         return convert_objectid_to_str(duplicate)
     
-    # 3. Create new entry
+    # 3. Create new entry with idempotency key stored
     entry_id = str(uuid.uuid4())
     meal_entry = {
         "entry_id": entry_id,
@@ -1379,13 +1397,14 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "carbs": entry.carbs,
         "fats": entry.fats,
         "source": entry.source,
-        "idempotency_key": entry.idempotency_key,
+        "client_request_id": request_id,  # Store for idempotency lookup
+        "idempotency_key": request_id,    # Legacy field for backward compat
         "client_ts": entry.client_ts,
         "created_at": now.isoformat()
     }
     
     await db.diary_entries.insert_one(meal_entry)
-    logger.info(f"[DIARY] Created new entry: {food_name} ({entry.grams}g)")
+    logger.info(f"[DIARY] Created new entry: {food_name} ({entry.grams}g) with request_id: {request_id}")
     return convert_objectid_to_str(meal_entry)
 
 # Get calorie average for period (MUST be before diary/{date} route)
