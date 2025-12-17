@@ -2272,10 +2272,9 @@ Return ONLY the JSON, no other text."""
 
 # ==================== BARCODE SCANNER ====================
 
-@app.post("/api/barcode/scan")
-async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
-    """Look up product by barcode using Open Food Facts API"""
-    barcode = request.barcode.strip()
+async def lookup_barcode_product(barcode: str, db):
+    """Shared barcode lookup logic"""
+    barcode = barcode.strip()
     
     try:
         # First check if we have it cached in our database
@@ -2355,6 +2354,16 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
     except Exception as e:
         print(f"Error scanning barcode: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to scan barcode: {str(e)}")
+
+@app.post("/api/barcode/scan")
+async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
+    """Look up product by barcode using Open Food Facts API (legacy endpoint)"""
+    return await lookup_barcode_product(request.barcode, db)
+
+@app.post("/api/barcode/lookup")
+async def lookup_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
+    """Look up product by barcode using Open Food Facts API"""
+    return await lookup_barcode_product(request.barcode, db)
 
 
 # ==================== PAYMENT ENDPOINTS ====================
