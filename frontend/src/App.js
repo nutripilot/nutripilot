@@ -725,6 +725,9 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
   const [generatedMeals, setGeneratedMeals] = useState(null);
   const [generatingMeals, setGeneratingMeals] = useState(false);
   const [addingMeals, setAddingMeals] = useState(false);
+  
+  // Submission state for preventing double-submit
+  const [submittingItems, setSubmittingItems] = useState({});
 
   // Static food autocomplete list
   const commonFoods = [
