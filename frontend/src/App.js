@@ -2145,9 +2145,21 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   };
 
   const handleAddSmartMealToDiary = async (suggestion) => {
+    // Use suggestion title as unique key
+    const mealKey = `smart-meal-${suggestion.title}`;
+    
+    // Prevent double-submit
+    if (submittingItems[mealKey]) return;
+    
+    setSubmittingItems(prev => ({ ...prev, [mealKey]: true }));
+    
     try {
       // Add each food from the suggestion to diary
       for (const food of suggestion.foods) {
+        // Generate unique idempotency key for each food item
+        const idempotencyKey = crypto.randomUUID();
+        const clientTs = new Date().toISOString();
+        
         const response = await fetch(`${API_URL}/api/diary/entry`, {
           method: 'POST',
           headers: {
@@ -2165,7 +2177,9 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             carbs: food.carbs,
             fats: food.fats,
             fiber: food.fiber || 0,
-            source: 'ai_generated'
+            source: 'ai_generated',
+            idempotency_key: idempotencyKey,
+            client_ts: clientTs
           })
         });
 
@@ -2179,6 +2193,8 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       loadDiary(selectedDate);
     } catch (err) {
       toast.error('Failed to add meal to diary');
+    } finally {
+      setSubmittingItems(prev => ({ ...prev, [mealKey]: false }));
     }
   };
 
