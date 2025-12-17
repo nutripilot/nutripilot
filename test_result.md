@@ -689,13 +689,16 @@ metadata:
     implemented: true
     working: false
     file: "frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
         - working: false
           agent: "testing"
           comment: "CRITICAL ISSUE FOUND: Dashboard Food Lookup 'Add to Diary' button does NOT prevent double-submit - made 3 API calls instead of 1 when rapidly clicked. The submittingItems state mechanism is not working correctly for this specific button. Other features tested: ✅ Diary Food Modal Add - working (modal closes after first click), ✅ Auto-Generate Smart Meal - working (button disabled, made expected 6 API calls for multiple foods, second click blocked), ⚠️ Favorites Add to Diary - needs further testing. The Dashboard Food Lookup is the main failure point requiring immediate fix."
+        - working: false
+          agent: "testing"
+          comment: "COMPREHENSIVE TESTING COMPLETED - ROOT CAUSE IDENTIFIED: Double-submit prevention mechanism FAILS for Dashboard Food Lookup 'Add to Diary' button. Detailed findings: ❌ CRITICAL: 5 API calls made when rapidly clicking (should be 1), ❌ Button does NOT show 'Adding...' state immediately, ❌ Button is NOT disabled during first 2 clicks, ✅ Only 1 toast notification appears (good). ROOT CAUSE: The synchronous ref check (submittingRef.current[itemKey]) and React state updates are not fast enough to prevent rapid clicks. Debug testing shows: Click #1-2: Button='Add to Diary', Enabled=True → API calls go through, Click #3: Button='Adding...', Enabled=False → Too late. The async nature of React state updates and batching causes the delay. SOLUTION NEEDED: Implement immediate synchronous blocking mechanism or use a different approach like disabling the button immediately on first click before any async operations."
 
 test_plan:
   current_focus:
