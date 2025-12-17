@@ -3,6 +3,7 @@ import './BarcodeScanner.css';
 
 export function ProductResult({ product, onAddToDiary, onClose }) {
   const [grams, setGrams] = useState(100);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const calculateMacros = () => {
     const ratio = grams / 100;
@@ -16,17 +17,26 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
 
   const macros = calculateMacros();
 
-  const handleAdd = () => {
-    onAddToDiary({
-      name: product.product_name,
-      grams: grams,
-      calories: macros.calories,
-      protein: macros.protein,
-      carbs: macros.carbs,
-      fats: macros.fats,
-      barcode: product.barcode
-    });
-    onClose();
+  const handleAdd = async () => {
+    // Prevent double-submit
+    if (isSubmitting) return;
+    
+    setIsSubmitting(true);
+    
+    try {
+      await onAddToDiary({
+        name: product.product_name,
+        grams: grams,
+        calories: macros.calories,
+        protein: macros.protein,
+        carbs: macros.carbs,
+        fats: macros.fats,
+        barcode: product.barcode
+      });
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
