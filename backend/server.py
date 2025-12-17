@@ -188,7 +188,8 @@ class MealEntryCreate(BaseModel):
     carbs: float
     fats: float
     source: Optional[str] = "manual"  # database/llm_estimate/manual
-    idempotency_key: Optional[str] = None  # Client-generated UUID for dedupe
+    client_request_id: Optional[str] = None  # Client-generated UUID v4 for idempotency
+    idempotency_key: Optional[str] = None  # Alias for client_request_id (backward compat)
     client_ts: Optional[str] = None  # ISO timestamp from client for fallback dedupe
 
 class MealEntryUpdate(BaseModel):
