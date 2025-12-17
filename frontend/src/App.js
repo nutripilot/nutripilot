@@ -1984,6 +1984,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [smartMealSuggestions, setSmartMealSuggestions] = useState(null);
   const [generatingSmartMeal, setGeneratingSmartMeal] = useState(false);
   const [submittingItems, setSubmittingItems] = useState({});
+  const submittingRef = useRef({});
 
   useEffect(() => {
     loadDiary(selectedDate);
