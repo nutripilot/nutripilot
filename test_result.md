@@ -685,6 +685,18 @@ metadata:
   test_sequence: 3
   run_ui: false
 
+  - task: "Add to Diary Double-Submit Prevention with Idempotency"
+    implemented: true
+    working: false
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "CRITICAL ISSUE FOUND: Dashboard Food Lookup 'Add to Diary' button does NOT prevent double-submit - made 3 API calls instead of 1 when rapidly clicked. The submittingItems state mechanism is not working correctly for this specific button. Other features tested: ✅ Diary Food Modal Add - working (modal closes after first click), ✅ Auto-Generate Smart Meal - working (button disabled, made expected 6 API calls for multiple foods, second click blocked), ⚠️ Favorites Add to Diary - needs further testing. The Dashboard Food Lookup is the main failure point requiring immediate fix."
+
 test_plan:
   current_focus:
     - "Add to Diary Double-Submit Prevention with Idempotency"
@@ -695,6 +707,8 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Testing Barcode Scanner fix for 'Video element not found' error. The fix ensures the <video> element is always rendered in the DOM (hidden when not in use) and scanner initialization only happens after user clicks 'Start Camera' button. Key changes: 1) Video element is always in DOM, 2) Camera starts only on user gesture (button click), 3) Scanner initialization waits for video element to be ready. Need to verify: scanner modal opens, Start Camera button works, camera stream loads without 'Video element not found' error, barcode detection works, manual barcode entry works as fallback."
+    - agent: "testing"
+      message: "ADD TO DIARY DOUBLE-SUBMIT PREVENTION TESTING COMPLETED with CRITICAL FAILURE FOUND. Comprehensive E2E Playwright testing with test@test.com credentials revealed: ❌ CRITICAL: Dashboard Food Lookup 'Add to Diary' button FAILED double-submit prevention - made 3 API calls instead of 1 when rapidly clicked, button was not disabled during submission, submittingItems state mechanism not working for this specific button. ✅ Diary Food Modal Add - working correctly (modal closes after first click, preventing further clicks). ✅ Auto-Generate Smart Meal - working correctly (button shows 'Adding...' state, gets disabled, made expected 6 API calls for multiple foods in meal, second click was blocked). ⚠️ Favorites Add to Diary - testing incomplete due to modal timeout issues. The Dashboard Food Lookup is the primary failure requiring immediate fix - the submittingItems state with key '${item.name}-${item.grams}' is not preventing rapid clicks as intended. All other double-submit prevention mechanisms appear to be working correctly."
     - agent: "testing"
       message: "Comprehensive backend testing completed. Fixed critical ObjectId serialization issue and route ordering problem. All 14 API endpoints now working correctly with 100% test success rate. AI integration (meal generation and swapping) working properly with GPT-4.1. Calorie calculations accurate using proper BMR/TDEE formulas."
     - agent: "testing"
