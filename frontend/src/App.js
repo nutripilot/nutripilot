@@ -1843,6 +1843,15 @@ function FavoritesView({ token }) {
   };
 
   const addToDiary = async (favorite) => {
+    // Prevent double-submit using favorite_id as unique key
+    if (submittingItems[favorite.favorite_id]) return;
+    
+    // Generate idempotency key
+    const idempotencyKey = crypto.randomUUID();
+    const clientTs = new Date().toISOString();
+    
+    setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
+    
     try {
       const today = new Date().toISOString().split('T')[0];
       const ratio = favorite.default_grams / 100;
@@ -1862,7 +1871,9 @@ function FavoritesView({ token }) {
           protein: favorite.protein_per_100g * ratio,
           carbs: favorite.carbs_per_100g * ratio,
           fats: favorite.fats_per_100g * ratio,
-          source: favorite.source
+          source: favorite.source,
+          idempotency_key: idempotencyKey,
+          client_ts: clientTs
         })
       });
 
@@ -1873,6 +1884,8 @@ function FavoritesView({ token }) {
       }
     } catch (err) {
       toast.error('Network error');
+    } finally {
+      setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: false }));
     }
   };
 
