@@ -2090,6 +2090,22 @@ If quantity is missing, apply realistic defaults and mention them:
 - 1 slice of bread = 40 g
 - 1 tablespoon oil = 10 g
 
+AMBIGUOUS PORTIONS (DO NOT ASK QUESTIONS):
+When users use vague portions like "bowl", "plate", "serving", "slice" without specific weights, choose realistic standard assumptions:
+- 1 bowl of pasta/rice (cooked) = 160 g
+- 1 bowl of cereal/oats = 50 g dry
+- 1 bowl of soup = 250 ml
+- 1 plate of food (main dish) = 250 g
+- 1 serving of meat/fish = 120 g
+- 1 serving of vegetables = 80 g
+- 1 slice of pizza = 120 g
+- 1 slice of cake = 80 g
+- 1 cup of milk/juice = 240 ml
+- 1 glass of water/beverage = 250 ml
+
+Always include a "note" field in the item when assumptions are made, formatted as:
+"note": "Estimated 1 bowl pasta as ~160g cooked"
+
 OUTPUT FORMAT (STRICT):
 Return ONLY valid JSON in this exact format:
 {
@@ -2102,7 +2118,8 @@ Return ONLY valid JSON in this exact format:
       "protein": 37.2,
       "carbs": 0.0,
       "fats": 4.3,
-      "fiber": 0.0
+      "fiber": 0.0,
+      "note": "Estimated 1 serving as ~120g"
     }
   ],
   "totals": {
@@ -2114,6 +2131,8 @@ Return ONLY valid JSON in this exact format:
   }
 }
 
+The "note" field is optional - only include it when assumptions about portion size are made.
+
 CALCULATION RULES:
 - Use standard nutrition databases (USDA / EFSA-equivalent values).
 - Round:
@@ -2122,8 +2141,8 @@ CALCULATION RULES:
 - Do not guess micronutrients.
 
 EDGE CASE HANDLING:
-- If quantity is missing → apply defaults and state the assumption in the name.
-- If food is vague (sandwich, meal) → make reasonable assumptions and state them.
+- If quantity is missing or vague → apply standards above and include "note" field.
+- If food is vague (sandwich, meal) → make reasonable assumptions and state them in "note".
 - If food is branded or unknown → use closest generic equivalent.
 
 Return ONLY the JSON, no other text."""
