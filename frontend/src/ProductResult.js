@@ -111,11 +111,11 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
         </div>
 
         <div className="barcode-modal-footer">
-          <button className="btn-secondary" onClick={onClose}>
+          <button className="btn-secondary" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={handleAdd}>
-            Add to Diary
+          <button className="btn-primary" onClick={handleAdd} disabled={isSubmitting}>
+            {isSubmitting ? 'Adding...' : 'Add to Diary'}
           </button>
         </div>
       </div>
