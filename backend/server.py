@@ -1280,6 +1280,14 @@ async def seed_food_database():
 @app.on_event("startup")
 async def startup_event():
     await seed_food_database()
+    # Create index for idempotency key dedupe (sparse - only indexes docs with idempotency_key)
+    await db.diary_entries.create_index(
+        [("user_id", 1), ("idempotency_key", 1)],
+        unique=True,
+        sparse=True,
+        name="user_idempotency_key_idx"
+    )
+    logger.info("[STARTUP] Created idempotency index for diary_entries")
 
 # Food Search API
 @app.get("/api/foods")
