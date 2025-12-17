@@ -106,19 +106,21 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
               </div>
             </div>
 
-            <div style={{ 
-              marginTop: '16px', 
-              padding: '12px', 
-              background: 'rgba(0, 128, 255, 0.05)', 
-              borderRadius: '8px',
-              fontSize: '13px',
-              color: 'var(--text-secondary)'
-            }}>
-              <strong>Per 100g:</strong> {product.calories_per_100g} cal | 
-              P: {product.protein_per_100g}g | 
-              C: {product.carbs_per_100g}g | 
-              F: {product.fats_per_100g}g
-            </div>
+            {per100g && (
+              <div style={{ 
+                marginTop: '16px', 
+                padding: '12px', 
+                background: 'rgba(0, 128, 255, 0.05)', 
+                borderRadius: '8px',
+                fontSize: '13px',
+                color: 'var(--text-secondary)'
+              }}>
+                <strong>Per 100g:</strong> {per100g.calories} cal | 
+                P: {per100g.protein}g | 
+                C: {per100g.carbs}g | 
+                F: {per100g.fats}g
+              </div>
+            )}
           </div>
         </div>
 
