@@ -2152,55 +2152,28 @@ Return ONLY the JSON, no other text."""
         items = parsed.get("items", [])
         totals = parsed.get("totals", {})
         
-        # Look up each food in database
+        # Transform NutriPilot response to frontend format
         results = []
-        total_calories = 0
-        total_protein = 0
-        total_carbs = 0
-        total_fats = 0
         
         for item in items:
-            food_name = item.get("food_name", "")
+            # Extract data from NutriPilot response
+            name = item.get("name", "Unknown")
             grams = item.get("grams", 100)
+            calories = item.get("calories", 0)
+            protein = item.get("protein", 0)
+            carbs = item.get("carbs", 0)
+            fats = item.get("fats", 0)
+            fiber = item.get("fiber", 0)
             
-            # Escape regex special characters for safe matching
-            import re
-            escaped_food_name = re.escape(food_name)
-            
-            # Search for food in database (case-insensitive, partial match)
-            food = await db.foods.find_one({
-                "name": {"$regex": escaped_food_name, "$options": "i"}
-            })
-            
-            if food:
-                # Calculate macros for requested amount
-                ratio = grams / 100
-                calories = food["calories_per_100g"] * ratio
-                protein = food["protein_per_100g"] * ratio
-                carbs = food["carbs_per_100g"] * ratio
-                fats = food["fats_per_100g"] * ratio
-                
-                total_calories += calories
-                total_protein += protein
-                total_carbs += carbs
-                total_fats += fats
-                
-                results.append({
-                    "food_id": food["food_id"],
-                    "name": food["name"],
-                    "grams": grams,
-                    "calories": round(calories, 1),
-                    "protein": round(protein, 1),
-                    "carbs": round(carbs, 1),
-                    "fats": round(fats, 1),
-                    "per_100g": {
-                        "calories": food["calories_per_100g"],
-                        "protein": food["protein_per_100g"],
-                        "carbs": food["carbs_per_100g"],
-                        "fats": food["fats_per_100g"]
-                    },
-                    "source": "database"
-                })
+            # Calculate per_100g values
+            if grams > 0:
+                ratio = 100 / grams
+                per_100g = {
+                    "calories": round(calories * ratio, 1),
+                    "protein": round(protein * ratio, 1),
+                    "carbs": round(carbs * ratio, 1),
+                    "fats": round(fats * ratio, 1)
+                }
             else:
                 # Food not found in database - use LLM estimation as fallback
                 # Check if food name contains pork keywords
