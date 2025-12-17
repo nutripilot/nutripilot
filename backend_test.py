@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
 # Configuration
-BASE_URL = "https://food-tracker-138.preview.emergentagent.com/api"
+BASE_URL = "https://smart-foodlog-2.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "sarah.johnson@example.com"
 TEST_USER_PASSWORD = "SecurePass123!"
 TEST_USER_NAME = "Sarah Johnson"
