@@ -2569,29 +2569,50 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                               {entry.custom_food_name || entry.food_id}
                             </h4>
                             {editingEntry === entry.entry_id ? (
-                              <div className="edit-grams-inline">
+                              <form 
+                                className="edit-grams-inline"
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  handleSaveEdit(entry.entry_id);
+                                }}
+                              >
                                 <input
                                   type="number"
+                                  inputMode="decimal"
                                   value={editGrams}
                                   onChange={(e) => setEditGrams(e.target.value)}
                                   className="edit-grams-input"
                                   autoFocus
-                                  onKeyPress={(e) => e.key === 'Enter' && handleSaveEdit(entry.entry_id)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleSaveEdit(entry.entry_id);
+                                    }
+                                  }}
+                                  onBlur={() => {
+                                    // Save on blur as fallback (e.g., tapping outside)
+                                    // isSavingEdit check prevents double-save if Enter was pressed
+                                    if (!isSavingEdit && editGrams) {
+                                      handleSaveEdit(entry.entry_id);
+                                    }
+                                  }}
                                 />
                                 <span>g</span>
                                 <button 
+                                  type="submit"
                                   className="btn-save-edit"
-                                  onClick={() => handleSaveEdit(entry.entry_id)}
+                                  disabled={isSavingEdit}
                                 >
-                                  ✓
+                                  {isSavingEdit ? '...' : '✓'}
                                 </button>
                                 <button 
+                                  type="button"
                                   className="btn-cancel-edit"
                                   onClick={handleCancelEdit}
                                 >
                                   ✕
                                 </button>
-                              </div>
+                              </form>
                             ) : (
                               <>
                                 {entry.grams > 0 && (
