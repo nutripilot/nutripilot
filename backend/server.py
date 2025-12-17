@@ -29,15 +29,21 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Nutripilot API")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://nutripilot.net")
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        FRONTEND_URL,
+        "https://food-tracker-138.preview.emergentagent.com",
+        "https://nutripilot.net",
+        "https://www.nutripilot.net",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # Pork filter - global list of banned keywords
 PORK_KEYWORDS = [
@@ -96,9 +102,10 @@ SENDER_EMAIL = os.environ.get('EMAIL_FROM', os.environ.get('SENDER_EMAIL', 'Nutr
 APP_URL = os.environ.get('APP_URL', 'http://localhost:3000')
 resend.api_key = RESEND_API_KEY
 
-# Email Verification Configuration - MANDATORY for security
-# Email verification is REQUIRED before login
-REQUIRE_EMAIL_VERIFICATION = True
+# Email Verification Configuration
+# Set to False for development (allows login without verification)
+# Set to True for production (requires email verification before login)
+REQUIRE_EMAIL_VERIFICATION = os.environ.get('REQUIRE_EMAIL_VERIFICATION', 'false').lower() == 'true'
 
 # Log configuration on startup
 logger.info("=== Environment Configuration ===")
@@ -700,13 +707,17 @@ async def login(credentials: UserLogin):
             logger.warning(f"[LOGIN] Invalid credentials for: {credentials.email}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
-        # MANDATORY: Check email verification (security requirement)
-        if not user.get("email_verified", False):
+        # Check email verification (only if required)
+        if REQUIRE_EMAIL_VERIFICATION and not user.get("email_verified", False):
             logger.warning(f"[LOGIN] Login blocked - email not verified: {credentials.email}")
             raise HTTPException(
                 status_code=403, 
                 detail="Email not verified. Please check your inbox for the verification link or request a new one."
             )
+        
+        # Log if allowing unverified user (development mode)
+        if not REQUIRE_EMAIL_VERIFICATION and not user.get("email_verified", False):
+            logger.info(f"[LOGIN] Allowing unverified user (REQUIRE_EMAIL_VERIFICATION=false): {credentials.email}")
         
         token = create_access_token({"sub": user["user_id"]})
         logger.info(f"[LOGIN] Success for: {credentials.email}")
