@@ -2129,12 +2129,12 @@ EDGE CASE HANDLING:
 Return ONLY the JSON, no other text."""
     
     try:
-        # Parse query with AI
+        # Use NutriPilot LLM to analyze food query
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
-            session_id=f"food-query-{uuid.uuid4()}",
+            session_id=f"nutripilot-{uuid.uuid4()}",
             system_message=system_message
-        ).with_model("openai", "gpt-4.1")
+        ).with_model("openai", "gpt-4o")
         
         response = await chat.send_message(UserMessage(text=query))
         
@@ -2150,35 +2150,7 @@ Return ONLY the JSON, no other text."""
         
         parsed = json.loads(response_text.strip())
         items = parsed.get("items", [])
-        
-        # Smart raw/cooked normalization for common foods
-        # Mapping: generic name -> (raw_variant, cooked_variant)
-        raw_cooked_map = {
-            "rice": ("White Rice (raw)", "White Rice (cooked)"),
-            "white rice": ("White Rice (raw)", "White Rice (cooked)"),
-            "brown rice": ("Brown Rice (raw)", "Brown Rice (cooked)"),
-            "pasta": ("Whole Wheat Pasta (dry)", "Whole Wheat Pasta (cooked)"),
-            "chicken breast": ("Chicken Breast (raw)", "Chicken Breast (cooked)"),
-            "chicken": ("Chicken Breast (raw)", "Chicken Breast (cooked)"),
-            "oats": ("Oats (dry)", "Oats (cooked)"),
-            "potato": ("Potato (raw)", "Potato (baked)"),
-            "sweet potato": ("Sweet Potato (raw)", "Sweet Potato (baked)")
-        }
-        
-        for item in items:
-            food_name_lower = item.get("food_name", "").lower().strip()
-            
-            # Check if this food has raw/cooked variants
-            if food_name_lower in raw_cooked_map:
-                raw_variant, cooked_variant = raw_cooked_map[food_name_lower]
-                
-                # Check if cooking keyword is in the original query or item name
-                item_has_cooking = any(keyword in food_name_lower for keyword in cooking_keywords)
-                
-                if has_cooking_keyword or item_has_cooking:
-                    item["food_name"] = cooked_variant
-                else:
-                    item["food_name"] = raw_variant
+        totals = parsed.get("totals", {})
         
         # Look up each food in database
         results = []
