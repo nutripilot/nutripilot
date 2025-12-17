@@ -2131,7 +2131,13 @@ Return ONLY valid JSON in this exact format:
   }
 }
 
-The "note" field is optional - only include it when assumptions about portion size are made.
+CRITICAL: When you estimate portion sizes for vague terms (bowl, plate, serving, slice, cup, glass), you MUST include the "note" field explaining your assumption.
+Examples:
+- "1 bowl of pasta" → "note": "Estimated 1 bowl as ~160g cooked"
+- "2 slices of pizza" → "note": "Estimated 2 slices as ~240g total"
+- "1 plate of chicken" → "note": "Estimated 1 plate as ~250g"
+
+Do NOT include "note" field for specific weights (e.g., "150g chicken" should have no note).
 
 CALCULATION RULES:
 - Use standard nutrition databases (USDA / EFSA-equivalent values).
