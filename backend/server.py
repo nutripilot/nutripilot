@@ -1280,14 +1280,24 @@ async def seed_food_database():
 @app.on_event("startup")
 async def startup_event():
     await seed_food_database()
-    # Create index for idempotency key dedupe (sparse - only indexes docs with idempotency_key)
-    await db.diary_entries.create_index(
-        [("user_id", 1), ("idempotency_key", 1)],
-        unique=True,
-        sparse=True,
-        name="user_idempotency_key_idx"
-    )
-    logger.info("[STARTUP] Created idempotency index for diary_entries")
+    # Create index for idempotency key dedupe
+    # Use partialFilterExpression to only index documents where idempotency_key is not null
+    try:
+        # First, try to drop any existing index with the old name
+        await db.diary_entries.drop_index("user_idempotency_key_idx")
+    except Exception:
+        pass  # Index doesn't exist, that's fine
+    
+    try:
+        await db.diary_entries.create_index(
+            [("user_id", 1), ("idempotency_key", 1)],
+            unique=True,
+            name="user_idempotency_key_idx",
+            partialFilterExpression={"idempotency_key": {"$type": "string"}}
+        )
+        logger.info("[STARTUP] Created idempotency index for diary_entries")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create idempotency index: {e}")
 
 # Food Search API
 @app.get("/api/foods")
