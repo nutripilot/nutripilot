@@ -369,12 +369,14 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
                   width: '100%',
                   maxHeight: '400px',
                   borderRadius: '8px',
-                  backgroundColor: '#000'
+                  backgroundColor: '#000',
+                  display: 'block'
                 }}
                 playsInline
                 autoPlay
                 muted
               />
+              {/* Scanning frame overlay */}
               <div style={{
                 position: 'absolute',
                 top: '50%',
@@ -382,18 +384,26 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
                 transform: 'translate(-50%, -50%)',
                 width: '250px',
                 height: '250px',
-                border: '2px solid rgba(0, 255, 0, 0.5)',
-                borderRadius: '8px',
+                border: '2px solid rgba(76, 175, 80, 0.8)',
+                borderRadius: '12px',
+                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
                 pointerEvents: 'none'
-              }} />
-              <p style={{
+              }}>
+                {/* Corner indicators */}
+                <div style={{ position: 'absolute', top: '-2px', left: '-2px', width: '30px', height: '30px', borderTop: '4px solid #4CAF50', borderLeft: '4px solid #4CAF50', borderRadius: '12px 0 0 0' }} />
+                <div style={{ position: 'absolute', top: '-2px', right: '-2px', width: '30px', height: '30px', borderTop: '4px solid #4CAF50', borderRight: '4px solid #4CAF50', borderRadius: '0 12px 0 0' }} />
+                <div style={{ position: 'absolute', bottom: '-2px', left: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderLeft: '4px solid #4CAF50', borderRadius: '0 0 0 12px' }} />
+                <div style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderRight: '4px solid #4CAF50', borderRadius: '0 0 12px 0' }} />
+              </div>
+              <div style={{
                 marginTop: '12px',
                 textAlign: 'center',
                 fontSize: '14px',
-                color: '#666'
+                color: '#666',
+                fontWeight: '500'
               }}>
-                {scanning ? '🔍 Scanning...' : '✓ Ready'}
-              </p>
+                {scanning ? '🔍 Point at barcode...' : '✓ Ready to scan'}
+              </div>
             </div>
           )}
         </div>
