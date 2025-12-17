@@ -2043,60 +2043,90 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
 # Food Query with Natural Language Processing
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
-    """Parse natural language food query and return calories + macros"""
-    original_query = request.query
-    query = original_query.lower().strip()
+    """Parse natural language food query using NutriPilot and return structured nutrition data"""
+    query = request.query.strip()
+    
+    if not query:
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
     
     # Check if query contains pork keywords
-    if contains_pork(query):
+    if contains_pork(query.lower()):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
     
-    # Synonym/normalization mapping (in-code, no extra LLM calls)
-    synonym_map = {
-        "moxarella": "mozzarella",
-        "moxarella light": "mozzarella light",
-        "mozarella": "mozzarella",
-        "chicken": "chicken breast",
-        "oat": "oats",
-        "oatmeal": "oats",
-        "brown bread": "whole wheat bread",
-        "whole-wheat bread": "whole wheat bread",
-        "wholemeal bread": "whole wheat bread"
-    }
-    
-    # Apply synonym normalization
-    for synonym, normalized in synonym_map.items():
-        if synonym in query:
-            query = query.replace(synonym, normalized)
-    
-    # Detect cooking keywords to determine raw vs cooked preference
-    cooking_keywords = ["cooked", "boiled", "grilled", "roasted", "baked", "fried", 
-                       "steamed", "soup", "stew", "porridge", "risotto", "pilaf", 
-                       "sauteed", "sautéed", "pan-fried", "deep-fried"]
-    has_cooking_keyword = any(keyword in query for keyword in cooking_keywords)
-    
-    # Use AI to parse the query
-    system_message = """You are a food query parser. Extract food items and their amounts from natural language queries.
-    
-    Return ONLY valid JSON in this exact format:
+    # NutriPilot system prompt
+    system_message = """You are NutriPilot, a professional nutrition analysis engine.
+
+Your task is to accurately analyze foods written in natural language and return clear, precise nutritional information.
+
+You operate like a clinical nutrition assistant, not a conversational chatbot.
+
+CORE RULES (NON-NEGOTIABLE):
+1. Assume raw (uncooked) weight unless the user explicitly says cooked.
+2. Never invent foods, quantities, or nutrients.
+3. If information is uncertain, state the assumption clearly.
+4. Be concise, numeric, structured.
+5. No emojis. No coaching. No motivational language.
+
+INPUT HANDLING:
+Users may enter:
+- Natural language
+- Multiple foods in one input
+- Mixed units (g, ml, pieces)
+
+Examples:
+- 150g chicken breast, 100g rice
+- 2 eggs and 1 banana
+- 120g bread and 80g cheese
+
+You must:
+- Parse each food item separately
+- Normalize units (g, ml, pieces)
+- Convert pieces to grams using standard references
+
+DEFAULT QUANTITIES (WHEN MISSING):
+If quantity is missing, apply realistic defaults and mention them:
+- 1 egg = 60 g
+- 1 banana = 120 g
+- 1 slice of bread = 40 g
+- 1 tablespoon oil = 10 g
+
+OUTPUT FORMAT (STRICT):
+Return ONLY valid JSON in this exact format:
+{
+  "items": [
     {
-      "items": [
-        {
-          "food_name": "banana",
-          "grams": 120
-        }
-      ]
+      "name": "Chicken breast (raw)",
+      "quantity": "120 g",
+      "grams": 120,
+      "calories": 198,
+      "protein": 37.2,
+      "carbs": 0.0,
+      "fats": 4.3,
+      "fiber": 0.0
     }
-    
-    Examples:
-    - "How many calories are in 120g banana?" → {"items": [{"food_name": "banana", "grams": 120}]}
-    - "2 eggs and 100g rice" → {"items": [{"food_name": "eggs", "grams": 100}, {"food_name": "rice", "grams": 100}]}
-    - "150g chicken breast" → {"items": [{"food_name": "chicken breast", "grams": 150}]}
-    
-    For "2 eggs", assume 1 egg = 50g.
-    For items without grams, assume 100g.
-    Keep food names simple and generic (e.g., "rice" not "white rice", "pasta" not "spaghetti").
-    """
+  ],
+  "totals": {
+    "calories": 563,
+    "protein": 44.7,
+    "carbs": 80.0,
+    "fats": 5.0,
+    "fiber": 1.3
+  }
+}
+
+CALCULATION RULES:
+- Use standard nutrition databases (USDA / EFSA-equivalent values).
+- Round:
+  - Calories → whole numbers
+  - Macronutrients → 1 decimal place
+- Do not guess micronutrients.
+
+EDGE CASE HANDLING:
+- If quantity is missing → apply defaults and state the assumption in the name.
+- If food is vague (sandwich, meal) → make reasonable assumptions and state them.
+- If food is branded or unknown → use closest generic equivalent.
+
+Return ONLY the JSON, no other text."""
     
     try:
         # Parse query with AI
