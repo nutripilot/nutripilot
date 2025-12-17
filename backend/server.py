@@ -2169,118 +2169,43 @@ Return ONLY the JSON, no other text."""
             if grams > 0:
                 ratio = 100 / grams
                 per_100g = {
-                    "calories": round(calories * ratio, 1),
-                    "protein": round(protein * ratio, 1),
-                    "carbs": round(carbs * ratio, 1),
-                    "fats": round(fats * ratio, 1)
+                    "calories": 0,
+                    "protein": 0,
+                    "carbs": 0,
+                    "fats": 0
                 }
-            else:
-                # Food not found in database - use LLM estimation as fallback
-                # Check if food name contains pork keywords
-                if contains_pork(food_name):
-                    results.append({
-                        "food_id": None,
-                        "name": food_name,
-                        "grams": grams,
-                        "error": PORK_ERROR_MESSAGE
-                    })
-                    continue
-                
-                try:
-                    # Determine if LLM should estimate raw or cooked
-                    food_state = "raw/uncooked" if not has_cooking_keyword else "cooked/prepared"
-                    
-                    llm_system_msg = f"""You are a nutrition expert. Estimate nutritional values per 100g for the given food in its {food_state} state.
-
-Return ONLY valid JSON in this exact format:
-{{
-  "calories_per_100g": number,
-  "protein_per_100g": number,
-  "carbs_per_100g": number,
-  "fats_per_100g": number
-}}
-
-Provide realistic estimates based on standard nutritional data for {food_state} foods.
-For example:
-- Raw rice: ~365 cal/100g, 7g protein, 80g carbs, 0.7g fat
-- Cooked rice: ~130 cal/100g, 2.7g protein, 28g carbs, 0.3g fat
-- Raw pasta: ~360 cal/100g, 13g protein, 75g carbs, 1.5g fat
-- Cooked pasta: ~130 cal/100g, 5g protein, 25g carbs, 1g fat"""
-                    
-                    llm_chat = LlmChat(
-                        api_key=EMERGENT_LLM_KEY,
-                        session_id=f"nutrition-estimate-{uuid.uuid4()}",
-                        system_message=llm_system_msg
-                    ).with_model("openai", "gpt-4.1")
-                    
-                    llm_response = await llm_chat.send_message(
-                        UserMessage(text=f"Estimate nutritional values per 100g for: {food_name}")
-                    )
-                    
-                    # Parse LLM response
-                    llm_text = llm_response.strip()
-                    if llm_text.startswith("```json"):
-                        llm_text = llm_text[7:]
-                    if llm_text.startswith("```"):
-                        llm_text = llm_text[3:]
-                    if llm_text.endswith("```"):
-                        llm_text = llm_text[:-3]
-                    
-                    nutrition_data = json.loads(llm_text.strip())
-                    
-                    # Calculate macros for requested amount
-                    ratio = grams / 100
-                    calories = nutrition_data["calories_per_100g"] * ratio
-                    protein = nutrition_data["protein_per_100g"] * ratio
-                    carbs = nutrition_data["carbs_per_100g"] * ratio
-                    fats = nutrition_data["fats_per_100g"] * ratio
-                    
-                    total_calories += calories
-                    total_protein += protein
-                    total_carbs += carbs
-                    total_fats += fats
-                    
-                    results.append({
-                        "food_id": None,
-                        "name": food_name,
-                        "grams": grams,
-                        "calories": round(calories, 1),
-                        "protein": round(protein, 1),
-                        "carbs": round(carbs, 1),
-                        "fats": round(fats, 1),
-                        "per_100g": {
-                            "calories": nutrition_data["calories_per_100g"],
-                            "protein": nutrition_data["protein_per_100g"],
-                            "carbs": nutrition_data["carbs_per_100g"],
-                            "fats": nutrition_data["fats_per_100g"]
-                        },
-                        "source": "llm_estimate"
-                    })
-                    
-                except Exception as llm_error:
-                    # Both database and LLM failed
-                    print(f"LLM estimation failed for {food_name}: {str(llm_error)}")
-                    results.append({
-                        "food_id": None,
-                        "name": food_name,
-                        "grams": grams,
-                        "error": "Unable to estimate nutritional values"
-                    })
+            
+            results.append({
+                "food_id": None,
+                "name": name,
+                "grams": grams,
+                "calories": round(calories, 1),
+                "protein": round(protein, 1),
+                "carbs": round(carbs, 1),
+                "fats": round(fats, 1),
+                "fiber": round(fiber, 1),
+                "per_100g": per_100g,
+                "source": "nutripilot"
+            })
         
         return {
-            "query": request.query,
+            "query": query,
             "items": results,
             "totals": {
-                "calories": round(total_calories, 1),
-                "protein": round(total_protein, 1),
-                "carbs": round(total_carbs, 1),
-                "fats": round(total_fats, 1)
+                "calories": totals.get("calories", 0),
+                "protein": totals.get("protein", 0),
+                "carbs": totals.get("carbs", 0),
+                "fats": totals.get("fats", 0),
+                "fiber": totals.get("fiber", 0)
             }
         }
         
+    except json.JSONDecodeError as e:
+        logger.error(f"[NUTRIPILOT] JSON parse error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to parse nutrition analysis")
     except Exception as e:
-        print(f"Error parsing food query: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to parse query: {str(e)}")
+        logger.error(f"[NUTRIPILOT] Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to analyze food: {str(e)}")
 
 
 # ==================== BARCODE SCANNER ====================
