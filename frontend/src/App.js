@@ -967,7 +967,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
           carbs: item.carbs,
           fats: item.fats,
           source: item.source || 'manual',
-          client_request_id: idempotencyKey,
+          client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
@@ -1908,7 +1908,7 @@ function FavoritesView({ token }) {
           carbs: favorite.carbs_per_100g * ratio,
           fats: favorite.fats_per_100g * ratio,
           source: favorite.source,
-          client_request_id: idempotencyKey,
+          client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
@@ -2085,7 +2085,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
           carbs: foodData.carbs,
           fats: foodData.fats,
           source: foodData.source || 'manual',
-          client_request_id: idempotencyKey,
+          client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
@@ -2221,7 +2221,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             fats: food.fats,
             fiber: food.fiber || 0,
             source: 'ai_generated',
-            client_request_id: idempotencyKey,
+            client_request_id: clientRequestId,
             client_ts: clientTs
           })
         });
@@ -2341,7 +2341,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
           carbs: productData.carbs,
           fats: productData.fats,
           source: 'openfoodfacts',
-          client_request_id: idempotencyKey,
+          client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
