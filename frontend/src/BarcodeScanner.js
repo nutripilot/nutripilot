@@ -4,6 +4,65 @@ import './BarcodeScanner.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
+// Manual Barcode Input Component
+function ManualBarcodeInput({ onSubmit }) {
+  const [barcode, setBarcode] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = () => {
+    const trimmedBarcode = barcode.trim();
+    if (trimmedBarcode && !loading) {
+      console.log('[MANUAL BARCODE] Submitting:', trimmedBarcode);
+      setLoading(true);
+      onSubmit(trimmedBarcode);
+    }
+  };
+
+  return (
+    <div style={{ 
+      marginTop: '32px', 
+      paddingTop: '24px', 
+      borderTop: '1px solid #eee' 
+    }}>
+      <p style={{ fontSize: '14px', color: '#666', marginBottom: '12px' }}>
+        Or enter barcode manually:
+      </p>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <input
+          type="text"
+          placeholder="Enter barcode number"
+          value={barcode}
+          onChange={(e) => setBarcode(e.target.value)}
+          onKeyPress={(e) => {
+            if (e.key === 'Enter') {
+              handleSubmit();
+            }
+          }}
+          style={{
+            flex: 1,
+            padding: '10px',
+            border: '1px solid #ddd',
+            borderRadius: '4px',
+            fontSize: '16px'
+          }}
+        />
+        <button
+          className="btn-primary"
+          onClick={handleSubmit}
+          disabled={!barcode.trim() || loading}
+          style={{
+            padding: '10px 20px',
+            fontSize: '14px',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          {loading ? 'Searching...' : 'Search'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
