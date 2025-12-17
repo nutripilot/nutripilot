@@ -684,7 +684,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Email Verification Flow testing completed successfully"
+    - "Barcode Scanner iOS Fix - Video Element Not Found Bug"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
