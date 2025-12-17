@@ -2015,6 +2015,18 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   };
 
   const handleAddFood = async (foodData) => {
+    // Generate unique key for deduplication tracking
+    const itemKey = `food-${foodData.name}-${foodData.grams}`;
+    
+    // Prevent double-submit
+    if (submittingItems[itemKey]) return;
+    
+    // Generate idempotency key
+    const idempotencyKey = crypto.randomUUID();
+    const clientTs = new Date().toISOString();
+    
+    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
+    
     try {
       const response = await fetch(`${API_URL}/api/diary/entry`, {
         method: 'POST',
@@ -2032,7 +2044,9 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
           protein: foodData.protein,
           carbs: foodData.carbs,
           fats: foodData.fats,
-          source: foodData.source || 'manual'
+          source: foodData.source || 'manual',
+          idempotency_key: idempotencyKey,
+          client_ts: clientTs
         })
       });
 
@@ -2044,6 +2058,8 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       }
     } catch (err) {
       toast.error('Network error');
+    } finally {
+      setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
     }
   };
 
