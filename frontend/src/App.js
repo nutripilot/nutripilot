@@ -2008,6 +2008,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [scannedProduct, setScannedProduct] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editGrams, setEditGrams] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [showSmartMealModal, setShowSmartMealModal] = useState(false);
   const [smartMealSuggestions, setSmartMealSuggestions] = useState(null);
   const [generatingSmartMeal, setGeneratingSmartMeal] = useState(false);
