@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Html5QrcodeScanner, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import React, { useState, useEffect, useRef } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/library';
 import './BarcodeScanner.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
@@ -7,49 +7,128 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
-  const [scanner, setScanner] = useState(null);
+  const [cameraStarted, setCameraStarted] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const readerRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen && !scanner) {
-      initScanner();
-    }
-
     return () => {
-      if (scanner) {
-        scanner.clear().catch(console.error);
-      }
+      // Cleanup on unmount
+      stopCamera();
     };
-  }, [isOpen]);
+  }, []);
 
-  const initScanner = () => {
-    const config = {
-      fps: 10,
-      qrbox: { width: 250, height: 250 },
-      aspectRatio: 1.0,
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A,
-        Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39
-      ]
-    };
-
-    const html5QrcodeScanner = new Html5QrcodeScanner(
-      "barcode-reader",
-      config,
-      false
-    );
-
-    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-    setScanner(html5QrcodeScanner);
-    setScanning(true);
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (readerRef.current) {
+      readerRef.current.reset();
+      readerRef.current = null;
+    }
+    setCameraStarted(false);
+    setScanning(false);
   };
 
-  const onScanSuccess = async (decodedText, decodedResult) => {
-    console.log(`Barcode scanned: ${decodedText}`);
+  const startCamera = async () => {
+    setError('');
+    setScanning(true);
+
+    try {
+      // Request camera access - must be triggered by user gesture on iOS
+      const constraints = {
+        video: {
+          facingMode: 'environment', // Rear camera
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
+
+      // Attach stream to video element with iOS-specific attributes
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.setAttribute('playsinline', 'true'); // Critical for iOS
+        videoRef.current.setAttribute('autoplay', 'true');
+        videoRef.current.setAttribute('muted', 'true');
+
+        // Wait for video metadata to load (iOS requirement)
+        await new Promise((resolve, reject) => {
+          videoRef.current.onloadedmetadata = () => {
+            resolve();
+          };
+          videoRef.current.onerror = () => {
+            reject(new Error('Failed to load video'));
+          };
+          
+          // Timeout fallback
+          setTimeout(() => reject(new Error('Video load timeout')), 5000);
+        });
+
+        // Explicitly play video (iOS Safari requirement)
+        try {
+          await videoRef.current.play();
+        } catch (playError) {
+          console.warn('Video play error:', playError);
+          // Try again after a short delay
+          await new Promise(resolve => setTimeout(resolve, 100));
+          await videoRef.current.play();
+        }
+
+        setCameraStarted(true);
+
+        // Start barcode scanning
+        startBarcodeDetection();
+      }
+    } catch (err) {
+      console.error('Camera error:', err);
+      let errorMessage = 'Failed to access camera. ';
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        errorMessage += 'Please grant camera permission in your browser settings.';
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        errorMessage += 'No camera found on this device.';
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        errorMessage += 'Camera is already in use by another application.';
+      } else {
+        errorMessage += err.message || 'Please try again.';
+      }
+      
+      setError(errorMessage);
+      setScanning(false);
+    }
+  };
+
+  const startBarcodeDetection = () => {
+    if (!videoRef.current) return;
+
+    // Use ZXing library for reliable barcode scanning
+    const codeReader = new BrowserMultiFormatReader();
+    readerRef.current = codeReader;
+
+    // Continuous decode from video
+    codeReader.decodeFromVideoDevice(
+      undefined, // Use current video element's stream
+      videoRef.current,
+      (result, error) => {
+        if (result) {
+          const barcodeText = result.getText();
+          console.log('Barcode detected:', barcodeText);
+          handleBarcodeDetected(barcodeText);
+        }
+        // Ignore errors - they're mostly "NotFoundException" during scanning
+      }
+    );
+  };
+
+  const handleBarcodeDetected = async (barcodeText) => {
+    // Stop scanning to prevent multiple detections
     setScanning(false);
+    stopCamera();
     
     try {
       // Look up barcode in backend
@@ -59,42 +138,25 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ barcode: decodedText })
+        body: JSON.stringify({ barcode: barcodeText })
       });
 
       if (response.ok) {
         const productData = await response.json();
         onProductFound(productData);
-        
-        // Clean up scanner
-        if (scanner) {
-          scanner.clear().catch(console.error);
-        }
         onClose();
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Product not found');
-        setScanning(true);
       }
     } catch (err) {
       console.error('Error looking up barcode:', err);
       setError('Failed to look up product. Please try again.');
-      setScanning(true);
-    }
-  };
-
-  const onScanFailure = (error) => {
-    // Ignore scan failures - they happen constantly during scanning
-    // Only log if it's an actual error
-    if (error && !error.includes('NotFoundException')) {
-      console.warn('Scan error:', error);
     }
   };
 
   const handleClose = () => {
-    if (scanner) {
-      scanner.clear().catch(console.error);
-    }
+    stopCamera();
     onClose();
   };
 
@@ -114,27 +176,79 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
               <p>{error}</p>
               <button 
                 className="btn-secondary btn-small"
-                onClick={() => {
-                  setError('');
-                  setScanning(true);
-                }}
+                onClick={startCamera}
               >
                 Try Again
               </button>
             </div>
           )}
 
-          <div id="barcode-reader" style={{ width: '100%' }}></div>
+          {!cameraStarted && !error && (
+            <div style={{
+              textAlign: 'center',
+              padding: '40px 20px'
+            }}>
+              <p style={{ marginBottom: '20px', fontSize: '16px' }}>
+                📷 Ready to scan
+              </p>
+              <button 
+                className="btn-primary"
+                onClick={startCamera}
+                disabled={scanning}
+              >
+                {scanning ? 'Starting camera...' : 'Start Camera'}
+              </button>
+              <div className="barcode-instructions" style={{ marginTop: '24px' }}>
+                <p style={{ fontSize: '14px', color: '#666' }}>
+                  Point your camera at a product barcode
+                </p>
+                <p style={{ fontSize: '13px', color: '#999' }}>
+                  Supported: EAN-13, UPC-A, Code 128
+                </p>
+              </div>
+            </div>
+          )}
 
-          <div className="barcode-instructions">
-            <p>📱 Point your camera at a product barcode</p>
-            <p>Supported formats: EAN-13, UPC-A, Code 128</p>
-          </div>
+          {cameraStarted && (
+            <div style={{ position: 'relative' }}>
+              <video
+                ref={videoRef}
+                style={{
+                  width: '100%',
+                  maxHeight: '400px',
+                  borderRadius: '8px',
+                  backgroundColor: '#000'
+                }}
+                playsInline
+                autoPlay
+                muted
+              />
+              <div style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: '250px',
+                height: '250px',
+                border: '2px solid rgba(0, 255, 0, 0.5)',
+                borderRadius: '8px',
+                pointerEvents: 'none'
+              }} />
+              <p style={{
+                marginTop: '12px',
+                textAlign: 'center',
+                fontSize: '14px',
+                color: '#666'
+              }}>
+                {scanning ? '🔍 Scanning...' : '✓ Ready'}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="barcode-modal-footer">
           <button className="btn-secondary" onClick={handleClose}>
-            Cancel
+            {cameraStarted ? 'Stop & Close' : 'Cancel'}
           </button>
         </div>
       </div>
