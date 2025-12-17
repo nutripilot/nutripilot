@@ -931,9 +931,9 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
     }
   };
 
-  const addQueryItemToDiary = async (item) => {
-    // Generate unique key for this item to track submission state
-    const itemKey = `${item.name}-${item.grams}`;
+  const addQueryItemToDiary = async (item, index) => {
+    // Use index as unique key for this item
+    const itemKey = `${index}`;
     
     // Synchronous check using ref (state updates are async and can't prevent rapid clicks)
     if (submittingRef.current[itemKey]) return;
