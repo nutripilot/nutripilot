@@ -1171,6 +1171,16 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                       <div>
                         <h4 className="food-result-name">{item.name}</h4>
                         <p className="food-result-amount">{item.grams}g</p>
+                        {item.note && (
+                          <p className="food-result-note" style={{
+                            fontSize: '13px',
+                            color: '#666',
+                            fontStyle: 'italic',
+                            marginTop: '4px'
+                          }}>
+                            Note: {item.note}
+                          </p>
+                        )}
                       </div>
                       <div style={{display: 'flex', gap: '8px'}}>
                         <button
