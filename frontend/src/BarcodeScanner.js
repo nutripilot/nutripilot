@@ -72,11 +72,18 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   const readerRef = useRef(null);
 
   useEffect(() => {
+    // Cleanup on unmount
     return () => {
-      // Cleanup on unmount
       stopCamera();
     };
   }, []);
+
+  // Wait for video element to be in DOM when modal opens
+  useEffect(() => {
+    if (isOpen && videoRef.current) {
+      console.log('[VIDEO] Video element is ready in DOM');
+    }
+  }, [isOpen]);
 
   const stopCamera = () => {
     if (streamRef.current) {
