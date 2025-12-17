@@ -1803,6 +1803,7 @@ function HistoryView({ token }) {
 function FavoritesView({ token }) {
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submittingItems, setSubmittingItems] = useState({});
 
   useEffect(() => {
     loadFavorites();
