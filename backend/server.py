@@ -1315,11 +1315,41 @@ async def get_food(food_id: str, current_user: dict = Depends(get_current_user))
 # Add Meal Entry to Diary
 @app.post("/api/diary/entry")
 async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(get_current_user)):
-    """Add a food entry to the diary"""
+    """Add a food entry to the diary with idempotency protection"""
+    user_id = current_user["user_id"]
+    
+    # 1. Check idempotency_key first (primary dedupe mechanism)
+    if entry.idempotency_key:
+        existing = await db.diary_entries.find_one({
+            "user_id": user_id,
+            "idempotency_key": entry.idempotency_key
+        }, {"_id": 0})
+        if existing:
+            logger.info(f"[IDEMPOTENCY] Returning existing entry for key: {entry.idempotency_key}")
+            return convert_objectid_to_str(existing)
+    
+    # 2. Fallback dedupe: check for duplicate within 5 seconds
+    now = datetime.utcnow()
+    five_seconds_ago = (now - timedelta(seconds=5)).isoformat()
+    food_name = entry.custom_food_name or entry.food_id or "unknown"
+    
+    duplicate = await db.diary_entries.find_one({
+        "user_id": user_id,
+        "date": entry.date,
+        "custom_food_name": entry.custom_food_name,
+        "grams": entry.grams,
+        "created_at": {"$gte": five_seconds_ago}
+    }, {"_id": 0})
+    
+    if duplicate:
+        logger.info(f"[DEDUPE] Returning duplicate entry for {food_name} ({entry.grams}g) created within 5s")
+        return convert_objectid_to_str(duplicate)
+    
+    # 3. Create new entry
     entry_id = str(uuid.uuid4())
     meal_entry = {
         "entry_id": entry_id,
-        "user_id": current_user["user_id"],
+        "user_id": user_id,
         "date": entry.date,
         "meal_type": entry.meal_type,
         "food_id": entry.food_id,
@@ -1330,10 +1360,13 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "carbs": entry.carbs,
         "fats": entry.fats,
         "source": entry.source,
-        "created_at": datetime.utcnow().isoformat()
+        "idempotency_key": entry.idempotency_key,
+        "client_ts": entry.client_ts,
+        "created_at": now.isoformat()
     }
     
     await db.diary_entries.insert_one(meal_entry)
+    logger.info(f"[DIARY] Created new entry: {food_name} ({entry.grams}g)")
     return convert_objectid_to_str(meal_entry)
 
 # Get calorie average for period (MUST be before diary/{date} route)
