@@ -935,14 +935,16 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
     // Generate unique key for this item to track submission state
     const itemKey = `${item.name}-${item.grams}`;
     
-    // Prevent double-submit
-    if (submittingItems[itemKey]) return;
+    // Synchronous check using ref (state updates are async and can't prevent rapid clicks)
+    if (submittingRef.current[itemKey]) return;
+    
+    // Immediately mark as submitting (synchronous)
+    submittingRef.current[itemKey] = true;
+    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     // Generate idempotency key for deduplication
     const idempotencyKey = crypto.randomUUID();
     const clientTs = new Date().toISOString();
-    
-    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
     
     try {
       // Always use today's date for food lookup entries
@@ -984,6 +986,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       console.error('Error adding to diary:', err);
       toast.error('Network error');
     } finally {
+      submittingRef.current[itemKey] = false;
       setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
     }
   };
