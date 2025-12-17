@@ -1248,13 +1248,36 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                       </div>
                     </div>
                     
-                    <div className="food-per-100g">
-                      <span className="per-100g-label">Per 100g:</span>
-                      <span>{item.per_100g.calories} cal</span>
-                      <span>P: {item.per_100g.protein}g</span>
-                      <span>C: {item.per_100g.carbs}g</span>
-                      <span>F: {item.per_100g.fats}g</span>
-                    </div>
+                    {(() => {
+                      // Parse grams - strip non-numeric chars if it's a string like "130g"
+                      const gramsNum = typeof item.grams === 'string' 
+                        ? parseFloat(item.grams.replace(/[^0-9.]/g, '')) 
+                        : parseFloat(item.grams);
+                      
+                      // Guard: only show Per 100g if grams > 0
+                      if (!gramsNum || gramsNum <= 0) return null;
+                      
+                      // Compute per 100g values client-side
+                      const per100 = {
+                        calories: Math.round((item.calories / gramsNum) * 100),
+                        protein: Math.round((item.protein / gramsNum) * 100 * 10) / 10,
+                        carbs: Math.round((item.carbs / gramsNum) * 100 * 10) / 10,
+                        fats: Math.round((item.fats / gramsNum) * 100 * 10) / 10
+                      };
+                      
+                      // Debug log
+                      console.log("Per100 debug", { grams: item.grams, gramsNum, totals: {calories: item.calories, protein: item.protein, carbs: item.carbs, fats: item.fats}, per100 });
+                      
+                      return (
+                        <div className="food-per-100g">
+                          <span className="per-100g-label">Per 100g:</span>
+                          <span>{per100.calories} cal</span>
+                          <span>P: {per100.protein}g</span>
+                          <span>C: {per100.carbs}g</span>
+                          <span>F: {per100.fats}g</span>
+                        </div>
+                      );
+                    })()}
                   </>
                 )}
               </div>
