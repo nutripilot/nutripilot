@@ -2161,9 +2161,11 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     // Use suggestion title as unique key
     const mealKey = `smart-meal-${suggestion.title}`;
     
-    // Prevent double-submit
-    if (submittingItems[mealKey]) return;
+    // Synchronous check using ref (state updates are async)
+    if (submittingRef.current[mealKey]) return;
     
+    // Immediately mark as submitting (synchronous)
+    submittingRef.current[mealKey] = true;
     setSubmittingItems(prev => ({ ...prev, [mealKey]: true }));
     
     try {
@@ -2207,6 +2209,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     } catch (err) {
       toast.error('Failed to add meal to diary');
     } finally {
+      submittingRef.current[mealKey] = false;
       setSubmittingItems(prev => ({ ...prev, [mealKey]: false }));
     }
   };
