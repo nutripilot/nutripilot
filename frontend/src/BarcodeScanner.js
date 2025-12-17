@@ -208,32 +208,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
                 </p>
               </div>
               
-              <div style={{ 
-                marginTop: '32px', 
-                paddingTop: '24px', 
-                borderTop: '1px solid #eee' 
-              }}>
-                <p style={{ fontSize: '14px', color: '#666', marginBottom: '12px' }}>
-                  Or enter barcode manually:
-                </p>
-                <input
-                  type="text"
-                  placeholder="Enter barcode number"
-                  style={{
-                    width: '100%',
-                    maxWidth: '300px',
-                    padding: '10px',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '16px'
-                  }}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter' && e.target.value.trim()) {
-                      handleBarcodeDetected(e.target.value.trim());
-                    }
-                  }}
-                />
-              </div>
+              <ManualBarcodeInput onSubmit={handleBarcodeDetected} />
             </div>
           )}
 
