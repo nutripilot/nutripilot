@@ -1212,8 +1212,9 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                         <button
                           className="btn-secondary btn-small"
                           onClick={() => addQueryItemToDiary(item)}
+                          disabled={submittingItems[`${item.name}-${item.grams}`]}
                         >
-                          Add to Diary
+                          {submittingItems[`${item.name}-${item.grams}`] ? 'Adding...' : 'Add to Diary'}
                         </button>
                       </div>
                     </div>
