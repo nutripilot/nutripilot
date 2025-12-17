@@ -930,6 +930,18 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
   };
 
   const addQueryItemToDiary = async (item) => {
+    // Generate unique key for this item to track submission state
+    const itemKey = `${item.name}-${item.grams}`;
+    
+    // Prevent double-submit
+    if (submittingItems[itemKey]) return;
+    
+    // Generate idempotency key for deduplication
+    const idempotencyKey = crypto.randomUUID();
+    const clientTs = new Date().toISOString();
+    
+    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
+    
     try {
       // Always use today's date for food lookup entries
       const today = new Date().toISOString().split('T')[0];
@@ -950,7 +962,9 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
           protein: item.protein,
           carbs: item.carbs,
           fats: item.fats,
-          source: item.source || 'manual'
+          source: item.source || 'manual',
+          idempotency_key: idempotencyKey,
+          client_ts: clientTs
         })
       });
 
@@ -967,6 +981,8 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
     } catch (err) {
       console.error('Error adding to diary:', err);
       toast.error('Network error');
+    } finally {
+      setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
     }
   };
 
