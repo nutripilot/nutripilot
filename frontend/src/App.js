@@ -1849,14 +1849,16 @@ function FavoritesView({ token }) {
   };
 
   const addToDiary = async (favorite) => {
-    // Prevent double-submit using favorite_id as unique key
-    if (submittingItems[favorite.favorite_id]) return;
+    // Synchronous check using ref (state updates are async)
+    if (submittingRef.current[favorite.favorite_id]) return;
+    
+    // Immediately mark as submitting (synchronous)
+    submittingRef.current[favorite.favorite_id] = true;
+    setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
     
     // Generate idempotency key
     const idempotencyKey = crypto.randomUUID();
     const clientTs = new Date().toISOString();
-    
-    setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
     
     try {
       const today = new Date().toISOString().split('T')[0];
@@ -1891,6 +1893,7 @@ function FavoritesView({ token }) {
     } catch (err) {
       toast.error('Network error');
     } finally {
+      submittingRef.current[favorite.favorite_id] = false;
       setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: false }));
     }
   };
