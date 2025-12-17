@@ -1940,9 +1940,10 @@ function FavoritesView({ token }) {
               <button 
                 className="btn-primary btn-small"
                 onClick={() => addToDiary(favorite)}
+                disabled={submittingItems[favorite.favorite_id]}
                 style={{marginTop: '12px', width: '100%'}}
               >
-                Add to Diary
+                {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Diary'}
               </button>
             </div>
           ))}
