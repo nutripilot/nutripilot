@@ -1908,6 +1908,8 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
 // ==================== DASHBOARD ====================
 function Dashboard({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [paywallFeature, setPaywallFeature] = useState('');
   const [mealPlan, setMealPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
