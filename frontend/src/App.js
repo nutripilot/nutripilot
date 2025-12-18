@@ -63,10 +63,14 @@ function App() {
     setCurrentView('login');
   };
 
-  // Check if we're on verification page or auth callback (check URL)
+  // Check if we're on verification page, reset password page, or auth callback (check URL)
   useEffect(() => {
     if (window.location.pathname === '/verify-email' || window.location.search.includes('token=')) {
       setCurrentView('verify-email');
+    }
+    // Check for password reset page
+    if (window.location.pathname === '/reset-password') {
+      setCurrentView('reset-password');
     }
     // Check for Google OAuth callback (session_id in URL hash)
     if (window.location.pathname === '/auth/callback' || window.location.hash.includes('session_id=')) {
