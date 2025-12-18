@@ -1533,27 +1533,39 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
 # Get Diary for a specific date
 @app.get("/api/diary/{date}")
 async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
-    """Get all entries for a specific date"""
-    entries = await db.diary_entries.find({
-        "user_id": current_user["user_id"],
-        "date": date
-    }).to_list(length=100)
+    """Get all entries for a specific date with server-calculated totals.
     
-    # Calculate totals
+    Backend is single source of truth for all calculations.
+    """
+    user_id = current_user["user_id"]
+    
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": date
+    }).to_list(length=1000)
+    
+    # SERVER-SIDE CALCULATION: Totals with proper rounding
     totals = {
-        "calories": sum(e.get("calories", 0) for e in entries),
-        "protein": sum(e.get("protein", 0) for e in entries),
-        "carbs": sum(e.get("carbs", 0) for e in entries),
-        "fats": sum(e.get("fats", 0) for e in entries),
-        "fiber": sum(e.get("fiber", 0) for e in entries)
+        "calories": round(sum(e.get("calories", 0) for e in entries)),  # 0 decimals
+        "protein": round(sum(e.get("protein", 0) for e in entries), 1),  # 1 decimal
+        "carbs": round(sum(e.get("carbs", 0) for e in entries), 1),
+        "fats": round(sum(e.get("fats", 0) for e in entries), 1),
+        "fiber": round(sum(e.get("fiber", 0) for e in entries), 1),
+        "entry_count": len(entries)
     }
     
-    # Group by meal type
+    # Group by meal type with per-meal subtotals
     meals = {
         "breakfast": [],
         "lunch": [],
         "dinner": [],
         "snack": []
+    }
+    meal_totals = {
+        "breakfast": {"calories": 0, "protein": 0, "carbs": 0, "fats": 0},
+        "lunch": {"calories": 0, "protein": 0, "carbs": 0, "fats": 0},
+        "dinner": {"calories": 0, "protein": 0, "carbs": 0, "fats": 0},
+        "snack": {"calories": 0, "protein": 0, "carbs": 0, "fats": 0}
     }
     
     for entry in entries:
@@ -1561,11 +1573,24 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         if meal_type not in meals:
             meal_type = "snack"
         meals[meal_type].append(entry)
+        # Accumulate meal totals
+        meal_totals[meal_type]["calories"] += entry.get("calories", 0)
+        meal_totals[meal_type]["protein"] += entry.get("protein", 0)
+        meal_totals[meal_type]["carbs"] += entry.get("carbs", 0)
+        meal_totals[meal_type]["fats"] += entry.get("fats", 0)
+    
+    # Round meal totals
+    for mt in meal_totals:
+        meal_totals[mt]["calories"] = round(meal_totals[mt]["calories"])
+        meal_totals[mt]["protein"] = round(meal_totals[mt]["protein"], 1)
+        meal_totals[mt]["carbs"] = round(meal_totals[mt]["carbs"], 1)
+        meal_totals[mt]["fats"] = round(meal_totals[mt]["fats"], 1)
     
     return {
         "date": date,
         "entries": convert_objectid_to_str(entries),
         "meals": convert_objectid_to_str(meals),
+        "meal_totals": meal_totals,
         "totals": totals
     }
 
