@@ -3190,6 +3190,8 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const handleEditEntry = (entry) => {
     setEditingEntry(entry.entry_id);
     setEditGrams(entry.grams.toString());
+    // Dismiss edit hint after first use
+    dismissEditHint();
   };
 
   const handleSaveEdit = async (entryId) => {
