@@ -3042,15 +3042,42 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
   
-  // First food hint for onboarding
+  // First-day UX hints (disappear after first use)
   const [showFirstFoodHint, setShowFirstFoodHint] = useState(() => {
     return localStorage.getItem('showFirstFoodHint') === 'true';
   });
+  const [showInputHint, setShowInputHint] = useState(() => {
+    return !localStorage.getItem('inputHintDismissed');
+  });
+  const [showEditHint, setShowEditHint] = useState(() => {
+    return !localStorage.getItem('editHintDismissed');
+  });
+  const [showFirstSuccessMessage, setShowFirstSuccessMessage] = useState(false);
 
-  // Dismiss hint when user adds first food
+  // Dismiss first food hint and show success message
   const dismissFirstFoodHint = () => {
+    const isFirstEver = localStorage.getItem('showFirstFoodHint') === 'true' && 
+                        !localStorage.getItem('firstEntryLogged');
+    
     setShowFirstFoodHint(false);
     localStorage.removeItem('showFirstFoodHint');
+    
+    // Show first success message only once ever
+    if (isFirstEver) {
+      localStorage.setItem('firstEntryLogged', 'true');
+      setShowFirstSuccessMessage(true);
+      setTimeout(() => setShowFirstSuccessMessage(false), 2000);
+    }
+    
+    // Dismiss input hint after first successful add
+    setShowInputHint(false);
+    localStorage.setItem('inputHintDismissed', 'true');
+  };
+  
+  // Dismiss edit hint after first edit
+  const dismissEditHint = () => {
+    setShowEditHint(false);
+    localStorage.setItem('editHintDismissed', 'true');
   };
 
   useEffect(() => {
