@@ -87,6 +87,9 @@ function App() {
     if (currentView === 'verify-email') {
       return <EmailVerificationView setCurrentView={setCurrentView} />;
     }
+    if (currentView === 'reset-password') {
+      return <ResetPasswordView setCurrentView={setCurrentView} />;
+    }
     return currentView === 'login' ? 
       <LoginView setToken={setToken} setCurrentView={setCurrentView} /> :
       <RegisterView setToken={setToken} setCurrentView={setCurrentView} />;
