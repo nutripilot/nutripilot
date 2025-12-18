@@ -21,6 +21,8 @@ import secrets
 import re
 from disposable_email_domains import blocklist as disposable_domains
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+from fastapi.responses import JSONResponse
+import httpx
 
 load_dotenv()
 
