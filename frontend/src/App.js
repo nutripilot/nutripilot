@@ -3200,7 +3200,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     
     const newGrams = parseFloat(editGrams);
     if (!newGrams || newGrams <= 0) {
-      toast.error('Please enter a valid amount');
+      toast.error('Please enter grams greater than 0');
       return;
     }
 
