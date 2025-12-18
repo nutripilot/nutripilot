@@ -469,15 +469,26 @@ def calculate_bmr(weight: float, height: float, age: int, gender: str) -> float:
     return bmr
 
 def calculate_tdee(bmr: float, activity_level: str) -> float:
-    """Calculate Total Daily Energy Expenditure"""
+    """Calculate Total Daily Energy Expenditure
+    
+    Activity multipliers:
+    - sedentary: Little or no exercise (1.2)
+    - light: 1-3 days/week (1.375)
+    - moderate: 3-5 days/week (1.55)
+    - very: 6-7 days/week (1.725)
+    - athlete: Hard training + physical job (1.9)
+    """
     activity_multipliers = {
         "sedentary": 1.2,
         "light": 1.375,
         "moderate": 1.55,
+        "very": 1.725,
+        "athlete": 1.9,
+        # Legacy mappings for backward compatibility
         "active": 1.725,
         "very_active": 1.9
     }
-    return bmr * activity_multipliers.get(activity_level, 1.2)
+    return bmr * activity_multipliers.get(activity_level, 1.55)
 
 def calculate_calorie_target(tdee: float, goal: str) -> int:
     """Calculate daily calorie target based on goal"""
