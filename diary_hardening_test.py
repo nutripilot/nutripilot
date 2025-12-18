@@ -569,8 +569,13 @@ class DiaryHardeningTester:
             self.log_test("GET Weekly Totals Structure", False, "No authentication token")
             return False
         
+        # Get Monday of current week as week_start parameter
+        today = datetime.now()
+        monday = today - timedelta(days=today.weekday())
+        week_start = monday.strftime("%Y-%m-%d")
+        
         headers = {"Authorization": f"Bearer {self.token_a}"}
-        response, success, error = self.make_request("GET", "/diary/weekly-totals", headers=headers)
+        response, success, error = self.make_request("GET", f"/diary/weekly-totals?week_start={week_start}", headers=headers)
         
         if not success:
             self.log_test("GET Weekly Totals Structure", False, f"Request failed: {error}")
