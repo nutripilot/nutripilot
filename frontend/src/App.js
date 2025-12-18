@@ -130,6 +130,12 @@ function LoginView({ setToken, setCurrentView }) {
     setForgotSuccess(false);
   };
 
+  const handleGoogleLogin = () => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    const redirectUrl = window.location.origin + '/auth/callback';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
