@@ -2728,18 +2728,49 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
 // ==================== WEEKLY VIEW ====================
 function WeeklyView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
+  const [showPaywall, setShowPaywall] = useState(false);
+  
+  // Track pro feature click on mount for non-Pro users
+  useEffect(() => {
+    if (!isPro) {
+      console.log('[ANALYTICS] pro_feature_clicked', { feature: 'weekly_view' });
+      setShowPaywall(true);
+    }
+  }, [isPro]);
   
   if (!isPro) {
     return (
-      <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
-        <h1 className="heading-2" style={{marginBottom: '16px'}}>Weekly View - Pro Feature</h1>
-        <p className="body-large" style={{marginBottom: '32px'}}>
-          Upgrade to Pro to access weekly overview, statistics, and trends.
-        </p>
-        <button className="btn-primary" onClick={() => setCurrentView('pricing')}>
-          Upgrade to Pro
-        </button>
-      </div>
+      <>
+        <ProPaywallModal 
+          isOpen={showPaywall} 
+          onClose={() => setCurrentView('dashboard')}
+          featureName="Weekly View"
+        />
+        <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '16px'
+          }}>
+            <span style={{ fontSize: '24px' }}>🔒</span>
+            <h1 className="heading-2" style={{margin: 0}}>Weekly Insights</h1>
+          </div>
+          <p className="body-large" style={{marginBottom: '32px', color: 'var(--text-secondary)'}}>
+            Track your nutrition trends over time with Pro.
+          </p>
+          <button 
+            className="btn-primary" 
+            onClick={() => setShowPaywall(true)}
+            style={{
+              background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+              border: 'none'
+            }}
+          >
+            Learn about Pro
+          </button>
+        </div>
+      </>
     );
   }
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
