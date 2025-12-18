@@ -63,12 +63,21 @@ function App() {
     setCurrentView('login');
   };
 
-  // Check if we're on verification page (check URL)
+  // Check if we're on verification page or auth callback (check URL)
   useEffect(() => {
     if (window.location.pathname === '/verify-email' || window.location.search.includes('token=')) {
       setCurrentView('verify-email');
     }
+    // Check for Google OAuth callback (session_id in URL hash)
+    if (window.location.pathname === '/auth/callback' || window.location.hash.includes('session_id=')) {
+      setCurrentView('auth-callback');
+    }
   }, []);
+
+  // Handle Google OAuth callback
+  if (currentView === 'auth-callback') {
+    return <AuthCallback setToken={setToken} setUser={setUser} setCurrentView={setCurrentView} />;
+  }
 
   if (!token) {
     if (currentView === 'verify-email') {
