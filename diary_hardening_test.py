@@ -614,9 +614,9 @@ class DiaryHardeningTester:
                 self.log_test("GET Weekly Totals Structure", False, f"Weekly calories not integer: {weekly_totals['calories']}")
                 return False
             
-            # Check daily_breakdown is a list
-            if not isinstance(data["daily_breakdown"], list):
-                self.log_test("GET Weekly Totals Structure", False, f"daily_breakdown not a list: {type(data['daily_breakdown'])}")
+            # Check daily_breakdown is a dict
+            if not isinstance(data["daily_breakdown"], dict):
+                self.log_test("GET Weekly Totals Structure", False, f"daily_breakdown not a dict: {type(data['daily_breakdown'])}")
                 return False
             
             self.log_test("GET Weekly Totals Structure", True, f"Proper structure with {weekly_totals['calories']} weekly calories")
