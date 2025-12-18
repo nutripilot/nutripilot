@@ -1819,17 +1819,48 @@ Rules:
         raise HTTPException(status_code=500, detail=f"Failed to analyze day: {str(e)}")
 
 @app.delete("/api/diary/entry/{entry_id}")
-async def delete_meal_entry(entry_id: str, current_user: dict = Depends(get_current_user)):
-    """Delete a diary entry"""
-    result = await db.diary_entries.delete_one({
-        "entry_id": entry_id,
-        "user_id": current_user["user_id"]
-    })
+async def delete_meal_entry(entry_id: str, date: str = None, current_user: dict = Depends(get_current_user)):
+    """Delete a diary entry with authorization and return updated totals.
+    
+    Backend is single source of truth:
+    - Verifies user owns the entry (403 if not)
+    - Returns recalculated daily totals after deletion
+    """
+    user_id = current_user["user_id"]
+    
+    # First fetch the entry to verify ownership and get date
+    entry = await db.diary_entries.find_one({"entry_id": entry_id})
+    
+    if not entry:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    
+    # AUTHORIZATION: Verify user owns this entry
+    if entry.get("user_id") != user_id:
+        logger.warning(f"[DIARY:DELETE] Unauthorized delete attempt by {user_id} on entry {entry_id}")
+        raise HTTPException(status_code=403, detail="You do not have permission to delete this entry")
+    
+    entry_date = entry.get("date")
+    food_name = entry.get("custom_food_name") or entry.get("food_id") or "unknown"
+    calories = entry.get("calories", 0)
+    grams = entry.get("grams", 0)
+    
+    # Delete the entry
+    result = await db.diary_entries.delete_one({"entry_id": entry_id})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Entry not found")
     
-    return {"message": "Entry deleted successfully"}
+    logger.info(f"[DIARY:DELETE] Entry {entry_id}: {food_name} ({grams}g, {calories} cal) deleted by {user_id}")
+    
+    # Recalculate and return updated daily totals
+    daily_totals = await calculate_daily_totals(user_id, entry_date)
+    
+    return {
+        "message": "Entry deleted successfully",
+        "deleted_entry_id": entry_id,
+        "date": entry_date,
+        "daily_totals": daily_totals
+    }
 
 # Add AI Meal to Diary
 @app.post("/api/meals/generate-for-remaining")
