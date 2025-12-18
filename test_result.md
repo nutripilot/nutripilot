@@ -729,7 +729,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Stripe Pro Subscription Flow"
+    - "Forgot Password Backend Implementation"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
