@@ -2807,6 +2807,17 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [generatingSmartMeal, setGeneratingSmartMeal] = useState(false);
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
+  
+  // First food hint for onboarding
+  const [showFirstFoodHint, setShowFirstFoodHint] = useState(() => {
+    return localStorage.getItem('showFirstFoodHint') === 'true';
+  });
+
+  // Dismiss hint when user adds first food
+  const dismissFirstFoodHint = () => {
+    setShowFirstFoodHint(false);
+    localStorage.removeItem('showFirstFoodHint');
+  };
 
   useEffect(() => {
     loadDiary(selectedDate);
