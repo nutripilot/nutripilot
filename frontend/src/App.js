@@ -3596,44 +3596,64 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
         </div>
       ) : (
         <div className="diary-meals">
-          {/* First Food Hint - shows after onboarding */}
-          {showFirstFoodHint && (
+          {/* First Success Message - shows once after first entry ever */}
+          {showFirstSuccessMessage && (
             <div style={{
-              background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%)',
-              border: '1px solid rgba(59, 130, 246, 0.2)',
-              borderRadius: '12px',
-              padding: '16px 20px',
-              marginBottom: '20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px'
+              background: 'rgba(34, 197, 94, 0.1)',
+              border: '1px solid rgba(34, 197, 94, 0.3)',
+              borderRadius: '10px',
+              padding: '12px 16px',
+              marginBottom: '16px',
+              textAlign: 'center'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ fontSize: '24px' }}>👋</div>
-                <p style={{ 
-                  margin: 0, 
-                  fontSize: '15px', 
-                  color: 'var(--text-primary)',
-                  fontWeight: '500'
-                }}>
-                  Log your first food to get started.
-                </p>
-              </div>
-              <button
-                onClick={dismissFirstFoodHint}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  fontSize: '18px',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  padding: '4px'
-                }}
-              >
-                ×
-              </button>
+              <p style={{ 
+                margin: 0, 
+                fontSize: '14px', 
+                color: '#16a34a',
+                fontWeight: '500'
+              }}>
+                Nice! Your first entry is logged.
+              </p>
             </div>
+          )}
+
+          {/* Empty State - shows when diary has no entries for today */}
+          {diaryData?.totals?.entry_count === 0 && !showFirstSuccessMessage && (
+            <div style={{
+              background: 'var(--bg-secondary, #f8fafc)',
+              borderRadius: '12px',
+              padding: '32px 24px',
+              marginBottom: '20px',
+              textAlign: 'center'
+            }}>
+              <p style={{ 
+                margin: '0 0 8px 0', 
+                fontSize: '16px', 
+                color: 'var(--text-primary)',
+                fontWeight: '500'
+              }}>
+                Your diary is empty
+              </p>
+              <p style={{ 
+                margin: 0, 
+                fontSize: '14px', 
+                color: 'var(--text-secondary)'
+              }}>
+                Add your first food to get started.
+              </p>
+            </div>
+          )}
+
+          {/* Edit Hint - subtle hint for editing quantities */}
+          {showEditHint && diaryData?.totals?.entry_count > 0 && (
+            <p style={{
+              fontSize: '12px',
+              color: 'var(--text-secondary)',
+              textAlign: 'center',
+              margin: '0 0 12px 0'
+            }}>
+              Tap the quantity to edit
+            </p>
           )}
           
           {mealTypes.map(({ key, label }) => {
