@@ -1071,6 +1071,381 @@ function ProfileSetup({ token, setUser, setCurrentView }) {
   );
 }
 
+// ==================== ONBOARDING FLOW ====================
+function OnboardingFlow({ token, setUser, setCurrentView }) {
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    goal: '',
+    age: '',
+    height: '',
+    weight: '',
+    calorieTarget: null
+  });
+
+  // Step 2: Goal selection - auto-proceed on selection
+  const handleGoalSelect = (goal) => {
+    setFormData(prev => ({ ...prev, goal }));
+    setStep(3);
+  };
+
+  // Step 3: Continue to calorie calculation
+  const handleBodyBasicsContinue = async () => {
+    if (!formData.age || !formData.height || !formData.weight) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      // Calculate calorie target server-side
+      const response = await fetch(`${API_URL}/api/onboarding/calculate-target`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          age: parseInt(formData.age),
+          height: parseFloat(formData.height),
+          weight: parseFloat(formData.weight),
+          goal: formData.goal,
+          gender: 'male', // Default, can be changed later in profile
+          activity_level: 'moderate' // Default
+        })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(prev => ({ ...prev, calorieTarget: data.calorie_target }));
+        setStep(4);
+      } else {
+        // Fallback calculation if endpoint doesn't exist yet
+        const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
+        const tdee = bmr * 1.55;
+        let target = Math.round(tdee);
+        if (formData.goal === 'lose') target -= 500;
+        if (formData.goal === 'gain') target += 300;
+        setFormData(prev => ({ ...prev, calorieTarget: target }));
+        setStep(4);
+      }
+    } catch (err) {
+      // Fallback calculation
+      const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
+      const tdee = bmr * 1.55;
+      let target = Math.round(tdee);
+      if (formData.goal === 'lose') target -= 500;
+      if (formData.goal === 'gain') target += 300;
+      setFormData(prev => ({ ...prev, calorieTarget: target }));
+      setStep(4);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Step 4: Complete onboarding
+  const handleCompleteOnboarding = async () => {
+    setLoading(true);
+    try {
+      const profileData = {
+        age: parseInt(formData.age),
+        height: parseFloat(formData.height),
+        weight: parseFloat(formData.weight),
+        goal: formData.goal,
+        gender: 'male',
+        activity_level: 'moderate',
+        diet_type: 'regular',
+        foods_to_avoid: [],
+        allergens: [],
+        cuisine_preferences: [],
+        daily_protein_target: null,
+        daily_carb_target: null,
+        daily_fat_target: null,
+        daily_fiber_target: null
+      };
+
+      const response = await fetch(`${API_URL}/api/profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+      });
+
+      if (response.ok) {
+        // Fetch updated user
+        const userResponse = await fetch(`${API_URL}/api/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const userData = await userResponse.json();
+        setUser(userData);
+        
+        // Store onboarding flag and first food hint
+        localStorage.setItem('showFirstFoodHint', 'true');
+        
+        // Go directly to Diary
+        setCurrentView('diary');
+      } else {
+        toast.error('Failed to save profile');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Shared styles
+  const containerStyle = {
+    minHeight: '100vh',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '24px',
+    background: 'linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%)'
+  };
+
+  const cardStyle = {
+    background: 'white',
+    borderRadius: '16px',
+    padding: '48px 40px',
+    width: '100%',
+    maxWidth: '420px',
+    boxShadow: '0 4px 24px rgba(0,0,0,0.08)'
+  };
+
+  const titleStyle = {
+    fontSize: '28px',
+    fontWeight: '600',
+    color: 'var(--text-primary)',
+    marginBottom: '12px',
+    textAlign: 'center'
+  };
+
+  const subtitleStyle = {
+    fontSize: '16px',
+    color: 'var(--text-secondary)',
+    textAlign: 'center',
+    marginBottom: '32px'
+  };
+
+  const buttonStyle = {
+    width: '100%',
+    padding: '16px 24px',
+    borderRadius: '12px',
+    border: 'none',
+    background: 'var(--brand-primary)',
+    color: 'white',
+    fontSize: '16px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease'
+  };
+
+  // Step 1: Welcome
+  if (step === 1) {
+    return (
+      <div style={containerStyle}>
+        <div style={cardStyle}>
+          <h1 style={titleStyle}>Welcome to NutriPilot</h1>
+          <p style={subtitleStyle}>Track calories & macros without guessing</p>
+          <button 
+            style={buttonStyle}
+            onClick={() => setStep(2)}
+          >
+            Get started
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: Goal selection
+  if (step === 2) {
+    const goalCardStyle = (selected) => ({
+      padding: '20px 24px',
+      borderRadius: '12px',
+      border: `2px solid ${selected ? 'var(--brand-primary)' : 'var(--border-color, #e5e7eb)'}`,
+      background: selected ? 'rgba(59, 130, 246, 0.05)' : 'white',
+      cursor: 'pointer',
+      transition: 'all 0.2s ease',
+      textAlign: 'left'
+    });
+
+    return (
+      <div style={containerStyle}>
+        <div style={cardStyle}>
+          <h1 style={titleStyle}>What's your goal?</h1>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div 
+              style={goalCardStyle(formData.goal === 'lose')}
+              onClick={() => handleGoalSelect('lose')}
+            >
+              <div style={{ fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Lose weight</div>
+              <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>Create a calorie deficit</div>
+            </div>
+            <div 
+              style={goalCardStyle(formData.goal === 'maintain')}
+              onClick={() => handleGoalSelect('maintain')}
+            >
+              <div style={{ fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Maintain</div>
+              <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>Stay at your current weight</div>
+            </div>
+            <div 
+              style={goalCardStyle(formData.goal === 'gain')}
+              onClick={() => handleGoalSelect('gain')}
+            >
+              <div style={{ fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Gain muscle</div>
+              <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>Build strength with a surplus</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 3: Body basics
+  if (step === 3) {
+    const inputStyle = {
+      width: '100%',
+      padding: '16px',
+      borderRadius: '12px',
+      border: '1px solid var(--border-color, #e5e7eb)',
+      fontSize: '16px',
+      boxSizing: 'border-box'
+    };
+
+    const labelStyle = {
+      display: 'block',
+      fontSize: '14px',
+      fontWeight: '500',
+      color: 'var(--text-primary)',
+      marginBottom: '8px'
+    };
+
+    return (
+      <div style={containerStyle}>
+        <div style={cardStyle}>
+          <h1 style={titleStyle}>Body basics</h1>
+          <p style={subtitleStyle}>We'll use this to calculate your target</p>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
+            <div>
+              <label style={labelStyle}>Age</label>
+              <input
+                type="number"
+                inputMode="numeric"
+                value={formData.age}
+                onChange={(e) => setFormData(prev => ({ ...prev, age: e.target.value }))}
+                placeholder="30"
+                style={inputStyle}
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Height (cm)</label>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={formData.height}
+                onChange={(e) => setFormData(prev => ({ ...prev, height: e.target.value }))}
+                placeholder="170"
+                style={inputStyle}
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Weight (kg)</label>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={formData.weight}
+                onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
+                placeholder="70"
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
+          <button 
+            style={{
+              ...buttonStyle,
+              opacity: loading || !formData.age || !formData.height || !formData.weight ? 0.6 : 1,
+              cursor: loading || !formData.age || !formData.height || !formData.weight ? 'not-allowed' : 'pointer'
+            }}
+            onClick={handleBodyBasicsContinue}
+            disabled={loading || !formData.age || !formData.height || !formData.weight}
+          >
+            {loading ? 'Calculating...' : 'Continue'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 4: Calorie target
+  if (step === 4) {
+    return (
+      <div style={containerStyle}>
+        <div style={cardStyle}>
+          <h1 style={titleStyle}>Your daily calorie target</h1>
+          
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '32px 0',
+            marginBottom: '16px'
+          }}>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={formData.calorieTarget || ''}
+              onChange={(e) => setFormData(prev => ({ ...prev, calorieTarget: parseInt(e.target.value) || '' }))}
+              style={{
+                fontSize: '56px',
+                fontWeight: '700',
+                color: 'var(--brand-primary)',
+                border: 'none',
+                background: 'transparent',
+                textAlign: 'center',
+                width: '200px',
+                outline: 'none'
+              }}
+            />
+            <div style={{ 
+              fontSize: '20px', 
+              color: 'var(--text-secondary)',
+              marginTop: '4px'
+            }}>
+              kcal
+            </div>
+          </div>
+
+          <p style={{ 
+            fontSize: '14px', 
+            color: 'var(--text-secondary)', 
+            textAlign: 'center',
+            marginBottom: '32px'
+          }}>
+            You can change this anytime in settings.
+          </p>
+
+          <button 
+            style={{
+              ...buttonStyle,
+              opacity: loading ? 0.6 : 1
+            }}
+            onClick={handleCompleteOnboarding}
+            disabled={loading}
+          >
+            {loading ? 'Saving...' : 'Continue'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 // ==================== NAVIGATION ====================
 function Navigation({ currentView, setCurrentView, handleLogout, user }) {
   return (
