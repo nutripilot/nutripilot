@@ -38,6 +38,7 @@ app.add_middleware(
         "https://smart-foodlog-2.preview.emergentagent.com",
         "https://nutripilot.net",
         "https://www.nutripilot.net",
+        "http://localhost:3000",  # Allow local development
     ],
     allow_credentials=True,
     allow_methods=["*"],
