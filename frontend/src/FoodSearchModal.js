@@ -121,17 +121,28 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token })
               <input
                 type="number"
                 value={grams}
-                onChange={(e) => setGrams(parseFloat(e.target.value))}
+                onChange={(e) => setGrams(parseFloat(e.target.value) || 0)}
                 min="1"
                 step="1"
                 className="grams-input"
               />
-              <div className="calculated-macros">
-                <span>{Math.round(selectedFood.calories_per_100g * grams / 100)} cal</span>
-                <span>P: {Math.round(selectedFood.protein_per_100g * grams / 100)}g</span>
-                <span>C: {Math.round(selectedFood.carbs_per_100g * grams / 100)}g</span>
-                <span>F: {Math.round(selectedFood.fats_per_100g * grams / 100)}g</span>
-              </div>
+              {grams <= 0 && (
+                <p style={{ 
+                  fontSize: '12px', 
+                  color: 'var(--error-color, #ef4444)', 
+                  margin: '4px 0 0 0' 
+                }}>
+                  Please enter grams greater than 0
+                </p>
+              )}
+              {grams > 0 && (
+                <div className="calculated-macros">
+                  <span>{Math.round(selectedFood.calories_per_100g * grams / 100)} cal</span>
+                  <span>P: {Math.round(selectedFood.protein_per_100g * grams / 100)}g</span>
+                  <span>C: {Math.round(selectedFood.carbs_per_100g * grams / 100)}g</span>
+                  <span>F: {Math.round(selectedFood.fats_per_100g * grams / 100)}g</span>
+                </div>
+              )}
             </div>
           )}
         </div>
