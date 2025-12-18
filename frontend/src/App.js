@@ -1545,6 +1545,70 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
             onClick={handleBodyBasicsContinue}
             disabled={loading || !formData.age || !formData.height || !formData.weight}
           >
+            Continue
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 4: Activity Level
+  if (step === 4) {
+    const activityCardStyle = (selected) => ({
+      padding: '16px 20px',
+      borderRadius: '12px',
+      border: `2px solid ${selected ? 'var(--brand-primary)' : 'var(--border-color, #e5e7eb)'}`,
+      background: selected ? 'rgba(59, 130, 246, 0.05)' : 'white',
+      cursor: 'pointer',
+      transition: 'all 0.2s ease',
+      textAlign: 'left'
+    });
+
+    return (
+      <div style={containerStyle}>
+        <div style={cardStyle}>
+          <h1 style={titleStyle}>How active are you?</h1>
+          <p style={subtitleStyle}>This helps us calculate your daily calorie needs</p>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '24px' }}>
+            {activityOptions.map((option) => (
+              <div 
+                key={option.key}
+                style={activityCardStyle(formData.activityLevel === option.key)}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, activityLevel: option.key }));
+                  setActivityError('');
+                }}
+              >
+                <div style={{ fontSize: '15px', fontWeight: '500', color: 'var(--text-primary)' }}>
+                  {option.label}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  {option.desc}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {activityError && (
+            <p style={{ 
+              color: 'var(--error-color, #ef4444)', 
+              fontSize: '14px', 
+              textAlign: 'center',
+              marginBottom: '16px'
+            }}>
+              {activityError}
+            </p>
+          )}
+
+          <button 
+            style={{
+              ...buttonStyle,
+              opacity: loading ? 0.6 : 1
+            }}
+            onClick={handleActivityContinue}
+            disabled={loading}
+          >
             {loading ? 'Calculating...' : 'Continue'}
           </button>
         </div>
@@ -1552,8 +1616,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
     );
   }
 
-  // Step 4: Calorie target
-  if (step === 4) {
+  // Step 5: Calorie target (now computed with activity level)
+  if (step === 5) {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
