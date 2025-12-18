@@ -417,6 +417,18 @@ backend:
           agent: "testing"
           comment: "Smart Meal Generation API (POST /api/diary/generate-smart-meal) working perfectly. Comprehensive testing verified: ✅ Calculates remaining calories/macros based on daily targets and consumed entries, ✅ GPT-4.1 AI integration generates 2-3 balanced meal suggestions using foods from database, ✅ Proper macro calculations for each suggestion (calories, protein, carbs, fats, fiber), ✅ Returns structured JSON with remaining targets and meal suggestions, ✅ Each suggestion includes title, total macros, and individual food items with portions, ✅ Handles empty diary (2507 cal remaining) and generates appropriate high-calorie suggestions, ✅ Uses user profile data for personalized targets, ✅ Excludes pork products as per dietary restrictions, ✅ Prioritizes user's favorite foods when available. Complete Smart Meal Generation system working correctly with proper AI integration and nutritional calculations."
 
+  - task: "Diary API Hardening"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "DIARY API HARDENING TESTING COMPLETED with 100% SUCCESS RATE (12/12 tests passed). Comprehensive backend validation testing with test@test.com credentials verified all review request requirements: ✅ VALIDATION: POST /api/diary/entry correctly rejects grams <= 0 with 400 status and proper error message 'Grams must be greater than 0', ✅ VALIDATION: PUT /api/diary/entry/{id} correctly rejects grams <= 0 with 400 status, ✅ SERVER-SIDE ROUNDING: All calculations done server-side with proper rounding (calories as integers: 150.567→151, macros with 1 decimal: protein 10.234→10.2, carbs 20.789→20.8, fats 5.123→5.1), ✅ IDEMPOTENCY: 3 POST requests with same client_request_id returned identical entry_id (9423ba2f-b3de-4272-973a-8116024fdeff) preventing duplicate entries, ✅ DAILY TOTALS: All mutation responses (POST, PUT, DELETE) include daily_totals with properly rounded values, ✅ GET /api/diary/{date}: Returns complete structure with totals, meals, meal_totals - all values properly rounded, ✅ GET /api/diary/weekly-totals: Returns daily_breakdown, weekly_totals, daily_averages with proper rounding, ✅ AUTHORIZATION: Cross-user access properly blocked with 403 status - User A entries cannot be modified/deleted by User B. All backend hardening measures working perfectly: input validation, server-side calculations, idempotency protection, proper response structure, and security authorization. Backend API is production-ready with robust data integrity and security controls."
+
   - task: "Food Lookup to Diary Integration Flow"
     implemented: true
     working: true
