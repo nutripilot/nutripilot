@@ -62,7 +62,7 @@ if not REQUIRE_EMAIL_VERIFICATION and not user.get("email_verified", False):
 ### API Test (Successful)
 
 ```bash
-API_URL="https://smart-foodlog-2.preview.emergentagent.com"
+API_URL="https://food-tracker-139.preview.emergentagent.com"
 
 # 1. Register
 curl -X POST "$API_URL/api/auth/register" \
@@ -273,7 +273,7 @@ if (response.ok) {
 ### Test Complete Flow
 ```bash
 # Set API URL
-API_URL="https://smart-foodlog-2.preview.emergentagent.com"
+API_URL="https://food-tracker-139.preview.emergentagent.com"
 
 # 1. Register
 curl -X POST "$API_URL/api/auth/register" \

@@ -1,133 +1,150 @@
-<analysis>**original_problem_statement:** The user wants to build a full-featured AI-powered meal planning and food tracking application called Nutripilot. The application has evolved through multiple phases, including user authentication, AI meal plan generation, a comprehensive food diary, weight tracking, barcode scanning, monetization via Stripe, and extensive UI polishing. The most recent requests focused on fixing critical UI layout bugs and implementing a secure email verification system.
+<analysis>**original_problem_statement:** The user is building a full-featured AI-powered meal planning and food tracking application called Nutripilot. The core tasks for this session were to fix existing bugs, implement idempotency, add a Stripe-based subscription model, harden the backend, and significantly enhance the user interface by implementing a full onboarding flow, upgrading the signup/login pages, and polishing the first-day user experience.
 
 **PRODUCT REQUIREMENTS:**
-- **Phase 1 (MVP):** User authentication, user profiles, AI-generated daily meal plans.
-- **Phase 2 (Macro Tracker):** Food database, daily food diary, weight tracking.
-- **Phase 3 (UX/UI Polish):** Natural language Food Lookup and professional redesign.
-- **Phase 4 (Advanced Features):** Barcode Scanner integration.
-- **Phase 5 (Monetization & Security):** Stripe payments, feature gating, transactional emails, and robust email verification.
-- **Recent Enhancements:** The agent has completed a series of significant UI polishing tasks on the Diary screen and implemented a full email verification flow to enhance security.
+- **Robust Authentication:** A secure and reliable registration and login flow, including Google OAuth, a Forgot Password UI, and an upgraded registration page with password confirmation and live validation.
+- **Idempotent Actions:** Critical actions like adding a food entry to the diary must be protected from creating duplicate records due to double-taps or network retries.
+- **Subscription Model:** A Pro tier gated by a Stripe subscription. The system should include a soft paywall to signal value to free users and a working subscription flow (in demo mode).
+- **Streamlined Onboarding:** A fast, multi-step onboarding process for new users to set their goals, enter basic body metrics, and receive a server-calculated daily calorie target (TDEE) based on their activity level.
+- **Polished First-Day UX:** A clear and inviting experience for new users, including an empty state for the diary and subtle hints to guide them to log their first food.
+- **Backend as Single Source of Truth:** All critical calculations (TDEE, daily/weekly nutritional totals) must be performed on the backend to ensure data integrity.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a mature full-stack web app with a FastAPI backend and a monolithic React frontend. This session focused on resolving persistent and complex UI bugs on the main Diary screen and implementing a complete email verification system. Key features now include secure user registration/login, AI meal plans, a food diary, Stripe payments, and transactional emails.
+The application is a full-stack web app with a FastAPI backend and a monolithic React frontend. Key functionalities are in place and working:
+- **Authentication:** A stable email/password auth system is live, supplemented by a complete Emergent-managed Google OAuth integration. The Login UI includes a Forgot Password modal (UI only), and the Sign-Up page is feature-rich with live validation.
+- **Onboarding:** New users are guided through a multi-step onboarding flow that captures their goals and metrics to calculate a personalized calorie target.
+- **Core App:** The diary, AI-powered food lookup, and barcode scanner are functional. All nutritional calculations and daily/weekly totals are now reliably computed on the backend.
+- **Idempotency:** The Add to Diary action is fully protected against duplicates via a robust backend idempotency system using a .
+- **Subscription:** A Stripe Pro subscription flow is implemented and working in a demo mode. A soft paywall visually gates Pro features for free users, directing them to an informational modal.
 
 **Last working item**:
-- **Last item agent was working:** Implementing a complete email verification system for user registration. This involved blocking disposable emails, sending a verification link upon signup via Resend, preventing login for unverified users, and providing a rate-limited Resend Verification option.
-- **Status:** USER VERIFICATION PENDING
+- **Last item agent was working:** Implementing a soft paywall to visually gate Pro features (like Weekly View and Auto-Generate Meals) and show an informational modal when a free user interacts with them. This was a UX-only task to communicate the value of the Pro plan without implementing a real payment flow.
+- **Status:** COMPLETED
 - **Agent Testing Done:** Y
-- **Which testing method agent to use?** Frontend testing agent. This is a critical auth flow, and an end-to-end test would be beneficial to confirm the user journey from registration to successful verified login.
+- **Which testing method agent to use?** Frontend testing agent. The test should verify that: 1. A free user sees lock icons on Pro features. 2. Clicking a locked feature opens the soft paywall modal. 3. The modal contains the correct copy and a coming soon button. 4. A Pro user can access the features directly without seeing the modal.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- There are no pending issues. The last task is complete from the agent's side and is awaiting user verification.
+- There are no outstanding issues.
 
 **In progress Task List**:
-- **Task 1: User Verification of Email Flow** (Priority: P0)
-  - **Where to resume:** The agent has completed the implementation and testing of the email verification feature. The next step is to present this to the user for final confirmation and approval.
-  - **What will be achieved with this?** A secure registration process that ensures users have valid emails and prevents spam/fake signups, enhancing the application's integrity.
-  - **Status:** USER VERIFICATION PENDING
-  - **Should Test frontend/backend/both after fix?** both
-  - **Blocked on something:** User feedback.
+- There are no tasks currently in progress.
 
 **Upcoming and Future Tasks**
+
 - **Upcoming Tasks:**
-    - **P0: Integrate AI Daily Analysis:** The backend endpoint  is complete but not yet integrated into the frontend. This is the next logical feature to implement, likely as a Pro feature on the Diary page.
+  - **P0: Implement Forgot Password Backend:** The frontend UI is complete, but the backend logic is missing. This involves creating endpoints to handle password reset token generation, email sending (via Resend), and password updates.
+  - **P1: End-to-End Google OAuth Verification:** While the code is in place, a full end-to-end test should be conducted to confirm that a new user signing up with Google is correctly created, goes through onboarding, and can log in again successfully.
+
 - **Future Tasks:**
-    - **P1: Refactor Frontend:** The  file is over 2500 lines and contains the entire application. It should be broken down into smaller, manageable components (, , , etc.) to improve maintainability.
+  - **P1: Refactor Monolithic Frontend ():** This is a high-priority architectural debt. The  file is critically oversized (nearly 5000 lines) and must be broken down into smaller, feature-specific components (, , , etc.) to ensure future maintainability.
+  - **P2: Refactor Monolithic Backend ():** The backend logic should be modularized into separate FastAPI routers for concerns like , , , and .
+  - **P3: Integrate AI Daily Analysis:** The backend endpoint  is complete but is not yet integrated into the frontend. This was a requirement from the initial handoff.
+  - **P4: Connect Real Stripe Keys:** The functional Stripe demo mode needs to be connected to real user-provided Stripe API keys to enable actual subscriptions.
 
 **Completed work in this session**
-- **Email Verification & Security System:**
-  - Implemented a complete backend flow for email verification, including token generation/hashing, user status tracking (), and new endpoints (, ).
-  - Integrated the  library to block fake email providers during registration.
-  - Updated the frontend to handle the new auth flow, including displaying verification messages, a Resend button, and a new route for email verification.
-- **Diary Page Structural Layout Fix:**
-  - Diagnosed and fixed the root cause of a major mobile layout bug where diary content was constrained to a narrow left column. The fix involved correcting the CSS grid behavior () on mobile to enforce a single-column layout.
-- **Diary Meal Section UI Polish (Multiple Iterations):**
-  - Refined the UI of the meal sections (Breakfast, Lunch, Dinner) multiple times based on user feedback to create clear, visually distinct cards with proper spacing and hierarchy.
-- **Quick Food Lookup Card UI Polish:**
-  - Redesigned the Quick Food Lookup card for better spacing, input field styling, and mobile keyboard safety.
-- **Diary Screen Calorie Ring Fix:**
-  - Solved a persistent and critical UI bug where the calorie ring was oversized and overlapped the header. After extensive debugging, the issue was resolved by applying inline styles in React, working around a suspected CSS build/caching issue.
+- **Barcode Scanner Fix Verification:** Confirmed the Video element not found bug was resolved. (DONE)
+- **Add to Diary Idempotency:** Implemented comprehensive double-submit protection on both frontend and backend. (DONE)
+- **Per 100g Calculation Fix:** Corrected the UI to compute nutritional values on the client-side. (DONE)
+- **Edit Grams Mobile UX Fix:** Improved diary editing to save on Enter keypress. (DONE)
+- **Stripe Pro Subscription Flow:** Implemented and verified a complete demo-mode subscription flow. (DONE)
+- **Backend Hardening:** Made the backend the single source of truth for all nutritional calculations and totals. (DONE)
+- **Login UI Polish:** Added a Forgot Password modal UI and a show/hide password toggle. (DONE)
+- **Sign Up UI Upgrade:** Overhauled the registration form with password confirmation, validation, and a Google auth button. (DONE)
+- **Onboarding Flow Implementation:** Created a new, streamlined multi-step onboarding experience. (DONE)
+- **Google OAuth Integration:** Implemented frontend and backend for Emergent-managed Google Auth. (DONE)
+- **First-Day UX Polish:** Added a diary empty state, micro-hints, and better user feedback. (DONE)
+- **Soft Paywall Implementation:** Created a visual-only paywall to gate Pro features. (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-- None.
+- **CSS Hot Reload/Caching Problem:** A known issue where the frontend development server doesn't reliably apply CSS changes without a full restart remains unaddressed.
 
 **Known issue recurrence from previous fork**
-- **CSS Hot Reload/Caching Problem:**
-  - The agent repeatedly struggled with CSS changes from  not being applied in the development environment, even after server restarts and clearing caches. This is a fundamental issue with the frontend build process. The agent was forced to use inline styles as a workaround for the critical calorie ring fix.
-  - **Recurrence count:** High (occurred multiple times during the session).
-  - **Status:** NOT STARTED (The root cause in the webpack dev server is not fixed).
+- None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Backend:** FastAPI, MongoDB (), Pydantic, Resend (for emails).
-- **Frontend:** React (monolithic ), CSS.
-- **Security:**  for hashing,  for validation, JWT for sessions, token-based email verification, rate limiting.
+- **Backend:** FastAPI, MongoDB (), Pydantic, JWT (),  for Stripe and Google Auth.
+- **Frontend:** React (monolithic ), ,  for idempotency keys.
+- **Authentication:** JWT sessions, Emergent-managed Google OAuth,  flag to trigger onboarding.
+- **Idempotency:** A  is generated on the client and enforced via a unique index  in the  collection.
+- **State Management:** React , , and  for synchronous checks to prevent race conditions in UI interactions.
 
 **key DB schema**
-- **:** Updated to include  (boolean),  (string, hashed), and  (datetime).
+- **:** 
+- **:**  (enforces unique constraint on )
 
 **changes in tech stack**
-- **:** New Python dependency added to  for email validation.
+- No new third-party libraries were added.  for Google Auth was utilized.
 
 **All files of reference**
-- : Heavily modified to add the entire email verification logic, new endpoints, and updates to registration/login.
-- : Heavily modified for all UI polishing fixes and to implement the frontend logic for the new email verification flow.
-- : Heavily modified to fix layouts and polish multiple UI components.
-- : Updated with  and  variables.
-- : Updated to include .
-- : New file created to document manual testing for the email verification feature.
+- : Heavily modified to add backend hardening, onboarding endpoints, Google Auth, and enhanced idempotency logic.
+- : **Critically modified and bloated.** All new UI features (Login/Sign up upgrades, Onboarding, Soft Paywall, First-day UX) were added directly into this monolithic file, making it a top priority for refactoring.
+- : A new file created to encapsulate the food search and add-to-diary functionality.
 
 **Areas that need refactoring**:
-- **CSS Build Process:** The frontend development environment has a critical issue where CSS changes are not reliably applied. This needs investigation (e.g., webpack config, cache settings).
-- **Monolithic Frontend:**  is extremely large and difficult to maintain. It should be broken down into smaller components.
-- **Inline Styles:** The fix for the calorie ring uses inline styles as a workaround. Once the CSS build issue is resolved, these styles should be moved back to .
+- **CRITICAL: Monolithic Frontend ():** The file has become unmanageably large and is a significant technical debt. It must be broken down into separate, reusable components for each view (e.g., , , , , ).
+- **Monolithic Backend ():** The file should be modularized by splitting logic into separate FastAPI routers.
+- **CSS Build Process:** The unresolved hot-reload issue remains a developer productivity risk for future styling work.
 
 **key api endpoints**
-- **New:**
-  - : Handles user activation via a token from an email link.
-  - : Allows unverified users to request a new verification email (rate-limited).
-- **Modified:**
-  - : Creates an unverified user and sends a verification email instead of logging them in.
-  - : Blocks login for users who have not verified their email.
+- **Idempotent Diary Entry:**  (now requires ).
+- **Diary Management (Hardened):** , ,  (all return updated daily totals).
+- **Onboarding:**  (calculates TDEE based on user input).
+- **Google Auth:** , , .
+- **Stripe Demo:**  (simulates a successful subscription).
 
 **Critical Info for New Agent**
-- **CSS Build Is Unreliable:** Be aware that changes to  may not appear in the preview without significant effort (restarting services, clearing caches). The agent had to use inline styles as a last resort. This is the most significant technical risk.
-- **Email Verification is Functionally Complete:** The entire backend and frontend logic for email verification is in place and was tested by the agent. It is now pending user review.
-- **Resend API Key is for Testing:** The current  is a dummy key (). The system correctly attempts to send emails but fails, which is expected. The logic is sound, but no actual emails will be delivered until a valid key is provided.
+- **URGENT: Refactor :** The immediate and highest-priority task should be to propose and execute a refactor of the monolithic  file. Adding more features to it in its current state is unsustainable and risky.
+- **Authentication & Onboarding Flow:** The app has three user entry points: email/password, Google OAuth, and the mandatory onboarding flow for new users. The  flag in the  collection dictates whether a logged-in user is sent to the dashboard or the onboarding flow.
+- **Pro Features & Gating:** Pro features are gated by the  flag on the user object. The Stripe integration is functional but operates in a demo mode. The soft paywall UI is the current experience for free users who try to access Pro features.
 
 **documents created in this job**
-- 
+- None.
 
 **Last 10 User Messages and any pending user messages**
-- The user provided multiple, detailed requests to fix the UI layout of the Diary meal sections, emphasizing the need for clear visual separation.
-- The user then made a request to fix a structural layout bug on the Diary page, correctly identifying that a multi-column layout was the root cause of content being constrained on mobile.
-- The final user request was to implement a full email verification and disposable email blocking system, which the agent completed.
-- There are no pending user messages.
+The last several user messages were a sequence of feature requests to build out the application, all of which have been completed:
+1.  Implement backend idempotency. (Completed)
+2.  Fix Edit entry grams UX. (Completed)
+3.  Implement Stripe Pro subscription. (Completed)
+4.  Harden the backend. (Completed)
+5.  Polish the Login UI (Forgot Password). (Completed)
+6.  Upgrade the Sign Up UI. (Completed)
+7.  Implement an onboarding flow. (Completed)
+8.  Fix Google OAuth. (Completed)
+9.  Add Activity Level to onboarding. (Completed)
+10. Polish the first-day UX. (Completed)
+11. Implement a soft paywall. (Completed)
+**Pending:** There are no pending user messages. The agent has successfully completed all requested tasks.
 
 **Project Health Check:**
-- **Working:** Core application features, including the new email verification logic and polished UI components.
-- **Broken:** The frontend's CSS hot-reloading/build process is unreliable and poses a significant risk to future development.
-- **Mocked:** The Resend integration uses an invalid test API key, so no emails are actually sent. The logic is in place and functions up to the point of the API call.
+- **Broken:** No features are currently broken.
+- **Mocked:**
+    - **Reset Password:** The Forgot Password UI is functional but is not connected to any backend logic.
+    - **Stripe Payments:** The subscription flow works using a demo endpoint; it does not use real Stripe keys or a live checkout session.
+- **At-Risk:** The frontend codebase is extremely fragile and difficult to maintain due to the massive, monolithic  file.
 
 **3rd Party Integrations**
-- **OpenAI:** Used for AI meal plan generation and food lookup. Uses **Emergent LLM Key**.
+- **OpenAI:** Powers the AI food analysis feature. Uses **Emergent LLM Key**.
 - **Open Food Facts API:** Used for barcode lookup. No key required.
-- **Stripe:** Used for Pro plan subscriptions. Requires user-provided test API keys (, ).
-- **Resend:** Used for transactional emails (user signup, Pro activation, and now email verification). Requires a user-provided API key ().
+- **Stripe:** For Pro subscriptions. Integrated via . Requires user-provided API keys for live functionality.
+- **Resend:** Intended for sending verification/reset emails. Requires a user-provided API key (currently mocked).
+- **Emergent-managed Google Auth:** For social login. Integrated via  and fully configured.
+- **@zxing/browser:** Frontend library used for the barcode scanner.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES
-- **Troubleshoot agent used after agent stuck in loop:** YES
-- **Test files created:** []
+- **Testing agent used after significant changes:** YES. It was used to verify the barcode scanner, Stripe flow, and backend hardening.
+- **Troubleshoot agent used after agent stuck in loop:** NO
+- **Test files created:** None.
 - **Known regressions:** None.
 
 **Credentials to test flow:**
-- To test the new flow, register a fresh user (e.g.,  / ). Do not use disposable email domains as they will be blocked.
+- **Standard User:** Register any new user (e.g.,  / ) to experience the full onboarding flow.
+- **Google Auth:** Use the Continue with Google button on the login or sign-up pages.
+- **Pro User:** After logging in as a free user, navigate to the pricing page and use the demo mode button to simulate upgrading to Pro.
 
 **What agent forgot to execute**
-- The agent successfully executed all user requests from this session. The next task in the backlog, integrating the AI daily analysis feature, was not part of the current scope.</analysis>
+- The task to **integrate the AI Daily Analysis** feature (from the initial handoff summary) remains unaddressed and should be added to the future tasks backlog.</analysis>
