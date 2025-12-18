@@ -124,7 +124,7 @@ logger.info("==================================")
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
-    name: str
+    name: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
