@@ -414,19 +414,57 @@ function RegisterView({ setToken, setCurrentView }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Password validation rules
+  const passwordRules = {
+    minLength: password.length >= 8,
+    hasLetter: /[a-zA-Z]/.test(password),
+    hasNumber: /[0-9]/.test(password)
+  };
+  const allRulesPassed = passwordRules.minLength && passwordRules.hasLetter && passwordRules.hasNumber;
+  const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
+  
+  // Form is valid when: email filled, password rules pass, passwords match, terms agreed
+  const isFormValid = email && allRulesPassed && passwordsMatch && agreedToTerms;
+
+  const handleGoogleSignUp = () => {
+    // Placeholder for Google OAuth - will be implemented when backend supports it
+    toast.info('Google Sign Up coming soon!');
+  };
 
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
+    
+    if (!allRulesPassed) {
+      setError('Please ensure your password meets all requirements');
+      return;
+    }
+    
+    if (!passwordsMatch) {
+      setError('Passwords do not match');
+      return;
+    }
+    
+    if (!agreedToTerms) {
+      setError('Please agree to the Terms & Privacy Policy');
+      return;
+    }
+    
     setLoading(true);
 
     try {
+      // Register the user
       const response = await fetch(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password })
+        body: JSON.stringify({ name: name || undefined, email, password })
       });
 
       let data;
@@ -440,10 +478,23 @@ function RegisterView({ setToken, setCurrentView }) {
       }
 
       if (response.ok) {
-        setError('✓ ' + data.message);
-        // Clear form
-        setName('');
-        setPassword('');
+        // Auto-login after successful registration
+        const loginResponse = await fetch(`${API_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        
+        if (loginResponse.ok) {
+          const loginData = await loginResponse.json();
+          localStorage.setItem('token', loginData.token);
+          setToken(loginData.token);
+          toast.success('Account created! Welcome to NutriPilot 🎉');
+        } else {
+          // Fallback: if auto-login fails, redirect to login
+          toast.success('Account created! Please sign in.');
+          setCurrentView('login');
+        }
       } else {
         setError(data.detail || 'Registration failed');
       }
@@ -455,6 +506,19 @@ function RegisterView({ setToken, setCurrentView }) {
     }
   };
 
+  const PasswordRuleIndicator = ({ passed, label }) => (
+    <div style={{ 
+      display: 'flex', 
+      alignItems: 'center', 
+      gap: '6px',
+      fontSize: '12px',
+      color: passed ? 'var(--success-color, #22c55e)' : 'var(--text-secondary)'
+    }}>
+      <span style={{ fontSize: '10px' }}>{passed ? '✓' : '○'}</span>
+      <span>{label}</span>
+    </div>
+  );
+
   return (
     <div className="auth-container">
       <div className="auth-card">
@@ -463,18 +527,64 @@ function RegisterView({ setToken, setCurrentView }) {
           <p className="auth-subtitle">Create your account</p>
         </div>
 
+        {/* Google Sign Up Button */}
+        <button
+          type="button"
+          onClick={handleGoogleSignUp}
+          style={{
+            width: '100%',
+            padding: '12px 16px',
+            borderRadius: '8px',
+            border: '1px solid var(--border-color, #e5e7eb)',
+            background: 'white',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            fontSize: '15px',
+            fontWeight: '500',
+            color: 'var(--text-primary)',
+            marginBottom: '20px',
+            transition: 'all 0.2s ease'
+          }}
+          onMouseOver={(e) => e.currentTarget.style.background = '#f9fafb'}
+          onMouseOut={(e) => e.currentTarget.style.background = 'white'}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        {/* Divider */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          margin: '20px 0',
+          gap: '12px'
+        }}>
+          <div style={{ flex: 1, height: '1px', background: 'var(--border-color, #e5e7eb)' }} />
+          <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>or</span>
+          <div style={{ flex: 1, height: '1px', background: 'var(--border-color, #e5e7eb)' }} />
+        </div>
+
         <form onSubmit={handleRegister} className="auth-form">
+          {/* Full Name - Optional */}
           <div className="form-group">
-            <label>Full Name</label>
+            <label>Full Name <span style={{ color: 'var(--text-secondary)', fontWeight: 'normal', fontSize: '12px' }}>(optional)</span></label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              required
               placeholder="John Doe"
             />
           </div>
 
+          {/* Email */}
           <div className="form-group">
             <label>Email</label>
             <input
@@ -486,21 +596,163 @@ function RegisterView({ setToken, setCurrentView }) {
             />
           </div>
 
+          {/* Password with toggle */}
           <div className="form-group">
             <label>Password</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                style={{ paddingRight: '45px' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  color: 'var(--text-secondary)',
+                  fontSize: '18px'
+                }}
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? '👁️' : '👁️‍🗨️'}
+              </button>
+            </div>
+            
+            {/* Password Rules Indicators */}
+            {password.length > 0 && (
+              <div style={{ 
+                marginTop: '8px', 
+                display: 'flex', 
+                flexDirection: 'column',
+                gap: '4px'
+              }}>
+                <PasswordRuleIndicator passed={passwordRules.minLength} label="Minimum 8 characters" />
+                <PasswordRuleIndicator passed={passwordRules.hasLetter} label="At least 1 letter" />
+                <PasswordRuleIndicator passed={passwordRules.hasNumber} label="At least 1 number" />
+              </div>
+            )}
+          </div>
+
+          {/* Confirm Password with toggle */}
+          <div className="form-group">
+            <label>Confirm Password</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+                style={{ 
+                  paddingRight: '45px',
+                  borderColor: confirmPassword && !passwordsMatch ? 'var(--error-color, #ef4444)' : undefined
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  color: 'var(--text-secondary)',
+                  fontSize: '18px'
+                }}
+                title={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
+                {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+              </button>
+            </div>
+            
+            {/* Password match indicator */}
+            {confirmPassword && !passwordsMatch && (
+              <p style={{ 
+                color: 'var(--error-color, #ef4444)', 
+                fontSize: '12px', 
+                marginTop: '6px',
+                margin: '6px 0 0 0'
+              }}>
+                Passwords do not match
+              </p>
+            )}
+            {confirmPassword && passwordsMatch && (
+              <p style={{ 
+                color: 'var(--success-color, #22c55e)', 
+                fontSize: '12px', 
+                marginTop: '6px',
+                margin: '6px 0 0 0'
+              }}>
+                ✓ Passwords match
+              </p>
+            )}
+          </div>
+
+          {/* Terms & Privacy Checkbox */}
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'flex-start', 
+            gap: '10px',
+            marginBottom: '16px'
+          }}>
             <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength="6"
-              placeholder="••••••••"
+              type="checkbox"
+              id="terms"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              style={{ 
+                marginTop: '2px',
+                width: '16px',
+                height: '16px',
+                cursor: 'pointer'
+              }}
             />
+            <label 
+              htmlFor="terms" 
+              style={{ 
+                fontSize: '13px', 
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                lineHeight: '1.4'
+              }}
+            >
+              I agree to the{' '}
+              <a href="#" style={{ color: 'var(--brand-primary)' }} onClick={(e) => { e.preventDefault(); toast.info('Terms of Service - Coming soon'); }}>
+                Terms of Service
+              </a>
+              {' '}&{' '}
+              <a href="#" style={{ color: 'var(--brand-primary)' }} onClick={(e) => { e.preventDefault(); toast.info('Privacy Policy - Coming soon'); }}>
+                Privacy Policy
+              </a>
+            </label>
           </div>
 
           {error && <div className="error-message">{error}</div>}
 
-          <button type="submit" className="btn-primary" disabled={loading}>
+          <button 
+            type="submit" 
+            className="btn-primary" 
+            disabled={loading || !isFormValid}
+            style={{
+              opacity: (!isFormValid && !loading) ? 0.6 : 1,
+              cursor: (!isFormValid && !loading) ? 'not-allowed' : 'pointer'
+            }}
+          >
             {loading ? 'Creating account...' : 'Sign Up'}
           </button>
         </form>
