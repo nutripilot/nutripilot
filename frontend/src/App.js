@@ -434,8 +434,9 @@ function RegisterView({ setToken, setCurrentView }) {
   const isFormValid = email && allRulesPassed && passwordsMatch && agreedToTerms;
 
   const handleGoogleSignUp = () => {
-    // Placeholder for Google OAuth - will be implemented when backend supports it
-    toast.info('Google Sign Up coming soon!');
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    const redirectUrl = window.location.origin + '/auth/callback';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   const handleRegister = async (e) => {
