@@ -3334,6 +3334,46 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
         </div>
       ) : (
         <div className="diary-meals">
+          {/* First Food Hint - shows after onboarding */}
+          {showFirstFoodHint && (
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%)',
+              border: '1px solid rgba(59, 130, 246, 0.2)',
+              borderRadius: '12px',
+              padding: '16px 20px',
+              marginBottom: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ fontSize: '24px' }}>👋</div>
+                <p style={{ 
+                  margin: 0, 
+                  fontSize: '15px', 
+                  color: 'var(--text-primary)',
+                  fontWeight: '500'
+                }}>
+                  Log your first food to get started.
+                </p>
+              </div>
+              <button
+                onClick={dismissFirstFoodHint}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '18px',
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  padding: '4px'
+                }}
+              >
+                ×
+              </button>
+            </div>
+          )}
+          
           {mealTypes.map(({ key, label }) => {
             const mealEntries = diaryData?.meals?.[key] || [];
             const mealTotal = mealEntries.reduce((sum, entry) => sum + (entry.calories || 0), 0);
