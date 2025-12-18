@@ -1222,13 +1222,24 @@ function ProfileSetup({ token, setUser, setCurrentView }) {
 function OnboardingFlow({ token, setUser, setCurrentView }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [activityError, setActivityError] = useState('');
   const [formData, setFormData] = useState({
     goal: '',
     age: '',
     height: '',
     weight: '',
+    activityLevel: '',
     calorieTarget: null
   });
+
+  // Activity level options with multipliers
+  const activityOptions = [
+    { key: 'sedentary', label: 'Sedentary', desc: 'Little or no exercise', multiplier: 1.2 },
+    { key: 'light', label: 'Lightly active', desc: '1-3 days/week', multiplier: 1.375 },
+    { key: 'moderate', label: 'Moderately active', desc: '3-5 days/week', multiplier: 1.55 },
+    { key: 'very', label: 'Very active', desc: '6-7 days/week', multiplier: 1.725 },
+    { key: 'athlete', label: 'Athlete', desc: 'Hard training + physical job', multiplier: 1.9 }
+  ];
 
   // Step 2: Goal selection - auto-proceed on selection
   const handleGoalSelect = (goal) => {
@@ -1236,16 +1247,26 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
     setStep(3);
   };
 
-  // Step 3: Continue to calorie calculation
-  const handleBodyBasicsContinue = async () => {
+  // Step 3: Body basics -> proceed to Activity Level
+  const handleBodyBasicsContinue = () => {
     if (!formData.age || !formData.height || !formData.weight) {
       toast.error('Please fill in all fields');
       return;
     }
+    setStep(4); // Go to Activity Level step
+  };
+
+  // Step 4: Activity Level -> Calculate TDEE and show calories
+  const handleActivityContinue = async () => {
+    if (!formData.activityLevel) {
+      setActivityError('Please select your activity level.');
+      return;
+    }
+    setActivityError('');
     
     setLoading(true);
     try {
-      // Calculate calorie target server-side
+      // Calculate calorie target server-side with activity level
       const response = await fetch(`${API_URL}/api/onboarding/calculate-target`, {
         method: 'POST',
         headers: {
@@ -1257,24 +1278,25 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
           height: parseFloat(formData.height),
           weight: parseFloat(formData.weight),
           goal: formData.goal,
-          gender: 'male', // Default, can be changed later in profile
-          activity_level: 'moderate' // Default
+          gender: 'male',
+          activity_level: formData.activityLevel
         })
       });
       
       if (response.ok) {
         const data = await response.json();
         setFormData(prev => ({ ...prev, calorieTarget: data.calorie_target }));
-        setStep(4);
+        setStep(5);
       } else {
-        // Fallback calculation if endpoint doesn't exist yet
+        // Fallback calculation if endpoint fails
         const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
-        const tdee = bmr * 1.55;
+        const activity = activityOptions.find(a => a.key === formData.activityLevel);
+        const tdee = bmr * (activity?.multiplier || 1.55);
         let target = Math.round(tdee);
         if (formData.goal === 'lose') target -= 500;
         if (formData.goal === 'gain') target += 300;
         setFormData(prev => ({ ...prev, calorieTarget: target }));
-        setStep(4);
+        setStep(5);
       }
     } catch (err) {
       // Fallback calculation
