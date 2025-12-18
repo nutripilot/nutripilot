@@ -299,6 +299,112 @@ function LoginView({ setToken, setCurrentView }) {
           </p>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotPassword && (
+        <div 
+          className="modal-overlay" 
+          onClick={closeForgotModal}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}
+        >
+          <div 
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'white',
+              borderRadius: '16px',
+              padding: '32px',
+              width: '100%',
+              maxWidth: '400px',
+              margin: '20px',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--text-primary)' }}>Reset Password</h2>
+              <button
+                onClick={closeForgotModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  color: 'var(--text-secondary)',
+                  padding: '0'
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            {forgotSuccess ? (
+              <div style={{ textAlign: 'center', padding: '20px 0' }}>
+                <div style={{ fontSize: '48px', marginBottom: '16px' }}>✉️</div>
+                <p style={{ color: 'var(--text-primary)', fontSize: '16px', marginBottom: '8px' }}>
+                  If that email exists, we sent a reset link.
+                </p>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                  Please check your inbox and spam folder.
+                </p>
+                <button
+                  onClick={closeForgotModal}
+                  className="btn-primary"
+                  style={{ marginTop: '24px', width: '100%' }}
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotPassword}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
+                  Enter your email address and we'll send you a link to reset your password.
+                </p>
+                <div className="form-group" style={{ marginBottom: '20px' }}>
+                  <label>Email</label>
+                  <input
+                    type="email"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                    placeholder="your@email.com"
+                    autoFocus
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={closeForgotModal}
+                    className="btn-secondary"
+                    style={{ flex: 1 }}
+                    disabled={forgotLoading}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ flex: 1 }}
+                    disabled={forgotLoading}
+                  >
+                    {forgotLoading ? 'Sending...' : 'Send Reset Link'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
