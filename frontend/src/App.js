@@ -2898,6 +2898,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       if (response.ok) {
         toast.success('Food added to diary!');
         loadDiary(selectedDate);
+        dismissFirstFoodHint(); // Dismiss onboarding hint after first food
       } else {
         toast.error('Failed to add food');
       }
