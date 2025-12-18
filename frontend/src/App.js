@@ -1215,6 +1215,312 @@ function EmailVerificationView({ setCurrentView }) {
   );
 }
 
+// ==================== RESET PASSWORD VIEW ====================
+function ResetPasswordView({ setCurrentView }) {
+  const [status, setStatus] = useState('form'); // form, loading, success, error
+  const [message, setMessage] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Password validation rules (same as registration)
+  const passwordRules = {
+    minLength: password.length >= 8,
+    hasLetter: /[a-zA-Z]/.test(password),
+    hasNumber: /[0-9]/.test(password)
+  };
+  const allRulesPassed = passwordRules.minLength && passwordRules.hasLetter && passwordRules.hasNumber;
+  const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
+  const isFormValid = allRulesPassed && passwordsMatch;
+
+  // Get token and email from URL
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token');
+  const email = params.get('email');
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    
+    if (!token || !email) {
+      setStatus('error');
+      setMessage('Invalid reset link. Please request a new password reset.');
+      return;
+    }
+
+    if (!allRulesPassed) {
+      setMessage('Please ensure your password meets all requirements');
+      return;
+    }
+
+    if (!passwordsMatch) {
+      setMessage('Passwords do not match');
+      return;
+    }
+
+    setStatus('loading');
+    setMessage('');
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          token,
+          new_password: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setStatus('success');
+        setMessage(data.message || 'Password has been reset successfully!');
+        // Clear URL params
+        window.history.replaceState(null, '', '/');
+      } else {
+        setStatus('error');
+        setMessage(data.detail || 'Failed to reset password. Please try again.');
+      }
+    } catch (err) {
+      console.error('Reset password error:', err);
+      setStatus('error');
+      setMessage('Network error. Please check your connection and try again.');
+    }
+  };
+
+  const PasswordRuleIndicator = ({ passed, label }) => (
+    <div style={{ 
+      display: 'flex', 
+      alignItems: 'center', 
+      gap: '6px',
+      fontSize: '12px',
+      color: passed ? 'var(--success-color, #22c55e)' : 'var(--text-secondary)'
+    }}>
+      <span style={{ fontSize: '10px' }}>{passed ? '✓' : '○'}</span>
+      <span>{label}</span>
+    </div>
+  );
+
+  // Show error if no token or email in URL
+  if (!token || !email) {
+    return (
+      <div className="auth-container">
+        <div className="auth-card">
+          <div className="auth-header">
+            <h1 className="brand-title">Nutripilot</h1>
+            <p className="auth-subtitle">Reset Password</p>
+          </div>
+          <div style={{textAlign: 'center', padding: '30px 20px'}}>
+            <div style={{fontSize: '48px', marginBottom: '20px'}}>❌</div>
+            <h3 style={{color: '#ef4444', marginBottom: '10px'}}>Invalid Reset Link</h3>
+            <p style={{color: '#666', marginBottom: '25px'}}>
+              This password reset link is invalid or has been used. Please request a new one.
+            </p>
+            <button 
+              className="btn-primary"
+              onClick={() => {
+                window.history.replaceState(null, '', '/');
+                setCurrentView('login');
+              }}
+            >
+              Back to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-header">
+          <h1 className="brand-title">Nutripilot</h1>
+          <p className="auth-subtitle">Reset Password</p>
+        </div>
+
+        <div style={{textAlign: 'center', padding: '20px'}}>
+          {status === 'loading' && (
+            <>
+              <div className="spinner" style={{margin: '0 auto 20px'}}></div>
+              <p>Resetting your password...</p>
+            </>
+          )}
+
+          {status === 'success' && (
+            <>
+              <div style={{fontSize: '48px', marginBottom: '20px'}}>✅</div>
+              <h3 style={{color: '#0F3D5E', marginBottom: '10px'}}>Password Reset!</h3>
+              <p style={{color: '#666', marginBottom: '25px'}}>{message}</p>
+              <button 
+                className="btn-primary"
+                onClick={() => setCurrentView('login')}
+              >
+                Sign In
+              </button>
+            </>
+          )}
+
+          {status === 'error' && (
+            <>
+              <div style={{fontSize: '48px', marginBottom: '20px'}}>❌</div>
+              <h3 style={{color: '#ef4444', marginBottom: '10px'}}>Reset Failed</h3>
+              <p style={{color: '#666', marginBottom: '25px'}}>{message}</p>
+              <button 
+                className="btn-primary"
+                onClick={() => {
+                  window.history.replaceState(null, '', '/');
+                  setCurrentView('login');
+                }}
+              >
+                Back to Login
+              </button>
+            </>
+          )}
+
+          {status === 'form' && (
+            <form onSubmit={handleResetPassword} style={{textAlign: 'left'}}>
+              <p style={{color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px', textAlign: 'center'}}>
+                Enter your new password for <strong>{email}</strong>
+              </p>
+
+              {/* New Password */}
+              <div className="form-group">
+                <label>New Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    placeholder="••••••••"
+                    style={{ paddingRight: '45px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      color: 'var(--text-secondary)',
+                      fontSize: '18px'
+                    }}
+                  >
+                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
+                </div>
+                
+                {/* Password Rules Indicators */}
+                {password.length > 0 && (
+                  <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <PasswordRuleIndicator passed={passwordRules.minLength} label="Minimum 8 characters" />
+                    <PasswordRuleIndicator passed={passwordRules.hasLetter} label="At least 1 letter" />
+                    <PasswordRuleIndicator passed={passwordRules.hasNumber} label="At least 1 number" />
+                  </div>
+                )}
+              </div>
+
+              {/* Confirm Password */}
+              <div className="form-group">
+                <label>Confirm New Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    placeholder="••••••••"
+                    style={{ 
+                      paddingRight: '45px',
+                      borderColor: confirmPassword && !passwordsMatch ? 'var(--error-color, #ef4444)' : undefined
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      color: 'var(--text-secondary)',
+                      fontSize: '18px'
+                    }}
+                  >
+                    {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
+                </div>
+                
+                {/* Password match indicator */}
+                {confirmPassword && !passwordsMatch && (
+                  <p style={{ color: 'var(--error-color, #ef4444)', fontSize: '12px', margin: '6px 0 0 0' }}>
+                    Passwords do not match
+                  </p>
+                )}
+                {confirmPassword && passwordsMatch && (
+                  <p style={{ color: 'var(--success-color, #22c55e)', fontSize: '12px', margin: '6px 0 0 0' }}>
+                    ✓ Passwords match
+                  </p>
+                )}
+              </div>
+
+              {message && !['success', 'error'].includes(status) && (
+                <div className="error-message">{message}</div>
+              )}
+
+              <button 
+                type="submit" 
+                className="btn-primary" 
+                disabled={!isFormValid}
+                style={{
+                  width: '100%',
+                  marginTop: '16px',
+                  opacity: !isFormValid ? 0.6 : 1,
+                  cursor: !isFormValid ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Reset Password
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  window.history.replaceState(null, '', '/');
+                  setCurrentView('login');
+                }}
+                style={{
+                  width: '100%',
+                  marginTop: '12px',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  padding: '8px'
+                }}
+              >
+                Back to Login
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 // ==================== PROFILE SETUP ====================
 function ProfileSetup({ token, setUser, setCurrentView }) {
