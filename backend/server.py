@@ -1348,22 +1348,45 @@ async def get_food(food_id: str, current_user: dict = Depends(get_current_user))
         raise HTTPException(status_code=404, detail="Food not found")
     return convert_objectid_to_str(food)
 
+# Helper function to calculate daily totals (server-side source of truth)
+async def calculate_daily_totals(user_id: str, date: str) -> dict:
+    """Calculate daily totals server-side - single source of truth"""
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": date
+    }).to_list(length=1000)
+    
+    totals = {
+        "calories": round(sum(e.get("calories", 0) for e in entries)),  # 0 decimals
+        "protein": round(sum(e.get("protein", 0) for e in entries), 1),  # 1 decimal
+        "carbs": round(sum(e.get("carbs", 0) for e in entries), 1),
+        "fats": round(sum(e.get("fats", 0) for e in entries), 1),
+        "fiber": round(sum(e.get("fiber", 0) for e in entries), 1),
+        "entry_count": len(entries)
+    }
+    return totals
+
 # Add Meal Entry to Diary
 @app.post("/api/diary/entry")
 async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(get_current_user)):
     """Add a food entry to the diary with full idempotency protection.
     
-    Idempotency guarantees:
-    - Same client_request_id from same user always returns same entry
-    - Protects against double-taps, slow network retries, duplicate submissions
-    - Keys are stored permanently with entries (no expiry needed - tied to entry lifecycle)
+    Backend is single source of truth:
+    - All calculations done server-side
+    - Idempotency prevents duplicates
+    - Returns recalculated daily totals
     """
     user_id = current_user["user_id"]
+    
+    # VALIDATION: Reject grams <= 0
+    if entry.grams <= 0:
+        logger.warning(f"[DIARY] Rejected entry with invalid grams: {entry.grams}")
+        raise HTTPException(status_code=400, detail="Grams must be greater than 0")
     
     # Use client_request_id as primary, fall back to idempotency_key for backward compat
     request_id = entry.client_request_id or entry.idempotency_key
     
-    # 1. Check client_request_id first (primary idempotency mechanism)
+    # 1. IDEMPOTENCY: Check client_request_id first (primary mechanism)
     if request_id:
         existing = await db.diary_entries.find_one({
             "user_id": user_id,
@@ -1371,7 +1394,11 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         }, {"_id": 0})
         if existing:
             logger.info(f"[IDEMPOTENCY] Returning existing entry for request_id: {request_id}")
-            return convert_objectid_to_str(existing)
+            # Return with current daily totals
+            daily_totals = await calculate_daily_totals(user_id, existing["date"])
+            result = convert_objectid_to_str(existing)
+            result["daily_totals"] = daily_totals
+            return result
         
         # Also check legacy idempotency_key field for backward compatibility
         existing_legacy = await db.diary_entries.find_one({
@@ -1380,9 +1407,12 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         }, {"_id": 0})
         if existing_legacy:
             logger.info(f"[IDEMPOTENCY] Returning existing entry for legacy key: {request_id}")
-            return convert_objectid_to_str(existing_legacy)
+            daily_totals = await calculate_daily_totals(user_id, existing_legacy["date"])
+            result = convert_objectid_to_str(existing_legacy)
+            result["daily_totals"] = daily_totals
+            return result
     
-    # 2. Fallback dedupe: check for duplicate within 5 seconds (handles clients without request_id)
+    # 2. FALLBACK DEDUPE: check for duplicate within 5 seconds
     now = datetime.utcnow()
     five_seconds_ago = (now - timedelta(seconds=5)).isoformat()
     food_name = entry.custom_food_name or entry.food_id or "unknown"
@@ -1397,9 +1427,12 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
     
     if duplicate:
         logger.info(f"[DEDUPE] Returning duplicate entry for {food_name} ({entry.grams}g) created within 5s")
-        return convert_objectid_to_str(duplicate)
+        daily_totals = await calculate_daily_totals(user_id, duplicate["date"])
+        result = convert_objectid_to_str(duplicate)
+        result["daily_totals"] = daily_totals
+        return result
     
-    # 3. Create new entry with idempotency key stored
+    # 3. SERVER-SIDE CALCULATIONS: Round calories to 0 decimals, macros to 1 decimal
     entry_id = str(uuid.uuid4())
     meal_entry = {
         "entry_id": entry_id,
@@ -1408,21 +1441,26 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "meal_type": entry.meal_type,
         "food_id": entry.food_id,
         "custom_food_name": entry.custom_food_name,
-        "grams": entry.grams,
-        "calories": entry.calories,
-        "protein": entry.protein,
-        "carbs": entry.carbs,
-        "fats": entry.fats,
+        "grams": round(entry.grams, 1),
+        "calories": round(entry.calories),  # 0 decimals
+        "protein": round(entry.protein, 1),  # 1 decimal
+        "carbs": round(entry.carbs, 1),
+        "fats": round(entry.fats, 1),
         "source": entry.source,
-        "client_request_id": request_id,  # Store for idempotency lookup
-        "idempotency_key": request_id,    # Legacy field for backward compat
+        "client_request_id": request_id,
+        "idempotency_key": request_id,
         "client_ts": entry.client_ts,
         "created_at": now.isoformat()
     }
     
     await db.diary_entries.insert_one(meal_entry)
-    logger.info(f"[DIARY] Created new entry: {food_name} ({entry.grams}g) with request_id: {request_id}")
-    return convert_objectid_to_str(meal_entry)
+    logger.info(f"[DIARY:CREATE] New entry: {food_name} ({entry.grams}g) | cal:{meal_entry['calories']} p:{meal_entry['protein']} c:{meal_entry['carbs']} f:{meal_entry['fats']} | request_id: {request_id}")
+    
+    # Calculate and return daily totals
+    daily_totals = await calculate_daily_totals(user_id, entry.date)
+    result = convert_objectid_to_str(meal_entry)
+    result["daily_totals"] = daily_totals
+    return result
 
 # Get calorie average for period (MUST be before diary/{date} route)
 @app.get("/api/diary/average-calories")
