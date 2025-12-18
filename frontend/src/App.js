@@ -391,12 +391,31 @@ function LoginView({ setToken, setCurrentView }) {
     e.preventDefault();
     setForgotLoading(true);
     
-    // Simulate API call delay (UI-only - no real backend yet)
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Always show success message regardless of backend
-    setForgotSuccess(true);
-    setForgotLoading(false);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        setForgotSuccess(true);
+      } else if (response.status === 429) {
+        // Rate limited
+        toast.error(data.detail || 'Too many requests. Please try again later.');
+      } else {
+        // Still show success for security (don't reveal if email exists)
+        setForgotSuccess(true);
+      }
+    } catch (err) {
+      console.error('Forgot password error:', err);
+      // Show success anyway to prevent email enumeration attacks
+      setForgotSuccess(true);
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   const closeForgotModal = () => {
