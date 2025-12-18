@@ -886,6 +886,103 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "profile": current_user.get("profile")
     }
 
+# ==================== GOOGLE OAUTH (Emergent Auth) ====================
+@app.post("/api/auth/google/session")
+async def process_google_session(request: Request):
+    """Process Google OAuth session_id from Emergent Auth.
+    
+    REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    """
+    try:
+        body = await request.json()
+        session_id = body.get("session_id")
+        
+        if not session_id:
+            logger.error("[GOOGLE-AUTH] No session_id provided")
+            raise HTTPException(status_code=400, detail="session_id is required")
+        
+        logger.info(f"[GOOGLE-AUTH] Processing session_id: {session_id[:20]}...")
+        
+        # Call Emergent Auth API to get user data
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            
+            if response.status_code != 200:
+                logger.error(f"[GOOGLE-AUTH] Emergent API error: {response.status_code} - {response.text}")
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            google_user = response.json()
+            logger.info(f"[GOOGLE-AUTH] Got user data for: {google_user.get('email')}")
+        
+        # Check if user exists
+        email = google_user.get("email")
+        existing_user = await db.users.find_one({"email": email}, {"_id": 0})
+        
+        if existing_user:
+            # Update existing user with Google data
+            await db.users.update_one(
+                {"email": email},
+                {"$set": {
+                    "name": google_user.get("name") or existing_user.get("name"),
+                    "picture": google_user.get("picture"),
+                    "google_id": google_user.get("id"),
+                    "email_verified": True,
+                    "last_login": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            user_id = existing_user["user_id"]
+            is_new_user = False
+            profile_completed = existing_user.get("profile_completed", False)
+            logger.info(f"[GOOGLE-AUTH] Existing user logged in: {email}")
+        else:
+            # Create new user
+            user_id = str(uuid.uuid4())
+            new_user = {
+                "user_id": user_id,
+                "email": email,
+                "name": google_user.get("name", ""),
+                "picture": google_user.get("picture"),
+                "google_id": google_user.get("id"),
+                "password_hash": None,  # No password for Google users
+                "email_verified": True,
+                "profile_completed": False,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "last_login": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(new_user)
+            is_new_user = True
+            profile_completed = False
+            logger.info(f"[GOOGLE-AUTH] New user created: {email}")
+        
+        # Generate JWT token (same as regular login)
+        token_data = {
+            "user_id": user_id,
+            "email": email,
+            "exp": datetime.utcnow() + timedelta(hours=24)
+        }
+        token = jwt.encode(token_data, JWT_SECRET, algorithm=JWT_ALGORITHM)
+        
+        return {
+            "token": token,
+            "user": {
+                "user_id": user_id,
+                "email": email,
+                "name": google_user.get("name", ""),
+                "picture": google_user.get("picture"),
+                "profile_completed": profile_completed
+            },
+            "is_new_user": is_new_user
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[GOOGLE-AUTH] Error: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Authentication failed")
+
 # Onboarding calorie calculation endpoint (server-side source of truth)
 class OnboardingCalcRequest(BaseModel):
     age: int
