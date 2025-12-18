@@ -152,7 +152,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token })
           <button
             className="btn-primary"
             onClick={handleAddFood}
-            disabled={!selectedFood}
+            disabled={!selectedFood || grams <= 0}
           >
             Add to {mealType}
           </button>
