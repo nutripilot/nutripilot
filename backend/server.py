@@ -1530,6 +1530,85 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
             "daily_totals": daily_totals
         }
 
+# Get weekly totals - server-side source of truth
+@app.get("/api/diary/weekly-totals")
+async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_current_user)):
+    """Get weekly totals calculated server-side.
+    
+    Backend is single source of truth for all calculations.
+    Returns daily breakdown and weekly summary.
+    """
+    user_id = current_user["user_id"]
+    
+    # Calculate week range (Monday to Sunday)
+    start_date_obj = datetime.strptime(week_start, "%Y-%m-%d")
+    end_date_obj = start_date_obj + timedelta(days=6)
+    end_date = end_date_obj.strftime("%Y-%m-%d")
+    
+    # Get all entries for the week
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": week_start, "$lte": end_date}
+    }).to_list(length=1000)
+    
+    # Initialize daily breakdown
+    daily_breakdown = {}
+    for i in range(7):
+        day = (start_date_obj + timedelta(days=i)).strftime("%Y-%m-%d")
+        daily_breakdown[day] = {
+            "calories": 0,
+            "protein": 0,
+            "carbs": 0,
+            "fats": 0,
+            "entry_count": 0
+        }
+    
+    # Accumulate daily totals
+    for entry in entries:
+        day = entry.get("date")
+        if day in daily_breakdown:
+            daily_breakdown[day]["calories"] += entry.get("calories", 0)
+            daily_breakdown[day]["protein"] += entry.get("protein", 0)
+            daily_breakdown[day]["carbs"] += entry.get("carbs", 0)
+            daily_breakdown[day]["fats"] += entry.get("fats", 0)
+            daily_breakdown[day]["entry_count"] += 1
+    
+    # Apply rounding to daily totals
+    for day in daily_breakdown:
+        daily_breakdown[day]["calories"] = round(daily_breakdown[day]["calories"])
+        daily_breakdown[day]["protein"] = round(daily_breakdown[day]["protein"], 1)
+        daily_breakdown[day]["carbs"] = round(daily_breakdown[day]["carbs"], 1)
+        daily_breakdown[day]["fats"] = round(daily_breakdown[day]["fats"], 1)
+    
+    # Calculate weekly totals
+    weekly_totals = {
+        "calories": round(sum(d["calories"] for d in daily_breakdown.values())),
+        "protein": round(sum(d["protein"] for d in daily_breakdown.values()), 1),
+        "carbs": round(sum(d["carbs"] for d in daily_breakdown.values()), 1),
+        "fats": round(sum(d["fats"] for d in daily_breakdown.values()), 1),
+        "total_entries": sum(d["entry_count"] for d in daily_breakdown.values())
+    }
+    
+    # Calculate daily averages (over 7 days)
+    daily_averages = {
+        "calories": round(weekly_totals["calories"] / 7),
+        "protein": round(weekly_totals["protein"] / 7, 1),
+        "carbs": round(weekly_totals["carbs"] / 7, 1),
+        "fats": round(weekly_totals["fats"] / 7, 1)
+    }
+    
+    # Count days with entries
+    days_tracked = sum(1 for d in daily_breakdown.values() if d["entry_count"] > 0)
+    
+    return {
+        "week_start": week_start,
+        "week_end": end_date,
+        "daily_breakdown": daily_breakdown,
+        "weekly_totals": weekly_totals,
+        "daily_averages": daily_averages,
+        "days_tracked": days_tracked
+    }
+
 # Get Diary for a specific date
 @app.get("/api/diary/{date}")
 async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
