@@ -109,6 +109,92 @@ function App() {
   );
 }
 
+// ==================== AUTH CALLBACK (Google OAuth) ====================
+function AuthCallback({ setToken, setUser, setCurrentView }) {
+  const hasProcessed = useRef(false);
+
+  useEffect(() => {
+    // Use ref to prevent double processing in StrictMode
+    if (hasProcessed.current) return;
+    hasProcessed.current = true;
+
+    const processGoogleAuth = async () => {
+      try {
+        // Extract session_id from URL hash
+        const hash = window.location.hash;
+        const sessionIdMatch = hash.match(/session_id=([^&]+)/);
+        
+        if (!sessionIdMatch) {
+          console.error('[GOOGLE-AUTH] No session_id in URL');
+          toast.error('Authentication failed - no session');
+          setCurrentView('login');
+          return;
+        }
+
+        const sessionId = sessionIdMatch[1];
+        console.log('[GOOGLE-AUTH] Processing session_id...');
+
+        // Call backend to process the session
+        const response = await fetch(`${API_URL}/api/auth/google/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sessionId })
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.detail || 'Authentication failed');
+        }
+
+        const data = await response.json();
+        console.log('[GOOGLE-AUTH] Success:', data.user.email);
+
+        // Store token and set user
+        localStorage.setItem('token', data.token);
+        setToken(data.token);
+        setUser(data.user);
+
+        // Clear URL hash
+        window.history.replaceState(null, '', window.location.pathname);
+
+        // Show success message
+        if (data.is_new_user) {
+          toast.success('Account created! Welcome to NutriPilot');
+          setCurrentView('onboarding');
+        } else {
+          toast.success('Welcome back!');
+          if (!data.user.profile_completed) {
+            setCurrentView('onboarding');
+          } else {
+            setCurrentView('dashboard');
+          }
+        }
+      } catch (err) {
+        console.error('[GOOGLE-AUTH] Error:', err);
+        toast.error(err.message || 'Google sign in failed');
+        setCurrentView('login');
+      }
+    };
+
+    processGoogleAuth();
+  }, [setToken, setUser, setCurrentView]);
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%)'
+    }}>
+      <div style={{ textAlign: 'center' }}>
+        <div className="spinner" style={{ margin: '0 auto 16px' }}></div>
+        <p style={{ color: 'var(--text-secondary)' }}>Signing you in...</p>
+      </div>
+    </div>
+  );
+}
+
 // ==================== LOGIN VIEW ====================
 function LoginView({ setToken, setCurrentView }) {
   const [email, setEmail] = useState('');
