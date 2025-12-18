@@ -109,6 +109,179 @@ function App() {
   );
 }
 
+// ==================== SOFT PAYWALL MODAL ====================
+function ProPaywallModal({ isOpen, onClose, featureName }) {
+  if (!isOpen) return null;
+
+  // Track paywall shown event
+  React.useEffect(() => {
+    if (isOpen) {
+      console.log('[ANALYTICS] paywall_shown', { feature: featureName });
+    }
+  }, [isOpen, featureName]);
+
+  return (
+    <div 
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0,0,0,0.5)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+        padding: '20px'
+      }}
+      onClick={onClose}
+    >
+      <div 
+        style={{
+          background: 'white',
+          borderRadius: '20px',
+          padding: '40px 32px',
+          maxWidth: '380px',
+          width: '100%',
+          textAlign: 'center',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Pro Badge */}
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+          color: 'white',
+          padding: '8px 16px',
+          borderRadius: '20px',
+          fontSize: '13px',
+          fontWeight: '600',
+          marginBottom: '24px'
+        }}>
+          <span>PRO</span>
+        </div>
+
+        <h2 style={{
+          fontSize: '24px',
+          fontWeight: '700',
+          color: 'var(--text-primary)',
+          marginBottom: '20px'
+        }}>
+          Upgrade to Pro
+        </h2>
+
+        {/* Benefits */}
+        <div style={{
+          textAlign: 'left',
+          marginBottom: '28px'
+        }}>
+          {[
+            'Unlock deeper insights',
+            'Track trends over time',
+            'Get smarter nutrition guidance'
+          ].map((benefit, i) => (
+            <div key={i} style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '10px 0',
+              borderBottom: i < 2 ? '1px solid var(--border-color, #f0f0f0)' : 'none'
+            }}>
+              <span style={{ color: '#22c55e', fontSize: '18px' }}>✓</span>
+              <span style={{ fontSize: '15px', color: 'var(--text-primary)' }}>{benefit}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* CTA Button */}
+        <button
+          style={{
+            width: '100%',
+            padding: '16px 24px',
+            borderRadius: '12px',
+            border: 'none',
+            background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+            color: 'white',
+            fontSize: '16px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            marginBottom: '12px'
+          }}
+          onClick={() => {
+            toast.info('Pro upgrade coming soon!');
+            onClose();
+          }}
+        >
+          Upgrade to Pro (coming soon)
+        </button>
+
+        {/* Secondary Action */}
+        <button
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--text-secondary)',
+            fontSize: '14px',
+            cursor: 'pointer',
+            padding: '8px'
+          }}
+          onClick={onClose}
+        >
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Pro Feature Lock Component
+function ProFeatureLock({ children, featureName, isPro, setShowPaywall, setPaywallFeature }) {
+  const handleClick = (e) => {
+    if (!isPro) {
+      e.preventDefault();
+      e.stopPropagation();
+      console.log('[ANALYTICS] pro_feature_clicked', { feature: featureName });
+      setPaywallFeature(featureName);
+      setShowPaywall(true);
+    }
+  };
+
+  if (isPro) return children;
+
+  return (
+    <div 
+      onClick={handleClick}
+      style={{ 
+        position: 'relative', 
+        cursor: 'pointer',
+        opacity: 0.7
+      }}
+    >
+      {children}
+      <div style={{
+        position: 'absolute',
+        top: '8px',
+        right: '8px',
+        background: 'rgba(0,0,0,0.6)',
+        color: 'white',
+        padding: '4px 8px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px'
+      }}>
+        <span>🔒</span>
+        <span>PRO</span>
+      </div>
+    </div>
+  );
+}
+
 // ==================== AUTH CALLBACK (Google OAuth) ====================
 function AuthCallback({ setToken, setUser, setCurrentView }) {
   const hasProcessed = useRef(false);
