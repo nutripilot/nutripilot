@@ -79,8 +79,8 @@ function App() {
       <RegisterView setToken={setToken} setCurrentView={setCurrentView} />;
   }
 
-  if (currentView === 'profile-setup') {
-    return <ProfileSetup token={token} setUser={setUser} setCurrentView={setCurrentView} />;
+  if (currentView === 'profile-setup' || currentView === 'onboarding') {
+    return <OnboardingFlow token={token} setUser={setUser} setCurrentView={setCurrentView} />;
   }
 
   return (
