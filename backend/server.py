@@ -883,6 +883,30 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "profile": current_user.get("profile")
     }
 
+# Onboarding calorie calculation endpoint (server-side source of truth)
+class OnboardingCalcRequest(BaseModel):
+    age: int
+    height: float
+    weight: float
+    goal: str
+    gender: str = "male"
+    activity_level: str = "moderate"
+
+@app.post("/api/onboarding/calculate-target")
+async def calculate_onboarding_target(request: OnboardingCalcRequest, current_user: dict = Depends(get_current_user)):
+    """Calculate calorie target during onboarding - server is single source of truth"""
+    bmr = calculate_bmr(request.weight, request.height, request.age, request.gender)
+    tdee = calculate_tdee(bmr, request.activity_level)
+    calorie_target = calculate_calorie_target(tdee, request.goal)
+    
+    logger.info(f"[ONBOARDING] Calculated target for user {current_user['user_id']}: {calorie_target} kcal (goal: {request.goal})")
+    
+    return {
+        "calorie_target": calorie_target,
+        "bmr": round(bmr),
+        "tdee": round(tdee)
+    }
+
 @app.post("/api/profile")
 async def update_profile(profile: UserProfile, current_user: dict = Depends(get_current_user)):
     # Calculate calorie target
