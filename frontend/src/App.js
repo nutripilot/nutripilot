@@ -1299,20 +1299,21 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         setStep(5);
       }
     } catch (err) {
-      // Fallback calculation
+      // Fallback calculation with selected activity level
       const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
-      const tdee = bmr * 1.55;
+      const activity = activityOptions.find(a => a.key === formData.activityLevel);
+      const tdee = bmr * (activity?.multiplier || 1.55);
       let target = Math.round(tdee);
       if (formData.goal === 'lose') target -= 500;
       if (formData.goal === 'gain') target += 300;
       setFormData(prev => ({ ...prev, calorieTarget: target }));
-      setStep(4);
+      setStep(5);
     } finally {
       setLoading(false);
     }
   };
 
-  // Step 4: Complete onboarding
+  // Step 5: Complete onboarding
   const handleCompleteOnboarding = async () => {
     setLoading(true);
     try {
@@ -1322,7 +1323,7 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         weight: parseFloat(formData.weight),
         goal: formData.goal,
         gender: 'male',
-        activity_level: 'moderate',
+        activity_level: formData.activityLevel, // Use selected activity level
         diet_type: 'regular',
         foods_to_avoid: [],
         allergens: [],
