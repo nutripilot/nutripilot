@@ -1597,55 +1597,90 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
 # Update Meal Entry
 @app.put("/api/diary/entry/{entry_id}")
 async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user: dict = Depends(get_current_user)):
-    """Update grams for an entry and recalculate macros"""
-    entry = await db.diary_entries.find_one({
-        "entry_id": entry_id,
-        "user_id": current_user["user_id"]
-    })
+    """Update grams for an entry and recalculate macros server-side.
+    
+    Backend is single source of truth:
+    - Validates grams > 0
+    - Verifies user ownership (403 if not owner)
+    - Recalculates all macros server-side
+    - Returns updated entry + recalculated daily totals
+    """
+    user_id = current_user["user_id"]
+    
+    # VALIDATION: Reject grams <= 0
+    if update.grams <= 0:
+        logger.warning(f"[DIARY:UPDATE] Rejected invalid grams: {update.grams}")
+        raise HTTPException(status_code=400, detail="Grams must be greater than 0")
+    
+    # First check if entry exists at all
+    entry = await db.diary_entries.find_one({"entry_id": entry_id})
     
     if not entry:
         raise HTTPException(status_code=404, detail="Entry not found")
     
-    # Get original food to recalculate
+    # AUTHORIZATION: Verify user owns this entry
+    if entry.get("user_id") != user_id:
+        logger.warning(f"[DIARY:UPDATE] Unauthorized access attempt by {user_id} on entry {entry_id}")
+        raise HTTPException(status_code=403, detail="You do not have permission to modify this entry")
+    
+    old_grams = entry["grams"]
+    old_calories = entry["calories"]
+    food_name = entry.get("custom_food_name") or entry.get("food_id") or "unknown"
+    
+    # SERVER-SIDE CALCULATION: Recalculate macros
     if entry.get("food_id"):
         food = await db.foods.find_one({"food_id": entry["food_id"]})
         if food:
-            # Recalculate macros based on new grams
+            # Recalculate from per-100g values
             ratio = update.grams / 100
             new_calories = food["calories_per_100g"] * ratio
             new_protein = food["protein_per_100g"] * ratio
             new_carbs = food["carbs_per_100g"] * ratio
             new_fats = food["fats_per_100g"] * ratio
         else:
-            # If food not found, scale proportionally
-            ratio = update.grams / entry["grams"]
+            # Food not found, scale proportionally
+            ratio = update.grams / entry["grams"] if entry["grams"] > 0 else 1
             new_calories = entry["calories"] * ratio
             new_protein = entry["protein"] * ratio
             new_carbs = entry["carbs"] * ratio
             new_fats = entry["fats"] * ratio
     else:
         # Custom food - scale proportionally
-        ratio = update.grams / entry["grams"]
+        ratio = update.grams / entry["grams"] if entry["grams"] > 0 else 1
         new_calories = entry["calories"] * ratio
         new_protein = entry["protein"] * ratio
         new_carbs = entry["carbs"] * ratio
         new_fats = entry["fats"] * ratio
     
+    # Apply proper rounding: calories 0 decimals, macros 1 decimal
+    new_grams = round(update.grams, 1)
+    new_calories = round(new_calories)
+    new_protein = round(new_protein, 1)
+    new_carbs = round(new_carbs, 1)
+    new_fats = round(new_fats, 1)
+    
     # Update entry
     await db.diary_entries.update_one(
         {"entry_id": entry_id},
         {"$set": {
-            "grams": update.grams,
-            "calories": round(new_calories, 1),
-            "protein": round(new_protein, 1),
-            "carbs": round(new_carbs, 1),
-            "fats": round(new_fats, 1),
+            "grams": new_grams,
+            "calories": new_calories,
+            "protein": new_protein,
+            "carbs": new_carbs,
+            "fats": new_fats,
             "updated_at": datetime.utcnow().isoformat()
         }}
     )
     
-    updated_entry = await db.diary_entries.find_one({"entry_id": entry_id})
-    return convert_objectid_to_str(updated_entry)
+    logger.info(f"[DIARY:UPDATE] Entry {entry_id}: {food_name} | {old_grams}g→{new_grams}g | cal:{old_calories}→{new_calories}")
+    
+    # Fetch updated entry and calculate daily totals
+    updated_entry = await db.diary_entries.find_one({"entry_id": entry_id}, {"_id": 0})
+    daily_totals = await calculate_daily_totals(user_id, entry["date"])
+    
+    result = convert_objectid_to_str(updated_entry)
+    result["daily_totals"] = daily_totals
+    return result
 
 # Delete Meal Entry
 @app.post("/api/diary/analyze-day")
