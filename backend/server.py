@@ -887,6 +887,206 @@ async def resend_verification(data: ResendVerification):
         logger.error(f"[RESEND-VERIFY] Unexpected error for {email}: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to resend verification. Please try again.")
 
+
+# ==================== PASSWORD RESET (Mocked Email) ====================
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    token: str
+    new_password: str
+
+def get_password_reset_email_html(user_name: str, reset_link: str) -> str:
+    """Generate password reset email HTML (for future use with real email service)"""
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #0F3D5E; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">🔐 Reset Your Password</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p>We received a request to reset your password. Click the button below to set a new password:</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="{reset_link}" style="display: inline-block; background: #0F3D5E; color: white; padding: 14px 35px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Reset Password</a>
+            </div>
+            
+            <p style="color: #666; font-size: 14px;">This link will expire in 1 hour.</p>
+            
+            <p style="color: #666; font-size: 14px; margin-top: 20px;">If you didn't request this, you can safely ignore this email. Your password will remain unchanged.</p>
+        </div>
+    </body>
+    </html>
+    """
+
+@app.post("/api/auth/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest):
+    """Request password reset - generates token and logs reset link (mocked email)"""
+    email = data.email
+    logger.info(f"[FORGOT-PASSWORD] Request for: {email}")
+    
+    try:
+        # Rate limiting for password reset requests
+        if not check_rate_limit(f"forgot_password_{email}", max_attempts=3, window_minutes=60):
+            logger.warning(f"[FORGOT-PASSWORD] Rate limit exceeded for: {email}")
+            raise HTTPException(
+                status_code=429,
+                detail="Too many password reset requests. Please try again later."
+            )
+        
+        # Find user by email
+        user = await db.users.find_one({"email": email})
+        
+        # Always return success message for security (don't reveal if email exists)
+        if not user:
+            logger.info(f"[FORGOT-PASSWORD] User not found (returning generic message): {email}")
+            return {"message": "If an account exists with this email, a password reset link has been sent."}
+        
+        # Check if user is a Google-only user (no password)
+        if user.get("google_id") and not user.get("password"):
+            logger.info(f"[FORGOT-PASSWORD] Google-only user attempted reset: {email}")
+            return {"message": "If an account exists with this email, a password reset link has been sent."}
+        
+        # Generate secure reset token
+        reset_token = generate_verification_token()  # Reuse existing secure token generator
+        token_hash = hash_token(reset_token)
+        token_expires = datetime.now(timezone.utc) + timedelta(hours=1)  # 1 hour expiration
+        
+        # Build reset link
+        reset_link = f"{APP_URL}/reset-password?token={reset_token}&email={email}"
+        
+        # Store hashed token and expiry in database
+        await db.users.update_one(
+            {"email": email},
+            {
+                "$set": {
+                    "password_reset_token_hash": token_hash,
+                    "password_reset_token_expires": token_expires.isoformat()
+                }
+            }
+        )
+        
+        # ========== MOCKED EMAIL - LOG TO CONSOLE ==========
+        logger.info(f"")
+        logger.info(f"=" * 70)
+        logger.info(f"[FORGOT-PASSWORD] 📧 MOCKED EMAIL - Password Reset Link")
+        logger.info(f"=" * 70)
+        logger.info(f"To: {email}")
+        logger.info(f"Subject: Reset Your Password - Nutripilot")
+        logger.info(f"")
+        logger.info(f"Hi {user.get('name', 'there')},")
+        logger.info(f"")
+        logger.info(f"Click this link to reset your password:")
+        logger.info(f"🔗 {reset_link}")
+        logger.info(f"")
+        logger.info(f"This link expires in 1 hour.")
+        logger.info(f"=" * 70)
+        logger.info(f"")
+        # ====================================================
+        
+        logger.info(f"[FORGOT-PASSWORD] Reset token generated for: {email}")
+        
+        return {"message": "If an account exists with this email, a password reset link has been sent."}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[FORGOT-PASSWORD] Unexpected error for {email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to process request. Please try again.")
+
+
+@app.post("/api/auth/reset-password")
+async def reset_password(data: ResetPasswordRequest):
+    """Reset password using token from email link"""
+    email = data.email
+    token = data.token
+    new_password = data.new_password
+    
+    logger.info(f"[RESET-PASSWORD] Attempt for: {email}")
+    
+    try:
+        # Validate new password strength
+        if len(new_password) < 8:
+            raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+        
+        if not any(c.isalpha() for c in new_password):
+            raise HTTPException(status_code=400, detail="Password must contain at least one letter")
+        
+        if not any(c.isdigit() for c in new_password):
+            raise HTTPException(status_code=400, detail="Password must contain at least one number")
+        
+        # Find user by email
+        user = await db.users.find_one({"email": email})
+        if not user:
+            logger.warning(f"[RESET-PASSWORD] User not found: {email}")
+            raise HTTPException(status_code=400, detail="Invalid or expired reset link")
+        
+        # Check if reset token exists
+        stored_token_hash = user.get("password_reset_token_hash")
+        token_expires_str = user.get("password_reset_token_expires")
+        
+        if not stored_token_hash or not token_expires_str:
+            logger.warning(f"[RESET-PASSWORD] No reset token found for: {email}")
+            raise HTTPException(status_code=400, detail="Invalid or expired reset link")
+        
+        # Check token expiration
+        token_expires = datetime.fromisoformat(token_expires_str)
+        if datetime.now(timezone.utc) > token_expires:
+            logger.warning(f"[RESET-PASSWORD] Token expired for: {email}")
+            # Clear expired token
+            await db.users.update_one(
+                {"email": email},
+                {"$unset": {"password_reset_token_hash": "", "password_reset_token_expires": ""}}
+            )
+            raise HTTPException(status_code=400, detail="Reset link has expired. Please request a new one.")
+        
+        # Verify token hash matches
+        provided_token_hash = hash_token(token)
+        if provided_token_hash != stored_token_hash:
+            logger.warning(f"[RESET-PASSWORD] Invalid token for: {email}")
+            raise HTTPException(status_code=400, detail="Invalid or expired reset link")
+        
+        # Update password and clear reset token
+        new_password_hash = hash_password(new_password)
+        await db.users.update_one(
+            {"email": email},
+            {
+                "$set": {"password": new_password_hash},
+                "$unset": {"password_reset_token_hash": "", "password_reset_token_expires": ""}
+            }
+        )
+        
+        logger.info(f"[RESET-PASSWORD] Password successfully reset for: {email}")
+        
+        # Log password change notification (mocked email)
+        logger.info(f"")
+        logger.info(f"=" * 70)
+        logger.info(f"[RESET-PASSWORD] 📧 MOCKED EMAIL - Password Changed Notification")
+        logger.info(f"=" * 70)
+        logger.info(f"To: {email}")
+        logger.info(f"Subject: Your Password Has Been Changed - Nutripilot")
+        logger.info(f"")
+        logger.info(f"Hi {user.get('name', 'there')},")
+        logger.info(f"")
+        logger.info(f"Your password has been successfully changed.")
+        logger.info(f"If you did not make this change, please contact support immediately.")
+        logger.info(f"=" * 70)
+        logger.info(f"")
+        
+        return {"message": "Password has been reset successfully. You can now log in with your new password."}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[RESET-PASSWORD] Unexpected error for {email}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to reset password. Please try again.")
+
+
 @app.get("/api/auth/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
     return {
