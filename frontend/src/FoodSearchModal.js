@@ -77,12 +77,22 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token })
           <div className="search-section">
             <input
               type="text"
-              placeholder="Search foods..."
+              placeholder="Search foods... (e.g., chicken breast, rice)"
               value={searchQuery}
               onChange={handleSearch}
               className="food-search-input"
               autoFocus
             />
+            {!searchQuery && foods.length === 0 && (
+              <p style={{ 
+                fontSize: '12px', 
+                color: 'var(--text-secondary, #6b7280)', 
+                margin: '8px 0 0 0',
+                textAlign: 'center'
+              }}>
+                Example: 100g rice + 120g chicken
+              </p>
+            )}
           </div>
 
           {loading && <div className="loading-spinner">Searching...</div>}
