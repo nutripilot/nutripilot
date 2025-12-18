@@ -104,8 +104,31 @@ function App() {
 function LoginView({ setToken, setCurrentView }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState(false);
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setForgotLoading(true);
+    
+    // Simulate API call delay (UI-only - no real backend yet)
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Always show success message regardless of backend
+    setForgotSuccess(true);
+    setForgotLoading(false);
+  };
+
+  const closeForgotModal = () => {
+    setShowForgotPassword(false);
+    setForgotEmail('');
+    setForgotSuccess(false);
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
