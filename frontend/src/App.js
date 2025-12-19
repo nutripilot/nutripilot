@@ -2989,7 +2989,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                       
                       return (
                         <div className="food-per-100g">
-                          <span className="per-100g-label">Per {unitsSystem === 'imperial' ? '3.5oz' : '100g'}:</span>
+                          <span className="per-100g-label">{UnitConversions.getPerServingLabel(unitsSystem)}:</span>
                           <span>{per100.calories} cal</span>
                           <span>P: {per100.protein}g</span>
                           <span>C: {per100.carbs}g</span>
