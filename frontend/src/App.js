@@ -4548,7 +4548,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                       <div style={{marginBottom: '12px'}}>
                         {suggestion.foods.map((food, idx) => (
                           <div key={idx} style={{padding: '8px', background: 'var(--bg-section)', borderRadius: '6px', marginBottom: '4px', fontSize: '14px'}}>
-                            <span style={{fontWeight: '500'}}>{food.name}</span> - {food.grams}g ({food.calories} cal)
+                            <span style={{fontWeight: '500'}}>{food.name}</span> - {UnitConversions.displayFoodAmount(food.grams, unitsSystem)} ({food.calories} cal)
                           </div>
                         ))}
                       </div>
