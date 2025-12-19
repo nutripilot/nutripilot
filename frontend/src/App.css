@@ -1496,18 +1496,25 @@ body {
 }
 
 .entry-delete {
-  background: rgba(255, 0, 0, 0.1);
+  background: var(--error-light);
   border: none;
-  border-radius: 4px;
-  width: 24px;
-  height: 24px;
+  border-radius: var(--radius-sm);
+  width: 26px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 18px;
-  color: #ef4444;
+  font-size: 16px;
+  color: var(--error-color);
   transition: all 0.2s ease;
+  opacity: 0.8;
+}
+
+.entry-delete:hover {
+  background: var(--error-color);
+  color: white;
+  opacity: 1;
 }
 
 .entry-delete:hover {
