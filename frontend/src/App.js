@@ -2782,7 +2782,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                     <div className="food-lookup-header">
                       <div>
                         <h4 className="food-result-name">{item.name}</h4>
-                        <p className="food-result-amount">{item.grams}g</p>
+                        <p className="food-result-amount">{UnitConversions.displayFoodAmount(item.grams, unitsSystem)}</p>
                         {item.note && (
                           <p className="food-result-note" style={{
                             fontSize: '13px',
