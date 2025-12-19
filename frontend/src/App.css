@@ -1,31 +1,60 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap');
 
 :root {
-  /* Backgrounds */
-  --bg-page: #FFFFFF;
+  /* Backgrounds - Warm off-white for a calming feel */
+  --bg-page: #F8FAFB;
   --bg-card: #FFFFFF;
-  --bg-section: #F5F7FA;
+  --bg-section: #F1F5F8;
+  --bg-elevated: #FFFFFF;
   
-  /* Text */
-  --text-primary: rgb(24, 24, 24);
-  --text-secondary: rgb(112, 112, 112);
-  --text-muted: rgb(143, 143, 143);
+  /* Text - High contrast, readable */
+  --text-primary: #1A2B3C;
+  --text-secondary: #5A6B7C;
+  --text-muted: #8A9AAB;
+  --text-inverse: #FFFFFF;
   
-  /* Borders */
-  --border-light: rgba(24, 24, 24, 0.1);
-  --border-medium: rgba(24, 24, 24, 0.2);
-  --border-strong: rgba(24, 24, 24, 0.3);
+  /* Borders - Subtle and clean */
+  --border-light: rgba(26, 43, 60, 0.08);
+  --border-medium: rgba(26, 43, 60, 0.12);
+  --border-strong: rgba(26, 43, 60, 0.18);
   
-  /* Brand Colors - Fitness/Nutrition Palette */
-  --brand-primary: #0F3D5E;
-  --brand-hover: #1A5780;
-  --brand-active: #0A2840;
-  --brand-accent: #4A90B8;
-  --brand-light: #E8F2F7;
+  /* Brand Colors - Deep teal/blue-green (health, trust, clarity) */
+  --brand-primary: #0D7377;
+  --brand-hover: #0A5E61;
+  --brand-active: #084B4E;
+  --brand-accent: #14919B;
+  --brand-light: #E6F4F5;
+  --brand-lighter: #F0F9F9;
   
-  /* Gradients */
-  --gradient-button: linear-gradient(135deg, #0F3D5E 0%, #1A5780 100%);
-  --gradient-hero: linear-gradient(135deg, rgba(15, 61, 94, 0.05) 0%, rgba(74, 144, 184, 0.05) 100%);
+  /* Health Accent - Soft green (growth, wellness) */
+  --health-green: #2D9D78;
+  --health-green-light: #E8F5F0;
+  --health-green-dark: #1F7A5C;
+  
+  /* Status Colors */
+  --success-color: #2D9D78;
+  --success-light: #E8F5F0;
+  --error-color: #D65A5A;
+  --error-light: #FDF2F2;
+  --warning-color: #E5A84B;
+  --warning-light: #FEF7E8;
+  
+  /* Gradients - Subtle and premium */
+  --gradient-button: linear-gradient(135deg, #0D7377 0%, #14919B 100%);
+  --gradient-hero: linear-gradient(160deg, #F8FAFB 0%, #E6F4F5 50%, #F0F9F9 100%);
+  --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #FAFCFD 100%);
+  
+  /* Shadows - Soft, layered */
+  --shadow-sm: 0 1px 3px rgba(26, 43, 60, 0.04), 0 1px 2px rgba(26, 43, 60, 0.02);
+  --shadow-md: 0 4px 12px rgba(26, 43, 60, 0.06), 0 2px 4px rgba(26, 43, 60, 0.03);
+  --shadow-lg: 0 12px 32px rgba(26, 43, 60, 0.08), 0 4px 8px rgba(26, 43, 60, 0.04);
+  --shadow-focus: 0 0 0 3px rgba(13, 115, 119, 0.15);
+  
+  /* Spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 }
 
 * {
