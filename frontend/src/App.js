@@ -5172,10 +5172,28 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     setSaving(true);
 
     try {
+      // Convert displayed values to metric for backend storage
+      let weightKg, heightCm;
+      
+      if (formData.units_system === 'imperial') {
+        // Convert lb to kg
+        weightKg = lbToKg(parseFloat(formData.weight));
+        // Convert ft/in to cm
+        heightCm = ftInToCm(formData.heightFt, formData.heightIn);
+      } else {
+        // Already metric
+        weightKg = parseFloat(formData.weight);
+        heightCm = parseFloat(formData.height);
+      }
+      
+      // Round to reasonable precision for storage
+      weightKg = parseFloat(weightKg.toFixed(2));
+      heightCm = parseFloat(heightCm.toFixed(1));
+
       const profileData = {
         ...formData,
-        weight: parseFloat(formData.weight),
-        height: parseFloat(formData.height),
+        weight: weightKg,  // Always kg
+        height: heightCm,  // Always cm
         age: parseInt(formData.age),
         foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
         allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
@@ -5186,6 +5204,10 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null,
         units_system: formData.units_system
       };
+      
+      // Remove imperial-specific fields before sending to backend
+      delete profileData.heightFt;
+      delete profileData.heightIn;
 
       const response = await fetch(`${API_URL}/api/profile`, {
         method: 'POST',
