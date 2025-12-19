@@ -5148,7 +5148,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           heightIn: displayVals.heightIn || ''
         }));
         
-        // Update user state to reflect new units
+        // Update user state to reflect new units (silently, no extra toast)
         const userResponse = await fetch(`${API_URL}/api/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -5156,7 +5156,8 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           const userData = await userResponse.json();
           setUser(userData);
         }
-        toast.success(`Units: ${newUnits === 'metric' ? 'Metric (kg, cm)' : 'Imperial (lb, ft/in)'}`);
+        // Single toast notification
+        toast.success(`Units: ${newUnits === 'metric' ? 'Metric (kg, cm)' : 'Imperial (lb, ft/in)'}`, { duration: 2000 });
       } else {
         toast.error('Failed to update units preference');
       }
