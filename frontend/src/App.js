@@ -3611,6 +3611,7 @@ function FavoritesView({ token }) {
 // ==================== DIARY VIEW ====================
 function DiaryView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
+  const unitsSystem = user?.units_system || 'metric';
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
   const [showFoodModal, setShowFoodModal] = useState(false);
@@ -3618,7 +3619,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [loading, setLoading] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [weightValue, setWeightValue] = useState('');
-  const [weightUnit, setWeightUnit] = useState(() => localStorage.getItem('weightUnit') || 'kg');
+  const [weightUnit, setWeightUnit] = useState(() => user?.units_system === 'imperial' ? 'lb' : 'kg');
   const [weightHistory, setWeightHistory] = useState([]);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
