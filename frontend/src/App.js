@@ -5119,8 +5119,11 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     }
   };
 
-  // Handle units toggle
+  // Handle units toggle - convert displayed values immediately
   const handleUnitsChange = async (newUnits) => {
+    // Don't do anything if already on this unit
+    if (formData.units_system === newUnits) return;
+    
     setSavingUnits(true);
     try {
       const response = await fetch(`${API_URL}/api/profile/units`, {
@@ -5133,7 +5136,18 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
       });
 
       if (response.ok) {
-        setFormData(prev => ({ ...prev, units_system: newUnits }));
+        // Convert displayed values from stored metric
+        const displayVals = formatDisplayValues(storedMetric.weight, storedMetric.height, newUnits);
+        
+        setFormData(prev => ({ 
+          ...prev, 
+          units_system: newUnits,
+          weight: displayVals.weight,
+          height: displayVals.height || '',
+          heightFt: displayVals.heightFt || '',
+          heightIn: displayVals.heightIn || ''
+        }));
+        
         // Update user state to reflect new units
         const userResponse = await fetch(`${API_URL}/api/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -5142,7 +5156,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           const userData = await userResponse.json();
           setUser(userData);
         }
-        toast.success(`Units changed to ${newUnits === 'metric' ? 'Metric (kg, g)' : 'Imperial (lb, oz)'}`);
+        toast.success(`Units: ${newUnits === 'metric' ? 'Metric (kg, cm)' : 'Imperial (lb, ft/in)'}`);
       } else {
         toast.error('Failed to update units preference');
       }
