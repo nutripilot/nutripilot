@@ -5221,6 +5221,9 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
       const data = await response.json();
 
       if (response.ok) {
+        // Update stored metric values for future unit switches
+        setStoredMetric({ weight: weightKg, height: heightCm });
+        
         toast.success(`Profile updated! New calorie target: ${data.calorie_target} cal`);
         
         // Fetch updated user
