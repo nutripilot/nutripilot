@@ -2887,13 +2887,17 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       <div className="food-lookup-card">
         <h2 className="heading-3">Quick Food Lookup</h2>
         <p className="helper-text">
-          Ask: "How many calories in 120g banana?" or "2 eggs and 100g rice"
+          {unitsSystem === 'imperial' 
+            ? 'Ask: "How many calories in 4oz chicken?" or "2 eggs and 3oz rice"'
+            : 'Ask: "How many calories in 120g banana?" or "2 eggs and 100g rice"'}
         </p>
         
         <div className="food-lookup-input-group" style={{position: 'relative'}}>
           <input
             type="text"
-            placeholder="e.g., How many calories are in 150g chicken breast?"
+            placeholder={unitsSystem === 'imperial' 
+              ? "e.g., How many calories are in 5oz chicken breast?"
+              : "e.g., How many calories are in 150g chicken breast?"}
             value={foodQuery}
             onChange={(e) => setFoodQuery(e.target.value)}
             onKeyPress={(e) => {
