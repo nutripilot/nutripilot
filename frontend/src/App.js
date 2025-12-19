@@ -2097,13 +2097,55 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
       marginBottom: '8px'
     };
 
+    const unitButtonStyle = (isSelected) => ({
+      flex: 1,
+      padding: '12px 16px',
+      borderRadius: '8px',
+      border: isSelected ? '2px solid var(--brand-primary, #3b82f6)' : '1px solid var(--border-color, #e5e7eb)',
+      background: isSelected ? 'var(--brand-primary, #3b82f6)' : 'white',
+      color: isSelected ? 'white' : 'var(--text-primary)',
+      cursor: 'pointer',
+      fontWeight: isSelected ? '600' : '400',
+      fontSize: '14px',
+      transition: 'all 0.2s ease'
+    });
+
+    // Validate form based on units
+    const isFormValid = unitsSystem === 'imperial'
+      ? formData.age && formData.heightFt && formData.weight
+      : formData.age && formData.height && formData.weight;
+
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
           <h1 style={titleStyle}>Body basics</h1>
           <p style={subtitleStyle}>We'll use this to calculate your target</p>
           
+          {/* Units System Selector */}
+          <div style={{ marginBottom: '24px' }}>
+            <label style={{ ...labelStyle, marginBottom: '12px' }}>🌐 Units</label>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                type="button"
+                style={unitButtonStyle(unitsSystem === 'metric')}
+                onClick={() => setUnitsSystem('metric')}
+              >
+                <div>Metric</div>
+                <div style={{ fontSize: '11px', opacity: 0.8, marginTop: '2px' }}>kg, cm</div>
+              </button>
+              <button
+                type="button"
+                style={unitButtonStyle(unitsSystem === 'imperial')}
+                onClick={() => setUnitsSystem('imperial')}
+              >
+                <div>Imperial</div>
+                <div style={{ fontSize: '11px', opacity: 0.8, marginTop: '2px' }}>lb, ft/in</div>
+              </button>
+            </div>
+          </div>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
+            {/* Age - same for both */}
             <div>
               <label style={labelStyle}>Age</label>
               <input
@@ -2115,25 +2157,59 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
                 style={inputStyle}
               />
             </div>
+
+            {/* Height - conditional based on units */}
+            {unitsSystem === 'metric' ? (
+              <div>
+                <label style={labelStyle}>Height (cm)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={formData.height}
+                  onChange={(e) => setFormData(prev => ({ ...prev, height: e.target.value }))}
+                  placeholder="170"
+                  style={inputStyle}
+                />
+              </div>
+            ) : (
+              <div>
+                <label style={labelStyle}>Height (ft & in)</label>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <div style={{ flex: 1 }}>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      value={formData.heightFt}
+                      onChange={(e) => setFormData(prev => ({ ...prev, heightFt: e.target.value }))}
+                      placeholder="5"
+                      style={inputStyle}
+                    />
+                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>feet</span>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={formData.heightIn}
+                      onChange={(e) => setFormData(prev => ({ ...prev, heightIn: e.target.value }))}
+                      placeholder="10"
+                      style={inputStyle}
+                    />
+                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>inches</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Weight - conditional label and placeholder */}
             <div>
-              <label style={labelStyle}>Height (cm)</label>
-              <input
-                type="number"
-                inputMode="decimal"
-                value={formData.height}
-                onChange={(e) => setFormData(prev => ({ ...prev, height: e.target.value }))}
-                placeholder="170"
-                style={inputStyle}
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Weight (kg)</label>
+              <label style={labelStyle}>Weight ({unitsSystem === 'imperial' ? 'lb' : 'kg'})</label>
               <input
                 type="number"
                 inputMode="decimal"
                 value={formData.weight}
                 onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
-                placeholder="70"
+                placeholder={unitsSystem === 'imperial' ? '154' : '70'}
                 style={inputStyle}
               />
             </div>
@@ -2142,11 +2218,11 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
           <button 
             style={{
               ...buttonStyle,
-              opacity: loading || !formData.age || !formData.height || !formData.weight ? 0.6 : 1,
-              cursor: loading || !formData.age || !formData.height || !formData.weight ? 'not-allowed' : 'pointer'
+              opacity: loading || !isFormValid ? 0.6 : 1,
+              cursor: loading || !isFormValid ? 'not-allowed' : 'pointer'
             }}
             onClick={handleBodyBasicsContinue}
-            disabled={loading || !formData.age || !formData.height || !formData.weight}
+            disabled={loading || !isFormValid}
           >
             Continue
           </button>
