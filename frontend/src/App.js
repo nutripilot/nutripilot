@@ -1913,14 +1913,19 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
   // Step 5: Complete onboarding
   const handleCompleteOnboarding = async () => {
     setLoading(true);
+    
+    // Convert to metric before saving (backend always stores metric)
+    const heightCm = getHeightCm();
+    const weightKg = getWeightKg();
+    
     try {
       const profileData = {
         age: parseInt(formData.age),
-        height: parseFloat(formData.height),
-        weight: parseFloat(formData.weight),
+        height: heightCm,   // Always cm
+        weight: weightKg,   // Always kg
         goal: formData.goal,
         gender: 'male',
-        activity_level: formData.activityLevel, // Use selected activity level
+        activity_level: formData.activityLevel,
         diet_type: 'regular',
         foods_to_avoid: [],
         allergens: [],
@@ -1928,7 +1933,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         daily_protein_target: null,
         daily_carb_target: null,
         daily_fat_target: null,
-        daily_fiber_target: null
+        daily_fiber_target: null,
+        units_system: unitsSystem  // Save user's unit preference
       };
 
       const response = await fetch(`${API_URL}/api/profile`, {
