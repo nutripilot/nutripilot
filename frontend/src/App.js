@@ -1857,9 +1857,13 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
     }
     setActivityError('');
     
+    // Convert to metric before calculations
+    const heightCm = getHeightCm();
+    const weightKg = getWeightKg();
+    
     setLoading(true);
     try {
-      // Calculate calorie target server-side with activity level
+      // Calculate calorie target server-side with activity level (always metric)
       const response = await fetch(`${API_URL}/api/onboarding/calculate-target`, {
         method: 'POST',
         headers: {
@@ -1868,8 +1872,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         },
         body: JSON.stringify({
           age: parseInt(formData.age),
-          height: parseFloat(formData.height),
-          weight: parseFloat(formData.weight),
+          height: heightCm,  // Always cm
+          weight: weightKg,  // Always kg
           goal: formData.goal,
           gender: 'male',
           activity_level: formData.activityLevel
@@ -1881,8 +1885,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         setFormData(prev => ({ ...prev, calorieTarget: data.calorie_target }));
         setStep(5);
       } else {
-        // Fallback calculation if endpoint fails
-        const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
+        // Fallback calculation if endpoint fails (using metric values)
+        const bmr = 10 * weightKg + 6.25 * heightCm - 5 * formData.age + 5;
         const activity = activityOptions.find(a => a.key === formData.activityLevel);
         const tdee = bmr * (activity?.multiplier || 1.55);
         let target = Math.round(tdee);
@@ -1892,8 +1896,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
         setStep(5);
       }
     } catch (err) {
-      // Fallback calculation with selected activity level
-      const bmr = 10 * formData.weight + 6.25 * formData.height - 5 * formData.age + 5;
+      // Fallback calculation with selected activity level (using metric values)
+      const bmr = 10 * weightKg + 6.25 * heightCm - 5 * formData.age + 5;
       const activity = activityOptions.find(a => a.key === formData.activityLevel);
       const tdee = bmr * (activity?.multiplier || 1.55);
       let target = Math.round(tdee);
