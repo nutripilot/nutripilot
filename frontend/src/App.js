@@ -8,6 +8,58 @@ import { ProductResult } from './ProductResult';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
+// ==================== UNIT CONVERSION HELPERS ====================
+// All conversions to/from metric base units (kg, g, ml)
+
+const UnitConversions = {
+  // Weight conversions
+  kgToLb: (kg) => kg * 2.20462262,
+  lbToKg: (lb) => lb / 2.20462262,
+  
+  // Food amount conversions
+  gToOz: (g) => g / 28.349523125,
+  ozToG: (oz) => oz * 28.349523125,
+  gToLbFood: (g) => g / 453.59237,
+  lbFoodToG: (lb) => lb * 453.59237,
+  
+  // Liquid conversions
+  mlToFlOz: (ml) => ml / 29.5735295625,
+  flOzToMl: (flOz) => flOz * 29.5735295625,
+  
+  // Display formatters with rounding
+  formatCalories: (cal) => Math.round(cal || 0),
+  formatMacro: (val) => parseFloat((val || 0).toFixed(1)),
+  formatBodyWeight: (val, units) => {
+    const converted = units === 'imperial' ? UnitConversions.kgToLb(val) : val;
+    return parseFloat(converted.toFixed(1));
+  },
+  formatFoodAmount: (grams, units) => {
+    if (units === 'imperial') {
+      const oz = UnitConversions.gToOz(grams);
+      if (oz >= 16) {
+        return { value: parseFloat(UnitConversions.gToLbFood(grams).toFixed(2)), unit: 'lb' };
+      }
+      return { value: parseFloat(oz.toFixed(1)), unit: 'oz' };
+    }
+    return { value: Math.round(grams), unit: 'g' };
+  },
+  
+  // Display helpers
+  getWeightUnit: (units) => units === 'imperial' ? 'lb' : 'kg',
+  getFoodUnit: (units) => units === 'imperial' ? 'oz' : 'g',
+  
+  // Format for display with unit
+  displayFoodAmount: (grams, units) => {
+    const { value, unit } = UnitConversions.formatFoodAmount(grams, units);
+    return `${value}${unit}`;
+  },
+  displayBodyWeight: (kg, units) => {
+    const val = UnitConversions.formatBodyWeight(kg, units);
+    const unit = UnitConversions.getWeightUnit(units);
+    return `${val} ${unit}`;
+  }
+};
+
 function App() {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
