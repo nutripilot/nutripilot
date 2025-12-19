@@ -5333,7 +5333,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
               display: 'block', 
               fontWeight: '600', 
               fontSize: '14px', 
-              color: 'var(--text-primary, #1f2937)',
+              color: '#1F2933',
               marginBottom: '12px'
             }}>
               Units System
@@ -5342,30 +5342,30 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
             {/* Pill Toggle Container */}
             <div style={{ 
               display: 'inline-flex',
-              background: '#f1f5f9',
-              borderRadius: '10px',
+              background: '#EEF2F4',
+              borderRadius: '12px',
               padding: '4px',
-              boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.06)'
+              boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.04)'
             }}>
               <button
                 type="button"
                 disabled={savingUnits}
                 onClick={() => handleUnitsChange('metric')}
                 style={{
-                  padding: '10px 24px',
-                  borderRadius: '8px',
+                  padding: '11px 26px',
+                  borderRadius: '10px',
                   border: 'none',
                   background: formData.units_system === 'metric' 
-                    ? 'linear-gradient(135deg, #0F3D5E 0%, #1a5a80 100%)' 
+                    ? 'linear-gradient(135deg, #2F8F8B 0%, #6FB1AC 100%)' 
                     : 'transparent',
-                  color: formData.units_system === 'metric' ? 'white' : '#64748b',
+                  color: formData.units_system === 'metric' ? 'white' : '#6B7280',
                   cursor: savingUnits ? 'wait' : 'pointer',
                   fontWeight: '600',
                   fontSize: '14px',
-                  transition: 'all 0.25s ease',
+                  transition: 'all 0.3s ease',
                   opacity: savingUnits ? 0.7 : 1,
                   boxShadow: formData.units_system === 'metric' 
-                    ? '0 2px 8px rgba(15, 61, 94, 0.3)' 
+                    ? '0 3px 10px rgba(47, 143, 139, 0.3)' 
                     : 'none',
                   minWidth: '100px'
                 }}
@@ -5377,20 +5377,20 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                 disabled={savingUnits}
                 onClick={() => handleUnitsChange('imperial')}
                 style={{
-                  padding: '10px 24px',
-                  borderRadius: '8px',
+                  padding: '11px 26px',
+                  borderRadius: '10px',
                   border: 'none',
                   background: formData.units_system === 'imperial' 
-                    ? 'linear-gradient(135deg, #0F3D5E 0%, #1a5a80 100%)' 
+                    ? 'linear-gradient(135deg, #2F8F8B 0%, #6FB1AC 100%)' 
                     : 'transparent',
-                  color: formData.units_system === 'imperial' ? 'white' : '#64748b',
+                  color: formData.units_system === 'imperial' ? 'white' : '#6B7280',
                   cursor: savingUnits ? 'wait' : 'pointer',
                   fontWeight: '600',
                   fontSize: '14px',
-                  transition: 'all 0.25s ease',
+                  transition: 'all 0.3s ease',
                   opacity: savingUnits ? 0.7 : 1,
                   boxShadow: formData.units_system === 'imperial' 
-                    ? '0 2px 8px rgba(15, 61, 94, 0.3)' 
+                    ? '0 3px 10px rgba(47, 143, 139, 0.3)' 
                     : 'none',
                   minWidth: '100px'
                 }}
@@ -5402,14 +5402,14 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
             {/* Helper Text */}
             <p style={{ 
               fontSize: '12px', 
-              color: '#94a3b8', 
-              marginTop: '8px',
+              color: '#9CA3AF', 
+              marginTop: '10px',
               marginBottom: 0
             }}>
               {formData.units_system === 'metric' 
                 ? 'kg, cm, g, ml' 
                 : 'lb, ft/in, oz, fl oz'}
-              {savingUnits && <span style={{ marginLeft: '8px', color: '#0F3D5E' }}>Saving...</span>}
+              {savingUnits && <span style={{ marginLeft: '8px', color: '#2F8F8B' }}>Saving...</span>}
             </p>
           </div>
 
