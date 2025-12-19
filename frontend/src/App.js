@@ -5342,7 +5342,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
             {/* Pill Toggle Container */}
             <div style={{ 
               display: 'inline-flex',
-              background: '#EEF2F4',
+              background: '#E0EDEA',
               borderRadius: '12px',
               padding: '4px',
               boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.04)'
