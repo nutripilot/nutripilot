@@ -1780,14 +1780,42 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [activityError, setActivityError] = useState('');
+  const [unitsSystem, setUnitsSystem] = useState('metric'); // metric | imperial
   const [formData, setFormData] = useState({
     goal: '',
     age: '',
-    height: '',
-    weight: '',
+    height: '',      // cm for metric, will store cm always
+    heightFt: '',    // feet for imperial
+    heightIn: '',    // inches for imperial
+    weight: '',      // kg for metric, lb for imperial (converted before save)
     activityLevel: '',
     calorieTarget: null
   });
+
+  // Convert height from ft+in to cm
+  const ftInToCm = (ft, inches) => {
+    const totalInches = (parseFloat(ft) || 0) * 12 + (parseFloat(inches) || 0);
+    return totalInches * 2.54;
+  };
+
+  // Convert lb to kg
+  const lbToKg = (lb) => parseFloat(lb) / 2.20462262;
+
+  // Get height in cm (handles both metric and imperial)
+  const getHeightCm = () => {
+    if (unitsSystem === 'imperial') {
+      return ftInToCm(formData.heightFt, formData.heightIn);
+    }
+    return parseFloat(formData.height) || 0;
+  };
+
+  // Get weight in kg (handles both metric and imperial)
+  const getWeightKg = () => {
+    if (unitsSystem === 'imperial') {
+      return lbToKg(formData.weight);
+    }
+    return parseFloat(formData.weight) || 0;
+  };
 
   // Activity level options with multipliers
   const activityOptions = [
