@@ -751,6 +751,18 @@ metadata:
           agent: "testing"
           comment: "METRIC/IMPERIAL UNITS SUPPORT FEATURE TESTING COMPLETED with 92.3% SUCCESS RATE (12/13 tests passed). Comprehensive backend API testing with metricuser@test.com credentials verified all review request requirements: ✅ User registration and onboarding flow working (profile completed with 2633 calorie target), ✅ PATCH /api/profile/units endpoint working correctly: updates to imperial (units_system: 'imperial'), updates to metric (units_system: 'metric'), invalid values properly rejected with 400 status, ✅ GET /api/auth/me correctly returns updated units_system in profile, ✅ Food query with METRIC units working: '120g chicken + 100g cooked rice' → 328 total calories, items show correct grams (120g chicken, 100g rice), ✅ Food query with IMPERIAL units working: '4 oz chicken + 3.5 oz cooked rice' → 317 total calories, proper conversion (4oz→113.4g, 3.5oz→99.2g), ✅ Imperial pounds conversion working: '1 lb ground beef' → 453.6g (~453g expected), ✅ Imperial fluid ounces conversion working: '8 fl oz milk' → 236.56g (~237ml expected), ✅ Metric/Imperial equivalence verified: 120g chicken (198cal) vs 4oz chicken (187cal) = 5.6% difference (acceptable), ✅ Backend ALWAYS stores grams (metric base) as required, ✅ Unit conversions accurate: oz→g (28.35g/oz), lb→g (453.6g/lb), fl oz→ml (29.57ml/fl oz). ⚠️ Minor: Registration test failed due to email verification flow (expected behavior). All core units functionality working perfectly: preference storage, unit conversions, food query parsing, and nutritional equivalence. Complete Metric/Imperial units system ready for production use."
 
+  - task: "Onboarding Unit Selection Feature"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "ONBOARDING UNIT SELECTION FEATURE TESTING COMPLETED with 100% SUCCESS RATE. Comprehensive backend API testing with imperialuser@test.com credentials verified all review request requirements: ✅ Fresh user registration successful (imperialuser@test.com/Test1234), ✅ POST /api/onboarding/calculate-target working correctly with imperial inputs: age=30, height=177.8cm (5'10\" converted), weight=69.9kg (154lb converted), goal='lose', gender='male', activity_level='moderate' → calculated reasonable calorie target of 2081 kcal, ✅ POST /api/profile working correctly with imperial preference: backend stores height=177.8cm and weight=69.9kg (metric base units), units_system='imperial' preference saved correctly, ✅ GET /api/profile verification successful: height stored as 177.8cm (metric), weight stored as 69.9kg (metric), units_system='imperial' preference confirmed, ✅ GET /api/me verification successful: returns correct units_system='imperial' in profile, profile_completed=true status confirmed. CRITICAL VERIFICATION: Backend ALWAYS stores height in cm and weight in kg (metric base units) as required, while units_system preference controls frontend display format. Imperial to metric conversions working correctly: 5'10\"→177.8cm, 154lb→69.9kg. Complete onboarding unit selection system working perfectly and ready for production use."
+
 test_plan:
   current_focus: []
   stuck_tasks: []
