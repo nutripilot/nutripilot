@@ -3948,7 +3948,13 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
 
   const handleEditEntry = (entry) => {
     setEditingEntry(entry.entry_id);
-    setEditGrams(entry.grams.toString());
+    // Convert grams to display units for editing
+    if (unitsSystem === 'imperial') {
+      const oz = UnitConversions.gToOz(entry.grams);
+      setEditGrams(parseFloat(oz.toFixed(1)).toString());
+    } else {
+      setEditGrams(Math.round(entry.grams).toString());
+    }
     // Dismiss edit hint after first use
     dismissEditHint();
   };
@@ -3957,7 +3963,13 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     // Prevent double-saving (from Enter + onBlur firing together)
     if (isSavingEdit) return;
     
-    const newGrams = parseFloat(editGrams);
+    // Convert from display units back to grams for storage
+    let newGrams;
+    if (unitsSystem === 'imperial') {
+      newGrams = UnitConversions.ozToG(parseFloat(editGrams));
+    } else {
+      newGrams = parseFloat(editGrams);
+    }
     if (!newGrams || newGrams <= 0) {
       toast.error('Please enter grams greater than 0');
       return;
