@@ -1310,6 +1310,23 @@ class NutripilotAPITester:
                 imperial_token = data["token"]
                 imperial_user_id = data["user"]["user_id"]
                 print(f"✅ User registered successfully: {imperial_user_id}")
+            elif "message" in data and "verification" in data["message"].lower():
+                # Email verification required, try to login directly (since REQUIRE_EMAIL_VERIFICATION=false)
+                print("ℹ️ Registration requires verification, attempting direct login...")
+                login_data = {
+                    "email": imperial_user_email,
+                    "password": imperial_user_password
+                }
+                
+                response, success, error = self.make_request("POST", "/auth/login", login_data)
+                if not success or response.status_code != 200:
+                    self.log_test("Onboarding Unit Selection - Login After Register", False, f"Login failed: {error if not success else response.text}")
+                    return False
+                
+                data = response.json()
+                imperial_token = data["token"]
+                imperial_user_id = data["user"]["user_id"]
+                print(f"✅ User logged in successfully after registration: {imperial_user_id}")
             else:
                 self.log_test("Onboarding Unit Selection - Register", False, f"Missing token or user data: {data}")
                 return False
