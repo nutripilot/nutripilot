@@ -1404,10 +1404,16 @@ body {
 .diary-meal-section {
   width: 100%;
   box-sizing: border-box;
-  background: #F8FAFC;
-  border: 1px solid #E5E7EB;
-  border-radius: 12px;
-  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+
+.diary-meal-section:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .diary-meal-header {
@@ -1416,7 +1422,7 @@ body {
   align-items: center;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #E5E7EB;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .diary-meal-header > div {
