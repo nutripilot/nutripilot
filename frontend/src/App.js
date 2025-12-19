@@ -3719,7 +3719,7 @@ function FavoritesView({ token }) {
                   <span className="macro-label">carbs</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{favorite.fats_per_100g}g</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.fats_per_100g)}</span>
                   <span className="macro-label">fats</span>
                 </div>
               </div>
