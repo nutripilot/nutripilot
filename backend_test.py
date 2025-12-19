@@ -1536,7 +1536,10 @@ class NutripilotAPITester:
             self.test_barcode_scan_valid,
             self.test_barcode_scan_invalid,
             self.test_barcode_scan_no_auth,
-            self.test_barcode_scan_alternative_product
+            self.test_barcode_scan_alternative_product,
+            
+            # Phase 4 tests (onboarding unit selection functionality)
+            self.test_onboarding_unit_selection_flow
         ]
         
         passed = 0
