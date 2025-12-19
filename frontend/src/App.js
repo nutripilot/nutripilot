@@ -1834,9 +1834,17 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 
   // Step 3: Body basics -> proceed to Activity Level
   const handleBodyBasicsContinue = () => {
-    if (!formData.age || !formData.height || !formData.weight) {
-      toast.error('Please fill in all fields');
-      return;
+    // Validate based on units system
+    if (unitsSystem === 'imperial') {
+      if (!formData.age || !formData.heightFt || !formData.weight) {
+        toast.error('Please fill in all fields');
+        return;
+      }
+    } else {
+      if (!formData.age || !formData.height || !formData.weight) {
+        toast.error('Please fill in all fields');
+        return;
+      }
     }
     setStep(4); // Go to Activity Level step
   };
