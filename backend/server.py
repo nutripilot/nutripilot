@@ -3485,6 +3485,10 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
+    # Get units_system from profile, default to metric
+    profile = user.get("profile", {})
+    units_system = profile.get("units_system", "metric") if profile else "metric"
+    
     return {
         "user_id": user.get("user_id"),
         "email": user.get("email"),
@@ -3496,7 +3500,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "subscriptionId": user.get("subscriptionId"),
         "priceId": user.get("priceId"),
         "currentPeriodEnd": user.get("currentPeriodEnd"),
-        "profile_completed": user.get("profile_completed", False)
+        "profile_completed": user.get("profile_completed", False),
+        "units_system": units_system
     }
 
 @app.get("/api/user/subscription")
