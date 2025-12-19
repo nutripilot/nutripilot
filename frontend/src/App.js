@@ -4913,10 +4913,12 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     diet_type: 'regular',
     foods_to_avoid: '',
     allergens: '',
-    cuisine_preferences: ''
+    cuisine_preferences: '',
+    units_system: 'metric'
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingUnits, setSavingUnits] = useState(false);
 
   useEffect(() => {
     loadProfile();
