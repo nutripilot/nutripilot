@@ -3705,17 +3705,17 @@ function FavoritesView({ token }) {
               </div>
               
               <div className="favorite-info">
-                <p className="favorite-amount">{favorite.default_grams}g default</p>
-                <p className="favorite-cals">{Math.round(favorite.calories_per_100g)} cal per 100g</p>
+                <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams, unitsSystem)} default</p>
+                <p className="favorite-cals">{Math.round(favorite.calories_per_100g)} cal {UnitConversions.getPerServingLabel(unitsSystem).toLowerCase()}</p>
               </div>
               
               <div className="favorite-macros">
                 <div className="macro">
-                  <span className="macro-value">{favorite.protein_per_100g}g</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.protein_per_100g)}</span>
                   <span className="macro-label">protein</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{favorite.carbs_per_100g}g</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs_per_100g)}</span>
                   <span className="macro-label">carbs</span>
                 </div>
                 <div className="macro">
