@@ -2131,27 +2131,62 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
           <h1 style={titleStyle}>Body basics</h1>
           <p style={subtitleStyle}>We'll use this to calculate your target</p>
           
-          {/* Units System Selector */}
+          {/* Units System Selector - Premium Pill Toggle */}
           <div style={{ marginBottom: '24px' }}>
-            <label style={{ ...labelStyle, marginBottom: '12px' }}>🌐 Units</label>
-            <div style={{ display: 'flex', gap: '12px' }}>
+            <label style={{ ...labelStyle, marginBottom: '12px' }}>Units</label>
+            <div style={{ 
+              display: 'inline-flex',
+              background: '#f1f5f9',
+              borderRadius: '10px',
+              padding: '4px',
+              boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.06)'
+            }}>
               <button
                 type="button"
-                style={unitButtonStyle(unitsSystem === 'metric')}
                 onClick={() => setUnitsSystem('metric')}
+                style={{
+                  padding: '10px 24px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: unitsSystem === 'metric' 
+                    ? 'linear-gradient(135deg, #0F3D5E 0%, #1a5a80 100%)' 
+                    : 'transparent',
+                  color: unitsSystem === 'metric' ? 'white' : '#64748b',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  transition: 'all 0.25s ease',
+                  boxShadow: unitsSystem === 'metric' ? '0 2px 8px rgba(15, 61, 94, 0.3)' : 'none',
+                  minWidth: '90px'
+                }}
               >
-                <div>Metric</div>
-                <div style={{ fontSize: '11px', opacity: 0.8, marginTop: '2px' }}>kg, cm</div>
+                Metric
               </button>
               <button
                 type="button"
-                style={unitButtonStyle(unitsSystem === 'imperial')}
                 onClick={() => setUnitsSystem('imperial')}
+                style={{
+                  padding: '10px 24px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: unitsSystem === 'imperial' 
+                    ? 'linear-gradient(135deg, #0F3D5E 0%, #1a5a80 100%)' 
+                    : 'transparent',
+                  color: unitsSystem === 'imperial' ? 'white' : '#64748b',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  transition: 'all 0.25s ease',
+                  boxShadow: unitsSystem === 'imperial' ? '0 2px 8px rgba(15, 61, 94, 0.3)' : 'none',
+                  minWidth: '90px'
+                }}
               >
-                <div>Imperial</div>
-                <div style={{ fontSize: '11px', opacity: 0.8, marginTop: '2px' }}>lb, ft/in</div>
+                Imperial
               </button>
             </div>
+            <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '8px', marginBottom: 0 }}>
+              {unitsSystem === 'metric' ? 'kg, cm, g, ml' : 'lb, ft/in, oz, fl oz'}
+            </p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
