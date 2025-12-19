@@ -2292,6 +2292,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
 // ==================== DASHBOARD ====================
 function Dashboard({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
+  const unitsSystem = user?.units_system || 'metric';
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
   const [mealPlan, setMealPlan] = useState(null);
