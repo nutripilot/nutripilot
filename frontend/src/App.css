@@ -1,60 +1,60 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap');
 
 :root {
-  /* Backgrounds - Warm off-white for a calming feel */
-  --bg-page: #F8FAFB;
+  /* Backgrounds - Soft, eye-friendly */
+  --bg-page: #F4F7F8;
   --bg-card: #FFFFFF;
-  --bg-section: #F1F5F8;
+  --bg-section: #EEF2F4;
   --bg-elevated: #FFFFFF;
   
-  /* Text - High contrast, readable */
-  --text-primary: #1A2B3C;
-  --text-secondary: #5A6B7C;
-  --text-muted: #8A9AAB;
+  /* Text - Clean, readable */
+  --text-primary: #1F2933;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
   --text-inverse: #FFFFFF;
   
-  /* Borders - Subtle and clean */
-  --border-light: rgba(26, 43, 60, 0.08);
-  --border-medium: rgba(26, 43, 60, 0.12);
-  --border-strong: rgba(26, 43, 60, 0.18);
+  /* Borders - Subtle and refined */
+  --border-light: rgba(31, 41, 51, 0.06);
+  --border-medium: rgba(31, 41, 51, 0.10);
+  --border-strong: rgba(31, 41, 51, 0.15);
   
-  /* Brand Colors - Deep teal/blue-green (health, trust, clarity) */
-  --brand-primary: #0D7377;
-  --brand-hover: #0A5E61;
-  --brand-active: #084B4E;
-  --brand-accent: #14919B;
-  --brand-light: #E6F4F5;
-  --brand-lighter: #F0F9F9;
+  /* Brand Colors - Calm teal (health, trust, clarity) */
+  --brand-primary: #2F8F8B;
+  --brand-hover: #268580;
+  --brand-active: #1E7A76;
+  --brand-accent: #6FB1AC;
+  --brand-light: #E5F2F1;
+  --brand-lighter: #F0F8F7;
   
   /* Health Accent - Soft green (growth, wellness) */
-  --health-green: #2D9D78;
-  --health-green-light: #E8F5F0;
-  --health-green-dark: #1F7A5C;
+  --health-green: #3D9970;
+  --health-green-light: #E8F5EE;
+  --health-green-dark: #2D7A56;
   
   /* Status Colors */
-  --success-color: #2D9D78;
-  --success-light: #E8F5F0;
-  --error-color: #D65A5A;
-  --error-light: #FDF2F2;
-  --warning-color: #E5A84B;
-  --warning-light: #FEF7E8;
+  --success-color: #3D9970;
+  --success-light: #E8F5EE;
+  --error-color: #C9544D;
+  --error-light: #FDF1F0;
+  --warning-color: #D4A04A;
+  --warning-light: #FDF8ED;
   
-  /* Gradients - Subtle and premium */
-  --gradient-button: linear-gradient(135deg, #0D7377 0%, #14919B 100%);
-  --gradient-hero: linear-gradient(160deg, #F8FAFB 0%, #E6F4F5 50%, #F0F9F9 100%);
-  --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #FAFCFD 100%);
+  /* Gradients - Calm and premium */
+  --gradient-button: linear-gradient(135deg, #2F8F8B 0%, #6FB1AC 100%);
+  --gradient-hero: linear-gradient(160deg, #F4F7F8 0%, #E5F2F1 60%, #F0F8F7 100%);
+  --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #FBFCFC 100%);
   
-  /* Shadows - Soft, layered */
-  --shadow-sm: 0 1px 3px rgba(26, 43, 60, 0.04), 0 1px 2px rgba(26, 43, 60, 0.02);
-  --shadow-md: 0 4px 12px rgba(26, 43, 60, 0.06), 0 2px 4px rgba(26, 43, 60, 0.03);
-  --shadow-lg: 0 12px 32px rgba(26, 43, 60, 0.08), 0 4px 8px rgba(26, 43, 60, 0.04);
-  --shadow-focus: 0 0 0 3px rgba(13, 115, 119, 0.15);
+  /* Shadows - Soft depth */
+  --shadow-sm: 0 2px 6px rgba(31, 41, 51, 0.04);
+  --shadow-md: 0 6px 20px rgba(31, 41, 51, 0.06);
+  --shadow-lg: 0 12px 36px rgba(31, 41, 51, 0.08);
+  --shadow-focus: 0 0 0 3px rgba(47, 143, 139, 0.18);
   
-  /* Spacing */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* Spacing & Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 }
 
 * {
