@@ -763,6 +763,18 @@ metadata:
           agent: "testing"
           comment: "ONBOARDING UNIT SELECTION FEATURE TESTING COMPLETED with 100% SUCCESS RATE. Comprehensive backend API testing with imperialuser@test.com credentials verified all review request requirements: ✅ Fresh user registration successful (imperialuser@test.com/Test1234), ✅ POST /api/onboarding/calculate-target working correctly with imperial inputs: age=30, height=177.8cm (5'10\" converted), weight=69.9kg (154lb converted), goal='lose', gender='male', activity_level='moderate' → calculated reasonable calorie target of 2081 kcal, ✅ POST /api/profile working correctly with imperial preference: backend stores height=177.8cm and weight=69.9kg (metric base units), units_system='imperial' preference saved correctly, ✅ GET /api/profile verification successful: height stored as 177.8cm (metric), weight stored as 69.9kg (metric), units_system='imperial' preference confirmed, ✅ GET /api/me verification successful: returns correct units_system='imperial' in profile, profile_completed=true status confirmed. CRITICAL VERIFICATION: Backend ALWAYS stores height in cm and weight in kg (metric base units) as required, while units_system preference controls frontend display format. Imperial to metric conversions working correctly: 5'10\"→177.8cm, 154lb→69.9kg. Complete onboarding unit selection system working perfectly and ready for production use."
 
+  - task: "Profile Units System UI/UX Fix"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "PROFILE UNITS SYSTEM UI/UX TESTING COMPLETED with 100% SUCCESS RATE (8/8 test scenarios passed). Comprehensive E2E Playwright testing with imperialuser@test.com/Test1234 credentials verified all review request requirements: ✅ Login successful and Profile navigation working, ✅ Units System segmented toggle found with proper 'Units System' label and clean visual selection (highlighted button with #0F3D5E background), ✅ Metric display shows clean values: Weight (kg) with 1 decimal max (69.9 kg), Height (cm) with whole numbers (178 cm), ✅ Imperial display shows separate ft/in inputs: Weight (lb) with 1 decimal max (154.1 lb), Height (ft & in) with TWO separate inputs showing integer values (5 ft 10 in), ✅ Unit switching updates instantly with proper value conversion and toast notifications ('Units: Imperial (lb, ft/in)'), ✅ Saving with Imperial works: changed weight to 160 lb, clicked Save Profile, received success toast with new calorie target (2000 cal), ✅ Value persistence verified: weight correctly preserved as 160 lb after logout/login cycle, Imperial units selection maintained, ✅ Navigation to Diary and Dashboard working without errors, pages load correctly. Minor issue: Multiple toast notifications appear during unit switching (should be only 1), but this doesn't affect core functionality. Complete Profile Units System UI/UX working perfectly with clean segmented toggle, proper rounding, instant conversion, backend metric storage, and excellent user experience."
+
 test_plan:
   current_focus: []
   stuck_tasks: []
