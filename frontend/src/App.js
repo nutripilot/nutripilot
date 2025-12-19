@@ -4340,7 +4340,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                                     onClick={() => handleEditEntry(entry)}
                                     title="Click to edit"
                                   >
-                                    {entry.grams}g ✎
+                                    {UnitConversions.displayFoodAmount(entry.grams, unitsSystem)} ✎
                                   </span>
                                 )}
                               </>
