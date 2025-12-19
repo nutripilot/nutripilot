@@ -2693,7 +2693,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
 
       if (response.ok) {
         const data = await response.json();
-        toast.success(`✓ ${item.name} (${item.grams}g) added to today's diary! Check the Diary tab to see it.`, {
+        toast.success(`✓ ${item.name} (${UnitConversions.displayFoodAmount(item.grams, unitsSystem)}) added to today's diary!`, {
           duration: 4000
         });
         console.log('Added to diary:', data);
