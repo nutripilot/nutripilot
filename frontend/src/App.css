@@ -1461,9 +1461,14 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
+  padding: 12px 14px;
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
+}
+
+.diary-entry:hover {
+  background: var(--brand-lighter);
 }
 
 .entry-info {
