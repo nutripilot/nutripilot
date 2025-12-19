@@ -1335,6 +1335,27 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Profile not set up yet")
     return profile
 
+
+class UnitsPreferenceUpdate(BaseModel):
+    units_system: str  # "metric" | "imperial"
+
+@app.patch("/api/profile/units")
+async def update_units_preference(data: UnitsPreferenceUpdate, current_user: dict = Depends(get_current_user)):
+    """Update user's units system preference (metric/imperial)"""
+    if data.units_system not in ["metric", "imperial"]:
+        raise HTTPException(status_code=400, detail="units_system must be 'metric' or 'imperial'")
+    
+    # Update the units_system in the user's profile
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"profile.units_system": data.units_system}}
+    )
+    
+    logger.info(f"[UNITS] User {current_user['user_id']} changed units to: {data.units_system}")
+    
+    return {"message": "Units preference updated", "units_system": data.units_system}
+
+
 @app.post("/api/meal-plans/generate")
 async def generate_meal_plan(request: MealPlanRequest, current_user: dict = Depends(get_current_user)):
     # Check if profile exists
