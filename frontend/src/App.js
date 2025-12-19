@@ -4946,7 +4946,8 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           daily_protein_target: data.daily_protein_target || '',
           daily_carb_target: data.daily_carb_target || '',
           daily_fat_target: data.daily_fat_target || '',
-          daily_fiber_target: data.daily_fiber_target || ''
+          daily_fiber_target: data.daily_fiber_target || '',
+          units_system: data.units_system || 'metric'
         });
       }
     } catch (err) {
