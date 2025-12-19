@@ -44,10 +44,10 @@
   --gradient-hero: linear-gradient(160deg, #F4F7F8 0%, #E5F2F1 60%, #F0F8F7 100%);
   --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #FBFCFC 100%);
   
-  /* Shadows - Soft depth */
-  --shadow-sm: 0 2px 6px rgba(31, 41, 51, 0.04);
-  --shadow-md: 0 6px 20px rgba(31, 41, 51, 0.06);
-  --shadow-lg: 0 12px 36px rgba(31, 41, 51, 0.08);
+  /* Shadows - Soft depth for cards */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.10);
   --shadow-focus: 0 0 0 3px rgba(47, 143, 139, 0.18);
   
   /* Spacing & Radius */
