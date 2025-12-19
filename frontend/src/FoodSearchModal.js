@@ -54,11 +54,12 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   const handleAddFood = () => {
     if (!selectedFood) return;
 
+    const grams = getGrams(); // Convert to grams for backend
     const ratio = grams / 100;
     const foodData = {
       food_id: selectedFood.food_id,
       name: selectedFood.name,
-      grams: grams,
+      grams: grams, // Always send grams to backend
       calories: selectedFood.calories_per_100g * ratio,
       protein: selectedFood.protein_per_100g * ratio,
       carbs: selectedFood.carbs_per_100g * ratio,
