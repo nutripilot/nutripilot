@@ -4484,7 +4484,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                                     }
                                   }}
                                 />
-                                <span>g</span>
+                                <span>{UnitConversions.getFoodUnit(unitsSystem)}</span>
                                 <button 
                                   type="submit"
                                   className="btn-save-edit"
