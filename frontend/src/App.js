@@ -4587,6 +4587,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
         onAddFood={handleAddFood}
         mealType={currentMealType}
         token={token}
+        unitsSystem={unitsSystem}
       />
 
       {/* Weight Modal */}
