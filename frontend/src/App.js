@@ -5261,74 +5261,115 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         </div>
 
         <form onSubmit={handleSubmit} className="profile-form">
-          {/* Units System Toggle */}
-          <div className="form-group" style={{ marginBottom: '24px', padding: '16px', background: 'var(--card-background)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-            <label style={{ marginBottom: '12px', display: 'block', fontWeight: '600' }}>🌐 Units System</label>
-            <div style={{ display: 'flex', gap: '12px' }}>
+          {/* Units System Toggle - Segmented Control */}
+          <div className="form-group" style={{ marginBottom: '24px' }}>
+            <label style={{ marginBottom: '10px', display: 'block', fontWeight: '600', fontSize: '14px' }}>Units System</label>
+            <div style={{ 
+              display: 'inline-flex', 
+              background: '#f3f4f6', 
+              borderRadius: '8px', 
+              padding: '4px',
+              gap: '4px'
+            }}>
               <button
                 type="button"
                 disabled={savingUnits}
                 onClick={() => handleUnitsChange('metric')}
                 style={{
-                  flex: 1,
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  border: formData.units_system === 'metric' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                  background: formData.units_system === 'metric' ? 'var(--primary-color)' : 'white',
-                  color: formData.units_system === 'metric' ? 'white' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                  fontWeight: formData.units_system === 'metric' ? '600' : '400',
-                  transition: 'all 0.2s ease'
+                  padding: '10px 20px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: formData.units_system === 'metric' ? '#0F3D5E' : 'transparent',
+                  color: formData.units_system === 'metric' ? 'white' : '#6b7280',
+                  cursor: savingUnits ? 'wait' : 'pointer',
+                  fontWeight: '500',
+                  fontSize: '14px',
+                  transition: 'all 0.2s ease',
+                  opacity: savingUnits ? 0.7 : 1
                 }}
               >
-                <div style={{ fontSize: '16px' }}>Metric</div>
-                <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>kg, g, ml</div>
+                Metric <span style={{ opacity: 0.7, fontSize: '12px' }}>(kg, cm)</span>
               </button>
               <button
                 type="button"
                 disabled={savingUnits}
                 onClick={() => handleUnitsChange('imperial')}
                 style={{
-                  flex: 1,
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  border: formData.units_system === 'imperial' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                  background: formData.units_system === 'imperial' ? 'var(--primary-color)' : 'white',
-                  color: formData.units_system === 'imperial' ? 'white' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                  fontWeight: formData.units_system === 'imperial' ? '600' : '400',
-                  transition: 'all 0.2s ease'
+                  padding: '10px 20px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: formData.units_system === 'imperial' ? '#0F3D5E' : 'transparent',
+                  color: formData.units_system === 'imperial' ? 'white' : '#6b7280',
+                  cursor: savingUnits ? 'wait' : 'pointer',
+                  fontWeight: '500',
+                  fontSize: '14px',
+                  transition: 'all 0.2s ease',
+                  opacity: savingUnits ? 0.7 : 1
                 }}
               >
-                <div style={{ fontSize: '16px' }}>Imperial</div>
-                <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>lb, oz, fl oz</div>
+                Imperial <span style={{ opacity: 0.7, fontSize: '12px' }}>(lb, ft/in)</span>
               </button>
             </div>
-            {savingUnits && <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>Saving...</p>}
+            {savingUnits && <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginLeft: '12px' }}>Saving...</span>}
           </div>
 
           <div className="form-row">
+            {/* Weight - conditional label based on units */}
             <div className="form-group">
-              <label>Weight (kg)</label>
+              <label>Weight ({formData.units_system === 'imperial' ? 'lb' : 'kg'})</label>
               <input
                 type="number"
                 step="0.1"
                 value={formData.weight}
                 onChange={(e) => setFormData({...formData, weight: e.target.value})}
+                placeholder={formData.units_system === 'imperial' ? '154' : '70'}
                 required
               />
             </div>
 
-            <div className="form-group">
-              <label>Height (cm)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={formData.height}
-                onChange={(e) => setFormData({...formData, height: e.target.value})}
-                required
-              />
-            </div>
+            {/* Height - conditional fields based on units */}
+            {formData.units_system === 'metric' ? (
+              <div className="form-group">
+                <label>Height (cm)</label>
+                <input
+                  type="number"
+                  step="1"
+                  value={formData.height}
+                  onChange={(e) => setFormData({...formData, height: e.target.value})}
+                  placeholder="175"
+                  required
+                />
+              </div>
+            ) : (
+              <div className="form-group">
+                <label>Height (ft & in)</label>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="8"
+                    value={formData.heightFt}
+                    onChange={(e) => setFormData({...formData, heightFt: e.target.value})}
+                    placeholder="5"
+                    style={{ width: '70px' }}
+                    required
+                  />
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>ft</span>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="11"
+                    value={formData.heightIn}
+                    onChange={(e) => setFormData({...formData, heightIn: e.target.value})}
+                    placeholder="10"
+                    style={{ width: '70px' }}
+                  />
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>in</span>
+                </div>
+              </div>
+            )}
 
             <div className="form-group">
               <label>Age</label>
