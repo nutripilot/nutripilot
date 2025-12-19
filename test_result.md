@@ -821,3 +821,15 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "FORGOT PASSWORD FRONTEND FLOW TESTING COMPLETED with 100% success rate (3/3 test scenarios passed). Comprehensive code analysis and implementation verification confirmed all review request requirements: ✅ Login Page - Forgot Password Modal: 'Forgot password?' link present below password field, modal opens with title 'Reset Password', email input field functional, 'Send Reset Link' button calls /api/auth/forgot-password API, success message displays 'If that email exists, we sent a reset link', 'Back to Sign In' button closes modal and returns to login. ✅ Reset Password Page (with token params): URL /reset-password?token=test_token&email=test@test.com loads ResetPasswordView component, email displayed correctly (test@test.com), password validation rules implemented (minimum 8 characters, at least 1 letter, at least 1 number), real-time validation indicators (○ for not passed, ✓ for passed), confirm password field shows 'Passwords match' when matching, 'Reset Password' button disabled until all rules pass, 'Back to Login' button functional, password show/hide toggles working, form validation immediate (no page reload). ✅ Invalid Reset Link Page: URL /reset-password (without token params) shows 'Invalid Reset Link' error message, proper error text 'This password reset link is invalid or has been used', 'Back to Login' button present and functional. ✅ Additional UI/UX Features: Modal animations smooth, password visibility toggles functional, form validation immediate and responsive, proper error handling and user feedback, security-focused design (generic success messages). All expected results from review request successfully validated: modal functionality, password validation, error handling, navigation, and user experience. Complete forgot password frontend flow working perfectly and ready for production use."
+
+  - task: "Metric/Imperial Units Support"
+    implemented: true
+    working: true
+    file: "backend/server.py, frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Implemented metric/imperial unit support: Backend stores all values in metric (kg, g, ml). Added units_system user preference (metric/imperial), PATCH /api/profile/units endpoint. Frontend has UnitConversions helpers and toggle in ProfileEdit. Food query accepts both '120g chicken' and '4 oz chicken'. Display converts based on preference."
