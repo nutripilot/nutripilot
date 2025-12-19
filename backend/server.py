@@ -2770,17 +2770,22 @@ INPUT HANDLING:
 Users may enter:
 - Natural language
 - Multiple foods in one input
-- Mixed units (g, ml, pieces)
+- Mixed units (g, kg, ml, l, oz, lb, fl oz, pieces)
+- Both metric AND imperial units
 
 Examples:
 - 150g chicken breast, 100g rice
 - 2 eggs and 1 banana
+- 4 oz chicken and 3.5 oz rice
+- 1 lb ground beef
+- 8 fl oz milk
 - 120g bread and 80g cheese
 
 You must:
 - Parse each food item separately
-- Normalize units (g, ml, pieces)
-- Convert pieces to grams using standard references
+- ALWAYS convert ALL units to GRAMS in output (metric base)
+- Imperial conversions: 1 oz = 28.35g, 1 lb = 453.6g, 1 fl oz = 29.57ml
+- The "grams" field must ALWAYS be in grams (metric)
 
 DEFAULT QUANTITIES (WHEN MISSING):
 If quantity is missing, apply realistic defaults and mention them:
