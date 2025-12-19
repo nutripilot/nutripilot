@@ -240,6 +240,71 @@ def convert_objectid_to_str(item: Any) -> Any:
     else:
         return item
 
+# ==================== UNIT CONVERSION HELPERS ====================
+# All conversions to/from metric base units (kg, g, ml)
+
+def kg_to_lb(kg: float) -> float:
+    """Convert kilograms to pounds"""
+    return kg * 2.20462262
+
+def lb_to_kg(lb: float) -> float:
+    """Convert pounds to kilograms"""
+    return lb / 2.20462262
+
+def g_to_oz(g: float) -> float:
+    """Convert grams to ounces"""
+    return g / 28.349523125
+
+def oz_to_g(oz: float) -> float:
+    """Convert ounces to grams"""
+    return oz * 28.349523125
+
+def g_to_lb_food(g: float) -> float:
+    """Convert grams to pounds (food)"""
+    return g / 453.59237
+
+def lb_food_to_g(lb: float) -> float:
+    """Convert pounds (food) to grams"""
+    return lb * 453.59237
+
+def ml_to_fl_oz(ml: float) -> float:
+    """Convert milliliters to US fluid ounces"""
+    return ml / 29.5735295625
+
+def fl_oz_to_ml(fl_oz: float) -> float:
+    """Convert US fluid ounces to milliliters"""
+    return fl_oz * 29.5735295625
+
+def parse_imperial_to_metric(value: float, unit: str) -> tuple:
+    """
+    Parse imperial units and convert to metric base units.
+    Returns (metric_value, metric_unit)
+    """
+    unit_lower = unit.lower().strip()
+    
+    # Weight conversions
+    if unit_lower in ['oz', 'ounce', 'ounces']:
+        return (oz_to_g(value), 'g')
+    elif unit_lower in ['lb', 'lbs', 'pound', 'pounds']:
+        return (lb_food_to_g(value), 'g')
+    
+    # Volume conversions
+    elif unit_lower in ['fl oz', 'floz', 'fl_oz', 'fluid oz', 'fluid ounce', 'fluid ounces']:
+        return (fl_oz_to_ml(value), 'ml')
+    
+    # Already metric
+    elif unit_lower in ['g', 'gram', 'grams']:
+        return (value, 'g')
+    elif unit_lower in ['kg', 'kilogram', 'kilograms']:
+        return (value * 1000, 'g')
+    elif unit_lower in ['ml', 'milliliter', 'milliliters']:
+        return (value, 'ml')
+    elif unit_lower in ['l', 'liter', 'liters', 'litre', 'litres']:
+        return (value * 1000, 'ml')
+    
+    # Default: assume grams
+    return (value, 'g')
+
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
