@@ -5086,9 +5086,17 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
 
       if (response.ok) {
         const data = await response.json();
+        const units = data.units_system || 'metric';
+        const displayVals = formatDisplayValues(data.weight, data.height, units);
+        
+        // Store original metric values
+        setStoredMetric({ weight: data.weight, height: data.height });
+        
         setFormData({
-          weight: data.weight,
-          height: data.height,
+          weight: displayVals.weight,
+          height: displayVals.height || '',
+          heightFt: displayVals.heightFt || '',
+          heightIn: displayVals.heightIn || '',
           age: data.age,
           gender: data.gender,
           goal: data.goal,
@@ -5101,7 +5109,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           daily_carb_target: data.daily_carb_target || '',
           daily_fat_target: data.daily_fat_target || '',
           daily_fiber_target: data.daily_fiber_target || '',
-          units_system: data.units_system || 'metric'
+          units_system: units
         });
       }
     } catch (err) {
