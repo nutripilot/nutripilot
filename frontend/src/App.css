@@ -1,10 +1,10 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap');
 
 :root {
-  /* Backgrounds - Soft, eye-friendly */
-  --bg-page: #F4F7F8;
+  /* Backgrounds - Soft green-teal, health-focused */
+  --bg-page: #EAF4F2;
   --bg-card: #FFFFFF;
-  --bg-section: #EEF2F4;
+  --bg-section: #E0EDEA;
   --bg-elevated: #FFFFFF;
   
   /* Text - Clean, readable */
