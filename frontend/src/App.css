@@ -420,46 +420,52 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 32px;
+  padding: 14px 32px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-light);
   position: sticky;
   top: 0;
   z-index: 100;
+  box-shadow: var(--shadow-sm);
 }
 
 .nav-brand h2 {
   margin: 0;
+  color: var(--brand-primary);
 }
 
 .nav-links {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  background: var(--bg-section);
+  padding: 4px;
+  border-radius: var(--radius-md);
 }
 
 .nav-link {
-  color: var(--text-primary);
+  color: var(--text-secondary);
   text-decoration: none;
   font-family: 'Satoshi';
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
   transition: all 0.2s ease;
   border: none;
-  background: none;
+  background: transparent;
   cursor: pointer;
 }
 
 .nav-link:hover {
-  background: var(--brand-light);
+  background: var(--bg-card);
   color: var(--brand-primary);
 }
 
 .nav-link.active {
-  background: var(--brand-light);
+  background: var(--bg-card);
   color: var(--brand-primary);
   font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
 .nav-user {
