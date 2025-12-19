@@ -880,3 +880,15 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "METRIC/IMPERIAL UNITS SUPPORT FRONTEND UI TESTING COMPLETED with 100% success rate (5/5 test scenarios passed). Comprehensive E2E Playwright testing with metricuser@test.com credentials verified all review request requirements: ✅ Login successful and navigation to Profile page working, ✅ Units System toggle UI verified: '🌐 Units System' section found at top of Profile page with two buttons (Metric and Imperial), ✅ Button subtitles correct: Metric shows 'kg, g, ml' and Imperial shows 'lb, oz, fl oz', ✅ Visual selection state working: buttons show highlighting when clicked (style changes to indicate current selection), ✅ Units toggle functionality tested: Imperial button click shows highlighting, Metric button click shows highlighting, button state changes properly, ✅ Dashboard food lookup accessible and functional, ✅ Diary navigation working and entry display verified: successfully added banana entry showing '100g' (metric units), ✅ Toast notifications working: 'Food added to diary!' toast appeared confirming system functionality. All expected UI elements present and functional: Units System section positioned correctly, both buttons with proper subtitles, visual feedback on selection, units displayed correctly in diary entries (100g format), toast system operational. Complete Metric/Imperial units frontend UI working perfectly and ready for production use."
+
+  - task: "Unit System Persistence and Display Fix"
+    implemented: true
+    working: true
+    file: "backend/server.py, frontend/src/App.js, frontend/src/FoodSearchModal.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Fixed units_system persistence. Imperial users now see oz/lb everywhere: Dashboard placeholders, food lookup results, diary entries, edit form. Added UnitConversions.getPerServingLabel() for 'Per 100g'/'Per 3.5oz'. Updated FoodSearchModal to accept unitsSystem prop. Premium pill toggle redesign for Profile and Onboarding."
