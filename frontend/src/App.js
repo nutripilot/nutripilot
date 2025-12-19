@@ -10,6 +10,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
 // ==================== UNIT CONVERSION HELPERS ====================
 // All conversions to/from metric base units (kg, g, ml)
+// Backend ALWAYS stores: weight in kg, food in grams, liquids in ml
 
 const UnitConversions = {
   // Weight conversions
@@ -30,10 +31,12 @@ const UnitConversions = {
   formatCalories: (cal) => Math.round(cal || 0),
   formatMacro: (val) => parseFloat((val || 0).toFixed(1)),
   formatBodyWeight: (val, units) => {
+    if (!val) return 0;
     const converted = units === 'imperial' ? UnitConversions.kgToLb(val) : val;
     return parseFloat(converted.toFixed(1));
   },
   formatFoodAmount: (grams, units) => {
+    if (!grams || grams <= 0) return { value: 0, unit: units === 'imperial' ? 'oz' : 'g' };
     if (units === 'imperial') {
       const oz = UnitConversions.gToOz(grams);
       if (oz >= 16) {
@@ -47,6 +50,7 @@ const UnitConversions = {
   // Display helpers
   getWeightUnit: (units) => units === 'imperial' ? 'lb' : 'kg',
   getFoodUnit: (units) => units === 'imperial' ? 'oz' : 'g',
+  getLiquidUnit: (units) => units === 'imperial' ? 'fl oz' : 'ml',
   
   // Format for display with unit
   displayFoodAmount: (grams, units) => {
@@ -57,7 +61,13 @@ const UnitConversions = {
     const val = UnitConversions.formatBodyWeight(kg, units);
     const unit = UnitConversions.getWeightUnit(units);
     return `${val} ${unit}`;
-  }
+  },
+  
+  // Per-serving label (100g metric = 3.5oz imperial)
+  getPerServingLabel: (units) => units === 'imperial' ? 'Per 3.5oz' : 'Per 100g',
+  
+  // Format macro with unit (always grams for macros)
+  displayMacro: (val) => `${parseFloat((val || 0).toFixed(1))}g`
 };
 
 function App() {
