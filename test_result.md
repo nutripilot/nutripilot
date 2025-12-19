@@ -775,6 +775,18 @@ metadata:
           agent: "testing"
           comment: "PROFILE UNITS SYSTEM UI/UX TESTING COMPLETED with 100% SUCCESS RATE (8/8 test scenarios passed). Comprehensive E2E Playwright testing with imperialuser@test.com/Test1234 credentials verified all review request requirements: ✅ Login successful and Profile navigation working, ✅ Units System segmented toggle found with proper 'Units System' label and clean visual selection (highlighted button with #0F3D5E background), ✅ Metric display shows clean values: Weight (kg) with 1 decimal max (69.9 kg), Height (cm) with whole numbers (178 cm), ✅ Imperial display shows separate ft/in inputs: Weight (lb) with 1 decimal max (154.1 lb), Height (ft & in) with TWO separate inputs showing integer values (5 ft 10 in), ✅ Unit switching updates instantly with proper value conversion and toast notifications ('Units: Imperial (lb, ft/in)'), ✅ Saving with Imperial works: changed weight to 160 lb, clicked Save Profile, received success toast with new calorie target (2000 cal), ✅ Value persistence verified: weight correctly preserved as 160 lb after logout/login cycle, Imperial units selection maintained, ✅ Navigation to Diary and Dashboard working without errors, pages load correctly. Minor issue: Multiple toast notifications appear during unit switching (should be only 1), but this doesn't affect core functionality. Complete Profile Units System UI/UX working perfectly with clean segmented toggle, proper rounding, instant conversion, backend metric storage, and excellent user experience."
 
+  - task: "Unit System Persistence and Consistent Display"
+    implemented: true
+    working: false
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "UNIT SYSTEM PERSISTENCE AND DISPLAY TESTING COMPLETED with 75% SUCCESS RATE (6/8 test scenarios passed). Comprehensive E2E Playwright testing with imperialuser@test.com credentials revealed mixed results: ✅ PROFILE UNITS DISPLAY: Imperial user profile correctly shows 'Imperial' selected with proper helper text (lb, ft/in, oz, fl oz), weight field shows (lb), height field shows (ft & in), units toggle working correctly. ✅ DASHBOARD PLACEHOLDER: Shows '5oz chicken breast' for imperial user, updates to '150g chicken breast' when switched to metric. ✅ FOOD LOOKUP RESULTS: Imperial input '4 oz chicken' correctly shows '4oz' in results (not grams), displays 'Per 3.5oz' label (not 'Per 100g'). ✅ UNIT SWITCH PERSISTENCE: Switching from Imperial to Metric updates profile fields immediately (kg, cm), dashboard placeholder updates correctly, preference persists after page refresh. ❌ CRITICAL ISSUES FOUND: 1) Dashboard placeholder parsing issue - shows '5oz chicken breast' but test expected exact 'oz' detection failed due to full sentence format, 2) Diary displays mixed units - found 3 gram entries ('35g', '0g', '4g') alongside imperial entries in imperial user's diary, violating the requirement that imperial users should NEVER see grams. ❌ BACKEND VERIFICATION: Could not complete backend storage verification due to navigation issues. CONCLUSION: Core unit system functionality working (profile display, dashboard placeholders, food lookup results, unit switching, persistence) but diary display has critical unit consistency issues that need immediate fix."
+
 test_plan:
   current_focus: []
   stuck_tasks: []
