@@ -41,7 +41,7 @@
   
   /* Gradients - Calm and premium */
   --gradient-button: linear-gradient(135deg, #2F8F8B 0%, #6FB1AC 100%);
-  --gradient-hero: linear-gradient(160deg, #F4F7F8 0%, #E5F2F1 60%, #F0F8F7 100%);
+  --gradient-hero: linear-gradient(160deg, #EAF4F2 0%, #DEF0EC 60%, #E5F2F0 100%);
   --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #FBFCFC 100%);
   
   /* Shadows - Soft depth for cards */
