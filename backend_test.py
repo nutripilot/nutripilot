@@ -1280,6 +1280,221 @@ class NutripilotAPITester:
             self.log_test("Barcode Scan - Alternative", False, f"Status code: {response.status_code}, Response: {response.text}")
             return False
     
+    # ==================== ONBOARDING UNIT SELECTION TESTS ====================
+    
+    def test_onboarding_unit_selection_flow(self):
+        """Test 30: Onboarding Unit Selection Feature - Complete Imperial Flow"""
+        print("\n🔄 Starting Onboarding Unit Selection Feature Test")
+        
+        # Step 1: Register a fresh user with imperial credentials
+        imperial_user_email = "imperialuser@test.com"
+        imperial_user_password = "Test1234"
+        imperial_user_name = "Imperial Test User"
+        
+        user_data = {
+            "email": imperial_user_email,
+            "password": imperial_user_password,
+            "name": imperial_user_name
+        }
+        
+        print(f"📝 Step 1: Registering fresh user {imperial_user_email}")
+        response, success, error = self.make_request("POST", "/auth/register", user_data)
+        
+        if not success:
+            self.log_test("Onboarding Unit Selection - Register", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "token" in data and "user" in data:
+                imperial_token = data["token"]
+                imperial_user_id = data["user"]["user_id"]
+                print(f"✅ User registered successfully: {imperial_user_id}")
+            else:
+                self.log_test("Onboarding Unit Selection - Register", False, f"Missing token or user data: {data}")
+                return False
+        elif response.status_code == 400 and "already registered" in response.text:
+            # User exists, try login
+            print("ℹ️ User already exists, attempting login...")
+            login_data = {
+                "email": imperial_user_email,
+                "password": imperial_user_password
+            }
+            
+            response, success, error = self.make_request("POST", "/auth/login", login_data)
+            if not success or response.status_code != 200:
+                self.log_test("Onboarding Unit Selection - Login", False, f"Login failed: {error if not success else response.text}")
+                return False
+            
+            data = response.json()
+            imperial_token = data["token"]
+            imperial_user_id = data["user"]["user_id"]
+            print(f"✅ User logged in successfully: {imperial_user_id}")
+        else:
+            self.log_test("Onboarding Unit Selection - Register", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+        
+        # Step 2: Test onboarding with IMPERIAL inputs via API
+        print("📏 Step 2: Testing onboarding calculation with imperial inputs")
+        
+        # Imperial inputs: 5'10" = 177.8cm, 154lb = 69.9kg
+        onboarding_data = {
+            "age": 30,
+            "height": 177.8,  # 5'10" converted to cm
+            "weight": 69.9,   # 154 lb converted to kg
+            "goal": "lose",
+            "gender": "male",
+            "activity_level": "moderate"
+        }
+        
+        headers = {"Authorization": f"Bearer {imperial_token}"}
+        response, success, error = self.make_request("POST", "/onboarding/calculate-target", onboarding_data, headers)
+        
+        if not success:
+            self.log_test("Onboarding Unit Selection - Calculate Target", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "calorie_target" in data:
+                calorie_target = data["calorie_target"]
+                print(f"✅ Calorie target calculated: {calorie_target} kcal")
+                
+                # Verify reasonable calorie target (should be around 1800-2200 for lose goal)
+                if 1600 <= calorie_target <= 2400:
+                    print(f"✅ Calorie target is reasonable: {calorie_target}")
+                else:
+                    self.log_test("Onboarding Unit Selection - Calculate Target", False, f"Unrealistic calorie target: {calorie_target}")
+                    return False
+            else:
+                self.log_test("Onboarding Unit Selection - Calculate Target", False, f"Missing calorie_target: {data}")
+                return False
+        else:
+            self.log_test("Onboarding Unit Selection - Calculate Target", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+        
+        # Step 3: Complete profile via API with imperial preference
+        print("👤 Step 3: Completing profile with imperial preference")
+        
+        profile_data = {
+            "age": 30,
+            "height": 177.8,  # Stored in cm (metric)
+            "weight": 69.9,   # Stored in kg (metric)
+            "goal": "lose",
+            "activity_level": "moderate",
+            "gender": "male",
+            "diet_type": "regular",
+            "foods_to_avoid": [],
+            "allergens": [],
+            "cuisine_preferences": [],
+            "units_system": "imperial"  # User preference for display
+        }
+        
+        response, success, error = self.make_request("POST", "/profile", profile_data, headers)
+        
+        if not success:
+            self.log_test("Onboarding Unit Selection - Complete Profile", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "calorie_target" in data and "profile" in data:
+                profile = data["profile"]
+                
+                # Verify backend stores in metric
+                if abs(profile["height"] - 177.8) < 0.1 and abs(profile["weight"] - 69.9) < 0.1:
+                    print(f"✅ Backend stores height: {profile['height']}cm, weight: {profile['weight']}kg (metric)")
+                else:
+                    self.log_test("Onboarding Unit Selection - Complete Profile", False, f"Backend not storing in metric: height={profile['height']}, weight={profile['weight']}")
+                    return False
+                
+                # Verify units preference is saved
+                if profile.get("units_system") == "imperial":
+                    print(f"✅ Units preference saved: {profile['units_system']}")
+                else:
+                    self.log_test("Onboarding Unit Selection - Complete Profile", False, f"Units preference not saved correctly: {profile.get('units_system')}")
+                    return False
+                    
+            else:
+                self.log_test("Onboarding Unit Selection - Complete Profile", False, f"Missing calorie_target or profile: {data}")
+                return False
+        else:
+            self.log_test("Onboarding Unit Selection - Complete Profile", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+        
+        # Step 4: Verify stored data via GET /api/profile
+        print("🔍 Step 4: Verifying stored data via GET /api/profile")
+        
+        response, success, error = self.make_request("GET", "/profile", headers=headers)
+        
+        if not success:
+            self.log_test("Onboarding Unit Selection - Get Profile", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Confirm height is stored as ~177.8 cm (metric)
+            if abs(data["height"] - 177.8) < 0.1:
+                print(f"✅ Height stored correctly in metric: {data['height']}cm")
+            else:
+                self.log_test("Onboarding Unit Selection - Get Profile", False, f"Height not stored correctly: {data['height']}cm (expected ~177.8cm)")
+                return False
+            
+            # Confirm weight is stored as ~69.9 kg (metric)
+            if abs(data["weight"] - 69.9) < 0.1:
+                print(f"✅ Weight stored correctly in metric: {data['weight']}kg")
+            else:
+                self.log_test("Onboarding Unit Selection - Get Profile", False, f"Weight not stored correctly: {data['weight']}kg (expected ~69.9kg)")
+                return False
+            
+            # Confirm units_system is "imperial"
+            if data.get("units_system") == "imperial":
+                print(f"✅ Units system preference confirmed: {data['units_system']}")
+            else:
+                self.log_test("Onboarding Unit Selection - Get Profile", False, f"Units system not correct: {data.get('units_system')} (expected 'imperial')")
+                return False
+                
+        else:
+            self.log_test("Onboarding Unit Selection - Get Profile", False, f"Status code: {response.status_code}")
+            return False
+        
+        # Step 5: Verify /api/me returns correct units
+        print("🔍 Step 5: Verifying /api/me returns correct units and profile completion")
+        
+        response, success, error = self.make_request("GET", "/auth/me", headers=headers)
+        
+        if not success:
+            self.log_test("Onboarding Unit Selection - Get Me", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Confirm units_system is "imperial" in profile
+            profile = data.get("profile", {})
+            if profile.get("units_system") == "imperial":
+                print(f"✅ /api/me returns correct units_system: {profile['units_system']}")
+            else:
+                self.log_test("Onboarding Unit Selection - Get Me", False, f"Units system in /api/me incorrect: {profile.get('units_system')} (expected 'imperial')")
+                return False
+            
+            # Confirm profile_completed is true
+            if data.get("profile_completed") == True:
+                print(f"✅ Profile completion status correct: {data['profile_completed']}")
+            else:
+                self.log_test("Onboarding Unit Selection - Get Me", False, f"Profile completion status incorrect: {data.get('profile_completed')} (expected True)")
+                return False
+                
+        else:
+            self.log_test("Onboarding Unit Selection - Get Me", False, f"Status code: {response.status_code}")
+            return False
+        
+        # All steps passed
+        self.log_test("Onboarding Unit Selection - Complete Flow", True, "All imperial unit conversion and storage tests passed")
+        print("🎉 Onboarding Unit Selection Feature test completed successfully!")
+        return True
+    
     def run_all_tests(self):
         """Run all tests in sequence"""
         print(f"🚀 Starting Nutripilot API Tests - Phase 3: Barcode Scanner Feature")
