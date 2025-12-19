@@ -3791,7 +3791,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [loading, setLoading] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [weightValue, setWeightValue] = useState('');
-  const [weightUnit, setWeightUnit] = useState(() => user?.units_system === 'imperial' ? 'lb' : 'kg');
+  const [weightUnit, setWeightUnit] = useState(() => unitsSystem === 'imperial' ? 'lbs' : 'kg');
   const [weightHistory, setWeightHistory] = useState([]);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
