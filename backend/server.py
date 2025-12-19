@@ -133,8 +133,8 @@ class UserLogin(BaseModel):
     password: str
 
 class UserProfile(BaseModel):
-    weight: float  # kg
-    height: float  # cm
+    weight: float  # kg (stored in metric)
+    height: float  # cm (stored in metric)
     age: int
     gender: str  # male/female/other
     goal: str  # lose/maintain/gain
@@ -147,6 +147,7 @@ class UserProfile(BaseModel):
     daily_carb_target: Optional[float] = None  # grams
     daily_fat_target: Optional[float] = None  # grams
     daily_fiber_target: Optional[float] = None  # grams
+    units_system: str = "metric"  # "metric" | "imperial" - user display preference
 
 class MealPlanRequest(BaseModel):
     date: str  # YYYY-MM-DD
