@@ -3,12 +3,21 @@ import './FoodSearchModal.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
-export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token }) {
+// Unit conversion helpers (same as App.js)
+const gToOz = (g) => g / 28.349523125;
+const ozToG = (oz) => oz * 28.349523125;
+
+export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric' }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [foods, setFoods] = useState([]);
   const [selectedFood, setSelectedFood] = useState(null);
-  const [grams, setGrams] = useState(100);
+  const [amount, setAmount] = useState(unitsSystem === 'imperial' ? 3.5 : 100); // oz or grams
   const [loading, setLoading] = useState(false);
+
+  // Get grams for calculation (always convert to grams)
+  const getGrams = () => unitsSystem === 'imperial' ? ozToG(amount) : amount;
+  const getUnit = () => unitsSystem === 'imperial' ? 'oz' : 'g';
+  const getPerServingLabel = () => unitsSystem === 'imperial' ? 'Per 3.5oz' : 'Per 100g';
 
   useEffect(() => {
     if (isOpen) {
