@@ -5028,8 +5028,10 @@ function PaymentSuccess({ token, setSubscription, setCurrentView }) {
 // ==================== PROFILE EDIT ====================
 function ProfileEdit({ token, setUser, setCurrentView }) {
   const [formData, setFormData] = useState({
-    weight: '',
-    height: '',
+    weight: '',        // Displayed value (kg or lb based on units)
+    height: '',        // Displayed value (cm for metric)
+    heightFt: '',      // feet for imperial
+    heightIn: '',      // inches for imperial
     age: '',
     gender: 'male',
     goal: 'maintain',
@@ -5040,9 +5042,37 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     cuisine_preferences: '',
     units_system: 'metric'
   });
+  const [storedMetric, setStoredMetric] = useState({ weight: 0, height: 0 }); // Original metric values from DB
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingUnits, setSavingUnits] = useState(false);
+
+  // Conversion helpers
+  const kgToLb = (kg) => kg * 2.20462262;
+  const lbToKg = (lb) => lb / 2.20462262;
+  const cmToFtIn = (cm) => {
+    const totalInches = cm / 2.54;
+    const ft = Math.floor(totalInches / 12);
+    const inches = Math.round(totalInches % 12);
+    return { ft, in: inches };
+  };
+  const ftInToCm = (ft, inches) => ((parseFloat(ft) || 0) * 12 + (parseFloat(inches) || 0)) * 2.54;
+
+  // Format display values based on units
+  const formatDisplayValues = (weightKg, heightCm, units) => {
+    if (units === 'imperial') {
+      const { ft, in: inches } = cmToFtIn(heightCm);
+      return {
+        weight: parseFloat(kgToLb(weightKg).toFixed(1)),
+        heightFt: ft.toString(),
+        heightIn: inches.toString()
+      };
+    }
+    return {
+      weight: parseFloat(parseFloat(weightKg).toFixed(1)),
+      height: Math.round(heightCm).toString()
+    };
+  };
 
   useEffect(() => {
     loadProfile();
