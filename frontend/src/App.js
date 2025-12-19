@@ -2940,7 +2940,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                     {meal.foods.map((food, foodIndex) => (
                       <div key={foodIndex} className="meal-food-item">
                         <span className="food-name">{food.name}</span>
-                        <span className="food-amount">{food.grams}g</span>
+                        <span className="food-amount">{UnitConversions.displayFoodAmount(food.grams, unitsSystem)}</span>
                         <span className="food-calories">{food.calories} cal</span>
                       </div>
                     ))}
