@@ -5063,6 +5063,52 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         </div>
 
         <form onSubmit={handleSubmit} className="profile-form">
+          {/* Units System Toggle */}
+          <div className="form-group" style={{ marginBottom: '24px', padding: '16px', background: 'var(--card-background)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+            <label style={{ marginBottom: '12px', display: 'block', fontWeight: '600' }}>🌐 Units System</label>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                type="button"
+                disabled={savingUnits}
+                onClick={() => handleUnitsChange('metric')}
+                style={{
+                  flex: 1,
+                  padding: '12px 16px',
+                  borderRadius: '8px',
+                  border: formData.units_system === 'metric' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+                  background: formData.units_system === 'metric' ? 'var(--primary-color)' : 'white',
+                  color: formData.units_system === 'metric' ? 'white' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                  fontWeight: formData.units_system === 'metric' ? '600' : '400',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <div style={{ fontSize: '16px' }}>Metric</div>
+                <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>kg, g, ml</div>
+              </button>
+              <button
+                type="button"
+                disabled={savingUnits}
+                onClick={() => handleUnitsChange('imperial')}
+                style={{
+                  flex: 1,
+                  padding: '12px 16px',
+                  borderRadius: '8px',
+                  border: formData.units_system === 'imperial' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+                  background: formData.units_system === 'imperial' ? 'var(--primary-color)' : 'white',
+                  color: formData.units_system === 'imperial' ? 'white' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                  fontWeight: formData.units_system === 'imperial' ? '600' : '400',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <div style={{ fontSize: '16px' }}>Imperial</div>
+                <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>lb, oz, fl oz</div>
+              </button>
+            </div>
+            {savingUnits && <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>Saving...</p>}
+          </div>
+
           <div className="form-row">
             <div className="form-group">
               <label>Weight (kg)</label>
