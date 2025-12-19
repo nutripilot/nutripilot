@@ -4957,6 +4957,40 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     }
   };
 
+  // Handle units toggle
+  const handleUnitsChange = async (newUnits) => {
+    setSavingUnits(true);
+    try {
+      const response = await fetch(`${API_URL}/api/profile/units`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ units_system: newUnits })
+      });
+
+      if (response.ok) {
+        setFormData(prev => ({ ...prev, units_system: newUnits }));
+        // Update user state to reflect new units
+        const userResponse = await fetch(`${API_URL}/api/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (userResponse.ok) {
+          const userData = await userResponse.json();
+          setUser(userData);
+        }
+        toast.success(`Units changed to ${newUnits === 'metric' ? 'Metric (kg, g)' : 'Imperial (lb, oz)'}`);
+      } else {
+        toast.error('Failed to update units preference');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setSavingUnits(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -4973,7 +5007,8 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         daily_protein_target: formData.daily_protein_target ? parseFloat(formData.daily_protein_target) : null,
         daily_carb_target: formData.daily_carb_target ? parseFloat(formData.daily_carb_target) : null,
         daily_fat_target: formData.daily_fat_target ? parseFloat(formData.daily_fat_target) : null,
-        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null
+        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null,
+        units_system: formData.units_system
       };
 
       const response = await fetch(`${API_URL}/api/profile`, {
