@@ -1405,15 +1405,15 @@ body {
   width: 100%;
   box-sizing: border-box;
   background: var(--bg-card);
-  border: 1px solid var(--border-light);
+  border: none;
   border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   transition: all 0.3s ease;
 }
 
 .diary-meal-section:hover {
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.10);
 }
 
 .diary-meal-header {
