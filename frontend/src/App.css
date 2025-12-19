@@ -746,25 +746,25 @@ body {
 }
 
 .food-lookup-calculate-btn {
-  min-height: 48px;
-  padding: 12px 24px;
+  min-height: 50px;
+  padding: 14px 28px;
   background: var(--gradient-button);
   color: var(--text-inverse);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   font-family: 'Satoshi';
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all 0.3s ease;
   white-space: nowrap;
-  box-shadow: var(--shadow-sm), 0 2px 6px rgba(13, 115, 119, 0.15);
+  box-shadow: 0 4px 14px rgba(47, 143, 139, 0.25);
 }
 
 .food-lookup-calculate-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md), 0 4px 12px rgba(13, 115, 119, 0.2);
-  filter: brightness(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(47, 143, 139, 0.35);
+  filter: brightness(1.04);
 }
 
 .food-lookup-calculate-btn:active:not(:disabled) {
@@ -772,9 +772,9 @@ body {
 }
 
 .food-lookup-calculate-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
-  filter: grayscale(0.2);
+  box-shadow: none;
 }
 
 /* Autocomplete Dropdown */
