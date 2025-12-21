@@ -1307,32 +1307,31 @@ class NutripilotAPITester:
         data = response.json()
         pro_token = data["token"]
         
-        # Test 1: GET /api/reports/available-months
+        # Test 1: GET /api/reports/monthly/history
         headers = {"Authorization": f"Bearer {pro_token}"}
-        response, success, error = self.make_request("GET", "/reports/available-months", headers=headers)
+        response, success, error = self.make_request("GET", "/reports/monthly/history", headers=headers)
         
         if not success:
-            self.log_test("Monthly Reports - Available Months (Pro)", False, f"Request failed: {error}")
+            self.log_test("Monthly Reports - History (Pro)", False, f"Request failed: {error}")
             return False
         
         if response.status_code == 200:
             data = response.json()
-            if "months" in data and isinstance(data["months"], list):
-                self.log_test("Monthly Reports - Available Months (Pro)", True, f"Retrieved {len(data['months'])} available months")
+            if "generated" in data and "available" in data:
+                if isinstance(data["generated"], list) and isinstance(data["available"], list):
+                    self.log_test("Monthly Reports - History (Pro)", True, f"Retrieved {len(data['generated'])} generated, {len(data['available'])} available months")
+                else:
+                    self.log_test("Monthly Reports - History (Pro)", False, f"Invalid response structure: {data}")
+                    return False
             else:
-                self.log_test("Monthly Reports - Available Months (Pro)", False, f"Invalid response structure: {data}")
+                self.log_test("Monthly Reports - History (Pro)", False, f"Missing generated/available fields: {data}")
                 return False
         else:
-            self.log_test("Monthly Reports - Available Months (Pro)", False, f"Status code: {response.status_code} - {response.text}")
+            self.log_test("Monthly Reports - History (Pro)", False, f"Status code: {response.status_code} - {response.text}")
             return False
         
-        # Test 2: POST /api/reports/monthly
-        report_data = {
-            "year": 2025,
-            "month": 12
-        }
-        
-        response, success, error = self.make_request("POST", "/reports/monthly", report_data, headers)
+        # Test 2: GET /api/reports/monthly?month=2025-12 (First call - should generate)
+        response, success, error = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
         
         if not success:
             self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Request failed: {error}")
@@ -1341,58 +1340,74 @@ class NutripilotAPITester:
         if response.status_code == 200:
             data = response.json()
             
-            # Verify report structure according to review request
-            required_sections = ["summary", "averages", "targets", "weight_progress", "daily_breakdown"]
+            # Verify report structure according to review request - all 7 sections
+            required_sections = ["overview", "consistency", "weight_progress", "macro_balance", "micro_summary", "patterns", "recommendations"]
             missing_sections = [section for section in required_sections if section not in data]
             
             if missing_sections:
                 self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing sections: {missing_sections}")
                 return False
             
-            # Verify summary structure
-            summary = data.get("summary", {})
-            summary_fields = ["days_in_month", "days_logged", "logging_rate_pct", "total_entries", "goal_adherence_pct", "current_streak", "longest_streak"]
-            missing_summary_fields = [field for field in summary_fields if field not in summary]
-            
-            if missing_summary_fields:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing summary fields: {missing_summary_fields}")
+            # Verify snapshot metadata
+            if "snapshot_id" not in data or "generated_at" not in data:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Missing snapshot_id or generated_at")
                 return False
             
-            # Verify averages structure
-            averages = data.get("averages", {})
-            averages_fields = ["calories", "protein", "carbs", "fats"]
-            missing_averages_fields = [field for field in averages_fields if field not in averages]
+            # Store snapshot details for persistence test
+            first_snapshot_id = data["snapshot_id"]
+            first_generated_at = data["generated_at"]
             
-            if missing_averages_fields:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing averages fields: {missing_averages_fields}")
+            # Verify recommendations is an array of 1-7 strings
+            recommendations = data.get("recommendations", [])
+            if not isinstance(recommendations, list):
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendations should be array, got: {type(recommendations)}")
                 return False
             
-            # Verify targets structure
-            targets = data.get("targets", {})
-            targets_fields = ["calories", "protein", "carbs", "fats", "goal"]
-            missing_targets_fields = [field for field in targets_fields if field not in targets]
-            
-            if missing_targets_fields:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing targets fields: {missing_targets_fields}")
+            if len(recommendations) < 1 or len(recommendations) > 7:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendations should be 1-7 items, got: {len(recommendations)}")
                 return False
             
-            # Verify weight_progress structure
-            weight_progress = data.get("weight_progress", {})
-            weight_fields = ["start_weight", "end_weight", "change", "entries_count"]
-            missing_weight_fields = [field for field in weight_fields if field not in weight_progress]
+            for rec in recommendations:
+                if not isinstance(rec, str):
+                    self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendation should be string, got: {type(rec)}")
+                    return False
             
-            if missing_weight_fields:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing weight_progress fields: {missing_weight_fields}")
+            # Verify patterns structure
+            patterns = data.get("patterns", {})
+            if "detected" not in patterns or "insights" not in patterns:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Patterns missing detected or insights arrays")
                 return False
             
-            # Verify daily_breakdown is an array
-            daily_breakdown = data.get("daily_breakdown", [])
-            if not isinstance(daily_breakdown, list):
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"daily_breakdown should be array, got: {type(daily_breakdown)}")
+            if not isinstance(patterns["detected"], list) or not isinstance(patterns["insights"], list):
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Patterns detected/insights should be arrays")
                 return False
             
-            self.log_test("Monthly Reports - Generate Report (Pro)", True, f"Report generated with all required sections for {report_data['month']}/{report_data['year']}")
-            return True
+            self.log_test("Monthly Reports - Generate Report (Pro)", True, f"Report generated with all 7 sections for 2025-12")
+            
+            # Test 3: GET /api/reports/monthly?month=2025-12 (Second call - should return same snapshot)
+            response2, success2, error2 = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
+            
+            if not success2:
+                self.log_test("Monthly Reports - Snapshot Persistence", False, f"Second request failed: {error2}")
+                return False
+            
+            if response2.status_code == 200:
+                data2 = response2.json()
+                
+                # Verify same snapshot is returned
+                if data2.get("snapshot_id") != first_snapshot_id:
+                    self.log_test("Monthly Reports - Snapshot Persistence", False, f"Different snapshot_id: {data2.get('snapshot_id')} vs {first_snapshot_id}")
+                    return False
+                
+                if data2.get("generated_at") != first_generated_at:
+                    self.log_test("Monthly Reports - Snapshot Persistence", False, f"Different generated_at: {data2.get('generated_at')} vs {first_generated_at}")
+                    return False
+                
+                self.log_test("Monthly Reports - Snapshot Persistence", True, "Same snapshot returned on subsequent calls")
+                return True
+            else:
+                self.log_test("Monthly Reports - Snapshot Persistence", False, f"Second call failed: {response2.status_code}")
+                return False
         else:
             self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Status code: {response.status_code} - {response.text}")
             return False
