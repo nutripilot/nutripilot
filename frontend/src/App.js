@@ -1372,7 +1372,7 @@ function ResetPasswordView({ setCurrentView }) {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-header">
-            <h1 className="brand-title">Nutripilot</h1>
+            <Logo variant="full" size="lg" centered />
             <p className="auth-subtitle">Reset Password</p>
           </div>
           <div style={{textAlign: 'center', padding: '30px 20px'}}>
@@ -1400,7 +1400,7 @@ function ResetPasswordView({ setCurrentView }) {
     <div className="auth-container">
       <div className="auth-card">
         <div className="auth-header">
-          <h1 className="brand-title">Nutripilot</h1>
+          <Logo variant="full" size="lg" centered />
           <p className="auth-subtitle">Reset Password</p>
         </div>
 
