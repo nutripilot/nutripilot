@@ -5,6 +5,7 @@ import { FoodSearchModal } from './FoodSearchModal';
 import { WeightChart } from './WeightChart';
 import { BarcodeScanner } from './BarcodeScanner';
 import { ProductResult } from './ProductResult';
+import Logo, { ResponsiveLogo } from './components/Logo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
