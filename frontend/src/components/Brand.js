@@ -29,9 +29,9 @@ const Brand = ({
 
   // Font size mapping
   const fontSizeMap = {
-    auth: '26px',
-    header: '20px',
-    mobile: '18px'
+    auth: '32px',
+    header: '22px',
+    mobile: '20px'
   };
 
   const height = sizeMap[size] || sizeMap.header;
