@@ -2410,11 +2410,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
   return (
     <nav className="nav-header">
       <div className="nav-brand">
-        <img
-  src="/assets/nutripilot.svg"
-  alt="Nutripilot"
-  className="h-8 w-auto"
-/>
+        <ResponsiveLogo />
       </div>
       
       <div className="nav-links">
