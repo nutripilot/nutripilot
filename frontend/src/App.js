@@ -571,7 +571,7 @@ function LoginView({ setToken, setCurrentView }) {
     <div className="auth-container">
       <div className="auth-card">
         <div className="auth-header">
-          <h1 className="brand-title">Nutripilot</h1>
+          <Logo variant="full" size="lg" centered />
           <p className="auth-subtitle">AI-Powered Meal Planning</p>
         </div>
 
