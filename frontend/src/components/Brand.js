@@ -22,8 +22,8 @@ const Brand = ({
 }) => {
   // Size configurations (height in pixels) per spec
   const sizeMap = {
-    auth: 44,      // Login, Signup, Welcome, Forgot Password
-    header: 30,    // Desktop header
+    auth: 48,      // Login, Signup, Welcome, Forgot Password
+    header: 32,    // Desktop header
     mobile: 28     // Mobile header icon-only
   };
 
