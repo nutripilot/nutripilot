@@ -1,7 +1,7 @@
 import React from 'react';
 
-// Import the SVG logo
-import logoSvg from '../assets/nutripilot.svg';
+// Logo path - using public assets folder
+const LOGO_PATH = '/nutripilot.svg';
 
 /**
  * NutriPilot Logo Component
@@ -44,7 +44,8 @@ const Logo = ({
   const logoImageStyle = {
     height: `${height}px`,
     width: 'auto',
-    objectFit: 'contain'
+    objectFit: 'contain',
+    borderRadius: '8px'
   };
 
   const textStyle = {
@@ -61,7 +62,7 @@ const Logo = ({
     return (
       <div style={containerStyle} className={className}>
         <img 
-          src={logoSvg} 
+          src={LOGO_PATH} 
           alt="NutriPilot" 
           style={logoImageStyle}
         />
@@ -73,7 +74,7 @@ const Logo = ({
   return (
     <div style={containerStyle} className={className}>
       <img 
-        src={logoSvg} 
+        src={LOGO_PATH} 
         alt="NutriPilot" 
         style={logoImageStyle}
       />
