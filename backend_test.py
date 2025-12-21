@@ -1497,36 +1497,44 @@ class NutripilotAPITester:
         pro_token = data["token"]
         headers = {"Authorization": f"Bearer {pro_token}"}
         
-        # Test invalid month (13)
-        invalid_month_data = {
-            "year": 2025,
-            "month": 13
-        }
-        
-        response, success, error = self.make_request("POST", "/reports/monthly", invalid_month_data, headers)
+        # Test invalid month format (should be YYYY-MM)
+        response, success, error = self.make_request("GET", "/reports/monthly?month=invalid-format", headers=headers)
         
         if not success:
-            self.log_test("Monthly Reports - Invalid Month", False, f"Request failed: {error}")
+            self.log_test("Monthly Reports - Invalid Month Format", False, f"Request failed: {error}")
             return False
         
         if response.status_code == 400:
             data = response.json()
-            if "detail" in data and "month" in data["detail"].lower():
-                self.log_test("Monthly Reports - Invalid Month", True, f"Correctly rejected invalid month: {data['detail']}")
+            if "detail" in data and ("invalid" in data["detail"].lower() or "format" in data["detail"].lower()):
+                self.log_test("Monthly Reports - Invalid Month Format", True, f"Correctly rejected invalid format: {data['detail']}")
             else:
-                self.log_test("Monthly Reports - Invalid Month", False, f"Wrong error message: {data}")
+                self.log_test("Monthly Reports - Invalid Month Format", False, f"Wrong error message: {data}")
                 return False
         else:
-            self.log_test("Monthly Reports - Invalid Month", False, f"Expected 400, got: {response.status_code}")
+            self.log_test("Monthly Reports - Invalid Month Format", False, f"Expected 400, got: {response.status_code}")
+            return False
+        
+        # Test invalid month (13)
+        response, success, error = self.make_request("GET", "/reports/monthly?month=2025-13", headers=headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Invalid Month Number", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and ("invalid" in data["detail"].lower() or "month" in data["detail"].lower()):
+                self.log_test("Monthly Reports - Invalid Month Number", True, f"Correctly rejected invalid month: {data['detail']}")
+            else:
+                self.log_test("Monthly Reports - Invalid Month Number", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Invalid Month Number", False, f"Expected 400, got: {response.status_code}")
             return False
         
         # Test invalid year (too old)
-        invalid_year_data = {
-            "year": 2019,
-            "month": 12
-        }
-        
-        response, success, error = self.make_request("POST", "/reports/monthly", invalid_year_data, headers)
+        response, success, error = self.make_request("GET", "/reports/monthly?month=2019-12", headers=headers)
         
         if not success:
             self.log_test("Monthly Reports - Invalid Year", False, f"Request failed: {error}")
@@ -1534,7 +1542,7 @@ class NutripilotAPITester:
         
         if response.status_code == 400:
             data = response.json()
-            if "detail" in data and "year" in data["detail"].lower():
+            if "detail" in data and ("invalid" in data["detail"].lower() or "month" in data["detail"].lower()):
                 self.log_test("Monthly Reports - Invalid Year", True, f"Correctly rejected invalid year: {data['detail']}")
                 return True
             else:
