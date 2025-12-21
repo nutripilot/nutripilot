@@ -173,7 +173,7 @@ function App() {
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} />}
       {currentView === 'favorites' && <FavoritesView token={token} />}
-      {currentView === 'reports' && <ReportsView token={token} user={user} />}
+      {currentView === 'reports' && <ReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} />}
       {currentView === 'pricing' && <PricingView token={token} subscription={subscription} />}
       {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} />}
