@@ -2410,7 +2410,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
   return (
     <nav className="nav-header">
       <div className="nav-brand">
-        <ResponsiveLogo />
+        <ResponsiveBrand />
       </div>
       
       <div className="nav-links">
