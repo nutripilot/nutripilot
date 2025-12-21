@@ -1280,6 +1280,260 @@ class NutripilotAPITester:
             self.log_test("Barcode Scan - Alternative", False, f"Status code: {response.status_code}, Response: {response.text}")
             return False
     
+    # ==================== MONTHLY REPORTS TESTS ====================
+    
+    def test_monthly_reports_pro_user(self):
+        """Test Monthly Reports - Pro User Access"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Monthly Reports - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Monthly Reports - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        
+        # Test 1: GET /api/reports/available-months
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        response, success, error = self.make_request("GET", "/reports/available-months", headers=headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Available Months (Pro)", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "months" in data and isinstance(data["months"], list):
+                self.log_test("Monthly Reports - Available Months (Pro)", True, f"Retrieved {len(data['months'])} available months")
+            else:
+                self.log_test("Monthly Reports - Available Months (Pro)", False, f"Invalid response structure: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Available Months (Pro)", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+        
+        # Test 2: POST /api/reports/monthly
+        report_data = {
+            "year": 2025,
+            "month": 12
+        }
+        
+        response, success, error = self.make_request("POST", "/reports/monthly", report_data, headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Verify report structure according to review request
+            required_sections = ["summary", "averages", "targets", "weight_progress", "daily_breakdown"]
+            missing_sections = [section for section in required_sections if section not in data]
+            
+            if missing_sections:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing sections: {missing_sections}")
+                return False
+            
+            # Verify summary structure
+            summary = data.get("summary", {})
+            summary_fields = ["days_in_month", "days_logged", "logging_rate_pct", "total_entries", "goal_adherence_pct", "current_streak", "longest_streak"]
+            missing_summary_fields = [field for field in summary_fields if field not in summary]
+            
+            if missing_summary_fields:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing summary fields: {missing_summary_fields}")
+                return False
+            
+            # Verify averages structure
+            averages = data.get("averages", {})
+            averages_fields = ["calories", "protein", "carbs", "fats"]
+            missing_averages_fields = [field for field in averages_fields if field not in averages]
+            
+            if missing_averages_fields:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing averages fields: {missing_averages_fields}")
+                return False
+            
+            # Verify targets structure
+            targets = data.get("targets", {})
+            targets_fields = ["calories", "protein", "carbs", "fats", "goal"]
+            missing_targets_fields = [field for field in targets_fields if field not in targets]
+            
+            if missing_targets_fields:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing targets fields: {missing_targets_fields}")
+                return False
+            
+            # Verify weight_progress structure
+            weight_progress = data.get("weight_progress", {})
+            weight_fields = ["start_weight", "end_weight", "change", "entries_count"]
+            missing_weight_fields = [field for field in weight_fields if field not in weight_progress]
+            
+            if missing_weight_fields:
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing weight_progress fields: {missing_weight_fields}")
+                return False
+            
+            # Verify daily_breakdown is an array
+            daily_breakdown = data.get("daily_breakdown", [])
+            if not isinstance(daily_breakdown, list):
+                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"daily_breakdown should be array, got: {type(daily_breakdown)}")
+                return False
+            
+            self.log_test("Monthly Reports - Generate Report (Pro)", True, f"Report generated with all required sections for {report_data['month']}/{report_data['year']}")
+            return True
+        else:
+            self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+    
+    def test_monthly_reports_non_pro_user(self):
+        """Test Monthly Reports - Non-Pro User Access (Should be blocked)"""
+        # Test with Non-Pro user credentials from review request
+        non_pro_email = "nonpro@test.com"
+        non_pro_password = "Test123456"
+        
+        # Login as Non-Pro user
+        login_data = {
+            "email": non_pro_email,
+            "password": non_pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Monthly Reports - Non-Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Monthly Reports - Non-Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        non_pro_token = data["token"]
+        
+        # Test 1: GET /api/reports/available-months (should return 403)
+        headers = {"Authorization": f"Bearer {non_pro_token}"}
+        response, success, error = self.make_request("GET", "/reports/available-months", headers=headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "pro" in data["detail"].lower():
+                self.log_test("Monthly Reports - Available Months (Non-Pro)", True, f"Correctly blocked Non-Pro user: {data['detail']}")
+            else:
+                self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Expected 403, got: {response.status_code}")
+            return False
+        
+        # Test 2: POST /api/reports/monthly (should return 403)
+        report_data = {
+            "year": 2025,
+            "month": 12
+        }
+        
+        response, success, error = self.make_request("POST", "/reports/monthly", report_data, headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Generate Report (Non-Pro)", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "pro" in data["detail"].lower():
+                self.log_test("Monthly Reports - Generate Report (Non-Pro)", True, f"Correctly blocked Non-Pro user: {data['detail']}")
+                return True
+            else:
+                self.log_test("Monthly Reports - Generate Report (Non-Pro)", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Generate Report (Non-Pro)", False, f"Expected 403, got: {response.status_code}")
+            return False
+    
+    def test_monthly_reports_invalid_data(self):
+        """Test Monthly Reports - Invalid Data Validation"""
+        # Use Pro user for this test
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success or response.status_code != 200:
+            self.log_test("Monthly Reports - Invalid Data Test Setup", False, "Failed to login as Pro user")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test invalid month (13)
+        invalid_month_data = {
+            "year": 2025,
+            "month": 13
+        }
+        
+        response, success, error = self.make_request("POST", "/reports/monthly", invalid_month_data, headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Invalid Month", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and "month" in data["detail"].lower():
+                self.log_test("Monthly Reports - Invalid Month", True, f"Correctly rejected invalid month: {data['detail']}")
+            else:
+                self.log_test("Monthly Reports - Invalid Month", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Invalid Month", False, f"Expected 400, got: {response.status_code}")
+            return False
+        
+        # Test invalid year (too old)
+        invalid_year_data = {
+            "year": 2019,
+            "month": 12
+        }
+        
+        response, success, error = self.make_request("POST", "/reports/monthly", invalid_year_data, headers)
+        
+        if not success:
+            self.log_test("Monthly Reports - Invalid Year", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and "year" in data["detail"].lower():
+                self.log_test("Monthly Reports - Invalid Year", True, f"Correctly rejected invalid year: {data['detail']}")
+                return True
+            else:
+                self.log_test("Monthly Reports - Invalid Year", False, f"Wrong error message: {data}")
+                return False
+        else:
+            self.log_test("Monthly Reports - Invalid Year", False, f"Expected 400, got: {response.status_code}")
+            return False
+
     # ==================== ONBOARDING UNIT SELECTION TESTS ====================
     
     def test_onboarding_unit_selection_flow(self):
