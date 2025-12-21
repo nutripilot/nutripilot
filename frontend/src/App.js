@@ -2032,7 +2032,7 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <div style={{ marginBottom: '24px' }}>
+          <div style={{ marginBottom: '28px' }}>
             <Brand variant="full" size="auth" centered />
           </div>
           <h1 style={titleStyle}>Welcome to NutriPilot</h1>
