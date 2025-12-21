@@ -8,7 +8,7 @@ const LOGO_PATH = '/nutripilot.svg';
  * 
  * Props:
  * - variant: 'full' (icon + text) | 'icon' (icon only)
- * - size: 'auth' (44px) | 'header' (30px) | 'mobile' (28px)
+ * - size: 'auth' (56px) | 'header' (36px) | 'mobile' (32px)
  * - centered: boolean - center the logo
  * - darkMode: boolean - adjust text for dark backgrounds
  */
