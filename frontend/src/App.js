@@ -572,7 +572,7 @@ function LoginView({ setToken, setCurrentView }) {
       <div className="auth-card">
         <div className="auth-header">
           <Brand variant="full" size="auth" centered />
-          <p className="auth-subtitle">AI-Powered Meal Planning</p>
+          <p className="auth-subtitle" style={{ marginTop: '24px' }}>AI-Powered Meal Planning</p>
         </div>
 
         {/* Google Sign In Button */}
