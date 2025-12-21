@@ -2,198 +2,569 @@ import React, { useState, useEffect, useCallback } from 'react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-// Simple bar chart component
-const BarChart = ({ data, maxValue, color, label }) => {
-  const height = maxValue > 0 ? (data / maxValue) * 100 : 0;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
-      <div style={{ 
-        height: '120px', 
-        width: '100%', 
-        display: 'flex', 
-        alignItems: 'flex-end', 
-        justifyContent: 'center' 
-      }}>
-        <div style={{
-          width: '60%',
-          height: `${Math.min(height, 100)}%`,
-          backgroundColor: color,
-          borderRadius: '4px 4px 0 0',
-          minHeight: data > 0 ? '4px' : '0',
-          transition: 'height 0.3s ease'
-        }} />
-      </div>
-      <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>{label}</div>
-    </div>
-  );
-};
+// ==================== REUSABLE COMPONENTS ====================
 
-// Stat card component
-const StatCard = ({ title, value, subtitle, color, icon }) => (
-  <div style={{
+const Card = ({ title, children, className = '' }) => (
+  <div className={`report-card ${className}`} style={{
     background: 'white',
     borderRadius: '12px',
-    padding: '20px',
+    padding: '24px',
     boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-    flex: 1,
-    minWidth: '140px'
+    marginBottom: '20px'
   }}>
-    <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-      {icon && <span style={{ marginRight: '6px' }}>{icon}</span>}
-      {title}
-    </div>
-    <div style={{ fontSize: '28px', fontWeight: '700', color: color || 'var(--text-primary)' }}>
-      {value}
-    </div>
-    {subtitle && (
-      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-        {subtitle}
-      </div>
-    )}
+    {title && <h3 style={{ 
+      fontSize: '18px', 
+      fontWeight: '600', 
+      marginBottom: '16px', 
+      color: 'var(--text-primary)',
+      margin: '0 0 16px 0'
+    }}>{title}</h3>}
+    {children}
   </div>
 );
 
-// Progress ring component
-const ProgressRing = ({ percentage, size = 80, strokeWidth = 8, color }) => {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const offset = circumference - (percentage / 100) * circumference;
-  
+const StatBox = ({ label, value, subtext, color }) => (
+  <div style={{ textAlign: 'center', flex: 1, minWidth: '100px' }}>
+    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</div>
+    <div style={{ fontSize: '28px', fontWeight: '700', color: color || 'var(--text-primary)' }}>{value}</div>
+    {subtext && <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{subtext}</div>}
+  </div>
+);
+
+const InsightList = ({ insights }) => {
+  if (!insights || insights.length === 0) return null;
   return (
-    <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="#e5e7eb"
-        strokeWidth={strokeWidth}
-      />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-      />
-    </svg>
+    <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+      {insights.map((insight, i) => (
+        <div key={i} style={{ 
+          fontSize: '14px', 
+          color: 'var(--text-secondary)', 
+          marginBottom: '6px',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '8px'
+        }}>
+          <span style={{ color: 'var(--brand-primary)' }}>•</span>
+          <span>{insight}</span>
+        </div>
+      ))}
+    </div>
   );
 };
 
-// Daily calendar heatmap
-const CalendarHeatmap = ({ dailyData, year, month }) => {
-  const getColor = (logged, calories, target) => {
-    if (!logged) return '#f3f4f6';
-    const ratio = calories / target;
-    if (ratio < 0.5) return '#fecaca'; // Too low - light red
-    if (ratio < 0.9) return '#fde68a'; // Below target - yellow
-    if (ratio <= 1.1) return '#86efac'; // On target - green
-    return '#fdba74'; // Over target - orange
-  };
-
-  const firstDay = new Date(year, month - 1, 1).getDay();
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const weeks = Math.ceil((firstDay + daysInMonth) / 7);
-  
-  const cells = [];
-  let dayCounter = 1;
-  
-  for (let week = 0; week < weeks; week++) {
-    for (let day = 0; day < 7; day++) {
-      const cellIndex = week * 7 + day;
-      if (cellIndex < firstDay || dayCounter > daysInMonth) {
-        cells.push(<div key={`empty-${cellIndex}`} style={{ width: '28px', height: '28px' }} />);
-      } else {
-        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(dayCounter).padStart(2, '0')}`;
-        const dayData = dailyData.find(d => d.date === dateStr);
-        const logged = dayData?.logged || false;
-        const calories = dayData?.calories || 0;
-        
-        cells.push(
-          <div
-            key={dateStr}
-            title={`${dateStr}: ${logged ? `${calories} cal` : 'Not logged'}`}
-            style={{
-              width: '28px',
-              height: '28px',
-              backgroundColor: getColor(logged, calories, 2000),
-              borderRadius: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '10px',
-              color: logged ? 'var(--text-primary)' : 'var(--text-muted)',
-              cursor: 'default'
-            }}
-          >
-            {dayCounter}
-          </div>
-        );
-        dayCounter++;
-      }
-    }
-  }
-  
+const ProgressBar = ({ value, max, color, label }) => {
+  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
   return (
-    <div>
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <div key={i} style={{ 
-            width: '28px', 
-            textAlign: 'center', 
-            fontSize: '11px', 
-            color: 'var(--text-muted)',
-            fontWeight: '500'
-          }}>
-            {d}
-          </div>
-        ))}
+    <div style={{ marginBottom: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{label}</span>
+        <span style={{ fontSize: '13px', fontWeight: '500' }}>{value}g / {max}g</span>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-        {cells}
-      </div>
-      <div style={{ display: 'flex', gap: '12px', marginTop: '12px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-        <span><span style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: '#f3f4f6', borderRadius: '2px', marginRight: '4px' }}></span>Not logged</span>
-        <span><span style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: '#86efac', borderRadius: '2px', marginRight: '4px' }}></span>On target</span>
-        <span><span style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: '#fde68a', borderRadius: '2px', marginRight: '4px' }}></span>Below</span>
-        <span><span style={{ display: 'inline-block', width: '12px', height: '12px', backgroundColor: '#fdba74', borderRadius: '2px', marginRight: '4px' }}></span>Over</span>
+      <div style={{ height: '8px', backgroundColor: '#e5e7eb', borderRadius: '4px', overflow: 'hidden' }}>
+        <div style={{ 
+          width: `${pct}%`, 
+          height: '100%', 
+          backgroundColor: color,
+          borderRadius: '4px',
+          transition: 'width 0.3s ease'
+        }} />
       </div>
     </div>
   );
 };
 
-export function ReportsView({ token, user }) {
-  const [availableMonths, setAvailableMonths] = useState([]);
+const MacroPieChart = ({ protein, carbs, fats }) => {
+  const total = protein + carbs + fats;
+  if (total === 0) return null;
+  
+  const proteinPct = (protein / total) * 100;
+  const carbsPct = (carbs / total) * 100;
+  const fatsPct = (fats / total) * 100;
+  
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+      <div style={{
+        width: '80px',
+        height: '80px',
+        borderRadius: '50%',
+        background: `conic-gradient(
+          #3b82f6 0% ${proteinPct}%,
+          #22c55e ${proteinPct}% ${proteinPct + carbsPct}%,
+          #f59e0b ${proteinPct + carbsPct}% 100%
+        )`
+      }} />
+      <div style={{ fontSize: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+          <div style={{ width: '10px', height: '10px', backgroundColor: '#3b82f6', borderRadius: '2px' }} />
+          <span>Protein {Math.round(proteinPct)}%</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+          <div style={{ width: '10px', height: '10px', backgroundColor: '#22c55e', borderRadius: '2px' }} />
+          <span>Carbs {Math.round(carbsPct)}%</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ width: '10px', height: '10px', backgroundColor: '#f59e0b', borderRadius: '2px' }} />
+          <span>Fats {Math.round(fatsPct)}%</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== SECTION COMPONENTS ====================
+
+const OverviewSection = ({ data }) => (
+  <Card title="📊 Overview">
+    <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '16px' }}>
+      <StatBox 
+        label="Days Logged" 
+        value={`${data.days_logged}/${data.days_in_month}`}
+        subtext={`${Math.round((data.days_logged / data.days_in_month) * 100)}% tracked`}
+      />
+      <StatBox 
+        label="Avg Daily Calories" 
+        value={data.avg_daily_calories}
+        subtext={`Target: ${data.calorie_target}`}
+        color={Math.abs(data.calorie_diff_pct) <= 10 ? '#22c55e' : '#eab308'}
+      />
+      <StatBox 
+        label="Meals Logged" 
+        value={data.total_entries}
+      />
+      <StatBox 
+        label="Goal" 
+        value={data.goal.charAt(0).toUpperCase() + data.goal.slice(1)}
+      />
+    </div>
+    <InsightList insights={data.insights} />
+  </Card>
+);
+
+const ConsistencySection = ({ data }) => (
+  <Card title="📅 Consistency">
+    <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '16px' }}>
+      <StatBox 
+        label="Logging Rate" 
+        value={`${data.logging_rate_pct}%`}
+        color={data.logging_rate_pct >= 70 ? '#22c55e' : data.logging_rate_pct >= 50 ? '#eab308' : '#ef4444'}
+      />
+      <StatBox 
+        label="Longest Streak" 
+        value={`${data.longest_streak} days`}
+      />
+      <StatBox 
+        label="Best Day" 
+        value={data.best_day}
+      />
+    </div>
+    
+    {/* Day of week breakdown */}
+    <div style={{ marginTop: '16px' }}>
+      <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Days by Weekday</div>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        {Object.entries(data.day_of_week_breakdown).map(([day, count]) => (
+          <div key={day} style={{ 
+            flex: 1, 
+            textAlign: 'center',
+            padding: '8px 4px',
+            backgroundColor: count > 0 ? 'rgba(34, 197, 94, 0.1)' : '#f3f4f6',
+            borderRadius: '6px'
+          }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{day}</div>
+            <div style={{ fontSize: '16px', fontWeight: '600', color: count > 0 ? '#22c55e' : 'var(--text-muted)' }}>{count}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <InsightList insights={data.insights} />
+  </Card>
+);
+
+const WeightProgressSection = ({ data, unitsSystem }) => {
+  const formatWeight = (kg) => {
+    if (kg === null || kg === undefined) return '—';
+    if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
+    return `${kg.toFixed(1)} kg`;
+  };
+  
+  const formatChange = (kg) => {
+    if (kg === null || kg === undefined) return '—';
+    const prefix = kg > 0 ? '+' : '';
+    if (unitsSystem === 'imperial') return `${prefix}${(kg * 2.20462).toFixed(1)} lb`;
+    return `${prefix}${kg.toFixed(1)} kg`;
+  };
+
+  return (
+    <Card title="⚖️ Weight & Goal Progress">
+      <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' }}>
+        <StatBox 
+          label="Start Weight" 
+          value={formatWeight(data.start_weight_kg)}
+        />
+        <div style={{ fontSize: '24px', color: 'var(--text-muted)' }}>→</div>
+        <StatBox 
+          label="End Weight" 
+          value={formatWeight(data.end_weight_kg)}
+        />
+        {data.change_kg !== null && (
+          <div style={{
+            padding: '12px 20px',
+            borderRadius: '8px',
+            backgroundColor: data.goal === 'lose' 
+              ? (data.change_kg < 0 ? '#dcfce7' : '#fef3c7')
+              : data.goal === 'gain'
+                ? (data.change_kg > 0 ? '#dcfce7' : '#fef3c7')
+                : Math.abs(data.change_kg) < 0.5 ? '#dcfce7' : '#fef3c7'
+          }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Change</div>
+            <div style={{ fontSize: '20px', fontWeight: '700' }}>{formatChange(data.change_kg)}</div>
+          </div>
+        )}
+      </div>
+      
+      <div style={{ marginTop: '16px' }}>
+        <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Goal Adherence</div>
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ 
+              width: '36px', 
+              height: '36px', 
+              borderRadius: '50%', 
+              backgroundColor: '#dcfce7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '600',
+              color: '#22c55e'
+            }}>{data.days_on_target}</div>
+            <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>On target</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ 
+              width: '36px', 
+              height: '36px', 
+              borderRadius: '50%', 
+              backgroundColor: '#fef3c7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '600',
+              color: '#eab308'
+            }}>{data.days_over_target}</div>
+            <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Over</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ 
+              width: '36px', 
+              height: '36px', 
+              borderRadius: '50%', 
+              backgroundColor: '#dbeafe',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '600',
+              color: '#3b82f6'
+            }}>{data.days_under_target}</div>
+            <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Under</span>
+          </div>
+        </div>
+      </div>
+      <InsightList insights={data.insights} />
+    </Card>
+  );
+};
+
+const MacroBalanceSection = ({ data }) => (
+  <Card title="🥗 Macro Balance">
+    <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+      <div style={{ flex: 1, minWidth: '200px' }}>
+        <ProgressBar 
+          value={Math.round(data.avg_protein_g)} 
+          max={data.protein_target_g} 
+          color="#3b82f6" 
+          label="Protein"
+        />
+        <ProgressBar 
+          value={Math.round(data.avg_carbs_g)} 
+          max={data.carbs_target_g} 
+          color="#22c55e" 
+          label="Carbs"
+        />
+        <ProgressBar 
+          value={Math.round(data.avg_fats_g)} 
+          max={data.fats_target_g} 
+          color="#f59e0b" 
+          label="Fats"
+        />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <MacroPieChart 
+          protein={data.avg_protein_g * 4}
+          carbs={data.avg_carbs_g * 4}
+          fats={data.avg_fats_g * 9}
+        />
+      </div>
+    </div>
+    <InsightList insights={data.insights} />
+  </Card>
+);
+
+const MicroSummarySection = ({ data }) => (
+  <Card title="🧪 Micronutrient Summary">
+    <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
+      {data.top_low && data.top_low.length > 0 && (
+        <div style={{ flex: 1, minWidth: '200px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '500', color: '#ef4444', marginBottom: '8px' }}>
+            ⚠️ Below Target
+          </div>
+          {data.top_low.map((item, i) => (
+            <div key={i} style={{ 
+              padding: '8px 12px', 
+              backgroundColor: '#fef2f2', 
+              borderRadius: '6px',
+              marginBottom: '6px',
+              fontSize: '13px'
+            }}>
+              <span style={{ fontWeight: '500' }}>{item.nutrient}</span>
+              <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
+                {item.avg}g ({item.pct}% of target)
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {data.top_good && data.top_good.length > 0 && (
+        <div style={{ flex: 1, minWidth: '200px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '500', color: '#22c55e', marginBottom: '8px' }}>
+            ✓ On Target
+          </div>
+          {data.top_good.map((item, i) => (
+            <div key={i} style={{ 
+              padding: '8px 12px', 
+              backgroundColor: '#f0fdf4', 
+              borderRadius: '6px',
+              marginBottom: '6px',
+              fontSize: '13px'
+            }}>
+              <span style={{ fontWeight: '500' }}>{item.nutrient}</span>
+              <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
+                {item.avg}g ({item.pct}% of target)
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+    {(!data.top_low || data.top_low.length === 0) && (!data.top_good || data.top_good.length === 0) && (
+      <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
+        Not enough data to assess micronutrients.
+      </div>
+    )}
+    <InsightList insights={data.insights} />
+  </Card>
+);
+
+const PatternsSection = ({ data }) => (
+  <Card title="🔍 Pattern Detection">
+    {data.detected && data.detected.length > 0 ? (
+      <div style={{ marginBottom: '12px' }}>
+        {data.detected.map((pattern, i) => (
+          <div key={i} style={{
+            padding: '12px 16px',
+            backgroundColor: '#fefce8',
+            borderLeft: '3px solid #eab308',
+            borderRadius: '0 8px 8px 0',
+            marginBottom: '8px'
+          }}>
+            <div style={{ fontWeight: '500', fontSize: '14px', marginBottom: '4px' }}>
+              {pattern.description}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              {pattern.detail}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '12px' }}>
+        No concerning patterns detected.
+      </div>
+    )}
+    <InsightList insights={data.insights} />
+  </Card>
+);
+
+const RecommendationsSection = ({ recommendations }) => (
+  <Card title="✅ Actionable Recommendations">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      {recommendations.map((rec, i) => (
+        <div key={i} style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '12px',
+          padding: '12px 16px',
+          backgroundColor: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '8px'
+        }}>
+          <span style={{ 
+            backgroundColor: 'var(--brand-primary)', 
+            color: 'white', 
+            borderRadius: '50%',
+            width: '24px',
+            height: '24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '12px',
+            fontWeight: '600',
+            flexShrink: 0
+          }}>{i + 1}</span>
+          <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{rec}</span>
+        </div>
+      ))}
+    </div>
+  </Card>
+);
+
+// ==================== HISTORY LIST VIEW ====================
+
+const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
+  const [selectedNewMonth, setSelectedNewMonth] = useState('');
+  
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  
+  return (
+    <div style={{ padding: '24px', maxWidth: '600px', margin: '0 auto' }}>
+      <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '24px' }}>Monthly Reports</h1>
+      
+      {/* Generate new report */}
+      <Card title="Generate New Report">
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <select
+            value={selectedNewMonth}
+            onChange={(e) => setSelectedNewMonth(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: '200px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)',
+              fontSize: '14px'
+            }}
+          >
+            <option value="">Select a month...</option>
+            {history.available.filter(m => !m.generated).map((m) => (
+              <option key={m.month} value={m.month}>{m.label}</option>
+            ))}
+            {/* Also allow current month if it has data */}
+            {history.available.some(m => m.month === currentMonth && !m.generated) && null}
+          </select>
+          <button
+            onClick={() => selectedNewMonth && onGenerateNew(selectedNewMonth)}
+            disabled={!selectedNewMonth}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: selectedNewMonth ? 'var(--brand-primary)' : '#e5e7eb',
+              color: selectedNewMonth ? 'white' : 'var(--text-muted)',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: selectedNewMonth ? 'pointer' : 'not-allowed',
+              fontWeight: '500'
+            }}
+          >
+            Generate
+          </button>
+        </div>
+        {history.available.filter(m => !m.generated).length === 0 && (
+          <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-muted)' }}>
+            All available months have been generated.
+          </div>
+        )}
+      </Card>
+      
+      {/* Generated reports */}
+      <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px', marginTop: '24px' }}>
+        Generated Reports
+      </h2>
+      
+      {history.generated.length === 0 ? (
+        <Card>
+          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '32px', marginBottom: '12px' }}>📊</div>
+            <div>No reports generated yet.</div>
+            <div style={{ fontSize: '13px', marginTop: '4px' }}>Select a month above to generate your first report.</div>
+          </div>
+        </Card>
+      ) : (
+        history.generated.map((report) => (
+          <div
+            key={report.month}
+            onClick={() => onSelectMonth(report.month)}
+            style={{
+              background: 'white',
+              borderRadius: '12px',
+              padding: '16px 20px',
+              marginBottom: '12px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              cursor: 'pointer',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              transition: 'transform 0.1s ease, box-shadow 0.1s ease'
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: '600', fontSize: '16px' }}>
+                {report.overview?.month_label || report.month}
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                {report.overview?.days_logged || 0} days logged • Generated {new Date(report.generated_at).toLocaleDateString()}
+              </div>
+            </div>
+            <div style={{ color: 'var(--brand-primary)', fontSize: '20px' }}>→</div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+// ==================== MAIN REPORTS VIEW ====================
+
+export function ReportsView({ token, user, setCurrentView }) {
+  const [view, setView] = useState('history'); // 'history' | 'report'
+  const [history, setHistory] = useState({ generated: [], available: [] });
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  
   const unitsSystem = user?.units_system || 'metric';
 
-  // Fetch available months
-  const fetchAvailableMonths = useCallback(async () => {
+  const fetchHistory = useCallback(async () => {
     try {
-      const response = await fetch(`${API_URL}/api/reports/available-months`, {
+      const response = await fetch(`${API_URL}/api/reports/monthly/history`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.detail || 'Failed to fetch available months');
+      if (response.status === 403) {
+        setError('pro_required');
+        setLoading(false);
+        return;
       }
+      
+      if (!response.ok) throw new Error('Failed to fetch history');
       
       const data = await response.json();
-      setAvailableMonths(data.months || []);
-      
-      // Auto-select the most recent month
-      if (data.months && data.months.length > 0) {
-        setSelectedMonth(data.months[0]);
-      }
+      setHistory(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -201,73 +572,80 @@ export function ReportsView({ token, user }) {
     }
   }, [token]);
 
-  // Fetch report for selected month
-  const fetchReport = useCallback(async () => {
-    if (!selectedMonth) return;
-    
+  const fetchReport = useCallback(async (month) => {
     setLoading(true);
     setError('');
     
     try {
-      const response = await fetch(`${API_URL}/api/reports/monthly`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          year: selectedMonth.year,
-          month: selectedMonth.month
-        })
+      const response = await fetch(`${API_URL}/api/reports/monthly?month=${month}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.detail || 'Failed to generate report');
+        throw new Error(data.detail || 'Failed to load report');
       }
       
       const data = await response.json();
       setReport(data);
+      setSelectedMonth(month);
+      setView('report');
+      
+      // Refresh history to show newly generated report
+      fetchHistory();
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [token, selectedMonth]);
+  }, [token, fetchHistory]);
 
   useEffect(() => {
-    fetchAvailableMonths();
-  }, [fetchAvailableMonths]);
+    fetchHistory();
+  }, [fetchHistory]);
 
-  useEffect(() => {
-    if (selectedMonth) {
-      fetchReport();
-    }
-  }, [selectedMonth, fetchReport]);
-
-  // Weight display helper
-  const formatWeight = (kg) => {
-    if (kg === null || kg === undefined) return '—';
-    if (unitsSystem === 'imperial') {
-      return `${(kg * 2.20462).toFixed(1)} lb`;
-    }
-    return `${kg.toFixed(1)} kg`;
-  };
-
-  if (loading && !report) {
+  // Pro-required paywall
+  if (error === 'pro_required') {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '18px', color: 'var(--text-secondary)' }}>Loading reports...</div>
+      <div style={{ padding: '40px', textAlign: 'center', maxWidth: '400px', margin: '0 auto' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
+        <h2 style={{ fontSize: '24px', marginBottom: '8px' }}>Monthly Reports</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
+          Get detailed monthly insights into your nutrition, patterns, and progress.
+        </p>
+        <button
+          onClick={() => setCurrentView('pricing')}
+          style={{
+            padding: '12px 24px',
+            backgroundColor: 'var(--brand-primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            fontSize: '16px'
+          }}
+        >
+          Upgrade to Pro
+        </button>
       </div>
     );
   }
 
-  if (error) {
+  if (loading && !report && history.generated.length === 0) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <div style={{ fontSize: '18px', color: 'var(--text-secondary)' }}>Loading...</div>
+      </div>
+    );
+  }
+
+  if (error && error !== 'pro_required') {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
         <div style={{ fontSize: '18px', color: '#ef4444', marginBottom: '16px' }}>{error}</div>
         <button 
-          onClick={fetchAvailableMonths}
+          onClick={fetchHistory}
           style={{
             padding: '10px 20px',
             backgroundColor: 'var(--brand-primary)',
@@ -283,267 +661,88 @@ export function ReportsView({ token, user }) {
     );
   }
 
-  if (availableMonths.length === 0) {
+  // History list view
+  if (view === 'history') {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
-        <h2 style={{ fontSize: '24px', marginBottom: '8px', color: 'var(--text-primary)' }}>No Reports Yet</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Start logging your meals in the Diary to generate monthly reports.
-        </p>
+      <HistoryList 
+        history={history}
+        onSelectMonth={fetchReport}
+        onGenerateNew={fetchReport}
+      />
+    );
+  }
+
+  // Report view
+  if (view === 'report' && report) {
+    return (
+      <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
+        {/* Header with back button */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: '16px', 
+          marginBottom: '24px' 
+        }}>
+          <button
+            onClick={() => { setView('history'); setReport(null); }}
+            style={{
+              padding: '8px 16px',
+              backgroundColor: 'transparent',
+              border: '1px solid var(--border-color)',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            ← Back
+          </button>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', margin: 0 }}>
+            {report.overview?.month_label || selectedMonth}
+          </h1>
+        </div>
+        
+        {loading && (
+          <div style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            backgroundColor: 'rgba(255,255,255,0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}>
+            <div>Generating report...</div>
+          </div>
+        )}
+        
+        {/* Sections in exact order */}
+        <OverviewSection data={report.overview} />
+        <ConsistencySection data={report.consistency} />
+        <WeightProgressSection data={report.weight_progress} unitsSystem={unitsSystem} />
+        <MacroBalanceSection data={report.macro_balance} />
+        <MicroSummarySection data={report.micro_summary} />
+        <PatternsSection data={report.patterns} />
+        <RecommendationsSection recommendations={report.recommendations} />
+        
+        <div style={{ 
+          textAlign: 'center', 
+          padding: '20px', 
+          color: 'var(--text-muted)', 
+          fontSize: '12px' 
+        }}>
+          Report generated on {new Date(report.generated_at).toLocaleString()}
+        </div>
       </div>
     );
   }
 
-  return (
-    <div style={{ padding: '24px', maxWidth: '900px', margin: '0 auto' }}>
-      {/* Header with month selector */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center', 
-        marginBottom: '24px',
-        flexWrap: 'wrap',
-        gap: '16px'
-      }}>
-        <h1 style={{ fontSize: '28px', fontWeight: '700', color: 'var(--text-primary)', margin: 0 }}>
-          Monthly Report
-        </h1>
-        
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <select
-            value={selectedMonth ? `${selectedMonth.year}-${selectedMonth.month}` : ''}
-            onChange={(e) => {
-              const [year, month] = e.target.value.split('-').map(Number);
-              const found = availableMonths.find(m => m.year === year && m.month === month);
-              setSelectedMonth(found);
-            }}
-            style={{
-              padding: '10px 16px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color)',
-              backgroundColor: 'white',
-              fontSize: '14px',
-              cursor: 'pointer',
-              minWidth: '180px'
-            }}
-          >
-            {availableMonths.map((m) => (
-              <option key={`${m.year}-${m.month}`} value={`${m.year}-${m.month}`}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-          
-          <button
-            onClick={fetchReport}
-            disabled={loading}
-            style={{
-              padding: '10px 16px',
-              backgroundColor: 'var(--brand-primary)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              fontSize: '14px',
-              fontWeight: '500',
-              opacity: loading ? 0.7 : 1
-            }}
-          >
-            {loading ? 'Generating...' : 'Refresh'}
-          </button>
-        </div>
-      </div>
-
-      {report && (
-        <>
-          {/* Summary Stats Row */}
-          <div style={{ 
-            display: 'flex', 
-            gap: '16px', 
-            marginBottom: '24px',
-            flexWrap: 'wrap'
-          }}>
-            <StatCard
-              title="Days Logged"
-              value={`${report.summary.days_logged}/${report.summary.days_in_month}`}
-              subtitle={`${report.summary.logging_rate_pct}% logging rate`}
-              icon="📅"
-            />
-            <StatCard
-              title="Goal Adherence"
-              value={`${report.summary.goal_adherence_pct}%`}
-              subtitle={`Target: ${report.targets.goal}`}
-              color={report.summary.goal_adherence_pct >= 80 ? '#22c55e' : report.summary.goal_adherence_pct >= 50 ? '#eab308' : '#ef4444'}
-              icon="🎯"
-            />
-            <StatCard
-              title="Current Streak"
-              value={`${report.summary.current_streak} days`}
-              subtitle={`Best: ${report.summary.longest_streak} days`}
-              icon="🔥"
-            />
-            <StatCard
-              title="Total Entries"
-              value={report.summary.total_entries}
-              subtitle="meals logged"
-              icon="🍽️"
-            />
-          </div>
-
-          {/* Averages vs Targets */}
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '24px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-            marginBottom: '24px'
-          }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', color: 'var(--text-primary)' }}>
-              Daily Averages vs Targets
-            </h3>
-            
-            <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
-              {/* Calories */}
-              <div style={{ flex: 1, minWidth: '200px', textAlign: 'center' }}>
-                <div style={{ position: 'relative', display: 'inline-block' }}>
-                  <ProgressRing
-                    percentage={Math.min((report.averages.calories / report.targets.calories) * 100, 100)}
-                    size={100}
-                    strokeWidth={10}
-                    color={
-                      Math.abs(report.averages.calories - report.targets.calories) / report.targets.calories <= 0.1
-                        ? '#22c55e'
-                        : '#eab308'
-                    }
-                  />
-                  <div style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%) rotate(0deg)',
-                    fontSize: '16px',
-                    fontWeight: '700'
-                  }}>
-                    {Math.round(report.averages.calories)}
-                  </div>
-                </div>
-                <div style={{ marginTop: '12px' }}>
-                  <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>Calories</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    Target: {report.targets.calories}
-                  </div>
-                </div>
-              </div>
-
-              {/* Macros bars */}
-              <div style={{ flex: 2, minWidth: '300px' }}>
-                <div style={{ display: 'flex', gap: '24px' }}>
-                  {[
-                    { label: 'Protein', value: report.averages.protein, target: report.targets.protein, color: '#3b82f6', unit: 'g' },
-                    { label: 'Carbs', value: report.averages.carbs, target: report.targets.carbs, color: '#22c55e', unit: 'g' },
-                    { label: 'Fats', value: report.averages.fats, target: report.targets.fats, color: '#f59e0b', unit: 'g' }
-                  ].map((macro) => (
-                    <div key={macro.label} style={{ flex: 1, textAlign: 'center' }}>
-                      <BarChart
-                        data={macro.value}
-                        maxValue={macro.target * 1.5}
-                        color={macro.color}
-                        label=""
-                      />
-                      <div style={{ marginTop: '8px' }}>
-                        <div style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                          {Math.round(macro.value)}{macro.unit}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          {macro.label}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          Target: {macro.target}{macro.unit}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Weight Progress */}
-          {(report.weight_progress.start_weight || report.weight_progress.end_weight) && (
-            <div style={{
-              background: 'white',
-              borderRadius: '12px',
-              padding: '24px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-              marginBottom: '24px'
-            }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', color: 'var(--text-primary)' }}>
-                Weight Progress
-              </h3>
-              
-              <div style={{ display: 'flex', gap: '32px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Start</div>
-                  <div style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                    {formatWeight(report.weight_progress.start_weight)}
-                  </div>
-                </div>
-                
-                <div style={{ fontSize: '24px', color: 'var(--text-muted)' }}>→</div>
-                
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>End</div>
-                  <div style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                    {formatWeight(report.weight_progress.end_weight)}
-                  </div>
-                </div>
-                
-                {report.weight_progress.change !== null && (
-                  <div style={{ 
-                    padding: '12px 20px', 
-                    borderRadius: '8px',
-                    backgroundColor: report.weight_progress.change < 0 
-                      ? (report.targets.goal === 'lose' ? '#dcfce7' : '#fef3c7')
-                      : (report.targets.goal === 'gain' ? '#dcfce7' : '#fef3c7')
-                  }}>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '2px' }}>Change</div>
-                    <div style={{ 
-                      fontSize: '20px', 
-                      fontWeight: '700',
-                      color: report.weight_progress.change < 0 
-                        ? (report.targets.goal === 'lose' ? '#22c55e' : '#eab308')
-                        : (report.targets.goal === 'gain' ? '#22c55e' : '#eab308')
-                    }}>
-                      {report.weight_progress.change > 0 ? '+' : ''}{formatWeight(report.weight_progress.change)}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Calendar Heatmap */}
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '24px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-          }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', color: 'var(--text-primary)' }}>
-              Logging Calendar
-            </h3>
-            
-            <CalendarHeatmap
-              dailyData={report.daily_breakdown}
-              year={report.year}
-              month={report.month}
-            />
-          </div>
-        </>
-      )}
-    </div>
-  );
+  return null;
 }
 
 export default ReportsView;
