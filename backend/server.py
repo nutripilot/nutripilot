@@ -3622,6 +3622,297 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==================== MONTHLY REPORTS (Pro Feature) ====================
+
+class MonthlyReportRequest(BaseModel):
+    year: int
+    month: int  # 1-12
+
+async def check_pro_status(user_id: str) -> bool:
+    """Check if user has Pro subscription"""
+    user = await db.users.find_one({"user_id": user_id})
+    return user.get("isPro", False) if user else False
+
+async def generate_monthly_report(user_id: str, year: int, month: int) -> dict:
+    """Generate monthly report data for a user"""
+    from calendar import monthrange
+    
+    # Get the date range for the month
+    _, last_day = monthrange(year, month)
+    start_date = f"{year}-{month:02d}-01"
+    end_date = f"{year}-{month:02d}-{last_day:02d}"
+    
+    # Fetch user profile for targets
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    daily_calorie_target = user.get("daily_calorie_target", 2000)
+    daily_protein_target = user.get("daily_protein_target", 150)
+    daily_carb_target = user.get("daily_carb_target", 250)
+    daily_fat_target = user.get("daily_fat_target", 65)
+    goal = user.get("goal", "maintain")
+    
+    # Fetch all diary entries for the month
+    diary_entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).to_list(length=5000)
+    
+    # Fetch weight entries for the month
+    weight_entries = await db.weight_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).sort("date", 1).to_list(length=100)
+    
+    # Group entries by date
+    daily_data = {}
+    for entry in diary_entries:
+        date = entry.get("date")
+        if date not in daily_data:
+            daily_data[date] = {
+                "calories": 0,
+                "protein": 0,
+                "carbs": 0,
+                "fats": 0,
+                "entries_count": 0
+            }
+        daily_data[date]["calories"] += entry.get("calories", 0)
+        daily_data[date]["protein"] += entry.get("protein", 0)
+        daily_data[date]["carbs"] += entry.get("carbs", 0)
+        daily_data[date]["fats"] += entry.get("fats", 0)
+        daily_data[date]["entries_count"] += 1
+    
+    # Calculate statistics
+    days_logged = len(daily_data)
+    total_days_in_month = last_day
+    
+    # Calculate averages
+    if days_logged > 0:
+        total_calories = sum(d["calories"] for d in daily_data.values())
+        total_protein = sum(d["protein"] for d in daily_data.values())
+        total_carbs = sum(d["carbs"] for d in daily_data.values())
+        total_fats = sum(d["fats"] for d in daily_data.values())
+        
+        avg_calories = round(total_calories / days_logged, 0)
+        avg_protein = round(total_protein / days_logged, 1)
+        avg_carbs = round(total_carbs / days_logged, 1)
+        avg_fats = round(total_fats / days_logged, 1)
+    else:
+        avg_calories = 0
+        avg_protein = 0
+        avg_carbs = 0
+        avg_fats = 0
+    
+    # Calculate goal adherence
+    days_on_target = 0
+    calorie_tolerance = 0.1  # 10% tolerance
+    
+    for date, data in daily_data.items():
+        cal = data["calories"]
+        lower_bound = daily_calorie_target * (1 - calorie_tolerance)
+        upper_bound = daily_calorie_target * (1 + calorie_tolerance)
+        
+        if goal == "lose":
+            # For weight loss, being under target is good
+            if cal <= upper_bound:
+                days_on_target += 1
+        elif goal == "gain":
+            # For weight gain, being at or above target is good
+            if cal >= lower_bound:
+                days_on_target += 1
+        else:
+            # For maintenance, being within range is good
+            if lower_bound <= cal <= upper_bound:
+                days_on_target += 1
+    
+    goal_adherence_pct = round((days_on_target / days_logged * 100), 1) if days_logged > 0 else 0
+    
+    # Calculate streaks
+    sorted_dates = sorted(daily_data.keys())
+    current_streak = 0
+    longest_streak = 0
+    temp_streak = 0
+    
+    for i, date in enumerate(sorted_dates):
+        if i == 0:
+            temp_streak = 1
+        else:
+            prev_date = datetime.strptime(sorted_dates[i-1], "%Y-%m-%d")
+            curr_date = datetime.strptime(date, "%Y-%m-%d")
+            if (curr_date - prev_date).days == 1:
+                temp_streak += 1
+            else:
+                temp_streak = 1
+        longest_streak = max(longest_streak, temp_streak)
+    
+    # Check if current streak extends to today or end of month
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if sorted_dates:
+        last_logged = sorted_dates[-1]
+        last_logged_date = datetime.strptime(last_logged, "%Y-%m-%d")
+        today_date = datetime.strptime(min(today, end_date), "%Y-%m-%d")
+        if (today_date - last_logged_date).days <= 1:
+            current_streak = temp_streak
+    
+    # Weight progress
+    weight_start = weight_entries[0]["weight_kg"] if weight_entries else None
+    weight_end = weight_entries[-1]["weight_kg"] if weight_entries else None
+    weight_change = round(weight_end - weight_start, 2) if (weight_start and weight_end) else None
+    
+    # Build daily breakdown for chart
+    daily_breakdown = []
+    current_date = datetime.strptime(start_date, "%Y-%m-%d")
+    end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+    
+    while current_date <= end_dt:
+        date_str = current_date.strftime("%Y-%m-%d")
+        if date_str in daily_data:
+            daily_breakdown.append({
+                "date": date_str,
+                "calories": round(daily_data[date_str]["calories"], 0),
+                "protein": round(daily_data[date_str]["protein"], 1),
+                "carbs": round(daily_data[date_str]["carbs"], 1),
+                "fats": round(daily_data[date_str]["fats"], 1),
+                "logged": True
+            })
+        else:
+            daily_breakdown.append({
+                "date": date_str,
+                "calories": 0,
+                "protein": 0,
+                "carbs": 0,
+                "fats": 0,
+                "logged": False
+            })
+        current_date += timedelta(days=1)
+    
+    report = {
+        "report_id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "year": year,
+        "month": month,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        
+        # Summary stats
+        "summary": {
+            "days_in_month": total_days_in_month,
+            "days_logged": days_logged,
+            "logging_rate_pct": round((days_logged / total_days_in_month * 100), 1),
+            "total_entries": len(diary_entries),
+            "goal_adherence_pct": goal_adherence_pct,
+            "current_streak": current_streak,
+            "longest_streak": longest_streak
+        },
+        
+        # Averages
+        "averages": {
+            "calories": avg_calories,
+            "protein": avg_protein,
+            "carbs": avg_carbs,
+            "fats": avg_fats
+        },
+        
+        # Targets
+        "targets": {
+            "calories": daily_calorie_target,
+            "protein": daily_protein_target,
+            "carbs": daily_carb_target,
+            "fats": daily_fat_target,
+            "goal": goal
+        },
+        
+        # Weight progress
+        "weight_progress": {
+            "start_weight": weight_start,
+            "end_weight": weight_end,
+            "change": weight_change,
+            "entries_count": len(weight_entries),
+            "entries": weight_entries
+        },
+        
+        # Daily breakdown for charts
+        "daily_breakdown": daily_breakdown
+    }
+    
+    return report
+
+
+@app.post("/api/reports/monthly")
+async def get_monthly_report(request: MonthlyReportRequest, current_user: dict = Depends(get_current_user)):
+    """Generate or fetch monthly report (Pro feature only)"""
+    # Check Pro status
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Monthly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Validate month/year
+    if request.month < 1 or request.month > 12:
+        raise HTTPException(status_code=400, detail="Invalid month")
+    
+    current_year = datetime.now(timezone.utc).year
+    if request.year < 2020 or request.year > current_year + 1:
+        raise HTTPException(status_code=400, detail="Invalid year")
+    
+    # Check if we already have a cached report
+    existing_report = await db.monthly_reports.find_one({
+        "user_id": current_user["user_id"],
+        "year": request.year,
+        "month": request.month
+    }, {"_id": 0})
+    
+    # If report exists and is recent (less than 1 hour old), return cached
+    if existing_report:
+        generated_at = datetime.fromisoformat(existing_report["generated_at"].replace("Z", "+00:00"))
+        if datetime.now(timezone.utc) - generated_at < timedelta(hours=1):
+            return existing_report
+    
+    # Generate new report
+    report = await generate_monthly_report(current_user["user_id"], request.year, request.month)
+    
+    # Cache the report (upsert)
+    await db.monthly_reports.update_one(
+        {"user_id": current_user["user_id"], "year": request.year, "month": request.month},
+        {"$set": report},
+        upsert=True
+    )
+    
+    return report
+
+
+@app.get("/api/reports/available-months")
+async def get_available_report_months(current_user: dict = Depends(get_current_user)):
+    """Get list of months that have diary data for reports"""
+    # Check Pro status
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Monthly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Get distinct year-month combinations from diary entries
+    pipeline = [
+        {"$match": {"user_id": current_user["user_id"]}},
+        {"$project": {
+            "year_month": {"$substr": ["$date", 0, 7]}
+        }},
+        {"$group": {"_id": "$year_month"}},
+        {"$sort": {"_id": -1}}
+    ]
+    
+    result = await db.diary_entries.aggregate(pipeline).to_list(length=100)
+    
+    months = []
+    for item in result:
+        if item["_id"]:
+            year, month = item["_id"].split("-")
+            months.append({
+                "year": int(year),
+                "month": int(month),
+                "label": datetime(int(year), int(month), 1).strftime("%B %Y")
+            })
+    
+    return {"months": months}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
