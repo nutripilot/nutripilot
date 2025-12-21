@@ -20,11 +20,11 @@ const Brand = ({
   darkMode = false,
   className = ''
 }) => {
-  // Size configurations (height in pixels) per spec
+  // Size configurations (height in pixels) - FINAL
   const sizeMap = {
-    auth: 48,      // Login, Signup, Welcome, Forgot Password
-    header: 32,    // Desktop header
-    mobile: 28     // Mobile header icon-only
+    auth: 56,      // Login, Signup, Welcome, Email Verification, Reset Password
+    header: 36,    // Desktop header
+    mobile: 32     // Mobile header icon-only
   };
 
   // Font size mapping
