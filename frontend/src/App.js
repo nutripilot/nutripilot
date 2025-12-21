@@ -2410,7 +2410,9 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 }
 
 // ==================== NAVIGATION ====================
-function Navigation({ currentView, setCurrentView, handleLogout, user }) {
+function Navigation({ currentView, setCurrentView, handleLogout, user, subscription }) {
+  const isPro = subscription?.isPro === true;
+  
   return (
     <nav className="nav-header">
       <div className="nav-brand">
@@ -2442,6 +2444,14 @@ function Navigation({ currentView, setCurrentView, handleLogout, user }) {
         >
           Favorites
         </button>
+        {isPro && (
+          <button 
+            className={`nav-link ${currentView === 'reports' ? 'active' : ''}`}
+            onClick={() => setCurrentView('reports')}
+          >
+            Reports
+          </button>
+        )}
       </div>
 
       <div className="nav-user">
