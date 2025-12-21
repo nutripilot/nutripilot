@@ -430,6 +430,12 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
+.nav-brand {
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+}
+
 .nav-brand h2 {
   margin: 0;
   color: var(--brand-primary);
