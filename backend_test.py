@@ -1437,32 +1437,27 @@ class NutripilotAPITester:
         data = response.json()
         non_pro_token = data["token"]
         
-        # Test 1: GET /api/reports/available-months (should return 403)
+        # Test 1: GET /api/reports/monthly/history (should return 403)
         headers = {"Authorization": f"Bearer {non_pro_token}"}
-        response, success, error = self.make_request("GET", "/reports/available-months", headers=headers)
+        response, success, error = self.make_request("GET", "/reports/monthly/history", headers=headers)
         
         if not success:
-            self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Request failed: {error}")
+            self.log_test("Monthly Reports - History (Non-Pro)", False, f"Request failed: {error}")
             return False
         
         if response.status_code == 403:
             data = response.json()
             if "detail" in data and "pro" in data["detail"].lower():
-                self.log_test("Monthly Reports - Available Months (Non-Pro)", True, f"Correctly blocked Non-Pro user: {data['detail']}")
+                self.log_test("Monthly Reports - History (Non-Pro)", True, f"Correctly blocked Non-Pro user: {data['detail']}")
             else:
-                self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Wrong error message: {data}")
+                self.log_test("Monthly Reports - History (Non-Pro)", False, f"Wrong error message: {data}")
                 return False
         else:
-            self.log_test("Monthly Reports - Available Months (Non-Pro)", False, f"Expected 403, got: {response.status_code}")
+            self.log_test("Monthly Reports - History (Non-Pro)", False, f"Expected 403, got: {response.status_code}")
             return False
         
-        # Test 2: POST /api/reports/monthly (should return 403)
-        report_data = {
-            "year": 2025,
-            "month": 12
-        }
-        
-        response, success, error = self.make_request("POST", "/reports/monthly", report_data, headers)
+        # Test 2: GET /api/reports/monthly?month=2025-12 (should return 403)
+        response, success, error = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
         
         if not success:
             self.log_test("Monthly Reports - Generate Report (Non-Pro)", False, f"Request failed: {error}")
