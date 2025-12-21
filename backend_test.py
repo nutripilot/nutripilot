@@ -1810,7 +1810,12 @@ class NutripilotAPITester:
             self.test_barcode_scan_alternative_product,
             
             # Phase 4 tests (onboarding unit selection functionality)
-            self.test_onboarding_unit_selection_flow
+            self.test_onboarding_unit_selection_flow,
+            
+            # Monthly Reports tests (Pro feature)
+            self.test_monthly_reports_pro_user,
+            self.test_monthly_reports_non_pro_user,
+            self.test_monthly_reports_invalid_data
         ]
         
         passed = 0
