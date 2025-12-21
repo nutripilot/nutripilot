@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 # Configuration
-BASE_URL = "https://food-tracker-139.preview.emergentagent.com/api"
+BASE_URL = "https://food-log.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_PASSWORD = "password123"
 TEST_NEW_PASSWORD = "NewTestPass123"
