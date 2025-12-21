@@ -90,8 +90,8 @@ const Brand = ({
 
 /**
  * Responsive Brand for header - switches between full and icon based on screen size
- * Desktop (>=768px): full logo at 30px
- * Mobile (<768px): icon-only at 28px
+ * Desktop (>=768px): full logo at 36px
+ * Mobile (<768px): icon-only at 32px
  */
 export const ResponsiveBrand = ({ darkMode = false, className = '' }) => {
   const [isMobile, setIsMobile] = React.useState(false);
