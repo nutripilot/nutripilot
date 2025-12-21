@@ -3623,294 +3623,514 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
 
 
 # ==================== MONTHLY REPORTS (Pro Feature) ====================
-
-class MonthlyReportRequest(BaseModel):
-    year: int
-    month: int  # 1-12
+# Snapshot-based monthly reports with 7 sections:
+# Overview, Consistency, Weight & Goal Progress, Macro Balance,
+# Micronutrient Summary, Pattern Detection, Actionable Recommendations
 
 async def check_pro_status(user_id: str) -> bool:
     """Check if user has Pro subscription"""
     user = await db.users.find_one({"user_id": user_id})
     return user.get("isPro", False) if user else False
 
-async def generate_monthly_report(user_id: str, year: int, month: int) -> dict:
-    """Generate monthly report data for a user"""
+
+async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict:
+    """
+    Generate a complete monthly report snapshot.
+    month_str format: YYYY-MM
+    This is stored permanently and never recalculated.
+    """
     from calendar import monthrange
     
-    # Get the date range for the month
+    year, month = map(int, month_str.split("-"))
     _, last_day = monthrange(year, month)
     start_date = f"{year}-{month:02d}-01"
     end_date = f"{year}-{month:02d}-{last_day:02d}"
+    month_label = datetime(year, month, 1).strftime("%B %Y")
     
-    # Fetch user profile for targets
+    # Fetch user profile
     user = await db.users.find_one({"user_id": user_id})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    daily_calorie_target = user.get("daily_calorie_target", 2000)
-    daily_protein_target = user.get("daily_protein_target", 150)
-    daily_carb_target = user.get("daily_carb_target", 250)
-    daily_fat_target = user.get("daily_fat_target", 65)
+    # User targets
+    calorie_target = user.get("daily_calorie_target", 2000)
+    protein_target = user.get("daily_protein_target", 150)
+    carb_target = user.get("daily_carb_target", 250)
+    fat_target = user.get("daily_fat_target", 65)
+    fiber_target = user.get("daily_fiber_target", 30)
     goal = user.get("goal", "maintain")
+    starting_weight = user.get("weight", None)
     
-    # Fetch all diary entries for the month
+    # Fetch diary entries
     diary_entries = await db.diary_entries.find({
         "user_id": user_id,
         "date": {"$gte": start_date, "$lte": end_date}
-    }, {"_id": 0}).to_list(length=5000)
+    }, {"_id": 0}).to_list(length=10000)
     
-    # Fetch weight entries for the month
+    # Fetch weight entries
     weight_entries = await db.weight_entries.find({
         "user_id": user_id,
         "date": {"$gte": start_date, "$lte": end_date}
     }, {"_id": 0}).sort("date", 1).to_list(length=100)
     
-    # Group entries by date
+    # ========== AGGREGATE DATA BY DAY ==========
     daily_data = {}
+    meal_type_counts = {"breakfast": 0, "lunch": 0, "dinner": 0, "snack": 0}
+    
     for entry in diary_entries:
         date = entry.get("date")
         if date not in daily_data:
             daily_data[date] = {
-                "calories": 0,
-                "protein": 0,
-                "carbs": 0,
-                "fats": 0,
-                "entries_count": 0
+                "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
+                "entries": 0, "meal_types": set()
             }
         daily_data[date]["calories"] += entry.get("calories", 0)
         daily_data[date]["protein"] += entry.get("protein", 0)
         daily_data[date]["carbs"] += entry.get("carbs", 0)
         daily_data[date]["fats"] += entry.get("fats", 0)
-        daily_data[date]["entries_count"] += 1
+        daily_data[date]["fiber"] += entry.get("fiber", 0) or 0
+        daily_data[date]["entries"] += 1
+        meal_type = entry.get("meal_type", "snack")
+        daily_data[date]["meal_types"].add(meal_type)
+        if meal_type in meal_type_counts:
+            meal_type_counts[meal_type] += 1
     
-    # Calculate statistics
     days_logged = len(daily_data)
-    total_days_in_month = last_day
+    total_days = last_day
+    total_entries = len(diary_entries)
     
-    # Calculate averages
+    # ========== SECTION 1: OVERVIEW ==========
     if days_logged > 0:
-        total_calories = sum(d["calories"] for d in daily_data.values())
-        total_protein = sum(d["protein"] for d in daily_data.values())
-        total_carbs = sum(d["carbs"] for d in daily_data.values())
-        total_fats = sum(d["fats"] for d in daily_data.values())
-        
-        avg_calories = round(total_calories / days_logged, 0)
-        avg_protein = round(total_protein / days_logged, 1)
-        avg_carbs = round(total_carbs / days_logged, 1)
-        avg_fats = round(total_fats / days_logged, 1)
+        avg_calories = round(sum(d["calories"] for d in daily_data.values()) / days_logged)
+        avg_protein = round(sum(d["protein"] for d in daily_data.values()) / days_logged, 1)
+        avg_carbs = round(sum(d["carbs"] for d in daily_data.values()) / days_logged, 1)
+        avg_fats = round(sum(d["fats"] for d in daily_data.values()) / days_logged, 1)
     else:
-        avg_calories = 0
-        avg_protein = 0
-        avg_carbs = 0
-        avg_fats = 0
+        avg_calories = avg_protein = avg_carbs = avg_fats = 0
     
-    # Calculate goal adherence
-    days_on_target = 0
-    calorie_tolerance = 0.1  # 10% tolerance
+    calorie_diff = avg_calories - calorie_target
+    calorie_diff_pct = round((calorie_diff / calorie_target) * 100, 1) if calorie_target else 0
     
-    for date, data in daily_data.items():
-        cal = data["calories"]
-        lower_bound = daily_calorie_target * (1 - calorie_tolerance)
-        upper_bound = daily_calorie_target * (1 + calorie_tolerance)
-        
-        if goal == "lose":
-            # For weight loss, being under target is good
-            if cal <= upper_bound:
-                days_on_target += 1
-        elif goal == "gain":
-            # For weight gain, being at or above target is good
-            if cal >= lower_bound:
-                days_on_target += 1
+    overview = {
+        "month_label": month_label,
+        "days_in_month": total_days,
+        "days_logged": days_logged,
+        "total_entries": total_entries,
+        "avg_daily_calories": avg_calories,
+        "calorie_target": calorie_target,
+        "calorie_diff": calorie_diff,
+        "calorie_diff_pct": calorie_diff_pct,
+        "goal": goal,
+        "insights": []
+    }
+    
+    # Generate overview insights
+    if days_logged == 0:
+        overview["insights"].append("No meals logged this month. Start tracking to see insights.")
+    else:
+        if abs(calorie_diff_pct) <= 5:
+            overview["insights"].append(f"Your average intake is on target at {avg_calories} cal/day.")
+        elif calorie_diff > 0:
+            overview["insights"].append(f"You averaged {abs(calorie_diff)} cal/day over your target.")
         else:
-            # For maintenance, being within range is good
-            if lower_bound <= cal <= upper_bound:
-                days_on_target += 1
+            overview["insights"].append(f"You averaged {abs(calorie_diff)} cal/day under your target.")
+        
+        logging_rate = round((days_logged / total_days) * 100)
+        if logging_rate >= 80:
+            overview["insights"].append(f"Excellent tracking! You logged {logging_rate}% of days.")
+        elif logging_rate >= 50:
+            overview["insights"].append(f"Good effort with {logging_rate}% of days logged.")
     
-    goal_adherence_pct = round((days_on_target / days_logged * 100), 1) if days_logged > 0 else 0
+    # ========== SECTION 2: CONSISTENCY ==========
+    sorted_dates = sorted(daily_data.keys())
     
     # Calculate streaks
-    sorted_dates = sorted(daily_data.keys())
-    current_streak = 0
     longest_streak = 0
+    current_streak = 0
     temp_streak = 0
     
     for i, date in enumerate(sorted_dates):
         if i == 0:
             temp_streak = 1
         else:
-            prev_date = datetime.strptime(sorted_dates[i-1], "%Y-%m-%d")
-            curr_date = datetime.strptime(date, "%Y-%m-%d")
-            if (curr_date - prev_date).days == 1:
+            prev = datetime.strptime(sorted_dates[i-1], "%Y-%m-%d")
+            curr = datetime.strptime(date, "%Y-%m-%d")
+            if (curr - prev).days == 1:
                 temp_streak += 1
             else:
                 temp_streak = 1
         longest_streak = max(longest_streak, temp_streak)
     
-    # Check if current streak extends to today or end of month
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if sorted_dates:
-        last_logged = sorted_dates[-1]
-        last_logged_date = datetime.strptime(last_logged, "%Y-%m-%d")
-        today_date = datetime.strptime(min(today, end_date), "%Y-%m-%d")
-        if (today_date - last_logged_date).days <= 1:
+        last_date = datetime.strptime(sorted_dates[-1], "%Y-%m-%d")
+        end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+        if (end_dt - last_date).days <= 1:
             current_streak = temp_streak
     
-    # Weight progress
-    weight_start = weight_entries[0]["weight_kg"] if weight_entries else None
-    weight_end = weight_entries[-1]["weight_kg"] if weight_entries else None
-    weight_change = round(weight_end - weight_start, 2) if (weight_start and weight_end) else None
+    # Day of week analysis
+    dow_counts = {i: 0 for i in range(7)}
+    for date in daily_data.keys():
+        dow = datetime.strptime(date, "%Y-%m-%d").weekday()
+        dow_counts[dow] += 1
     
-    # Build daily breakdown for chart
-    daily_breakdown = []
-    current_date = datetime.strptime(start_date, "%Y-%m-%d")
-    end_dt = datetime.strptime(end_date, "%Y-%m-%d")
+    dow_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    best_day = max(dow_counts, key=dow_counts.get)
+    worst_day = min(dow_counts, key=dow_counts.get)
     
-    while current_date <= end_dt:
-        date_str = current_date.strftime("%Y-%m-%d")
-        if date_str in daily_data:
-            daily_breakdown.append({
-                "date": date_str,
-                "calories": round(daily_data[date_str]["calories"], 0),
-                "protein": round(daily_data[date_str]["protein"], 1),
-                "carbs": round(daily_data[date_str]["carbs"], 1),
-                "fats": round(daily_data[date_str]["fats"], 1),
-                "logged": True
-            })
-        else:
-            daily_breakdown.append({
-                "date": date_str,
-                "calories": 0,
-                "protein": 0,
-                "carbs": 0,
-                "fats": 0,
-                "logged": False
-            })
-        current_date += timedelta(days=1)
-    
-    report = {
-        "report_id": str(uuid.uuid4()),
-        "user_id": user_id,
-        "year": year,
-        "month": month,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        
-        # Summary stats
-        "summary": {
-            "days_in_month": total_days_in_month,
-            "days_logged": days_logged,
-            "logging_rate_pct": round((days_logged / total_days_in_month * 100), 1),
-            "total_entries": len(diary_entries),
-            "goal_adherence_pct": goal_adherence_pct,
-            "current_streak": current_streak,
-            "longest_streak": longest_streak
-        },
-        
-        # Averages
-        "averages": {
-            "calories": avg_calories,
-            "protein": avg_protein,
-            "carbs": avg_carbs,
-            "fats": avg_fats
-        },
-        
-        # Targets
-        "targets": {
-            "calories": daily_calorie_target,
-            "protein": daily_protein_target,
-            "carbs": daily_carb_target,
-            "fats": daily_fat_target,
-            "goal": goal
-        },
-        
-        # Weight progress
-        "weight_progress": {
-            "start_weight": weight_start,
-            "end_weight": weight_end,
-            "change": weight_change,
-            "entries_count": len(weight_entries),
-            "entries": weight_entries
-        },
-        
-        # Daily breakdown for charts
-        "daily_breakdown": daily_breakdown
+    consistency = {
+        "logging_rate_pct": round((days_logged / total_days) * 100, 1) if total_days else 0,
+        "days_logged": days_logged,
+        "days_in_month": total_days,
+        "longest_streak": longest_streak,
+        "current_streak": current_streak,
+        "best_day": dow_names[best_day],
+        "worst_day": dow_names[worst_day],
+        "day_of_week_breakdown": {dow_names[i]: dow_counts[i] for i in range(7)},
+        "meal_type_breakdown": meal_type_counts,
+        "insights": []
     }
     
-    return report
+    if days_logged > 0:
+        if longest_streak >= 7:
+            consistency["insights"].append(f"Great consistency! Your longest streak was {longest_streak} days.")
+        if dow_counts[best_day] > dow_counts[worst_day] + 2:
+            consistency["insights"].append(f"You log most on {dow_names[best_day]}s, least on {dow_names[worst_day]}s.")
+        if meal_type_counts["breakfast"] < meal_type_counts["lunch"] * 0.5:
+            consistency["insights"].append("You often skip logging breakfast.")
+    
+    # ========== SECTION 3: WEIGHT & GOAL PROGRESS ==========
+    weight_start = weight_entries[0]["weight_kg"] if weight_entries else starting_weight
+    weight_end = weight_entries[-1]["weight_kg"] if weight_entries else starting_weight
+    weight_change = round(weight_end - weight_start, 2) if (weight_start and weight_end) else None
+    
+    # Calculate goal adherence
+    days_on_target = 0
+    days_over = 0
+    days_under = 0
+    tolerance = 0.1
+    
+    for data in daily_data.values():
+        cal = data["calories"]
+        lower = calorie_target * (1 - tolerance)
+        upper = calorie_target * (1 + tolerance)
+        
+        if lower <= cal <= upper:
+            days_on_target += 1
+        elif cal > upper:
+            days_over += 1
+        else:
+            days_under += 1
+    
+    goal_adherence_pct = round((days_on_target / days_logged) * 100, 1) if days_logged else 0
+    
+    weight_progress = {
+        "start_weight_kg": weight_start,
+        "end_weight_kg": weight_end,
+        "change_kg": weight_change,
+        "weight_entries_count": len(weight_entries),
+        "goal": goal,
+        "goal_adherence_pct": goal_adherence_pct,
+        "days_on_target": days_on_target,
+        "days_over_target": days_over,
+        "days_under_target": days_under,
+        "insights": []
+    }
+    
+    # Goal progress insights
+    if weight_change is not None:
+        if goal == "lose" and weight_change < 0:
+            weight_progress["insights"].append(f"You lost {abs(weight_change)} kg this month. On track!")
+        elif goal == "lose" and weight_change > 0:
+            weight_progress["insights"].append(f"Weight increased by {weight_change} kg. Review your calorie intake.")
+        elif goal == "gain" and weight_change > 0:
+            weight_progress["insights"].append(f"You gained {weight_change} kg this month. Progress!")
+        elif goal == "maintain" and abs(weight_change) < 0.5:
+            weight_progress["insights"].append("Weight stable. Maintenance on track.")
+    
+    if goal_adherence_pct >= 80:
+        weight_progress["insights"].append(f"Excellent discipline! {goal_adherence_pct}% of days within target.")
+    elif goal_adherence_pct < 50 and days_logged > 5:
+        weight_progress["insights"].append(f"Only {goal_adherence_pct}% of days hit your target. Consider adjusting goals.")
+    
+    # ========== SECTION 4: MACRO BALANCE ==========
+    protein_pct = round((avg_protein * 4 / avg_calories) * 100, 1) if avg_calories else 0
+    carbs_pct = round((avg_carbs * 4 / avg_calories) * 100, 1) if avg_calories else 0
+    fats_pct = round((avg_fats * 9 / avg_calories) * 100, 1) if avg_calories else 0
+    
+    macro_balance = {
+        "avg_protein_g": avg_protein,
+        "avg_carbs_g": avg_carbs,
+        "avg_fats_g": avg_fats,
+        "protein_target_g": protein_target,
+        "carbs_target_g": carb_target,
+        "fats_target_g": fat_target,
+        "protein_pct": protein_pct,
+        "carbs_pct": carbs_pct,
+        "fats_pct": fats_pct,
+        "protein_diff": round(avg_protein - protein_target, 1),
+        "carbs_diff": round(avg_carbs - carb_target, 1),
+        "fats_diff": round(avg_fats - fat_target, 1),
+        "insights": []
+    }
+    
+    if days_logged > 0:
+        if avg_protein < protein_target * 0.8:
+            macro_balance["insights"].append(f"Protein intake low at {avg_protein}g/day (target: {protein_target}g).")
+        elif avg_protein >= protein_target:
+            macro_balance["insights"].append(f"Protein target met at {avg_protein}g/day.")
+        
+        if avg_fats > fat_target * 1.2:
+            macro_balance["insights"].append(f"Fat intake high at {avg_fats}g/day (target: {fat_target}g).")
+        
+        if protein_pct < 15:
+            macro_balance["insights"].append("Consider increasing protein for better satiety.")
+    
+    # ========== SECTION 5: MICRONUTRIENT SUMMARY ==========
+    avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
+    
+    # Simplified micro assessment (fiber-focused since we track it)
+    micro_summary = {
+        "avg_fiber_g": avg_fiber,
+        "fiber_target_g": fiber_target,
+        "fiber_status": "good" if avg_fiber >= fiber_target * 0.8 else "low",
+        "top_low": [],
+        "top_good": [],
+        "insights": []
+    }
+    
+    # Determine micro status based on available data
+    if avg_fiber < fiber_target * 0.6:
+        micro_summary["top_low"].append({"nutrient": "Fiber", "avg": avg_fiber, "target": fiber_target, "pct": round(avg_fiber/fiber_target*100)})
+    if avg_protein < protein_target * 0.8:
+        micro_summary["top_low"].append({"nutrient": "Protein", "avg": avg_protein, "target": protein_target, "pct": round(avg_protein/protein_target*100)})
+    
+    if avg_fiber >= fiber_target * 0.9:
+        micro_summary["top_good"].append({"nutrient": "Fiber", "avg": avg_fiber, "target": fiber_target, "pct": round(avg_fiber/fiber_target*100)})
+    if avg_protein >= protein_target * 0.9:
+        micro_summary["top_good"].append({"nutrient": "Protein", "avg": avg_protein, "target": protein_target, "pct": round(avg_protein/protein_target*100)})
+    
+    if avg_fiber < fiber_target * 0.7 and days_logged > 5:
+        micro_summary["insights"].append(f"Fiber intake at {avg_fiber}g is below target. Add more vegetables and whole grains.")
+    elif avg_fiber >= fiber_target:
+        micro_summary["insights"].append("Fiber intake on target. Good for digestion!")
+    
+    # ========== SECTION 6: PATTERN DETECTION (Deterministic) ==========
+    patterns = {
+        "detected": [],
+        "insights": []
+    }
+    
+    if days_logged >= 5:
+        # Pattern: Weekend vs weekday calories
+        weekend_cals = []
+        weekday_cals = []
+        for date, data in daily_data.items():
+            dow = datetime.strptime(date, "%Y-%m-%d").weekday()
+            if dow >= 5:  # Sat/Sun
+                weekend_cals.append(data["calories"])
+            else:
+                weekday_cals.append(data["calories"])
+        
+        if weekend_cals and weekday_cals:
+            avg_weekend = sum(weekend_cals) / len(weekend_cals)
+            avg_weekday = sum(weekday_cals) / len(weekday_cals)
+            if avg_weekend > avg_weekday * 1.15:
+                patterns["detected"].append({
+                    "type": "weekend_overeating",
+                    "description": "Higher calorie intake on weekends",
+                    "detail": f"Weekend avg: {round(avg_weekend)} cal vs Weekday avg: {round(avg_weekday)} cal"
+                })
+                patterns["insights"].append("You tend to eat more on weekends. Plan ahead for social meals.")
+        
+        # Pattern: Skipped meals leading to overeating
+        skip_overeat_days = 0
+        for date, data in daily_data.items():
+            if len(data["meal_types"]) <= 2 and data["calories"] > calorie_target * 1.1:
+                skip_overeat_days += 1
+        
+        if skip_overeat_days >= 3:
+            patterns["detected"].append({
+                "type": "skip_then_overeat",
+                "description": "Skipping meals then overeating",
+                "detail": f"Occurred on {skip_overeat_days} days"
+            })
+            patterns["insights"].append("Skipping meals may lead to overeating later. Try consistent meal timing.")
+        
+        # Pattern: Low protein days
+        low_protein_days = sum(1 for d in daily_data.values() if d["protein"] < protein_target * 0.6)
+        if low_protein_days >= days_logged * 0.4:
+            patterns["detected"].append({
+                "type": "chronic_low_protein",
+                "description": "Frequently low protein intake",
+                "detail": f"{low_protein_days} out of {days_logged} days below 60% of target"
+            })
+            patterns["insights"].append("Protein consistently low. Add eggs, chicken, fish, or legumes.")
+        
+        # Pattern: High variance (inconsistent eating)
+        cal_values = [d["calories"] for d in daily_data.values()]
+        if cal_values:
+            cal_mean = sum(cal_values) / len(cal_values)
+            cal_variance = sum((x - cal_mean) ** 2 for x in cal_values) / len(cal_values)
+            cal_std = cal_variance ** 0.5
+            cv = (cal_std / cal_mean) * 100 if cal_mean else 0
+            
+            if cv > 30:
+                patterns["detected"].append({
+                    "type": "high_variance",
+                    "description": "Inconsistent daily calorie intake",
+                    "detail": f"Coefficient of variation: {round(cv)}%"
+                })
+                patterns["insights"].append("Your daily intake varies a lot. More consistency may help progress.")
+    
+    if not patterns["detected"]:
+        patterns["insights"].append("No concerning patterns detected. Keep up the good work!")
+    
+    # ========== SECTION 7: ACTIONABLE RECOMMENDATIONS ==========
+    recommendations = []
+    
+    if days_logged == 0:
+        recommendations.append("Start logging your meals to get personalized recommendations.")
+    else:
+        # Based on goal and data
+        if goal == "lose":
+            if calorie_diff > 100:
+                recommendations.append(f"Reduce daily intake by ~{min(300, calorie_diff)}cal to stay on track for weight loss.")
+            if avg_protein < protein_target * 0.8:
+                recommendations.append("Increase protein to preserve muscle while losing fat.")
+        elif goal == "gain":
+            if calorie_diff < -100:
+                recommendations.append(f"Increase daily intake by ~{min(300, abs(calorie_diff))}cal to support muscle gain.")
+        
+        # Consistency recommendations
+        if consistency["logging_rate_pct"] < 60:
+            recommendations.append("Log meals more consistently for better insights and results.")
+        
+        if consistency["longest_streak"] < 5 and days_logged >= 7:
+            recommendations.append("Try to build a logging streak. Consistency is key.")
+        
+        # Macro recommendations
+        if avg_protein < protein_target * 0.7:
+            recommendations.append(f"Aim for {protein_target}g protein daily. Currently averaging {avg_protein}g.")
+        
+        if avg_fiber < fiber_target * 0.6:
+            recommendations.append("Add more fiber-rich foods: vegetables, fruits, whole grains.")
+        
+        # Pattern-based recommendations
+        for p in patterns["detected"]:
+            if p["type"] == "weekend_overeating":
+                recommendations.append("Plan your weekend meals in advance to avoid overeating.")
+            if p["type"] == "skip_then_overeat":
+                recommendations.append("Eat regular meals to prevent compensatory overeating.")
+        
+        # Limit to 7 max
+        recommendations = recommendations[:7]
+        
+        if not recommendations:
+            recommendations.append("You're doing well! Maintain your current habits.")
+    
+    # ========== BUILD FINAL SNAPSHOT ==========
+    snapshot = {
+        "snapshot_id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "month": month_str,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "overview": overview,
+        "consistency": consistency,
+        "weight_progress": weight_progress,
+        "macro_balance": macro_balance,
+        "micro_summary": micro_summary,
+        "patterns": patterns,
+        "recommendations": recommendations
+    }
+    
+    return snapshot
 
 
-@app.post("/api/reports/monthly")
-async def get_monthly_report(request: MonthlyReportRequest, current_user: dict = Depends(get_current_user)):
-    """Generate or fetch monthly report (Pro feature only)"""
+@app.get("/api/reports/monthly")
+async def get_monthly_report(month: str, current_user: dict = Depends(get_current_user)):
+    """
+    Get monthly report for a specific month (YYYY-MM format).
+    Returns stored snapshot if exists, otherwise generates and stores it.
+    Pro feature only.
+    """
     # Check Pro status
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Monthly Reports is a Pro feature. Please upgrade to access.")
     
-    # Validate month/year
-    if request.month < 1 or request.month > 12:
-        raise HTTPException(status_code=400, detail="Invalid month")
+    # Validate month format
+    try:
+        year, m = map(int, month.split("-"))
+        if m < 1 or m > 12:
+            raise ValueError()
+        if year < 2020 or year > datetime.now(timezone.utc).year + 1:
+            raise ValueError()
+    except:
+        raise HTTPException(status_code=400, detail="Invalid month format. Use YYYY-MM.")
     
-    current_year = datetime.now(timezone.utc).year
-    if request.year < 2020 or request.year > current_year + 1:
-        raise HTTPException(status_code=400, detail="Invalid year")
-    
-    # Check if we already have a cached report
-    existing_report = await db.monthly_reports.find_one({
+    # Check for existing snapshot (permanent storage)
+    existing = await db.monthly_report_snapshots.find_one({
         "user_id": current_user["user_id"],
-        "year": request.year,
-        "month": request.month
+        "month": month
     }, {"_id": 0})
     
-    # If report exists and is recent (less than 1 hour old), return cached
-    if existing_report:
-        generated_at = datetime.fromisoformat(existing_report["generated_at"].replace("Z", "+00:00"))
-        if datetime.now(timezone.utc) - generated_at < timedelta(hours=1):
-            return existing_report
+    if existing:
+        return existing
     
-    # Generate new report
-    report = await generate_monthly_report(current_user["user_id"], request.year, request.month)
+    # Generate new snapshot
+    snapshot = await generate_monthly_report_snapshot(current_user["user_id"], month)
     
-    # Cache the report (upsert)
-    await db.monthly_reports.update_one(
-        {"user_id": current_user["user_id"], "year": request.year, "month": request.month},
-        {"$set": report},
-        upsert=True
-    )
+    # Store permanently
+    await db.monthly_report_snapshots.insert_one(snapshot)
     
-    return report
+    # Remove _id before returning
+    snapshot.pop("_id", None)
+    return snapshot
 
 
-@app.get("/api/reports/available-months")
-async def get_available_report_months(current_user: dict = Depends(get_current_user)):
-    """Get list of months that have diary data for reports"""
-    # Check Pro status
+@app.get("/api/reports/monthly/history")
+async def get_monthly_report_history(current_user: dict = Depends(get_current_user)):
+    """
+    Get list of generated monthly report snapshots.
+    Pro feature only.
+    """
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Monthly Reports is a Pro feature. Please upgrade to access.")
     
-    # Get distinct year-month combinations from diary entries
+    # Get all snapshots for this user
+    snapshots = await db.monthly_report_snapshots.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0, "month": 1, "generated_at": 1, "overview.days_logged": 1, "overview.month_label": 1}
+    ).sort("month", -1).to_list(length=100)
+    
+    # Get months with diary data but no snapshot yet
     pipeline = [
         {"$match": {"user_id": current_user["user_id"]}},
-        {"$project": {
-            "year_month": {"$substr": ["$date", 0, 7]}
-        }},
+        {"$project": {"year_month": {"$substr": ["$date", 0, 7]}}},
         {"$group": {"_id": "$year_month"}},
         {"$sort": {"_id": -1}}
     ]
+    diary_months = await db.diary_entries.aggregate(pipeline).to_list(length=100)
     
-    result = await db.diary_entries.aggregate(pipeline).to_list(length=100)
+    generated_months = {s["month"] for s in snapshots}
+    available_months = []
     
-    months = []
-    for item in result:
-        if item["_id"]:
-            year, month = item["_id"].split("-")
-            months.append({
-                "year": int(year),
-                "month": int(month),
-                "label": datetime(int(year), int(month), 1).strftime("%B %Y")
+    for item in diary_months:
+        ym = item["_id"]
+        if ym:
+            year, month = map(int, ym.split("-"))
+            label = datetime(year, month, 1).strftime("%B %Y")
+            available_months.append({
+                "month": ym,
+                "label": label,
+                "generated": ym in generated_months
             })
     
-    return {"months": months}
+    return {
+        "generated": snapshots,
+        "available": available_months
+    }
 
 
 if __name__ == "__main__":
