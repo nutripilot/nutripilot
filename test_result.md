@@ -1,31 +1,116 @@
-# Monthly Reports Feature Test
+backend:
+  - task: "Monthly Reports History API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ GET /api/reports/monthly/history works correctly. Pro user gets {generated: [...], available: [...]} structure. Non-Pro user gets 403 with proper error message."
 
-## Feature: Monthly Reports (Pro-only)
+  - task: "Monthly Reports Generation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ GET /api/reports/monthly?month=2025-12 works correctly. Pro user gets full report with all 7 sections (overview, consistency, weight_progress, macro_balance, micro_summary, patterns, recommendations). Snapshot persistence verified - same snapshot_id and generated_at returned on subsequent calls."
 
-### Backend Tests:
-1. GET /api/reports/monthly/history - Returns generated and available months
-2. GET /api/reports/monthly?month=YYYY-MM - Generates/returns snapshot
-3. Non-Pro users get 403 for all report endpoints
-4. Snapshot is stored permanently and returned on subsequent requests (not regenerated)
+  - task: "Monthly Reports Pro Access Control"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Pro access control working correctly. Non-Pro users (nonpro@test.com) get 403 for both history and report endpoints with message 'Monthly Reports is a Pro feature. Please upgrade to access.'"
 
-### Frontend Tests:
-1. Pro users see "Reports" tab in navigation
-2. Non-Pro users do NOT see "Reports" tab
-3. History list shows generated reports and available months
-4. Report view displays all 7 sections in order:
-   - Overview
-   - Consistency
-   - Weight & Goal Progress
-   - Macro Balance
-   - Micronutrient Summary
-   - Pattern Detection
-   - Actionable Recommendations
-5. Mobile view works properly
+  - task: "Monthly Reports Data Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Input validation working correctly. Invalid month formats (invalid-format, 2025-13, 2019-12) all return 400 with 'Invalid month format. Use YYYY-MM.' message."
 
-### Test Credentials:
-- Pro User: logotest@test.com / Test123456
-- Non-Pro User: nonpro@test.com / Test123456
+  - task: "Monthly Reports Schema Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Report schema validation passed. All required fields present: snapshot_id, user_id, month, generated_at. All 7 sections present with correct structure. Recommendations is array of 1-7 strings. Patterns has 'detected' and 'insights' arrays."
 
-### Report Schema:
-- snapshot_id, user_id, month (YYYY-MM), generated_at
-- overview, consistency, weight_progress, macro_balance, micro_summary, patterns, recommendations
+frontend:
+  - task: "Reports Tab Visibility"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Frontend testing not performed as per system limitations. Main agent should verify Pro users see Reports tab, Non-Pro users don't."
+
+  - task: "Reports History UI"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/components/Reports.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Frontend testing not performed as per system limitations. Main agent should verify history list shows generated reports and available months."
+
+  - task: "Reports Display UI"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/components/Reports.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "testing"
+        comment: "Frontend testing not performed as per system limitations. Main agent should verify report view displays all 7 sections in correct order."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Monthly Reports History API"
+    - "Monthly Reports Generation API"
+    - "Monthly Reports Pro Access Control"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "testing"
+    message: "✅ Monthly Reports backend testing COMPLETE. All backend APIs working correctly: 1) History endpoint returns proper structure for Pro users, 403 for Non-Pro. 2) Report generation works with all 7 sections and proper snapshot persistence. 3) Input validation working. 4) Schema validation passed. Frontend testing required by main agent."
