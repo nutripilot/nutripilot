@@ -1233,7 +1233,7 @@ function EmailVerificationView({ setCurrentView }) {
     <div className="auth-container">
       <div className="auth-card">
         <div className="auth-header">
-          <Logo variant="full" size="lg" centered />
+          <Brand variant="full" size="auth" centered />
           <p className="auth-subtitle">Email Verification</p>
         </div>
 
