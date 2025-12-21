@@ -1234,7 +1234,7 @@ function EmailVerificationView({ setCurrentView }) {
       <div className="auth-card">
         <div className="auth-header">
           <Brand variant="full" size="auth" centered />
-          <p className="auth-subtitle">Email Verification</p>
+          <p className="auth-subtitle" style={{ marginTop: '24px' }}>Email Verification</p>
         </div>
 
         <div style={{textAlign: 'center', padding: '30px 20px'}}>
