@@ -2334,11 +2334,19 @@ class NutripilotAPITester:
             
             # Check if it's an insufficient data response
             if "insufficient_data" in data and data["insufficient_data"]:
-                if "message" in data and "insufficient data" in data["message"].lower():
-                    self.log_test("Yearly Reports Generation - Pro User", True, f"Insufficient data response: {data['message']}")
+                # Verify required fields for insufficient data response
+                required_fields = ["year", "insufficient_data", "months_available", "source_months", "message"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Yearly Reports Generation - Pro User", False, f"Missing fields in insufficient data response: {missing_fields}")
+                    return False
+                
+                if "insufficient data" in data["message"].lower() or "at least 2 months" in data["message"].lower():
+                    self.log_test("Yearly Reports Generation - Pro User", True, f"Insufficient data response: {data['message']} (months: {data['months_available']})")
                     return True
                 else:
-                    self.log_test("Yearly Reports Generation - Pro User", False, f"Invalid insufficient data response: {data}")
+                    self.log_test("Yearly Reports Generation - Pro User", False, f"Invalid insufficient data message: {data['message']}")
                     return False
             
             # Check if it's a full report
