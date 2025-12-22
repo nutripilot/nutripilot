@@ -10,6 +10,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ GET /api/reports/monthly/history works correctly. Pro user gets {generated: [...], available: [...]} structure. Non-Pro user gets 403 with proper error message."
+      - working: true
+        agent: "testing"
+        comment: "✅ BUG FIX #1 VERIFIED: Month Selector - Available array has 13 months with correct structure. Each month has required fields: month, label, generated, has_data, disabled. Months without data correctly have has_data: false and disabled: true."
 
   - task: "Monthly Reports Generation API"
     implemented: true
@@ -22,6 +25,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ GET /api/reports/monthly?month=2025-12 works correctly. Pro user gets full report with all 7 sections (overview, consistency, weight_progress, macro_balance, micro_summary, patterns, recommendations). Snapshot persistence verified - same snapshot_id and generated_at returned on subsequent calls."
+      - working: true
+        agent: "testing"
+        comment: "✅ ALL BUG FIXES VERIFIED: #2 Weight Progress (change_kg: 0.9kg realistic, outliers_removed: 1), #3 Consistency (avg_daily_calories integer: 1500, calculation correct: 64.5%), #4 Snapshot Integrity (identical snapshot_id and generated_at on subsequent calls), #5 Data Clarity (calorie_diff = avg_daily_calories - calorie_target: -500 = 1500 - 2000)."
 
   - task: "Monthly Reports Pro Access Control"
     implemented: true
