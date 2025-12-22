@@ -4686,7 +4686,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 cy="60"
                 r="50"
                 fill="none"
-                stroke={calorieProgress > 100 ? '#ef4444' : 'url(#gradient)'}
+                stroke={getRingColor()}
                 strokeWidth="8"
                 strokeDasharray={`${visualProgress * circumference} ${circumference}`}
                 strokeLinecap="butt"
@@ -4702,7 +4702,13 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             <div className="ring-content">
               <div className="ring-value">{Math.round(totalCalories)}</div>
               <div className="ring-label">of {calorieTarget}</div>
-              <div className="ring-unit">{Math.round(calorieProgress)}% · {Math.round(totalCalories - calorieTarget)} kcal</div>
+              {isOverTarget ? (
+                <div className="ring-unit" style={{ color: dailyStatus.color, fontWeight: '600' }}>
+                  +{Math.round(caloriesOver)} kcal over target
+                </div>
+              ) : (
+                <div className="ring-unit">{Math.round(calorieProgress)}%</div>
+              )}
             </div>
           </div>
           
