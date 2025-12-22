@@ -172,7 +172,15 @@ function App() {
   return (
     <div className="app-container">
       <ToastContainer />
-      <Navigation currentView={currentView} setCurrentView={setCurrentView} handleLogout={handleLogout} user={user} subscription={subscription} />
+      <Navigation 
+        currentView={currentView} 
+        setCurrentView={setCurrentView} 
+        handleLogout={handleLogout} 
+        user={user} 
+        subscription={subscription}
+        setShowReportsPaywall={setShowReportsPaywall}
+        setPendingReportView={setPendingReportView}
+      />
       
       {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
@@ -183,8 +191,23 @@ function App() {
       {currentView === 'weekly-reports' && <WeeklyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'yearly-reports' && <YearlyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} />}
-      {currentView === 'pricing' && <PricingView token={token} subscription={subscription} />}
-      {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} />}
+      {currentView === 'pricing' && <PricingView token={token} subscription={subscription} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} setCurrentView={setCurrentView} />}
+      {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} />}
+      
+      {/* Reports Paywall Modal */}
+      <ReportsPaywallModal 
+        isOpen={showReportsPaywall}
+        onClose={() => {
+          setShowReportsPaywall(false);
+          setPendingReportView(null);
+        }}
+        onUpgrade={() => {
+          setShowReportsPaywall(false);
+          setCurrentView('pricing');
+        }}
+      />
+    </div>
+  );
     </div>
   );
 }
