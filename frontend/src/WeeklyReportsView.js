@@ -1,0 +1,528 @@
+import React, { useState, useEffect, useCallback } from 'react';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+// ==================== REUSABLE COMPONENTS ====================
+
+const Card = ({ title, children }) => (
+  <div style={{
+    background: 'white',
+    borderRadius: '12px',
+    padding: '20px',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+    marginBottom: '16px'
+  }}>
+    {title && <h3 style={{ 
+      fontSize: '16px', 
+      fontWeight: '600', 
+      marginBottom: '14px', 
+      color: 'var(--text-primary)',
+      margin: '0 0 14px 0'
+    }}>{title}</h3>}
+    {children}
+  </div>
+);
+
+const StatBox = ({ label, value, subtext, color }) => (
+  <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
+    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</div>
+    <div style={{ fontSize: '24px', fontWeight: '700', color: color || 'var(--text-primary)' }}>{value}</div>
+    {subtext && <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>{subtext}</div>}
+  </div>
+);
+
+const Insight = ({ text }) => (
+  <div style={{ 
+    fontSize: '13px', 
+    color: 'var(--text-secondary)', 
+    marginTop: '12px',
+    paddingTop: '10px',
+    borderTop: '1px solid var(--border-color)'
+  }}>
+    {text}
+  </div>
+);
+
+const ProgressBar = ({ value, max, color, label }) => {
+  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
+  return (
+    <div style={{ marginBottom: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{label}</span>
+        <span style={{ fontSize: '12px', fontWeight: '500' }}>{Math.round(value)}g / {max}g</span>
+      </div>
+      <div style={{ height: '6px', backgroundColor: '#e5e7eb', borderRadius: '3px', overflow: 'hidden' }}>
+        <div style={{ 
+          width: `${pct}%`, 
+          height: '100%', 
+          backgroundColor: color,
+          borderRadius: '3px'
+        }} />
+      </div>
+    </div>
+  );
+};
+
+// ==================== SECTION COMPONENTS ====================
+
+const OverviewSection = ({ data }) => (
+  <Card title="📊 Overview">
+    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+      <StatBox label="Avg Calories" value={data.avg_daily_calories} subtext="per day" />
+      <StatBox label="Protein" value={`${data.avg_protein}g`} />
+      <StatBox label="Carbs" value={`${data.avg_carbs}g`} />
+      <StatBox label="Fats" value={`${data.avg_fats}g`} />
+    </div>
+  </Card>
+);
+
+const ConsistencySection = ({ data }) => (
+  <Card title="📅 Consistency">
+    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
+      <StatBox 
+        label="Days Logged" 
+        value={`${data.days_logged}/7`}
+        color={data.days_logged >= 5 ? '#22c55e' : data.days_logged >= 3 ? '#eab308' : '#ef4444'}
+      />
+      <StatBox label="Logging Rate" value={`${data.logging_rate_pct}%`} />
+      <StatBox label="Best Streak" value={`${data.longest_streak} days`} />
+    </div>
+    {data.insight && <Insight text={data.insight} />}
+  </Card>
+);
+
+const CaloriesSection = ({ data }) => (
+  <Card title="🔥 Calories vs Target">
+    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px' }}>
+      <StatBox 
+        label="Avg Intake" 
+        value={data.avg_calories}
+        color={Math.abs(data.calorie_diff) <= data.calorie_target * 0.1 ? '#22c55e' : '#eab308'}
+      />
+      <StatBox label="Target" value={data.calorie_target} />
+      <StatBox 
+        label="Difference" 
+        value={data.calorie_diff > 0 ? `+${data.calorie_diff}` : data.calorie_diff}
+        color={data.calorie_diff > 0 ? '#ef4444' : '#3b82f6'}
+      />
+    </div>
+    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '8px' }}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ 
+          width: '32px', height: '32px', borderRadius: '50%', 
+          backgroundColor: '#dcfce7', display: 'flex', alignItems: 'center', 
+          justifyContent: 'center', margin: '0 auto 4px', fontWeight: '600', color: '#22c55e'
+        }}>{data.days_on_target}</div>
+        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>On target</div>
+      </div>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ 
+          width: '32px', height: '32px', borderRadius: '50%', 
+          backgroundColor: '#fef3c7', display: 'flex', alignItems: 'center', 
+          justifyContent: 'center', margin: '0 auto 4px', fontWeight: '600', color: '#eab308'
+        }}>{data.days_over}</div>
+        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Over</div>
+      </div>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ 
+          width: '32px', height: '32px', borderRadius: '50%', 
+          backgroundColor: '#dbeafe', display: 'flex', alignItems: 'center', 
+          justifyContent: 'center', margin: '0 auto 4px', fontWeight: '600', color: '#3b82f6'
+        }}>{data.days_under}</div>
+        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Under</div>
+      </div>
+    </div>
+    {data.insight && <Insight text={data.insight} />}
+  </Card>
+);
+
+const MacroBalanceSection = ({ data }) => (
+  <Card title="🥗 Macro Balance">
+    <ProgressBar value={data.avg_protein} max={data.protein_target} color="#3b82f6" label="Protein" />
+    <ProgressBar value={data.avg_carbs} max={data.carbs_target} color="#22c55e" label="Carbs" />
+    <ProgressBar value={data.avg_fats} max={data.fats_target} color="#f59e0b" label="Fats" />
+    {data.protein_below_target && (
+      <div style={{ 
+        marginTop: '10px', padding: '8px 12px', backgroundColor: '#fef3c7', 
+        borderRadius: '6px', fontSize: '12px', color: '#92400e'
+      }}>
+        ⚠️ Protein consistently below target
+      </div>
+    )}
+    {data.insight && <Insight text={data.insight} />}
+  </Card>
+);
+
+const WeightChangeSection = ({ data, unitsSystem }) => {
+  const formatWeight = (kg) => {
+    if (kg === null || kg === undefined) return '—';
+    if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
+    return `${kg.toFixed(1)} kg`;
+  };
+
+  return (
+    <Card title="⚖️ Weight Change">
+      {data.start_weight && data.end_weight ? (
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <StatBox label="Start" value={formatWeight(data.start_weight)} />
+          <div style={{ fontSize: '20px', color: 'var(--text-muted)' }}>→</div>
+          <StatBox label="End" value={formatWeight(data.end_weight)} />
+          {data.change !== null && (
+            <div style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              backgroundColor: data.change < 0 ? '#dcfce7' : data.change > 0 ? '#fef3c7' : '#f3f4f6'
+            }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>Change</div>
+              <div style={{ fontSize: '18px', fontWeight: '600' }}>
+                {data.change > 0 ? '+' : ''}{formatWeight(data.change)}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '10px' }}>
+          {data.entries_count === 1 ? 'Only one weigh-in recorded.' : 'No weight data this week.'}
+        </div>
+      )}
+      {data.insight && <Insight text={data.insight} />}
+    </Card>
+  );
+};
+
+const RecommendationsSection = ({ recommendations }) => (
+  <Card title="✅ Recommendations">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {recommendations.map((rec, i) => (
+        <div key={i} style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '10px',
+          padding: '10px 12px',
+          backgroundColor: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '8px'
+        }}>
+          <span style={{ 
+            backgroundColor: 'var(--brand-primary)', 
+            color: 'white', 
+            borderRadius: '50%',
+            width: '20px',
+            height: '20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '11px',
+            fontWeight: '600',
+            flexShrink: 0
+          }}>{i + 1}</span>
+          <span style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{rec}</span>
+        </div>
+      ))}
+    </div>
+  </Card>
+);
+
+// ==================== HISTORY LIST ====================
+
+const HistoryList = ({ history, onSelectWeek, onGenerateNew }) => {
+  const [selectedWeek, setSelectedWeek] = useState('');
+  
+  const selectableWeeks = history.available.filter(w => !w.generated && w.has_data);
+  
+  return (
+    <div style={{ padding: '20px', maxWidth: '500px', margin: '0 auto' }}>
+      <h1 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '20px' }}>Weekly Reports</h1>
+      
+      {/* Generate new report */}
+      <Card title="Generate New Report">
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <select
+            value={selectedWeek}
+            onChange={(e) => setSelectedWeek(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: '180px',
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)',
+              fontSize: '13px',
+              backgroundColor: 'white'
+            }}
+          >
+            <option value="">Select a week...</option>
+            {history.available.map((w) => {
+              const isGenerated = w.generated;
+              const hasNoData = !w.has_data;
+              const isDisabled = isGenerated || hasNoData;
+              
+              let label = w.label;
+              if (isGenerated) label += ' (Already generated)';
+              else if (hasNoData) label += ' (no data)';
+              
+              return (
+                <option key={w.week_start} value={w.week_start} disabled={isDisabled}>
+                  {label}
+                </option>
+              );
+            })}
+          </select>
+          <button
+            onClick={() => selectedWeek && onGenerateNew(selectedWeek)}
+            disabled={!selectedWeek}
+            style={{
+              padding: '10px 16px',
+              backgroundColor: selectedWeek ? 'var(--brand-primary)' : '#e5e7eb',
+              color: selectedWeek ? 'white' : 'var(--text-muted)',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: selectedWeek ? 'pointer' : 'not-allowed',
+              fontWeight: '500',
+              fontSize: '13px'
+            }}
+          >
+            Generate
+          </button>
+        </div>
+        <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>
+          {selectableWeeks.length === 0 
+            ? (history.generated.length > 0 
+                ? 'All weeks with data have been generated.' 
+                : 'No weeks with logged data available yet.')
+            : 'Only weeks with logged data can be generated.'}
+        </div>
+      </Card>
+      
+      {/* Generated reports */}
+      <h2 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '12px', marginTop: '20px' }}>
+        Generated Reports
+      </h2>
+      
+      {history.generated.length === 0 ? (
+        <Card>
+          <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '28px', marginBottom: '10px' }}>📊</div>
+            <div>No reports generated yet.</div>
+            <div style={{ fontSize: '12px', marginTop: '4px' }}>Select a week above to generate your first report.</div>
+          </div>
+        </Card>
+      ) : (
+        history.generated.map((report) => (
+          <div
+            key={report.week_start}
+            onClick={() => onSelectWeek(report.week_start)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onSelectWeek(report.week_start)}
+            style={{
+              background: 'white',
+              borderRadius: '10px',
+              padding: '14px 16px',
+              marginBottom: '10px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              cursor: 'pointer',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              transition: 'transform 0.1s ease, box-shadow 0.1s ease'
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
+            }}
+          >
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: '600', fontSize: '14px' }}>
+                {report.overview?.week_label || `${report.week_start} - ${report.week_end}`}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                {report.overview?.days_logged || 0} days logged
+              </div>
+            </div>
+            <div style={{ color: 'var(--brand-primary)', fontSize: '18px' }}>→</div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+// ==================== MAIN VIEW ====================
+
+export function WeeklyReportsView({ token, user, setCurrentView }) {
+  const [view, setView] = useState('history');
+  const [history, setHistory] = useState({ generated: [], available: [] });
+  const [selectedWeek, setSelectedWeek] = useState(null);
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
+  const unitsSystem = user?.units_system || 'metric';
+
+  const fetchHistory = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/reports/weekly/history`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.status === 403) {
+        setError('pro_required');
+        setLoading(false);
+        return;
+      }
+      
+      if (!response.ok) throw new Error('Failed to fetch history');
+      
+      const data = await response.json();
+      setHistory(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const fetchReport = useCallback(async (weekStart) => {
+    setLoading(true);
+    setError('');
+    
+    try {
+      const response = await fetch(`${API_URL}/api/reports/weekly?weekStart=${weekStart}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.detail || 'Failed to load report');
+      }
+      
+      const data = await response.json();
+      setReport(data);
+      setSelectedWeek(weekStart);
+      setView('report');
+      fetchHistory();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [token, fetchHistory]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  // Pro-required paywall
+  if (error === 'pro_required') {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', maxWidth: '360px', margin: '0 auto' }}>
+        <div style={{ fontSize: '40px', marginBottom: '14px' }}>📊</div>
+        <h2 style={{ fontSize: '22px', marginBottom: '8px' }}>Weekly Reports</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '14px' }}>
+          Get detailed weekly insights into your nutrition and progress.
+        </p>
+        <button
+          onClick={() => setCurrentView('pricing')}
+          style={{
+            padding: '10px 20px',
+            backgroundColor: 'var(--brand-primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            fontSize: '14px'
+          }}
+        >
+          Upgrade to Pro
+        </button>
+      </div>
+    );
+  }
+
+  if (loading && !report && history.generated.length === 0) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <div style={{ fontSize: '16px', color: 'var(--text-secondary)' }}>Loading...</div>
+      </div>
+    );
+  }
+
+  if (error && error !== 'pro_required') {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <div style={{ fontSize: '16px', color: '#ef4444', marginBottom: '14px' }}>{error}</div>
+        <button 
+          onClick={fetchHistory}
+          style={{
+            padding: '10px 16px',
+            backgroundColor: 'var(--brand-primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer'
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  // History list view
+  if (view === 'history') {
+    return (
+      <HistoryList 
+        history={history}
+        onSelectWeek={fetchReport}
+        onGenerateNew={fetchReport}
+      />
+    );
+  }
+
+  // Report view
+  if (view === 'report' && report) {
+    return (
+      <div style={{ padding: '20px', maxWidth: '500px', margin: '0 auto' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+          <button
+            onClick={() => { setView('history'); setReport(null); }}
+            style={{
+              padding: '6px 12px',
+              backgroundColor: 'transparent',
+              border: '1px solid var(--border-color)',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '13px'
+            }}
+          >
+            ← Back
+          </button>
+          <h1 style={{ fontSize: '18px', fontWeight: '700', margin: 0 }}>
+            {report.overview?.week_label || selectedWeek}
+          </h1>
+        </div>
+        
+        {/* Sections in exact order */}
+        <OverviewSection data={report.overview} />
+        <ConsistencySection data={report.consistency} />
+        <CaloriesSection data={report.calories_vs_target} />
+        <MacroBalanceSection data={report.macro_balance} />
+        <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} />
+        <RecommendationsSection recommendations={report.recommendations} />
+        
+        <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '11px' }}>
+          Generated {new Date(report.generated_at).toLocaleString()}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+export default WeeklyReportsView;
