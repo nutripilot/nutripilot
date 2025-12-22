@@ -3799,9 +3799,33 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
             consistency["insights"].append("You often skip logging breakfast.")
     
     # ========== SECTION 3: WEIGHT & GOAL PROGRESS ==========
-    weight_start = weight_entries[0]["weight_kg"] if weight_entries else starting_weight
-    weight_end = weight_entries[-1]["weight_kg"] if weight_entries else starting_weight
-    weight_change = round(weight_end - weight_start, 2) if (weight_start and weight_end) else None
+    # Filter weight entries to remove outliers (>±7kg from median)
+    valid_weight_entries = weight_entries.copy()
+    
+    if len(weight_entries) >= 2:
+        weights = [e["weight_kg"] for e in weight_entries]
+        median_weight = sorted(weights)[len(weights) // 2]
+        
+        # Filter out entries that are >7kg away from median (likely data entry errors)
+        valid_weight_entries = [
+            e for e in weight_entries 
+            if abs(e["weight_kg"] - median_weight) <= 7.0
+        ]
+    
+    # Use first and last VALID weight entries
+    weight_start = valid_weight_entries[0]["weight_kg"] if valid_weight_entries else starting_weight
+    weight_end = valid_weight_entries[-1]["weight_kg"] if valid_weight_entries else starting_weight
+    
+    # Calculate change only if we have valid data
+    weight_change = None
+    if weight_start and weight_end:
+        raw_change = round(weight_end - weight_start, 2)
+        # Sanity check: cap monthly change at ±7kg (realistic maximum)
+        if abs(raw_change) <= 7.0:
+            weight_change = raw_change
+        else:
+            # Flag as potentially invalid, use capped value
+            weight_change = round(7.0 if raw_change > 0 else -7.0, 2)
     
     # Calculate goal adherence
     days_on_target = 0
@@ -3827,7 +3851,8 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         "start_weight_kg": weight_start,
         "end_weight_kg": weight_end,
         "change_kg": weight_change,
-        "weight_entries_count": len(weight_entries),
+        "weight_entries_count": len(valid_weight_entries),
+        "outliers_removed": len(weight_entries) - len(valid_weight_entries),
         "goal": goal,
         "goal_adherence_pct": goal_adherence_pct,
         "days_on_target": days_on_target,
@@ -3836,21 +3861,30 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         "insights": []
     }
     
-    # Goal progress insights
+    # Goal progress insights - ensure values match what's shown in cards
     if weight_change is not None:
-        if goal == "lose" and weight_change < 0:
-            weight_progress["insights"].append(f"You lost {abs(weight_change)} kg this month. On track!")
-        elif goal == "lose" and weight_change > 0:
-            weight_progress["insights"].append(f"Weight increased by {weight_change} kg. Review your calorie intake.")
-        elif goal == "gain" and weight_change > 0:
-            weight_progress["insights"].append(f"You gained {weight_change} kg this month. Progress!")
-        elif goal == "maintain" and abs(weight_change) < 0.5:
-            weight_progress["insights"].append("Weight stable. Maintenance on track.")
+        change_abs = abs(weight_change)
+        if goal == "lose":
+            if weight_change < 0:
+                weight_progress["insights"].append(f"You lost {change_abs} kg this month. On track!")
+            elif weight_change > 0:
+                weight_progress["insights"].append(f"Weight increased by {change_abs} kg. Review your calorie intake.")
+        elif goal == "gain":
+            if weight_change > 0:
+                weight_progress["insights"].append(f"You gained {change_abs} kg this month. Progress!")
+            elif weight_change < 0:
+                weight_progress["insights"].append(f"Weight decreased by {change_abs} kg. Consider increasing intake.")
+        else:  # maintain
+            if abs(weight_change) < 0.5:
+                weight_progress["insights"].append("Weight stable. Maintenance on track.")
+            else:
+                weight_progress["insights"].append(f"Weight changed by {change_abs} kg. Monitor your intake.")
     
-    if goal_adherence_pct >= 80:
-        weight_progress["insights"].append(f"Excellent discipline! {goal_adherence_pct}% of days within target.")
-    elif goal_adherence_pct < 50 and days_logged > 5:
-        weight_progress["insights"].append(f"Only {goal_adherence_pct}% of days hit your target. Consider adjusting goals.")
+    if days_logged > 0:
+        if goal_adherence_pct >= 80:
+            weight_progress["insights"].append(f"Excellent discipline! {goal_adherence_pct}% of days within target.")
+        elif goal_adherence_pct < 50 and days_logged > 5:
+            weight_progress["insights"].append(f"Only {goal_adherence_pct}% of days hit your target. Consider adjusting goals.")
     
     # ========== SECTION 4: MACRO BALANCE ==========
     protein_pct = round((avg_protein * 4 / avg_calories) * 100, 1) if avg_calories else 0
