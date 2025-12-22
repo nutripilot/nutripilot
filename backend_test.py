@@ -29,6 +29,8 @@ class NutripilotAPITester:
         self.verification_test_email = "test.verification@gmail.com"
         self.verification_test_password = "TestPass123!"
         self.verification_test_name = "Test Verification User"
+        self.weekly_snapshot_id = None
+        self.weekly_generated_at = None
         
     def log_test(self, test_name: str, success: bool, details: str = ""):
         """Log test results"""
