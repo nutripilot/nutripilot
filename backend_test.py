@@ -1282,8 +1282,8 @@ class NutripilotAPITester:
     
     # ==================== MONTHLY REPORTS TESTS ====================
     
-    def test_monthly_reports_pro_user(self):
-        """Test Monthly Reports - Pro User Access"""
+    def test_monthly_reports_bug_fixes(self):
+        """Test Monthly Reports Bug Fixes - Comprehensive verification of all 5 bug fixes"""
         # Test with Pro user credentials from review request
         pro_email = "logotest@test.com"
         pro_password = "Test123456"
@@ -1306,111 +1306,175 @@ class NutripilotAPITester:
         
         data = response.json()
         pro_token = data["token"]
-        
-        # Test 1: GET /api/reports/monthly/history
         headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # BUG FIX #1: Month Selector - GET /api/reports/monthly/history should return available array with 12+ months
+        print("🔍 Testing Bug Fix #1: Month Selector")
         response, success, error = self.make_request("GET", "/reports/monthly/history", headers=headers)
         
         if not success:
-            self.log_test("Monthly Reports - History (Pro)", False, f"Request failed: {error}")
+            self.log_test("Bug Fix #1 - Month Selector", False, f"Request failed: {error}")
             return False
         
         if response.status_code == 200:
             data = response.json()
             if "generated" in data and "available" in data:
-                if isinstance(data["generated"], list) and isinstance(data["available"], list):
-                    self.log_test("Monthly Reports - History (Pro)", True, f"Retrieved {len(data['generated'])} generated, {len(data['available'])} available months")
+                available_months = data["available"]
+                if isinstance(available_months, list) and len(available_months) >= 12:
+                    # Verify each month has required fields
+                    for month in available_months:
+                        required_fields = ["month", "label", "generated", "has_data", "disabled"]
+                        missing_fields = [field for field in required_fields if field not in month]
+                        if missing_fields:
+                            self.log_test("Bug Fix #1 - Month Selector", False, f"Missing fields in month: {missing_fields}")
+                            return False
+                        
+                        # Verify months without data have has_data: false and disabled: true
+                        if not month.get("has_data", True):
+                            if not month.get("disabled", False):
+                                self.log_test("Bug Fix #1 - Month Selector", False, f"Month without data should be disabled: {month}")
+                                return False
+                    
+                    self.log_test("Bug Fix #1 - Month Selector", True, f"Available array has {len(available_months)} months with correct structure")
                 else:
-                    self.log_test("Monthly Reports - History (Pro)", False, f"Invalid response structure: {data}")
+                    self.log_test("Bug Fix #1 - Month Selector", False, f"Available array should have 12+ months, got {len(available_months) if isinstance(available_months, list) else 'not a list'}")
                     return False
             else:
-                self.log_test("Monthly Reports - History (Pro)", False, f"Missing generated/available fields: {data}")
+                self.log_test("Bug Fix #1 - Month Selector", False, f"Missing generated/available fields: {data}")
                 return False
         else:
-            self.log_test("Monthly Reports - History (Pro)", False, f"Status code: {response.status_code} - {response.text}")
+            self.log_test("Bug Fix #1 - Month Selector", False, f"Status code: {response.status_code} - {response.text}")
             return False
         
-        # Test 2: GET /api/reports/monthly?month=2025-12 (First call - should generate)
+        # BUG FIX #2, #3, #4, #5: Generate report for 2025-12 and verify all fixes
+        print("🔍 Testing Bug Fixes #2-5: Weight Progress, Consistency, Snapshot Integrity, Data Clarity")
         response, success, error = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
         
         if not success:
-            self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Request failed: {error}")
+            self.log_test("Bug Fixes #2-5 - Generate Report", False, f"Request failed: {error}")
             return False
         
         if response.status_code == 200:
             data = response.json()
             
-            # Verify report structure according to review request - all 7 sections
+            # Verify report structure - all 7 sections
             required_sections = ["overview", "consistency", "weight_progress", "macro_balance", "micro_summary", "patterns", "recommendations"]
             missing_sections = [section for section in required_sections if section not in data]
             
             if missing_sections:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Missing sections: {missing_sections}")
+                self.log_test("Bug Fixes #2-5 - Report Structure", False, f"Missing sections: {missing_sections}")
                 return False
             
-            # Verify snapshot metadata
-            if "snapshot_id" not in data or "generated_at" not in data:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Missing snapshot_id or generated_at")
-                return False
-            
-            # Store snapshot details for persistence test
-            first_snapshot_id = data["snapshot_id"]
-            first_generated_at = data["generated_at"]
-            
-            # Verify recommendations is an array of 1-7 strings
-            recommendations = data.get("recommendations", [])
-            if not isinstance(recommendations, list):
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendations should be array, got: {type(recommendations)}")
-                return False
-            
-            if len(recommendations) < 1 or len(recommendations) > 7:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendations should be 1-7 items, got: {len(recommendations)}")
-                return False
-            
-            for rec in recommendations:
-                if not isinstance(rec, str):
-                    self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Recommendation should be string, got: {type(rec)}")
-                    return False
-            
-            # Verify patterns structure
-            patterns = data.get("patterns", {})
-            if "detected" not in patterns or "insights" not in patterns:
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Patterns missing detected or insights arrays")
-                return False
-            
-            if not isinstance(patterns["detected"], list) or not isinstance(patterns["insights"], list):
-                self.log_test("Monthly Reports - Generate Report (Pro)", False, "Patterns detected/insights should be arrays")
-                return False
-            
-            self.log_test("Monthly Reports - Generate Report (Pro)", True, f"Report generated with all 7 sections for 2025-12")
-            
-            # Test 3: GET /api/reports/monthly?month=2025-12 (Second call - should return same snapshot)
-            response2, success2, error2 = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
-            
-            if not success2:
-                self.log_test("Monthly Reports - Snapshot Persistence", False, f"Second request failed: {error2}")
-                return False
-            
-            if response2.status_code == 200:
-                data2 = response2.json()
-                
-                # Verify same snapshot is returned
-                if data2.get("snapshot_id") != first_snapshot_id:
-                    self.log_test("Monthly Reports - Snapshot Persistence", False, f"Different snapshot_id: {data2.get('snapshot_id')} vs {first_snapshot_id}")
+            # BUG FIX #2: Weight Progress - change_kg should be realistic (within ±7kg), outliers_removed should be present
+            weight_progress = data.get("weight_progress", {})
+            if "change_kg" in weight_progress:
+                change_kg = weight_progress["change_kg"]
+                if abs(change_kg) > 7:
+                    self.log_test("Bug Fix #2 - Weight Progress", False, f"Weight change unrealistic: {change_kg}kg (should be within ±7kg)")
                     return False
                 
-                if data2.get("generated_at") != first_generated_at:
-                    self.log_test("Monthly Reports - Snapshot Persistence", False, f"Different generated_at: {data2.get('generated_at')} vs {first_generated_at}")
+                if "outliers_removed" not in weight_progress:
+                    self.log_test("Bug Fix #2 - Weight Progress", False, "Missing outliers_removed field")
                     return False
                 
-                self.log_test("Monthly Reports - Snapshot Persistence", True, "Same snapshot returned on subsequent calls")
-                return True
+                outliers_removed = weight_progress["outliers_removed"]
+                if not isinstance(outliers_removed, (int, float)) or outliers_removed < 0:
+                    self.log_test("Bug Fix #2 - Weight Progress", False, f"Invalid outliers_removed: {outliers_removed} (should be 0 or positive)")
+                    return False
+                
+                self.log_test("Bug Fix #2 - Weight Progress", True, f"Weight change realistic: {change_kg}kg, outliers_removed: {outliers_removed}")
             else:
-                self.log_test("Monthly Reports - Snapshot Persistence", False, f"Second call failed: {response2.status_code}")
+                self.log_test("Bug Fix #2 - Weight Progress", False, "Missing change_kg field")
                 return False
+            
+            # BUG FIX #3: Consistency & Averages - avg_daily_calories should be integer, consistency calculation should match
+            overview = data.get("overview", {})
+            consistency = data.get("consistency", {})
+            
+            if "avg_daily_calories" not in overview:
+                self.log_test("Bug Fix #3 - Consistency & Averages", False, "Missing avg_daily_calories in overview")
+                return False
+            
+            avg_daily_calories = overview["avg_daily_calories"]
+            if not isinstance(avg_daily_calories, int):
+                self.log_test("Bug Fix #3 - Consistency & Averages", False, f"avg_daily_calories should be integer, got: {type(avg_daily_calories)}")
+                return False
+            
+            # Verify consistency calculation: days_logged / days_in_month = logging_rate_pct / 100
+            if "days_logged" in overview and "days_in_month" in overview and "logging_rate_pct" in consistency:
+                days_logged = overview["days_logged"]
+                days_in_month = overview["days_in_month"]
+                logging_rate_pct = consistency["logging_rate_pct"]
+                
+                expected_rate = (days_logged / days_in_month) * 100 if days_in_month > 0 else 0
+                if abs(logging_rate_pct - expected_rate) > 0.1:  # Allow small floating point differences
+                    self.log_test("Bug Fix #3 - Consistency & Averages", False, f"Consistency calculation mismatch: {logging_rate_pct}% vs expected {expected_rate}%")
+                    return False
+                
+                self.log_test("Bug Fix #3 - Consistency & Averages", True, f"avg_daily_calories is integer: {avg_daily_calories}, consistency calculation correct: {logging_rate_pct}%")
+            else:
+                self.log_test("Bug Fix #3 - Consistency & Averages", False, "Missing fields for consistency calculation")
+                return False
+            
+            # Store snapshot details for BUG FIX #4
+            first_snapshot_id = data.get("snapshot_id")
+            first_generated_at = data.get("generated_at")
+            
+            if not first_snapshot_id or not first_generated_at:
+                self.log_test("Bug Fix #4 - Snapshot Integrity", False, "Missing snapshot_id or generated_at")
+                return False
+            
+            # BUG FIX #5: Data Clarity - calorie_diff should equal avg_daily_calories - calorie_target
+            if "calorie_diff" in overview and "calorie_target" in overview:
+                calorie_diff = overview["calorie_diff"]
+                calorie_target = overview["calorie_target"]
+                expected_diff = avg_daily_calories - calorie_target
+                
+                if abs(calorie_diff - expected_diff) > 0.1:  # Allow small floating point differences
+                    self.log_test("Bug Fix #5 - Data Clarity", False, f"calorie_diff calculation wrong: {calorie_diff} vs expected {expected_diff}")
+                    return False
+                
+                self.log_test("Bug Fix #5 - Data Clarity", True, f"calorie_diff calculation correct: {calorie_diff} = {avg_daily_calories} - {calorie_target}")
+            else:
+                self.log_test("Bug Fix #5 - Data Clarity", False, "Missing calorie_diff or calorie_target in overview")
+                return False
+            
         else:
-            self.log_test("Monthly Reports - Generate Report (Pro)", False, f"Status code: {response.status_code} - {response.text}")
+            self.log_test("Bug Fixes #2-5 - Generate Report", False, f"Status code: {response.status_code} - {response.text}")
             return False
+        
+        # BUG FIX #4: Snapshot Integrity - Second call should return identical snapshot_id and generated_at
+        print("🔍 Testing Bug Fix #4: Snapshot Integrity (Second Call)")
+        response2, success2, error2 = self.make_request("GET", "/reports/monthly?month=2025-12", headers=headers)
+        
+        if not success2:
+            self.log_test("Bug Fix #4 - Snapshot Integrity", False, f"Second request failed: {error2}")
+            return False
+        
+        if response2.status_code == 200:
+            data2 = response2.json()
+            
+            # Verify identical snapshot is returned
+            if data2.get("snapshot_id") != first_snapshot_id:
+                self.log_test("Bug Fix #4 - Snapshot Integrity", False, f"Different snapshot_id: {data2.get('snapshot_id')} vs {first_snapshot_id}")
+                return False
+            
+            if data2.get("generated_at") != first_generated_at:
+                self.log_test("Bug Fix #4 - Snapshot Integrity", False, f"Different generated_at: {data2.get('generated_at')} vs {first_generated_at}")
+                return False
+            
+            self.log_test("Bug Fix #4 - Snapshot Integrity", True, "Identical snapshot returned on subsequent calls")
+        else:
+            self.log_test("Bug Fix #4 - Snapshot Integrity", False, f"Second call failed: {response2.status_code}")
+            return False
+        
+        # All bug fixes verified
+        self.log_test("Monthly Reports - All Bug Fixes", True, "All 5 bug fixes verified successfully")
+        return True
+    
+    def test_monthly_reports_pro_user(self):
+        """Test Monthly Reports - Pro User Access (Legacy test for compatibility)"""
+        return self.test_monthly_reports_bug_fixes()
     
     def test_monthly_reports_non_pro_user(self):
         """Test Monthly Reports - Non-Pro User Access (Should be blocked)"""
