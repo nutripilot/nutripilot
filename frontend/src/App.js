@@ -5087,21 +5087,29 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
         const data = await response.json();
         toast.success('Pro activated! (Demo Mode)');
         
+        // Clear pending report from localStorage after successful activation
+        const storedPendingReport = localStorage.getItem('pendingReportView');
+        localStorage.removeItem('pendingReportView');
+        
         // Re-fetch user info
         const meResponse = await fetch(`${API_URL}/api/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (meResponse.ok) {
           const meData = await meResponse.json();
-          setSubscription({
-            status: meData.isPro ? 'active' : 'free',
-            plan: meData.subscription_plan,
-            isPro: meData.isPro
-          });
+          // Note: PricingView doesn't have setSubscription, but page refresh handles it
         }
         
-        // Redirect to dashboard
-        setTimeout(() => window.location.href = '/', 1000);
+        // Redirect to pending report view if exists, otherwise dashboard
+        setTimeout(() => {
+          if (storedPendingReport || pendingReportView) {
+            const targetView = storedPendingReport || pendingReportView;
+            setPendingReportView(null);
+            setCurrentView(targetView);
+          } else {
+            window.location.href = '/';
+          }
+        }, 1000);
       } else {
         const errorData = await response.json().catch(() => ({}));
         toast.error(errorData.detail || 'Failed to activate demo');
