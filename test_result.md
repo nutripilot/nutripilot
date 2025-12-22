@@ -1,4 +1,64 @@
 backend:
+  - task: "Weekly Reports History API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ GET /api/reports/weekly/history works correctly. Pro user (logotest@test.com) gets {generated: [...], available: [...]} structure with 12 weeks. Each available week has required fields: week_start, week_end, label, generated, has_data, disabled. Week label format verified (e.g., 'Dec 15 - 21, 2025'). Non-Pro user (nonpro@test.com) correctly gets 403 with 'Weekly Reports is a Pro feature. Please upgrade to access.' message."
+
+  - task: "Weekly Reports Generation API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ GET /api/reports/weekly?weekStart=2025-12-15 works correctly. Pro user gets full report snapshot with all 6 sections: overview, consistency, calories_vs_target, macro_balance, weight_change, recommendations. All snapshot fields present: snapshot_id, user_id, week_start, week_end, generated_at. Recommendations is array of 1-5 strings. Non-Pro user correctly gets 403."
+
+  - task: "Weekly Reports Pro Access Control"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Pro access control working correctly. Non-Pro users (nonpro@test.com) get 403 for both history and report endpoints with message 'Weekly Reports is a Pro feature. Please upgrade to access.'"
+
+  - task: "Weekly Reports Data Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Input validation working correctly. Non-Monday date (2025-12-16) returns 400 with 'weekStart must be a Monday (YYYY-MM-DD).' message as expected."
+
+  - task: "Weekly Reports Snapshot Persistence"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ Snapshot persistence verified. Multiple calls to same weekStart return identical snapshot_id and generated_at, confirming snapshots are stored and not regenerated."
+
   - task: "Monthly Reports History API"
     implemented: true
     working: true
