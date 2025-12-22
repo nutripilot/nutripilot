@@ -2584,8 +2584,19 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 }
 
 // ==================== NAVIGATION ====================
-function Navigation({ currentView, setCurrentView, handleLogout, user, subscription }) {
+function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
+  
+  // Handler for report navigation - shows paywall for non-Pro users
+  const handleReportClick = (reportView) => {
+    document.querySelector('.reports-dropdown > div').style.display = 'none';
+    if (isPro) {
+      setCurrentView(reportView);
+    } else {
+      setPendingReportView(reportView);
+      setShowReportsPaywall(true);
+    }
+  };
   
   return (
     <nav className="nav-header">
