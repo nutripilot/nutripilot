@@ -431,30 +431,8 @@ const RecommendationsSection = ({ recommendations }) => (
 const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
   const [selectedNewMonth, setSelectedNewMonth] = useState('');
   
-  // Filter available months: not generated yet AND has data
+  // Only months with data AND not yet generated are selectable
   const selectableMonths = history.available.filter(m => !m.generated && m.has_data);
-  
-  // Check if selected month is already generated
-  const selectedMonthInfo = history.available.find(m => m.month === selectedNewMonth);
-  const isSelectedGenerated = selectedMonthInfo?.generated;
-  const isSelectedNoData = selectedMonthInfo && !selectedMonthInfo.has_data;
-  
-  // Determine helper text based on selection
-  const getHelperText = () => {
-    if (selectedNewMonth && isSelectedGenerated) {
-      return "Already generated — open it from Generated Reports below.";
-    }
-    if (selectedNewMonth && isSelectedNoData) {
-      return "This month has no logged data.";
-    }
-    if (selectableMonths.length === 0) {
-      if (history.generated.length > 0) {
-        return "All months with data have been generated.";
-      }
-      return "No months with logged data available yet.";
-    }
-    return "Only months with logged data can be generated.";
-  };
   
   return (
     <div style={{ padding: '24px', maxWidth: '600px', margin: '0 auto' }}>
@@ -477,37 +455,53 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
             }}
           >
             <option value="">Select a month...</option>
-            {history.available.map((m) => (
-              <option 
-                key={m.month} 
-                value={m.month}
-                disabled={!m.has_data}
-                style={{
-                  color: !m.has_data ? '#9ca3af' : 'inherit'
-                }}
-              >
-                {m.label}{m.generated ? ' ✓' : !m.has_data ? ' (no data)' : ''}
-              </option>
-            ))}
+            {history.available.map((m) => {
+              // Determine disabled state and label
+              const isGenerated = m.generated;
+              const hasNoData = !m.has_data;
+              const isDisabled = isGenerated || hasNoData;
+              
+              let label = m.label;
+              if (isGenerated) {
+                label += ' (Already generated)';
+              } else if (hasNoData) {
+                label += ' (no data)';
+              }
+              
+              return (
+                <option 
+                  key={m.month} 
+                  value={m.month}
+                  disabled={isDisabled}
+                  style={{ color: isDisabled ? '#9ca3af' : 'inherit' }}
+                >
+                  {label}
+                </option>
+              );
+            })}
           </select>
           <button
-            onClick={() => selectedNewMonth && !isSelectedGenerated && onGenerateNew(selectedNewMonth)}
-            disabled={!selectedNewMonth || isSelectedGenerated || isSelectedNoData}
+            onClick={() => selectedNewMonth && onGenerateNew(selectedNewMonth)}
+            disabled={!selectedNewMonth}
             style={{
               padding: '10px 20px',
-              backgroundColor: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'var(--brand-primary)' : '#e5e7eb',
-              color: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'white' : 'var(--text-muted)',
+              backgroundColor: selectedNewMonth ? 'var(--brand-primary)' : '#e5e7eb',
+              color: selectedNewMonth ? 'white' : 'var(--text-muted)',
               border: 'none',
               borderRadius: '8px',
-              cursor: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'pointer' : 'not-allowed',
+              cursor: selectedNewMonth ? 'pointer' : 'not-allowed',
               fontWeight: '500'
             }}
           >
             Generate
           </button>
         </div>
-        <div style={{ marginTop: '12px', fontSize: '13px', color: isSelectedGenerated ? 'var(--brand-primary)' : 'var(--text-muted)' }}>
-          {getHelperText()}
+        <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-muted)' }}>
+          {selectableMonths.length === 0 
+            ? (history.generated.length > 0 
+                ? 'All months with data have been generated.' 
+                : 'No months with logged data available yet.')
+            : 'Only months with logged data can be generated.'}
         </div>
       </Card>
       
