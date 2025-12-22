@@ -2184,9 +2184,299 @@ class NutripilotAPITester:
         print("🎉 Onboarding Unit Selection Feature test completed successfully!")
         return True
     
+    # ==================== YEARLY REPORTS TESTS ====================
+    
+    def test_yearly_reports_history_pro_user(self):
+        """Test Yearly Reports History API - Pro User"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Yearly Reports History - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Yearly Reports History - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test GET /api/reports/yearly/history
+        response, success, error = self.make_request("GET", "/reports/yearly/history", headers=headers)
+        
+        if not success:
+            self.log_test("Yearly Reports History - Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "generated" in data and "available" in data:
+                generated_reports = data["generated"]
+                available_years = data["available"]
+                
+                if isinstance(generated_reports, list) and isinstance(available_years, list):
+                    # Verify each available year has required fields
+                    for year_info in available_years:
+                        required_fields = ["year", "label", "generated", "has_data", "months_available", "disabled"]
+                        missing_fields = [field for field in required_fields if field not in year_info]
+                        if missing_fields:
+                            self.log_test("Yearly Reports History - Pro User", False, f"Missing fields in year info: {missing_fields}")
+                            return False
+                        
+                        # Verify year is integer and label is string
+                        if not isinstance(year_info["year"], int) or not isinstance(year_info["label"], str):
+                            self.log_test("Yearly Reports History - Pro User", False, f"Invalid year/label types: {year_info}")
+                            return False
+                    
+                    self.log_test("Yearly Reports History - Pro User", True, f"Pro user gets {{generated: [...], available: [...]}} with {len(available_years)} years")
+                    return True
+                else:
+                    self.log_test("Yearly Reports History - Pro User", False, f"Generated/available should be lists, got: {type(generated_reports)}, {type(available_years)}")
+                    return False
+            else:
+                self.log_test("Yearly Reports History - Pro User", False, f"Missing generated/available fields: {data}")
+                return False
+        else:
+            self.log_test("Yearly Reports History - Pro User", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+    
+    def test_yearly_reports_history_non_pro_user(self):
+        """Test Yearly Reports History API - Non-Pro User (should get 403)"""
+        # Test with Non-Pro user credentials from review request
+        nonpro_email = "nonpro@test.com"
+        nonpro_password = "Test123456"
+        
+        # Login as Non-Pro user
+        login_data = {
+            "email": nonpro_email,
+            "password": nonpro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Yearly Reports History - Non-Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Yearly Reports History - Non-Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        nonpro_token = data["token"]
+        headers = {"Authorization": f"Bearer {nonpro_token}"}
+        
+        # Test GET /api/reports/yearly/history - should get 403
+        response, success, error = self.make_request("GET", "/reports/yearly/history", headers=headers)
+        
+        if not success:
+            self.log_test("Yearly Reports History - Non-Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "yearly reports is a pro feature" in data["detail"].lower():
+                self.log_test("Yearly Reports History - Non-Pro User", True, f"Non-Pro user correctly gets 403: {data['detail']}")
+                return True
+            else:
+                self.log_test("Yearly Reports History - Non-Pro User", False, f"Wrong 403 message: {data}")
+                return False
+        else:
+            self.log_test("Yearly Reports History - Non-Pro User", False, f"Expected 403, got: {response.status_code}")
+            return False
+    
+    def test_yearly_reports_generation_pro_user(self):
+        """Test Yearly Reports Generation API - Pro User with year parameter"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Yearly Reports Generation - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Yearly Reports Generation - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test GET /api/reports/yearly?year=2025
+        response, success, error = self.make_request("GET", "/reports/yearly?year=2025", headers=headers)
+        
+        if not success:
+            self.log_test("Yearly Reports Generation - Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Check if it's an insufficient data response
+            if "insufficient_data" in data and data["insufficient_data"]:
+                if "message" in data and "insufficient data" in data["message"].lower():
+                    self.log_test("Yearly Reports Generation - Pro User", True, f"Insufficient data response: {data['message']}")
+                    return True
+                else:
+                    self.log_test("Yearly Reports Generation - Pro User", False, f"Invalid insufficient data response: {data}")
+                    return False
+            
+            # Check if it's a full report
+            required_sections = ["year", "overview", "consistency", "weight_trend", "macro_balance", "patterns", "recommendations"]
+            missing_sections = [section for section in required_sections if section not in data]
+            
+            if missing_sections:
+                self.log_test("Yearly Reports Generation - Pro User", False, f"Missing sections: {missing_sections}")
+                return False
+            
+            # Verify year matches request
+            if data["year"] != 2025:
+                self.log_test("Yearly Reports Generation - Pro User", False, f"Year mismatch: expected 2025, got {data['year']}")
+                return False
+            
+            # Verify overview structure
+            overview = data["overview"]
+            required_overview_fields = ["year", "months_included", "source_months"]
+            missing_overview_fields = [field for field in required_overview_fields if field not in overview]
+            
+            if missing_overview_fields:
+                self.log_test("Yearly Reports Generation - Pro User", False, f"Missing overview fields: {missing_overview_fields}")
+                return False
+            
+            self.log_test("Yearly Reports Generation - Pro User", True, f"Generated yearly report for 2025 with {overview['months_included']} months")
+            return True
+            
+        elif response.status_code == 400:
+            # Check if it's a year validation error
+            data = response.json()
+            if "detail" in data and ("invalid year" in data["detail"].lower() or "must be between" in data["detail"].lower()):
+                self.log_test("Yearly Reports Generation - Pro User", True, f"Year validation working: {data['detail']}")
+                return True
+            else:
+                self.log_test("Yearly Reports Generation - Pro User", False, f"Unexpected 400 error: {data}")
+                return False
+        else:
+            self.log_test("Yearly Reports Generation - Pro User", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+    
+    def test_yearly_reports_generation_non_pro_user(self):
+        """Test Yearly Reports Generation API - Non-Pro User (should get 403)"""
+        # Test with Non-Pro user credentials from review request
+        nonpro_email = "nonpro@test.com"
+        nonpro_password = "Test123456"
+        
+        # Login as Non-Pro user
+        login_data = {
+            "email": nonpro_email,
+            "password": nonpro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Yearly Reports Generation - Non-Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Yearly Reports Generation - Non-Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        nonpro_token = data["token"]
+        headers = {"Authorization": f"Bearer {nonpro_token}"}
+        
+        # Test GET /api/reports/yearly?year=2025 - should get 403
+        response, success, error = self.make_request("GET", "/reports/yearly?year=2025", headers=headers)
+        
+        if not success:
+            self.log_test("Yearly Reports Generation - Non-Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "yearly reports is a pro feature" in data["detail"].lower():
+                self.log_test("Yearly Reports Generation - Non-Pro User", True, f"Non-Pro user correctly gets 403: {data['detail']}")
+                return True
+            else:
+                self.log_test("Yearly Reports Generation - Non-Pro User", False, f"Wrong 403 message: {data}")
+                return False
+        else:
+            self.log_test("Yearly Reports Generation - Non-Pro User", False, f"Expected 403, got: {response.status_code}")
+            return False
+    
+    def test_yearly_reports_year_validation(self):
+        """Test Yearly Reports Year Validation - Invalid years should be rejected"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Yearly Reports Year Validation - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Yearly Reports Year Validation - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test invalid years
+        invalid_years = [2019, 2030]  # Before 2020 and after current year
+        
+        for year in invalid_years:
+            response, success, error = self.make_request("GET", f"/reports/yearly?year={year}", headers=headers)
+            
+            if not success:
+                self.log_test("Yearly Reports Year Validation", False, f"Request failed for year {year}: {error}")
+                return False
+            
+            if response.status_code == 400:
+                data = response.json()
+                if "detail" in data and ("invalid year" in data["detail"].lower() or "must be between" in data["detail"].lower()):
+                    continue  # This year was correctly rejected
+                else:
+                    self.log_test("Yearly Reports Year Validation", False, f"Wrong error message for year {year}: {data}")
+                    return False
+            else:
+                self.log_test("Yearly Reports Year Validation", False, f"Expected 400 for invalid year {year}, got: {response.status_code}")
+                return False
+        
+        self.log_test("Yearly Reports Year Validation", True, "Invalid years correctly rejected with 400 error")
+        return True
+
     def run_all_tests(self):
         """Run all tests in sequence"""
-        print(f"🚀 Starting Nutripilot API Tests - Phase 4: Onboarding Unit Selection Feature")
+        print(f"🚀 Starting Nutripilot API Tests - Yearly Reports Feature Testing")
         print(f"📍 Base URL: {self.base_url}")
         print("=" * 60)
         
