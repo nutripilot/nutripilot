@@ -2448,12 +2448,66 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
           Favorites
         </button>
         {isPro && (
-          <button 
-            className={`nav-link ${currentView === 'reports' ? 'active' : ''}`}
-            onClick={() => setCurrentView('reports')}
-          >
-            Reports
-          </button>
+          <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
+            <button 
+              className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' ? 'active' : ''}`}
+              onClick={(e) => {
+                const dropdown = e.currentTarget.nextElementSibling;
+                dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+              }}
+            >
+              Reports ▾
+            </button>
+            <div style={{
+              display: 'none',
+              position: 'absolute',
+              top: '100%',
+              left: '0',
+              backgroundColor: 'white',
+              borderRadius: '8px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              minWidth: '140px',
+              zIndex: 1000,
+              overflow: 'hidden'
+            }}>
+              <button
+                onClick={() => {
+                  setCurrentView('weekly-reports');
+                  document.querySelector('.reports-dropdown > div').style.display = 'none';
+                }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  padding: '10px 16px',
+                  border: 'none',
+                  backgroundColor: currentView === 'weekly-reports' ? 'var(--bg-secondary)' : 'white',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Weekly
+              </button>
+              <button
+                onClick={() => {
+                  setCurrentView('reports');
+                  document.querySelector('.reports-dropdown > div').style.display = 'none';
+                }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  padding: '10px 16px',
+                  border: 'none',
+                  backgroundColor: currentView === 'reports' ? 'var(--bg-secondary)' : 'white',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Monthly
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
