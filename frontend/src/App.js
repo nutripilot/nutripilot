@@ -5269,6 +5269,14 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
   const [checking, setChecking] = useState(true);
   const [success, setSuccess] = useState(false);
 
+  // Restore pending report view from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('pendingReportView');
+    if (stored && !pendingReportView) {
+      setPendingReportView(stored);
+    }
+  }, [pendingReportView, setPendingReportView]);
+
   useEffect(() => {
     const checkPayment = async () => {
       const params = new URLSearchParams(window.location.search);
@@ -5314,10 +5322,14 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
                 console.error('Error refetching user:', err);
               }
               
-              // Redirect to pending report view if exists, otherwise dashboard
+              // Clear localStorage and redirect to pending report view if exists
+              const storedPendingReport = localStorage.getItem('pendingReportView');
+              localStorage.removeItem('pendingReportView');
+              const targetView = pendingReportView || storedPendingReport;
+              
               setTimeout(() => {
-                if (pendingReportView) {
-                  setCurrentView(pendingReportView);
+                if (targetView) {
+                  setCurrentView(targetView);
                   setPendingReportView(null);
                 } else {
                   setCurrentView('dashboard');
