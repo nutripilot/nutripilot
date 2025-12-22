@@ -4683,7 +4683,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 <div className="macro-icon-circle protein">💪</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.protein || 0)}g</span>
-                  <span className="macro-label-premium">Protein</span>
+                  <span className="macro-label-premium">Protein ({Math.round(proteinProgress)}%)</span>
                 </div>
               </div>
               <div className="macro-card">
@@ -4704,6 +4704,26 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
           </div>
         </div>
       </div>
+
+      {/* End-of-Day Summary */}
+      {endOfDaySummary && (
+        <div style={{
+          background: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '10px',
+          padding: '14px 18px',
+          marginBottom: '20px',
+          borderLeft: `3px solid ${dailyStatus.color}`
+        }}>
+          <p style={{
+            margin: 0,
+            fontSize: '14px',
+            color: 'var(--text-primary)',
+            fontWeight: '500'
+          }}>
+            {endOfDaySummary}
+          </p>
+        </div>
+      )}
 
       {/* Weight Tracking */}
       {weightHistory.length > 0 && (
