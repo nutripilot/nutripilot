@@ -4475,10 +4475,76 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   };
 
   const calorieTarget = user?.profile?.calorie_target || 2000;
+  const proteinTarget = user?.daily_protein_target || user?.profile?.daily_protein_target || (user?.profile?.weight ? user.profile.weight * 1.6 : 120);
   const totalCalories = diaryData?.totals?.calories || 0;
+  const totalProtein = diaryData?.totals?.protein || 0;
   const calorieProgress = (totalCalories / calorieTarget) * 100;
+  const proteinProgress = (totalProtein / proteinTarget) * 100;
   const visualProgress = Math.min(totalCalories / calorieTarget, 1); // Clamped to 1.0 for visual
   const circumference = 314.16; // 2 * π * 50 (radius)
+  
+  // Daily Status Badge Logic
+  const getDailyStatus = () => {
+    const calorieDiff = totalCalories - calorieTarget;
+    const calorieDeviation = Math.abs(calorieDiff) / calorieTarget;
+    const proteinDeviation = Math.abs(totalProtein - proteinTarget) / proteinTarget;
+    
+    // If no entries logged, return neutral
+    if ((diaryData?.totals?.entry_count || 0) === 0) {
+      return { status: 'neutral', label: 'No entries yet', color: '#6b7280' };
+    }
+    
+    // On track: within 10% of calorie target AND at least 80% of protein
+    if (calorieDeviation <= 0.1 && proteinProgress >= 80) {
+      return { status: 'on-track', label: 'On track', color: '#22c55e' };
+    }
+    
+    // Off track: more than 25% deviation on calories OR less than 50% protein
+    if (calorieDeviation > 0.25 || proteinProgress < 50) {
+      return { status: 'off-track', label: 'Off track', color: '#ef4444' };
+    }
+    
+    // Slightly off: everything else
+    return { status: 'slightly-off', label: 'Slightly off', color: '#f59e0b' };
+  };
+  
+  const dailyStatus = getDailyStatus();
+  
+  // End-of-day Summary Logic (shows after 21:00 local time)
+  const getEndOfDaySummary = () => {
+    const now = new Date();
+    const currentHour = now.getHours();
+    const isToday = selectedDate === now.toISOString().split('T')[0];
+    const isPastDate = selectedDate < now.toISOString().split('T')[0];
+    
+    // Show summary for past dates OR if it's after 21:00 on the selected date
+    if (!isPastDate && !(isToday && currentHour >= 21)) {
+      return null;
+    }
+    
+    // No entries - no summary
+    if ((diaryData?.totals?.entry_count || 0) === 0) {
+      return null;
+    }
+    
+    const calorieDiff = totalCalories - calorieTarget;
+    const proteinDiff = totalProtein - proteinTarget;
+    
+    // Build summary sentence
+    if (Math.abs(calorieDiff) <= calorieTarget * 0.05) {
+      // Within 5% - on target
+      return 'You met your calorie target today.';
+    } else if (calorieDiff < 0) {
+      return `You were under target by ${Math.abs(Math.round(calorieDiff))} kcal today.`;
+    } else {
+      return `You exceeded your calorie target by ${Math.round(calorieDiff)} kcal.`;
+    }
+  };
+  
+  const endOfDaySummary = getEndOfDaySummary();
+  
+  // Consistency flag (for reports - loggedToday boolean)
+  const loggedToday = (diaryData?.totals?.entry_count || 0) > 0;
 
   const mealTypes = [
     { key: 'breakfast', label: 'Breakfast' },
