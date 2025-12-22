@@ -5022,9 +5022,24 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
 }
 
 // ==================== PRICING PAGE ====================
-function PricingView({ token, subscription }) {
+function PricingView({ token, subscription, pendingReportView, setPendingReportView, setCurrentView }) {
   const [creating, setCreating] = useState(false);
   const [loadingPortal, setLoadingPortal] = useState(false);
+
+  // Store pending report view in localStorage before redirecting to Stripe
+  useEffect(() => {
+    if (pendingReportView) {
+      localStorage.setItem('pendingReportView', pendingReportView);
+    }
+  }, [pendingReportView]);
+
+  // Restore pending report view from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('pendingReportView');
+    if (stored && !pendingReportView) {
+      setPendingReportView(stored);
+    }
+  }, [pendingReportView, setPendingReportView]);
 
   const handleUpgrade = async () => {
     setCreating(true);
