@@ -4601,6 +4601,357 @@ async def get_weekly_report_history(current_user: dict = Depends(get_current_use
     }
 
 
+# ==================== YEARLY REPORTS (Pro Feature) ====================
+# Aggregated from MonthlyReportSnapshots ONLY - never from raw data
+# 6 sections: Overview, Consistency, Weight Trend, Macro Balance, Patterns, Recommendations
+
+async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
+    """
+    Generate yearly report by aggregating from existing MonthlyReportSnapshots.
+    CRITICAL: Never recalculate from raw food/weight logs.
+    """
+    # Fetch all monthly snapshots for this year
+    monthly_snapshots = await db.monthly_report_snapshots.find({
+        "user_id": user_id,
+        "month": {"$regex": f"^{year}-"}
+    }, {"_id": 0}).sort("month", 1).to_list(length=12)
+    
+    source_months = [s["month"] for s in monthly_snapshots]
+    months_count = len(monthly_snapshots)
+    
+    # Require at least 2 months of data
+    if months_count < 2:
+        return {
+            "snapshot_id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "year": year,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "insufficient_data": True,
+            "months_available": months_count,
+            "source_months": source_months,
+            "message": f"Not enough data. Only {months_count} month(s) available. At least 2 months of monthly reports are required."
+        }
+    
+    # ========== SECTION 1: OVERVIEW ==========
+    # Aggregate from monthly overviews
+    total_calories = 0
+    goal_counts = {}
+    
+    for snap in monthly_snapshots:
+        overview = snap.get("overview", {})
+        avg_cal = overview.get("avg_daily_calories", 0)
+        total_calories += avg_cal
+        
+        # Count goals
+        targets = snap.get("targets", {}) or snap.get("weight_progress", {})
+        goal = targets.get("goal", "maintain")
+        goal_counts[goal] = goal_counts.get(goal, 0) + 1
+    
+    yearly_avg_calories = round(total_calories / months_count) if months_count > 0 else 0
+    primary_goal = max(goal_counts, key=goal_counts.get) if goal_counts else "maintain"
+    
+    overview = {
+        "year": year,
+        "months_included": months_count,
+        "source_months": source_months,
+        "avg_daily_calories": yearly_avg_calories,
+        "primary_goal": primary_goal
+    }
+    
+    # ========== SECTION 2: CONSISTENCY ==========
+    logging_rates = []
+    best_month = None
+    best_rate = 0
+    worst_month = None
+    worst_rate = 100
+    
+    for snap in monthly_snapshots:
+        month = snap.get("month")
+        cons = snap.get("consistency", {})
+        rate = cons.get("logging_rate_pct", 0)
+        logging_rates.append(rate)
+        
+        if rate > best_rate:
+            best_rate = rate
+            best_month = month
+        if rate < worst_rate:
+            worst_rate = rate
+            worst_month = month
+    
+    avg_logging_rate = round(sum(logging_rates) / len(logging_rates), 1) if logging_rates else 0
+    
+    # Format month labels
+    def month_label(m):
+        if not m:
+            return "N/A"
+        try:
+            y, mo = m.split("-")
+            return datetime(int(y), int(mo), 1).strftime("%B")
+        except:
+            return m
+    
+    consistency = {
+        "avg_logging_rate_pct": avg_logging_rate,
+        "best_month": month_label(best_month),
+        "best_month_rate": best_rate,
+        "worst_month": month_label(worst_month),
+        "worst_month_rate": worst_rate,
+        "months_tracked": months_count
+    }
+    
+    # ========== SECTION 3: WEIGHT TREND ==========
+    # Get weight from first and last month snapshots
+    first_snap = monthly_snapshots[0]
+    last_snap = monthly_snapshots[-1]
+    
+    first_weight = first_snap.get("weight_progress", {}).get("start_weight_kg")
+    last_weight = last_snap.get("weight_progress", {}).get("end_weight_kg")
+    
+    weight_change = None
+    trend_label = "Stable"
+    
+    if first_weight and last_weight:
+        weight_change = round(last_weight - first_weight, 1)
+        if weight_change > 1:
+            trend_label = "Up"
+        elif weight_change < -1:
+            trend_label = "Down"
+        else:
+            trend_label = "Stable"
+    
+    weight_trend = {
+        "start_weight_kg": first_weight,
+        "end_weight_kg": last_weight,
+        "net_change_kg": weight_change,
+        "trend": trend_label,
+        "first_month": month_label(first_snap.get("month")),
+        "last_month": month_label(last_snap.get("month"))
+    }
+    
+    # ========== SECTION 4: MACRO BALANCE ==========
+    total_protein = 0
+    total_carbs = 0
+    total_fats = 0
+    protein_targets = []
+    
+    for snap in monthly_snapshots:
+        macro = snap.get("macro_balance", {})
+        total_protein += macro.get("avg_protein_g", 0)
+        total_carbs += macro.get("avg_carbs_g", 0)
+        total_fats += macro.get("avg_fats_g", 0)
+        
+        protein_target = macro.get("protein_target_g", 150)
+        avg_protein = macro.get("avg_protein_g", 0)
+        if avg_protein < protein_target * 0.8:
+            protein_targets.append("low")
+        else:
+            protein_targets.append("ok")
+    
+    avg_protein = round(total_protein / months_count, 1) if months_count else 0
+    avg_carbs = round(total_carbs / months_count, 1) if months_count else 0
+    avg_fats = round(total_fats / months_count, 1) if months_count else 0
+    
+    # Calculate percentages
+    total_cal = (avg_protein * 4) + (avg_carbs * 4) + (avg_fats * 9)
+    protein_pct = round((avg_protein * 4 / total_cal) * 100, 1) if total_cal else 0
+    carbs_pct = round((avg_carbs * 4 / total_cal) * 100, 1) if total_cal else 0
+    fats_pct = round((avg_fats * 9 / total_cal) * 100, 1) if total_cal else 0
+    
+    # Generate insights (1-2 max)
+    macro_insights = []
+    low_protein_months = protein_targets.count("low")
+    if low_protein_months > months_count * 0.5:
+        macro_insights.append(f"Protein below target in {low_protein_months} of {months_count} months.")
+    if protein_pct >= 25:
+        macro_insights.append("Good protein intake maintained throughout the year.")
+    
+    macro_balance = {
+        "avg_protein_g": avg_protein,
+        "avg_carbs_g": avg_carbs,
+        "avg_fats_g": avg_fats,
+        "protein_pct": protein_pct,
+        "carbs_pct": carbs_pct,
+        "fats_pct": fats_pct,
+        "insights": macro_insights[:2]
+    }
+    
+    # ========== SECTION 5: PATTERN DETECTION (Deterministic) ==========
+    patterns = []
+    
+    # Pattern 1: Protein consistently low
+    if low_protein_months >= months_count * 0.6:
+        patterns.append("Protein consistently low across most months.")
+    
+    # Pattern 2: Calorie inconsistency
+    cal_values = [s.get("overview", {}).get("avg_daily_calories", 0) for s in monthly_snapshots]
+    if cal_values:
+        cal_mean = sum(cal_values) / len(cal_values)
+        cal_variance = sum((x - cal_mean) ** 2 for x in cal_values) / len(cal_values)
+        cal_cv = (cal_variance ** 0.5) / cal_mean * 100 if cal_mean else 0
+        if cal_cv > 20:
+            patterns.append("Calorie intake highly inconsistent month-to-month.")
+    
+    # Pattern 3: Logging dropped in specific quarters
+    if months_count >= 6:
+        q1_rates = [r for i, r in enumerate(logging_rates) if i < 3]
+        q2_rates = [r for i, r in enumerate(logging_rates) if 3 <= i < 6]
+        q3_rates = [r for i, r in enumerate(logging_rates) if 6 <= i < 9]
+        q4_rates = [r for i, r in enumerate(logging_rates) if i >= 9]
+        
+        quarters = [("Q1", q1_rates), ("Q2", q2_rates), ("Q3", q3_rates), ("Q4", q4_rates)]
+        for q_name, q_rates in quarters:
+            if q_rates and sum(q_rates) / len(q_rates) < avg_logging_rate * 0.7:
+                patterns.append(f"Logging dropped significantly in {q_name}.")
+                break
+    
+    # Pattern 4: Weight trend vs goal mismatch
+    if weight_change is not None:
+        if primary_goal == "lose" and weight_change > 2:
+            patterns.append("Goal was weight loss but weight increased overall.")
+        elif primary_goal == "gain" and weight_change < -2:
+            patterns.append("Goal was weight gain but weight decreased overall.")
+    
+    patterns = patterns[:3]  # Max 3 patterns
+    
+    if not patterns:
+        patterns.append("No significant patterns detected. Consistent tracking throughout the year.")
+    
+    # ========== SECTION 6: ACTIONABLE RECOMMENDATIONS ==========
+    recommendations = []
+    
+    # Based on patterns and data
+    if "Protein consistently low" in str(patterns):
+        recommendations.append("Prioritize protein-rich foods: eggs, chicken, fish, legumes, Greek yogurt.")
+    
+    if "Calorie intake highly inconsistent" in str(patterns):
+        recommendations.append("Plan meals ahead to maintain consistent daily intake.")
+    
+    if "Logging dropped" in str(patterns):
+        recommendations.append("Set daily reminders to maintain logging consistency year-round.")
+    
+    if weight_change is not None:
+        if primary_goal == "lose" and weight_change > 0:
+            recommendations.append("Review portion sizes and consider reducing daily calories by 200-300.")
+        elif primary_goal == "gain" and weight_change < 0:
+            recommendations.append("Increase calorie-dense foods and consider adding healthy snacks.")
+    
+    if avg_logging_rate < 70:
+        recommendations.append("Aim for at least 5 days of logging per week for better insights.")
+    
+    if avg_logging_rate >= 80 and abs(weight_change or 0) < 2:
+        recommendations.append("Great consistency! Continue your current habits.")
+    
+    recommendations = recommendations[:5]  # Max 5
+    
+    if not recommendations:
+        recommendations.append("Maintain your current tracking habits for continued progress.")
+    
+    # ========== BUILD SNAPSHOT ==========
+    snapshot = {
+        "snapshot_id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "year": year,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "insufficient_data": False,
+        "overview": overview,
+        "consistency": consistency,
+        "weight_trend": weight_trend,
+        "macro_balance": macro_balance,
+        "patterns": patterns,
+        "recommendations": recommendations,
+        "source_months": source_months
+    }
+    
+    return snapshot
+
+
+@app.get("/api/reports/yearly")
+async def get_yearly_report(year: int, current_user: dict = Depends(get_current_user)):
+    """
+    Get yearly report for a specific year.
+    Aggregates from MonthlyReportSnapshots ONLY.
+    Returns stored snapshot if exists, otherwise generates and stores it.
+    Pro feature only.
+    """
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Yearly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Validate year
+    current_year = datetime.now(timezone.utc).year
+    if year < 2020 or year > current_year:
+        raise HTTPException(status_code=400, detail=f"Invalid year. Must be between 2020 and {current_year}.")
+    
+    # Check for existing snapshot
+    existing = await db.yearly_report_snapshots.find_one({
+        "user_id": current_user["user_id"],
+        "year": year
+    }, {"_id": 0})
+    
+    if existing:
+        return existing
+    
+    # Generate new snapshot from monthly reports
+    snapshot = await generate_yearly_report_snapshot(current_user["user_id"], year)
+    
+    # Store permanently
+    await db.yearly_report_snapshots.insert_one(snapshot)
+    snapshot.pop("_id", None)
+    
+    return snapshot
+
+
+@app.get("/api/reports/yearly/history")
+async def get_yearly_report_history(current_user: dict = Depends(get_current_user)):
+    """
+    Get list of generated yearly reports and available years.
+    Pro feature only.
+    """
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Yearly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Get all yearly snapshots for this user
+    snapshots = await db.yearly_report_snapshots.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0, "year": 1, "generated_at": 1, "overview.months_included": 1, "insufficient_data": 1}
+    ).sort("year", -1).to_list(length=20)
+    
+    # Get years with monthly snapshots
+    pipeline = [
+        {"$match": {"user_id": current_user["user_id"]}},
+        {"$project": {"year": {"$substr": ["$month", 0, 4]}}},
+        {"$group": {"_id": "$year", "months_count": {"$sum": 1}}},
+        {"$sort": {"_id": -1}}
+    ]
+    years_result = await db.monthly_report_snapshots.aggregate(pipeline).to_list(length=20)
+    years_with_data = {item["_id"]: item["months_count"] for item in years_result if item["_id"]}
+    
+    # Generate list of available years
+    current_year = datetime.now(timezone.utc).year
+    generated_years = {s["year"] for s in snapshots}
+    available_years = []
+    
+    for year in range(current_year, 2019, -1):
+        year_str = str(year)
+        months_count = years_with_data.get(year_str, 0)
+        has_data = months_count >= 2  # Require at least 2 months
+        
+        available_years.append({
+            "year": year,
+            "label": str(year),
+            "generated": year in generated_years,
+            "has_data": has_data,
+            "months_available": months_count,
+            "disabled": not has_data
+        })
+    
+    return {
+        "generated": snapshots,
+        "available": available_years
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
