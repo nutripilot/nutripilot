@@ -4093,6 +4093,9 @@ async def get_monthly_report_history(current_user: dict = Depends(get_current_us
     """
     Get list of generated monthly report snapshots.
     Pro feature only.
+    Returns:
+    - generated: list of already generated snapshots
+    - available: list of all months (last 12 or from first entry) with has_data flag
     """
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
@@ -4104,28 +4107,60 @@ async def get_monthly_report_history(current_user: dict = Depends(get_current_us
         {"_id": 0, "month": 1, "generated_at": 1, "overview.days_logged": 1, "overview.month_label": 1}
     ).sort("month", -1).to_list(length=100)
     
-    # Get months with diary data but no snapshot yet
+    # Get months with diary data
     pipeline = [
         {"$match": {"user_id": current_user["user_id"]}},
         {"$project": {"year_month": {"$substr": ["$date", 0, 7]}}},
         {"$group": {"_id": "$year_month"}},
         {"$sort": {"_id": -1}}
     ]
-    diary_months = await db.diary_entries.aggregate(pipeline).to_list(length=100)
+    diary_months_result = await db.diary_entries.aggregate(pipeline).to_list(length=100)
+    months_with_data = {item["_id"] for item in diary_months_result if item["_id"]}
+    
+    # Find earliest month with data
+    earliest_month = None
+    if months_with_data:
+        earliest_month = min(months_with_data)
+    
+    # Generate list of all months from earliest data OR last 12 months
+    now = datetime.now(timezone.utc)
+    current_month = now.strftime("%Y-%m")
+    
+    # Calculate start month (earlier of: 12 months ago OR first data month)
+    twelve_months_ago = (now - timedelta(days=365)).replace(day=1)
+    twelve_months_ago_str = twelve_months_ago.strftime("%Y-%m")
+    
+    if earliest_month:
+        start_month_str = min(earliest_month, twelve_months_ago_str)
+    else:
+        start_month_str = twelve_months_ago_str
+    
+    # Generate all months from start to current
+    start_year, start_m = map(int, start_month_str.split("-"))
+    end_year, end_m = map(int, current_month.split("-"))
     
     generated_months = {s["month"] for s in snapshots}
     available_months = []
     
-    for item in diary_months:
-        ym = item["_id"]
-        if ym:
-            year, month = map(int, ym.split("-"))
-            label = datetime(year, month, 1).strftime("%B %Y")
-            available_months.append({
-                "month": ym,
-                "label": label,
-                "generated": ym in generated_months
-            })
+    year, month = end_year, end_m
+    while (year, month) >= (start_year, start_m):
+        ym = f"{year}-{month:02d}"
+        label = datetime(year, month, 1).strftime("%B %Y")
+        has_data = ym in months_with_data
+        
+        available_months.append({
+            "month": ym,
+            "label": label,
+            "generated": ym in generated_months,
+            "has_data": has_data,
+            "disabled": not has_data  # Disable if no data
+        })
+        
+        # Move to previous month
+        month -= 1
+        if month == 0:
+            month = 12
+            year -= 1
     
     return {
         "generated": snapshots,
