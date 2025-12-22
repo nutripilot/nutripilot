@@ -484,9 +484,11 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
             Generate
           </button>
         </div>
-        {history.available.filter(m => !m.generated).length === 0 && (
+        {selectableMonths.length === 0 && (
           <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-muted)' }}>
-            All available months have been generated.
+            {history.generated.length > 0 
+              ? 'All months with data have been generated.'
+              : 'No months with logged data available yet.'}
           </div>
         )}
       </Card>
