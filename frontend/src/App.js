@@ -4557,8 +4557,28 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     <div className="diary-container">
       <div className="diary-header">
         <div>
-          <h1 className="heading-1">Food Diary</h1>
-          <p className="body-large">Track your daily food intake</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
+            <h1 className="heading-1" style={{ margin: 0 }}>Food Diary</h1>
+            {/* Daily Status Badge */}
+            {dailyStatus.status !== 'neutral' && (
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: '16px',
+                fontSize: '13px',
+                fontWeight: '500',
+                backgroundColor: dailyStatus.status === 'on-track' ? '#dcfce7' : 
+                                 dailyStatus.status === 'slightly-off' ? '#fef3c7' : '#fee2e2',
+                color: dailyStatus.color
+              }}>
+                <span style={{ fontSize: '10px' }}>●</span>
+                {dailyStatus.label}
+              </span>
+            )}
+          </div>
+          <p className="body-large" style={{ margin: 0 }}>Track your daily food intake</p>
         </div>
         
         <div className="diary-actions">
