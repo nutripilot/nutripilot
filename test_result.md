@@ -2,180 +2,92 @@
 
 ## Testing Context
 
-Current testing focus: **Reports Paywall UX Flow**
+Current testing focus: **Daily Polish (Clarity + Usability)**
 
 ### Test Configuration
 - Pro User: `logotest@test.com` / `Test123456`
-- Non-Pro User: `nonpro@test.com` / `Test123456`
 
 ---
 
 ## Current Implementation Status
 
-### Reports Paywall Feature
+### Daily Polish Features
 
-#### Changes Made
-| Component | Change | Status |
-|-----------|--------|--------|
-| `ReportsPaywallModal` | New component with exact copy | ✅ Done |
-| Navigation | Reports dropdown visible to ALL users | ✅ Done |
-| Navigation | Paywall triggers for non-Pro when clicking reports | ✅ Done |
-| PricingView | Handles pendingReportView for redirect | ✅ Done |
-| PaymentSuccess | Redirects to pending report after upgrade | ✅ Done |
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Daily Status Badge | ✅ Done | Shows "On track", "Slightly off", "Off track" based on calories/protein |
+| End-of-day Summary | ✅ Done | Auto-shows after 21:00 local time or for past dates |
+| Consistency Flag | ✅ Done | `loggedToday` boolean based on entry_count > 0 |
+| Protein % display | ✅ Done | Shows progress toward protein target |
 
-#### Paywall Copy Verification
-| Element | Expected | Actual |
-|---------|----------|--------|
-| Title | "Unlock Weekly, Monthly & Yearly Reports" | ✅ Matches |
-| Subtitle | "See your real progress with saved snapshots that never change." | ✅ Matches |
-| Bullet 1 | "Weekly Reports: calories, macros & consistency (7 days)" | ✅ Matches |
-| Bullet 2 | "Monthly Reports: trends, patterns & micronutrients" | ✅ Matches |
-| Bullet 3 | "Yearly Reports: big-picture overview of your journey" | ✅ Matches |
-| Bullet 4 | "Saved snapshots: reports stay identical over time" | ✅ Matches |
-| Bullet 5 | "Clean, professional experience" | ✅ Matches |
-| Primary CTA | "Upgrade to Pro" | ✅ Matches |
-| Secondary | "Not now" | ✅ Matches |
-| Footer | "Cancel anytime • Secure payment" | ✅ Matches |
+### Status Badge Logic
+| Condition | Status | Color |
+|-----------|--------|-------|
+| No entries | No badge | N/A |
+| Within 10% calories AND ≥80% protein | On track | Green |
+| >25% calorie deviation OR <50% protein | Off track | Red |
+| Everything else | Slightly off | Yellow/Orange |
 
-#### UX Flow Verification
-| Flow | Expected Behavior | Status |
-|------|-------------------|--------|
-| Non-Pro clicks Weekly Report | Shows paywall modal | ✅ Working |
-| Non-Pro clicks Monthly Report | Shows paywall modal | ✅ Working |
-| Non-Pro clicks Yearly Report | Shows paywall modal | ✅ Working |
-| Pro user clicks any report | Goes directly to report view | ✅ Working |
-| "Not now" clicked | Dismisses modal, stays on current page | ✅ Working |
-| "Upgrade to Pro" clicked | Goes to pricing page | ✅ Working |
-| After upgrade | Should redirect to intended report | Pending test |
+### End-of-day Summary Logic
+- Shows for past dates (always)
+- Shows for today after 21:00 local time
+- Only if entries exist
+- Single sentence: "You were under/exceeded target by X kcal today."
 
 ---
 
 ## Test Items
 
 frontend:
-  - task: "Reports Paywall Modal Copy"
+  - task: "Daily Status Badge"
     implemented: true
     working: true
     file: "frontend/src/App.js"
     priority: "high"
-    comment: "All paywall copy matches exactly as specified"
+    comment: "Badge shows correctly based on calorie/protein vs targets. Neutral (no badge) for empty days."
 
-  - task: "Reports Dropdown Visibility"
+  - task: "End-of-day Summary"
     implemented: true
     working: true
     file: "frontend/src/App.js"
     priority: "high"
-    comment: "Reports dropdown visible to ALL users (Pro and Non-Pro)"
+    comment: "Summary shows for past dates with entries. Uses neutral micro-copy."
 
-  - task: "Paywall Trigger for Non-Pro"
+  - task: "Consistency Flag"
     implemented: true
     working: true
     file: "frontend/src/App.js"
     priority: "high"
-    comment: "Non-Pro users see paywall when clicking any report option"
+    comment: "loggedToday boolean set based on entry_count > 0. Used by reports."
 
-  - task: "Not Now Dismiss Behavior"
+  - task: "Protein Progress Display"
     implemented: true
     working: true
     file: "frontend/src/App.js"
-    priority: "high"
-    comment: "Not now button dismisses modal, user stays on current page"
-
-  - task: "Upgrade to Pro Navigation"
-    implemented: true
-    working: true
-    file: "frontend/src/App.js"
-    priority: "high"
-    comment: "Upgrade to Pro button navigates to pricing page"
-
-  - task: "Pro User Direct Access"
-    implemented: true
-    working: true
-    file: "frontend/src/App.js"
-    priority: "high"
-    comment: "Pro users can access reports directly without paywall"
-
-  - task: "Pending Report Redirect After Upgrade"
-    implemented: true
-    working: true
-    file: "frontend/src/App.js"
-    priority: "high"
-    comment: "Demo activation works correctly and redirects to intended report view. Tested successfully."
+    priority: "medium"
+    comment: "Shows protein progress as percentage (e.g., 'Protein (81%)')"
 
 ---
 
-## Testing Results Summary
+## Verified Behaviors
 
-### ✅ COMPREHENSIVE TESTING COMPLETED - ALL TESTS PASSED
+1. **Empty day (today, no entries):**
+   - No status badge
+   - No end-of-day summary
+   - Shows "Protein (0%)"
 
-**Test Date:** December 22, 2025  
-**Tester:** Testing Agent  
-**Test Environment:** Production URL (https://yearly-health-stats.preview.emergentagent.com)
+2. **Past date with entries (Dec 15, 1500/2000 cal):**
+   - Status badge: "Slightly off" (orange)
+   - End-of-day summary: "You were under target by 500 kcal today."
+   - Shows "Protein (81%)"
 
-#### Test Cases Executed:
-
-1. **Non-Pro User Paywall Trigger** ✅
-   - Login as Non-Pro user (nonpro@test.com) - SUCCESS
-   - Reports dropdown visible to Non-Pro users - SUCCESS
-   - Monthly report click triggers paywall - SUCCESS
-   - Weekly report click triggers paywall - SUCCESS  
-   - Yearly report click triggers paywall - SUCCESS
-
-2. **Paywall Copy Verification** ✅
-   - Title: "Unlock Weekly, Monthly & Yearly Reports" - EXACT MATCH
-   - Subtitle: "See your real progress with saved snapshots that never change." - EXACT MATCH
-   - All 5 bullet points present and correct:
-     * "Weekly Reports: calories, macros & consistency (7 days)" ✅
-     * "Monthly Reports: trends, patterns & micronutrients" ✅
-     * "Yearly Reports: big-picture overview of your journey" ✅
-     * "Saved snapshots: reports stay identical over time" ✅
-     * "Clean, professional experience" ✅
-   - Primary CTA: "Upgrade to Pro" - PRESENT ✅
-   - Secondary: "Not now" - PRESENT ✅
-   - Footer: "Cancel anytime • Secure payment" - EXACT MATCH ✅
-
-3. **Not Now Dismiss Behavior** ✅
-   - Modal closes when "Not now" clicked - SUCCESS
-   - User stays on current page (no navigation) - SUCCESS
-
-4. **Upgrade Flow** ✅
-   - "Upgrade to Pro" navigates to Pricing page - SUCCESS
-   - Pricing page displays correctly - SUCCESS
-
-5. **Demo Upgrade Redirect** ✅
-   - "Activate Pro (Demo Mode)" button works - SUCCESS
-   - Redirect functionality works after upgrade - SUCCESS
-   - pendingReportView state properly handled - SUCCESS
-
-6. **Pro User Direct Access** ✅
-   - Login as Pro user (logotest@test.com) - SUCCESS
-   - Monthly reports accessible directly (no paywall) - SUCCESS
-   - Yearly reports accessible directly (no paywall) - SUCCESS
-   - Reports dropdown visible to Pro users - SUCCESS
-
-#### Key Validations Confirmed:
-- ✅ Reports dropdown visible to ALL users (Pro and Non-Pro)
-- ✅ Non-Pro users blocked with paywall for all report types
-- ✅ Pro users never see paywall for any report type
-- ✅ "Not now" returns to previous screen without navigation
-- ✅ After upgrade, redirect back to intended report works correctly
-- ✅ All paywall copy matches specifications exactly
-
-#### Screenshots Captured:
-- Paywall modal display
-- Pricing page navigation
-- Pro user direct access to reports
-- Demo activation flow
-
-**OVERALL RESULT: 🎉 ALL TESTS PASSED - REPORTS PAYWALL UX WORKING PERFECTLY**
+3. **Status updates live:**
+   - Changing dates updates badge and summary immediately
 
 ---
 
 ## Agent Communication
 
 - agent: "main"
-  message: "Reports Paywall UX implemented. Created ReportsPaywallModal with exact copy. Updated Navigation to show Reports to all users but trigger paywall for non-Pro. Added pendingReportView state to redirect after upgrade. Screenshots verified: Non-Pro sees paywall, Pro accesses directly, Not now dismisses, Upgrade navigates to pricing."
-
-- agent: "testing"
-  message: "COMPREHENSIVE TESTING COMPLETED ✅ - All Reports Paywall UX flows working perfectly. Tested both Non-Pro and Pro user journeys. Paywall copy matches specifications exactly. All navigation flows work correctly including demo upgrade redirect. No issues found. Feature is production-ready."
+  message: "Daily polish implemented: Status badge, end-of-day summary, consistency flag, protein % display. All features working correctly per screenshots. No changes to Weekly/Monthly/Yearly reports or navigation."
 
