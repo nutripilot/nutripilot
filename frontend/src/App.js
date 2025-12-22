@@ -4760,6 +4760,67 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
         </div>
       </div>
 
+      {/* Balance Suggestion Card - Only shows when over 100% */}
+      {isOverTarget && balanceSuggestions && balanceSuggestions.length > 0 && showBalanceCard && (
+        <div style={{
+          background: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '10px',
+          padding: '16px 18px',
+          marginBottom: '20px',
+          border: '1px solid rgba(245, 158, 11, 0.2)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                Balance options
+                <span style={{ fontWeight: '400', color: 'var(--text-muted)', fontSize: '12px', marginLeft: '6px' }}>(optional)</span>
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                To offset +{Math.round(caloriesOver)} kcal, you could approximately:
+              </div>
+            </div>
+            <button 
+              onClick={() => setShowBalanceCard(false)}
+              style={{
+                background: 'none',
+                border: 'none',
+                fontSize: '18px',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: '0',
+                lineHeight: 1
+              }}
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {balanceSuggestions.map((suggestion, index) => (
+              <div 
+                key={index}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  background: 'white',
+                  borderRadius: '16px',
+                  fontSize: '13px',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                <span>{suggestion.icon}</span>
+                <span>{suggestion.text}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '10px' }}>
+            Estimates only. Actual burn varies by individual.
+          </div>
+        </div>
+      )}
+
       {/* End-of-Day Summary */}
       {endOfDaySummary && (
         <div style={{
