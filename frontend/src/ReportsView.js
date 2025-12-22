@@ -434,6 +434,28 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
   // Filter available months: not generated yet AND has data
   const selectableMonths = history.available.filter(m => !m.generated && m.has_data);
   
+  // Check if selected month is already generated
+  const selectedMonthInfo = history.available.find(m => m.month === selectedNewMonth);
+  const isSelectedGenerated = selectedMonthInfo?.generated;
+  const isSelectedNoData = selectedMonthInfo && !selectedMonthInfo.has_data;
+  
+  // Determine helper text based on selection
+  const getHelperText = () => {
+    if (selectedNewMonth && isSelectedGenerated) {
+      return "Already generated — open it from Generated Reports below.";
+    }
+    if (selectedNewMonth && isSelectedNoData) {
+      return "This month has no logged data.";
+    }
+    if (selectableMonths.length === 0) {
+      if (history.generated.length > 0) {
+        return "All months with data have been generated.";
+      }
+      return "No months with logged data available yet.";
+    }
+    return "Only months with logged data can be generated.";
+  };
+  
   return (
     <div style={{ padding: '24px', maxWidth: '600px', margin: '0 auto' }}>
       <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '24px' }}>Monthly Reports</h1>
@@ -459,38 +481,34 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
               <option 
                 key={m.month} 
                 value={m.month}
-                disabled={m.generated || m.disabled || !m.has_data}
+                disabled={!m.has_data}
                 style={{
-                  color: (m.generated || !m.has_data) ? '#9ca3af' : 'inherit'
+                  color: !m.has_data ? '#9ca3af' : 'inherit'
                 }}
               >
-                {m.label}{m.generated ? ' (generated)' : !m.has_data ? ' (no data)' : ''}
+                {m.label}{m.generated ? ' ✓' : !m.has_data ? ' (no data)' : ''}
               </option>
             ))}
           </select>
           <button
-            onClick={() => selectedNewMonth && onGenerateNew(selectedNewMonth)}
-            disabled={!selectedNewMonth}
+            onClick={() => selectedNewMonth && !isSelectedGenerated && onGenerateNew(selectedNewMonth)}
+            disabled={!selectedNewMonth || isSelectedGenerated || isSelectedNoData}
             style={{
               padding: '10px 20px',
-              backgroundColor: selectedNewMonth ? 'var(--brand-primary)' : '#e5e7eb',
-              color: selectedNewMonth ? 'white' : 'var(--text-muted)',
+              backgroundColor: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'var(--brand-primary)' : '#e5e7eb',
+              color: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'white' : 'var(--text-muted)',
               border: 'none',
               borderRadius: '8px',
-              cursor: selectedNewMonth ? 'pointer' : 'not-allowed',
+              cursor: (selectedNewMonth && !isSelectedGenerated && !isSelectedNoData) ? 'pointer' : 'not-allowed',
               fontWeight: '500'
             }}
           >
             Generate
           </button>
         </div>
-        {selectableMonths.length === 0 && (
-          <div style={{ marginTop: '12px', fontSize: '13px', color: 'var(--text-muted)' }}>
-            {history.generated.length > 0 
-              ? 'All months with data have been generated.'
-              : 'No months with logged data available yet.'}
-          </div>
-        )}
+        <div style={{ marginTop: '12px', fontSize: '13px', color: isSelectedGenerated ? 'var(--brand-primary)' : 'var(--text-muted)' }}>
+          {getHelperText()}
+        </div>
       </Card>
       
       {/* Generated reports */}
@@ -511,6 +529,9 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
           <div
             key={report.month}
             onClick={() => onSelectMonth(report.month)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onSelectMonth(report.month)}
             style={{
               background: 'white',
               borderRadius: '12px',
@@ -521,26 +542,34 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              transition: 'transform 0.1s ease, box-shadow 0.1s ease'
+              transition: 'transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease'
             }}
             onMouseOver={(e) => {
               e.currentTarget.style.transform = 'translateY(-2px)';
               e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+              e.currentTarget.style.backgroundColor = '#f8fffe';
             }}
             onMouseOut={(e) => {
               e.currentTarget.style.transform = 'translateY(0)';
               e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
+              e.currentTarget.style.backgroundColor = 'white';
             }}
           >
-            <div>
-              <div style={{ fontWeight: '600', fontSize: '16px' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: '600', fontSize: '16px', color: 'var(--text-primary)' }}>
                 {report.overview?.month_label || report.month}
               </div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                 {report.overview?.days_logged || 0} days logged • Generated {new Date(report.generated_at).toLocaleDateString()}
               </div>
             </div>
-            <div style={{ color: 'var(--brand-primary)', fontSize: '20px' }}>→</div>
+            <div style={{ 
+              color: 'var(--brand-primary)', 
+              fontSize: '20px',
+              marginLeft: '16px',
+              display: 'flex',
+              alignItems: 'center'
+            }}>→</div>
           </div>
         ))
       )}
