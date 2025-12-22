@@ -2531,7 +2531,14 @@ class NutripilotAPITester:
             # Monthly Reports tests (Pro feature) - Bug Fix Verification
             self.test_monthly_reports_bug_fixes,
             self.test_monthly_reports_non_pro_user,
-            self.test_monthly_reports_invalid_data
+            self.test_monthly_reports_invalid_data,
+            
+            # Yearly Reports tests (Pro feature) - New Feature Testing
+            self.test_yearly_reports_history_pro_user,
+            self.test_yearly_reports_history_non_pro_user,
+            self.test_yearly_reports_generation_pro_user,
+            self.test_yearly_reports_generation_non_pro_user,
+            self.test_yearly_reports_year_validation
         ]
         
         passed = 0
