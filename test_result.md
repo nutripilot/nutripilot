@@ -132,19 +132,3 @@ agent_communication:
 
 ---
 
-## Incorporate User Feedback
-
-IMPORTANT: When testing, verify:
-1. Yearly reports AGGREGATE from MonthlyReportSnapshots only
-2. At least 2 months of monthly reports required per year
-3. Pro-only access on both backend and frontend
-4. Same visual language as Weekly/Monthly reports
-5. Snapshot persistence (generate once, store, reload same data)
-
----
-
-## Agent Communication
-
-- agent: "main"
-  message: "Yearly Reports implementation complete. Backend already had endpoints. Added YearlyReportsView.js import to App.js, added yearly-reports view route, and added Yearly option to Reports dropdown. Frontend testing shows view renders correctly. Backend endpoints verified with curl - history returns proper structure, Pro access control working."
-
