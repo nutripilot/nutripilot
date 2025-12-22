@@ -97,10 +97,77 @@ frontend:
 
   - task: "Pending Report Redirect After Upgrade"
     implemented: true
-    working: "pending"
+    working: true
     file: "frontend/src/App.js"
     priority: "high"
-    comment: "pendingReportView stored and used for redirect after upgrade - needs demo activation test"
+    comment: "Demo activation works correctly and redirects to intended report view. Tested successfully."
+
+---
+
+## Testing Results Summary
+
+### ✅ COMPREHENSIVE TESTING COMPLETED - ALL TESTS PASSED
+
+**Test Date:** December 22, 2025  
+**Tester:** Testing Agent  
+**Test Environment:** Production URL (https://yearly-health-stats.preview.emergentagent.com)
+
+#### Test Cases Executed:
+
+1. **Non-Pro User Paywall Trigger** ✅
+   - Login as Non-Pro user (nonpro@test.com) - SUCCESS
+   - Reports dropdown visible to Non-Pro users - SUCCESS
+   - Monthly report click triggers paywall - SUCCESS
+   - Weekly report click triggers paywall - SUCCESS  
+   - Yearly report click triggers paywall - SUCCESS
+
+2. **Paywall Copy Verification** ✅
+   - Title: "Unlock Weekly, Monthly & Yearly Reports" - EXACT MATCH
+   - Subtitle: "See your real progress with saved snapshots that never change." - EXACT MATCH
+   - All 5 bullet points present and correct:
+     * "Weekly Reports: calories, macros & consistency (7 days)" ✅
+     * "Monthly Reports: trends, patterns & micronutrients" ✅
+     * "Yearly Reports: big-picture overview of your journey" ✅
+     * "Saved snapshots: reports stay identical over time" ✅
+     * "Clean, professional experience" ✅
+   - Primary CTA: "Upgrade to Pro" - PRESENT ✅
+   - Secondary: "Not now" - PRESENT ✅
+   - Footer: "Cancel anytime • Secure payment" - EXACT MATCH ✅
+
+3. **Not Now Dismiss Behavior** ✅
+   - Modal closes when "Not now" clicked - SUCCESS
+   - User stays on current page (no navigation) - SUCCESS
+
+4. **Upgrade Flow** ✅
+   - "Upgrade to Pro" navigates to Pricing page - SUCCESS
+   - Pricing page displays correctly - SUCCESS
+
+5. **Demo Upgrade Redirect** ✅
+   - "Activate Pro (Demo Mode)" button works - SUCCESS
+   - Redirect functionality works after upgrade - SUCCESS
+   - pendingReportView state properly handled - SUCCESS
+
+6. **Pro User Direct Access** ✅
+   - Login as Pro user (logotest@test.com) - SUCCESS
+   - Monthly reports accessible directly (no paywall) - SUCCESS
+   - Yearly reports accessible directly (no paywall) - SUCCESS
+   - Reports dropdown visible to Pro users - SUCCESS
+
+#### Key Validations Confirmed:
+- ✅ Reports dropdown visible to ALL users (Pro and Non-Pro)
+- ✅ Non-Pro users blocked with paywall for all report types
+- ✅ Pro users never see paywall for any report type
+- ✅ "Not now" returns to previous screen without navigation
+- ✅ After upgrade, redirect back to intended report works correctly
+- ✅ All paywall copy matches specifications exactly
+
+#### Screenshots Captured:
+- Paywall modal display
+- Pricing page navigation
+- Pro user direct access to reports
+- Demo activation flow
+
+**OVERALL RESULT: 🎉 ALL TESTS PASSED - REPORTS PAYWALL UX WORKING PERFECTLY**
 
 ---
 
@@ -108,4 +175,7 @@ frontend:
 
 - agent: "main"
   message: "Reports Paywall UX implemented. Created ReportsPaywallModal with exact copy. Updated Navigation to show Reports to all users but trigger paywall for non-Pro. Added pendingReportView state to redirect after upgrade. Screenshots verified: Non-Pro sees paywall, Pro accesses directly, Not now dismisses, Upgrade navigates to pricing."
+
+- agent: "testing"
+  message: "COMPREHENSIVE TESTING COMPLETED ✅ - All Reports Paywall UX flows working perfectly. Tested both Non-Pro and Pro user journeys. Paywall copy matches specifications exactly. All navigation flows work correctly including demo upgrade redirect. No issues found. Feature is production-ready."
 
