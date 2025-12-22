@@ -3716,30 +3716,31 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         "days_in_month": total_days,
         "days_logged": days_logged,
         "total_entries": total_entries,
-        "avg_daily_calories": avg_calories,
+        "avg_daily_calories": int(avg_calories),
         "calorie_target": calorie_target,
-        "calorie_diff": calorie_diff,
+        "calorie_diff": int(calorie_diff),
         "calorie_diff_pct": calorie_diff_pct,
         "goal": goal,
         "insights": []
     }
     
-    # Generate overview insights
+    # Generate overview insights - ensure values match card display
     if days_logged == 0:
         overview["insights"].append("No meals logged this month. Start tracking to see insights.")
     else:
+        cal_diff_abs = abs(int(calorie_diff))
         if abs(calorie_diff_pct) <= 5:
-            overview["insights"].append(f"Your average intake is on target at {avg_calories} cal/day.")
+            overview["insights"].append(f"Your average intake is on target at {int(avg_calories)} cal/day.")
         elif calorie_diff > 0:
-            overview["insights"].append(f"You averaged {abs(calorie_diff)} cal/day over your target.")
+            overview["insights"].append(f"You averaged {cal_diff_abs} cal/day over your target of {calorie_target}.")
         else:
-            overview["insights"].append(f"You averaged {abs(calorie_diff)} cal/day under your target.")
+            overview["insights"].append(f"You averaged {cal_diff_abs} cal/day under your target of {calorie_target}.")
         
         logging_rate = round((days_logged / total_days) * 100)
         if logging_rate >= 80:
-            overview["insights"].append(f"Excellent tracking! You logged {logging_rate}% of days.")
+            overview["insights"].append(f"Excellent tracking! You logged {days_logged} of {total_days} days ({logging_rate}%).")
         elif logging_rate >= 50:
-            overview["insights"].append(f"Good effort with {logging_rate}% of days logged.")
+            overview["insights"].append(f"Good effort with {days_logged} of {total_days} days logged ({logging_rate}%).")
     
     # ========== SECTION 2: CONSISTENCY ==========
     sorted_dates = sorted(daily_data.keys())
