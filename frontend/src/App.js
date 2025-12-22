@@ -5242,7 +5242,7 @@ function PricingView({ token, subscription }) {
 }
 
 // ==================== PAYMENT SUCCESS ====================
-function PaymentSuccess({ token, setSubscription, setCurrentView }) {
+function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportView, setPendingReportView }) {
   const [checking, setChecking] = useState(true);
   const [success, setSuccess] = useState(false);
 
@@ -5291,9 +5291,14 @@ function PaymentSuccess({ token, setSubscription, setCurrentView }) {
                 console.error('Error refetching user:', err);
               }
               
-              // Redirect to dashboard after 2 seconds
+              // Redirect to pending report view if exists, otherwise dashboard
               setTimeout(() => {
-                setCurrentView('dashboard');
+                if (pendingReportView) {
+                  setCurrentView(pendingReportView);
+                  setPendingReportView(null);
+                } else {
+                  setCurrentView('dashboard');
+                }
               }, 2000);
               return;
             }
