@@ -431,7 +431,8 @@ const RecommendationsSection = ({ recommendations }) => (
 const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
   const [selectedNewMonth, setSelectedNewMonth] = useState('');
   
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  // Filter available months: not generated yet AND has data
+  const selectableMonths = history.available.filter(m => !m.generated && m.has_data);
   
   return (
     <div style={{ padding: '24px', maxWidth: '600px', margin: '0 auto' }}>
@@ -449,15 +450,23 @@ const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: '1px solid var(--border-color)',
-              fontSize: '14px'
+              fontSize: '14px',
+              backgroundColor: 'white'
             }}
           >
             <option value="">Select a month...</option>
-            {history.available.filter(m => !m.generated).map((m) => (
-              <option key={m.month} value={m.month}>{m.label}</option>
+            {history.available.map((m) => (
+              <option 
+                key={m.month} 
+                value={m.month}
+                disabled={m.generated || m.disabled || !m.has_data}
+                style={{
+                  color: (m.generated || !m.has_data) ? '#9ca3af' : 'inherit'
+                }}
+              >
+                {m.label}{m.generated ? ' (generated)' : !m.has_data ? ' (no data)' : ''}
+              </option>
             ))}
-            {/* Also allow current month if it has data */}
-            {history.available.some(m => m.month === currentMonth && !m.generated) && null}
           </select>
           <button
             onClick={() => selectedNewMonth && onGenerateNew(selectedNewMonth)}
