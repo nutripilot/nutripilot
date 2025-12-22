@@ -4482,33 +4482,80 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const proteinProgress = (totalProtein / proteinTarget) * 100;
   const visualProgress = Math.min(totalCalories / calorieTarget, 1); // Clamped to 1.0 for visual
   const circumference = 314.16; // 2 * π * 50 (radius)
+  const caloriesOver = Math.max(0, totalCalories - calorieTarget);
+  const isOverTarget = calorieProgress > 100;
   
-  // Daily Status Badge Logic
+  // Daily Status Badge Logic - FIXED per requirements
+  // On track: 90-100%, Slightly over: 100-110%, Off track: >110%
   const getDailyStatus = () => {
-    const calorieDiff = totalCalories - calorieTarget;
-    const calorieDeviation = Math.abs(calorieDiff) / calorieTarget;
-    const proteinDeviation = Math.abs(totalProtein - proteinTarget) / proteinTarget;
-    
     // If no entries logged, return neutral
     if ((diaryData?.totals?.entry_count || 0) === 0) {
       return { status: 'neutral', label: 'No entries yet', color: '#6b7280' };
     }
     
-    // On track: within 10% of calorie target AND at least 80% of protein
-    if (calorieDeviation <= 0.1 && proteinProgress >= 80) {
+    // On track: 90% – 100% of target
+    if (calorieProgress >= 90 && calorieProgress <= 100) {
       return { status: 'on-track', label: 'On track', color: '#22c55e' };
     }
     
-    // Off track: more than 25% deviation on calories OR less than 50% protein
-    if (calorieDeviation > 0.25 || proteinProgress < 50) {
+    // Slightly over: 100% – 110%
+    if (calorieProgress > 100 && calorieProgress <= 110) {
+      return { status: 'slightly-over', label: 'Slightly over', color: '#f59e0b' };
+    }
+    
+    // Off track: > 110%
+    if (calorieProgress > 110) {
       return { status: 'off-track', label: 'Off track', color: '#ef4444' };
     }
     
-    // Slightly off: everything else
-    return { status: 'slightly-off', label: 'Slightly off', color: '#f59e0b' };
+    // Under 90% - still working toward target
+    if (calorieProgress < 90) {
+      return { status: 'in-progress', label: `${Math.round(calorieProgress)}% of target`, color: '#3b82f6' };
+    }
+    
+    return { status: 'neutral', label: '', color: '#6b7280' };
   };
   
   const dailyStatus = getDailyStatus();
+  
+  // Ring color based on status
+  const getRingColor = () => {
+    if (calorieProgress <= 100) return 'url(#gradient)'; // Normal green gradient
+    if (calorieProgress <= 110) return '#f59e0b'; // Amber warning
+    return '#ef4444'; // Red off track
+  };
+  
+  // Balance suggestions when over target (MET-based estimates)
+  const getBalanceSuggestions = () => {
+    if (!isOverTarget || caloriesOver === 0) return null;
+    
+    // Standard MET-based calorie burn estimates (for ~70kg person)
+    // Walking: ~4 kcal/minute, Cycling: ~7 kcal/minute, Jogging: ~10 kcal/minute
+    const suggestions = [];
+    
+    // Walking (~80 kcal per 1000 steps for average person)
+    const stepsNeeded = Math.round((caloriesOver / 80) * 1000);
+    if (stepsNeeded <= 15000) {
+      suggestions.push({ icon: '🚶', text: `Walk ~${stepsNeeded.toLocaleString()} steps` });
+    }
+    
+    // Cycling (~7 kcal/min)
+    const cyclingMinutes = Math.round(caloriesOver / 7);
+    if (cyclingMinutes >= 10 && cyclingMinutes <= 90) {
+      suggestions.push({ icon: '🚴', text: `Cycle ~${cyclingMinutes} minutes` });
+    }
+    
+    // Jogging (~10 kcal/min)
+    const joggingMinutes = Math.round(caloriesOver / 10);
+    if (joggingMinutes >= 5 && joggingMinutes <= 60) {
+      suggestions.push({ icon: '🏃', text: `Jog ~${joggingMinutes} minutes` });
+    }
+    
+    return suggestions.slice(0, 3); // Max 3 suggestions
+  };
+  
+  const balanceSuggestions = getBalanceSuggestions();
+  const [showBalanceCard, setShowBalanceCard] = useState(true);
   
   // End-of-day Summary Logic (shows after 21:00 local time)
   const getEndOfDaySummary = () => {
