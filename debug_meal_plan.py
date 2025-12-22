@@ -6,7 +6,7 @@ Debug script to check meal plan generation issue
 import requests
 import json
 
-BASE_URL = "https://food-log.preview.emergentagent.com/api"
+BASE_URL = "https://yearly-health-stats.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "sarah.johnson@example.com"
 TEST_USER_PASSWORD = "SecurePass123!"
 

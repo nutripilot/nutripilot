@@ -239,7 +239,7 @@ INFO:server:Email sent to john@example.com - ID: xyz789
 ```env
 RESEND_API_KEY=YOUR_RESEND_API_KEY_HERE
 EMAIL_FROM=onboarding@resend.dev
-APP_URL=https://food-log.preview.emergentagent.com
+APP_URL=https://yearly-health-stats.preview.emergentagent.com
 ```
 
 ### Email Sending Function
