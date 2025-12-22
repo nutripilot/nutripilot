@@ -2228,6 +2228,14 @@ class NutripilotAPITester:
             # Phase 4 tests (onboarding unit selection functionality)
             self.test_onboarding_unit_selection_flow,
             
+            # Weekly Reports tests (Pro feature) - New Feature Testing
+            self.test_weekly_reports_history_pro_user,
+            self.test_weekly_reports_history_non_pro_user,
+            self.test_weekly_reports_generation_pro_user,
+            self.test_weekly_reports_generation_non_pro_user,
+            self.test_weekly_reports_non_monday_validation,
+            self.test_weekly_reports_snapshot_persistence,
+            
             # Monthly Reports tests (Pro feature) - Bug Fix Verification
             self.test_monthly_reports_bug_fixes,
             self.test_monthly_reports_non_pro_user,
