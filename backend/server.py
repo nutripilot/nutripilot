@@ -4203,6 +4203,404 @@ async def get_monthly_report_history(current_user: dict = Depends(get_current_us
     }
 
 
+# ==================== WEEKLY REPORTS (Pro Feature) ====================
+# Snapshot-based weekly reports with 6 sections:
+# Overview, Consistency, Calories vs Target, Macro Balance, Weight Change, Actionable Recommendations
+
+def get_week_bounds(date_str: str) -> tuple:
+    """Get Monday-Sunday bounds for a week containing the given date."""
+    dt = datetime.strptime(date_str, "%Y-%m-%d")
+    # Monday is 0, Sunday is 6
+    days_since_monday = dt.weekday()
+    monday = dt - timedelta(days=days_since_monday)
+    sunday = monday + timedelta(days=6)
+    return monday.strftime("%Y-%m-%d"), sunday.strftime("%Y-%m-%d")
+
+
+def get_week_label(week_start: str) -> str:
+    """Generate a human-readable label for a week."""
+    start_dt = datetime.strptime(week_start, "%Y-%m-%d")
+    end_dt = start_dt + timedelta(days=6)
+    
+    if start_dt.month == end_dt.month:
+        return f"{start_dt.strftime('%b %d')} - {end_dt.strftime('%d, %Y')}"
+    elif start_dt.year == end_dt.year:
+        return f"{start_dt.strftime('%b %d')} - {end_dt.strftime('%b %d, %Y')}"
+    else:
+        return f"{start_dt.strftime('%b %d, %Y')} - {end_dt.strftime('%b %d, %Y')}"
+
+
+async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict:
+    """
+    Generate a complete weekly report snapshot.
+    week_start format: YYYY-MM-DD (must be a Monday)
+    """
+    start_dt = datetime.strptime(week_start, "%Y-%m-%d")
+    end_dt = start_dt + timedelta(days=6)
+    week_end = end_dt.strftime("%Y-%m-%d")
+    week_label = get_week_label(week_start)
+    
+    # Fetch user profile
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # User targets
+    calorie_target = user.get("daily_calorie_target", 2000)
+    protein_target = user.get("daily_protein_target", 150)
+    carb_target = user.get("daily_carb_target", 250)
+    fat_target = user.get("daily_fat_target", 65)
+    goal = user.get("goal", "maintain")
+    
+    # Fetch diary entries for the week
+    diary_entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }, {"_id": 0}).to_list(length=1000)
+    
+    # Fetch weight entries for the week
+    weight_entries = await db.weight_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }, {"_id": 0}).sort("date", 1).to_list(length=20)
+    
+    # Aggregate daily data
+    daily_data = {}
+    for entry in diary_entries:
+        date = entry.get("date")
+        if date not in daily_data:
+            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "entries": 0}
+        daily_data[date]["calories"] += entry.get("calories", 0)
+        daily_data[date]["protein"] += entry.get("protein", 0)
+        daily_data[date]["carbs"] += entry.get("carbs", 0)
+        daily_data[date]["fats"] += entry.get("fats", 0)
+        daily_data[date]["entries"] += 1
+    
+    days_logged = len(daily_data)
+    total_entries = len(diary_entries)
+    
+    # ========== SECTION 1: OVERVIEW ==========
+    if days_logged > 0:
+        avg_calories = round(sum(d["calories"] for d in daily_data.values()) / days_logged)
+        avg_protein = round(sum(d["protein"] for d in daily_data.values()) / days_logged, 1)
+        avg_carbs = round(sum(d["carbs"] for d in daily_data.values()) / days_logged, 1)
+        avg_fats = round(sum(d["fats"] for d in daily_data.values()) / days_logged, 1)
+    else:
+        avg_calories = avg_protein = avg_carbs = avg_fats = 0
+    
+    overview = {
+        "week_label": week_label,
+        "week_start": week_start,
+        "week_end": week_end,
+        "days_logged": days_logged,
+        "total_entries": total_entries,
+        "avg_daily_calories": avg_calories,
+        "avg_protein": avg_protein,
+        "avg_carbs": avg_carbs,
+        "avg_fats": avg_fats
+    }
+    
+    # ========== SECTION 2: CONSISTENCY ==========
+    sorted_dates = sorted(daily_data.keys())
+    
+    # Calculate streak within the week
+    longest_streak = 0
+    temp_streak = 0
+    for i, date in enumerate(sorted_dates):
+        if i == 0:
+            temp_streak = 1
+        else:
+            prev = datetime.strptime(sorted_dates[i-1], "%Y-%m-%d")
+            curr = datetime.strptime(date, "%Y-%m-%d")
+            if (curr - prev).days == 1:
+                temp_streak += 1
+            else:
+                temp_streak = 1
+        longest_streak = max(longest_streak, temp_streak)
+    
+    consistency = {
+        "days_logged": days_logged,
+        "days_in_week": 7,
+        "logging_rate_pct": round((days_logged / 7) * 100, 1),
+        "longest_streak": longest_streak,
+        "insight": ""
+    }
+    
+    if days_logged == 7:
+        consistency["insight"] = "Perfect week! You logged every day."
+    elif days_logged >= 5:
+        consistency["insight"] = f"Great consistency with {days_logged} days logged."
+    elif days_logged >= 3:
+        consistency["insight"] = f"Good start with {days_logged} days. Aim for more next week."
+    elif days_logged > 0:
+        consistency["insight"] = f"Only {days_logged} days logged. Try to be more consistent."
+    else:
+        consistency["insight"] = "No days logged this week."
+    
+    # ========== SECTION 3: CALORIES VS TARGET ==========
+    days_on_target = 0
+    days_over = 0
+    days_under = 0
+    tolerance = 0.1  # 10%
+    
+    for data in daily_data.values():
+        cal = data["calories"]
+        lower = calorie_target * (1 - tolerance)
+        upper = calorie_target * (1 + tolerance)
+        
+        if lower <= cal <= upper:
+            days_on_target += 1
+        elif cal > upper:
+            days_over += 1
+        else:
+            days_under += 1
+    
+    calorie_diff = avg_calories - calorie_target if days_logged > 0 else 0
+    
+    calories_vs_target = {
+        "avg_calories": avg_calories,
+        "calorie_target": calorie_target,
+        "calorie_diff": calorie_diff,
+        "days_on_target": days_on_target,
+        "days_over": days_over,
+        "days_under": days_under,
+        "insight": ""
+    }
+    
+    if days_logged == 0:
+        calories_vs_target["insight"] = "No data to analyze."
+    elif abs(calorie_diff) <= calorie_target * 0.05:
+        calories_vs_target["insight"] = "You're right on target this week!"
+    elif calorie_diff > 0:
+        calories_vs_target["insight"] = f"Averaged {abs(calorie_diff)} cal/day over target."
+    else:
+        calories_vs_target["insight"] = f"Averaged {abs(calorie_diff)} cal/day under target."
+    
+    # ========== SECTION 4: MACRO BALANCE ==========
+    protein_pct = round((avg_protein * 4 / avg_calories) * 100, 1) if avg_calories > 0 else 0
+    carbs_pct = round((avg_carbs * 4 / avg_calories) * 100, 1) if avg_calories > 0 else 0
+    fats_pct = round((avg_fats * 9 / avg_calories) * 100, 1) if avg_calories > 0 else 0
+    
+    protein_below_target = avg_protein < protein_target * 0.8 if days_logged > 0 else False
+    
+    macro_balance = {
+        "avg_protein": avg_protein,
+        "avg_carbs": avg_carbs,
+        "avg_fats": avg_fats,
+        "protein_target": protein_target,
+        "carbs_target": carb_target,
+        "fats_target": fat_target,
+        "protein_pct": protein_pct,
+        "carbs_pct": carbs_pct,
+        "fats_pct": fats_pct,
+        "protein_below_target": protein_below_target,
+        "insight": ""
+    }
+    
+    if days_logged == 0:
+        macro_balance["insight"] = "No data to analyze."
+    elif protein_below_target:
+        macro_balance["insight"] = f"Protein low at {avg_protein}g/day (target: {protein_target}g)."
+    elif avg_protein >= protein_target:
+        macro_balance["insight"] = "Protein intake on track!"
+    else:
+        macro_balance["insight"] = "Macros are balanced."
+    
+    # ========== SECTION 5: WEIGHT CHANGE ==========
+    # Filter outliers (>±2kg from median within the week)
+    valid_weight_entries = weight_entries.copy()
+    if len(weight_entries) >= 2:
+        weights = [e["weight_kg"] for e in weight_entries]
+        median_weight = sorted(weights)[len(weights) // 2]
+        valid_weight_entries = [e for e in weight_entries if abs(e["weight_kg"] - median_weight) <= 2.0]
+    
+    weight_start_val = valid_weight_entries[0]["weight_kg"] if valid_weight_entries else None
+    weight_end_val = valid_weight_entries[-1]["weight_kg"] if valid_weight_entries else None
+    
+    weight_change_val = None
+    if weight_start_val and weight_end_val:
+        raw_change = round(weight_end_val - weight_start_val, 2)
+        # Cap at ±2kg for weekly (realistic max)
+        if abs(raw_change) <= 2.0:
+            weight_change_val = raw_change
+        else:
+            weight_change_val = round(2.0 if raw_change > 0 else -2.0, 2)
+    
+    weight_change = {
+        "start_weight": weight_start_val,
+        "end_weight": weight_end_val,
+        "change": weight_change_val,
+        "entries_count": len(valid_weight_entries),
+        "insight": ""
+    }
+    
+    if weight_change_val is not None:
+        if abs(weight_change_val) < 0.2:
+            weight_change["insight"] = "Weight stable this week."
+        elif weight_change_val > 0:
+            weight_change["insight"] = f"Weight up {weight_change_val} kg."
+        else:
+            weight_change["insight"] = f"Weight down {abs(weight_change_val)} kg."
+    elif valid_weight_entries:
+        weight_change["insight"] = "Only one weigh-in recorded."
+    else:
+        weight_change["insight"] = "No weight data this week."
+    
+    # ========== SECTION 6: ACTIONABLE RECOMMENDATIONS ==========
+    recommendations = []
+    
+    if days_logged == 0:
+        recommendations.append("Start logging meals to get personalized insights.")
+    else:
+        # Consistency recommendations
+        if days_logged < 5:
+            recommendations.append(f"Log more consistently. You tracked {days_logged}/7 days.")
+        
+        # Calorie recommendations
+        if calorie_diff > 200:
+            recommendations.append(f"Reduce intake by ~{min(300, int(calorie_diff))} cal/day to stay on target.")
+        elif calorie_diff < -200 and goal == "gain":
+            recommendations.append(f"Increase intake by ~{min(300, abs(int(calorie_diff)))} cal/day for your goal.")
+        
+        # Protein recommendations
+        if protein_below_target:
+            recommendations.append(f"Boost protein to {protein_target}g/day. Currently at {avg_protein}g.")
+        
+        # Weight recommendations
+        if weight_change_val is not None:
+            if goal == "lose" and weight_change_val > 0.5:
+                recommendations.append("Weight trending up. Review portion sizes.")
+            elif goal == "gain" and weight_change_val < -0.5:
+                recommendations.append("Weight trending down. Consider more calorie-dense foods.")
+        
+        # Positive reinforcement
+        if days_logged >= 6 and abs(calorie_diff) <= 100:
+            recommendations.append("Great week! Keep up the consistency.")
+        
+        # Limit to 5 max
+        recommendations = recommendations[:5]
+        
+        if not recommendations:
+            recommendations.append("You're on track. Maintain your current habits.")
+    
+    # ========== BUILD SNAPSHOT ==========
+    snapshot = {
+        "snapshot_id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "week_start": week_start,
+        "week_end": week_end,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "overview": overview,
+        "consistency": consistency,
+        "calories_vs_target": calories_vs_target,
+        "macro_balance": macro_balance,
+        "weight_change": weight_change,
+        "recommendations": recommendations
+    }
+    
+    return snapshot
+
+
+@app.get("/api/reports/weekly")
+async def get_weekly_report(weekStart: str, current_user: dict = Depends(get_current_user)):
+    """
+    Get weekly report for a specific week (weekStart in YYYY-MM-DD format, must be Monday).
+    Returns stored snapshot if exists, otherwise generates and stores it.
+    Pro feature only.
+    """
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Weekly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Validate date format
+    try:
+        start_dt = datetime.strptime(weekStart, "%Y-%m-%d")
+        if start_dt.weekday() != 0:  # Must be Monday
+            raise HTTPException(status_code=400, detail="weekStart must be a Monday (YYYY-MM-DD).")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
+    
+    # Check for existing snapshot
+    existing = await db.weekly_report_snapshots.find_one({
+        "user_id": current_user["user_id"],
+        "week_start": weekStart
+    }, {"_id": 0})
+    
+    if existing:
+        return existing
+    
+    # Generate new snapshot
+    snapshot = await generate_weekly_report_snapshot(current_user["user_id"], weekStart)
+    
+    # Store permanently
+    await db.weekly_report_snapshots.insert_one(snapshot)
+    snapshot.pop("_id", None)
+    
+    return snapshot
+
+
+@app.get("/api/reports/weekly/history")
+async def get_weekly_report_history(current_user: dict = Depends(get_current_user)):
+    """
+    Get list of generated weekly reports and available weeks.
+    Pro feature only.
+    """
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Weekly Reports is a Pro feature. Please upgrade to access.")
+    
+    # Get all weekly snapshots for this user
+    snapshots = await db.weekly_report_snapshots.find(
+        {"user_id": current_user["user_id"]},
+        {"_id": 0, "week_start": 1, "week_end": 1, "generated_at": 1, "overview.days_logged": 1, "overview.week_label": 1}
+    ).sort("week_start", -1).to_list(length=100)
+    
+    # Get weeks with diary data
+    pipeline = [
+        {"$match": {"user_id": current_user["user_id"]}},
+        {"$project": {"date": 1}},
+        {"$group": {"_id": "$date"}},
+        {"$sort": {"_id": -1}}
+    ]
+    diary_dates_result = await db.diary_entries.aggregate(pipeline).to_list(length=1000)
+    dates_with_data = {item["_id"] for item in diary_dates_result if item["_id"]}
+    
+    # Group dates into weeks (Monday-Sunday)
+    weeks_with_data = set()
+    for date_str in dates_with_data:
+        week_start, _ = get_week_bounds(date_str)
+        weeks_with_data.add(week_start)
+    
+    # Generate list of last 12 weeks
+    now = datetime.now(timezone.utc)
+    current_monday, _ = get_week_bounds(now.strftime("%Y-%m-%d"))
+    
+    generated_weeks = {s["week_start"] for s in snapshots}
+    available_weeks = []
+    
+    monday = datetime.strptime(current_monday, "%Y-%m-%d")
+    for i in range(12):
+        week_start = monday.strftime("%Y-%m-%d")
+        week_end = (monday + timedelta(days=6)).strftime("%Y-%m-%d")
+        has_data = week_start in weeks_with_data
+        
+        available_weeks.append({
+            "week_start": week_start,
+            "week_end": week_end,
+            "label": get_week_label(week_start),
+            "generated": week_start in generated_weeks,
+            "has_data": has_data,
+            "disabled": not has_data
+        })
+        
+        monday -= timedelta(days=7)
+    
+    return {
+        "generated": snapshots,
+        "available": available_weeks
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
