@@ -2,7 +2,7 @@
 
 ## Testing Context
 
-Current testing focus: **Yearly Reports Feature (Pro-only)**
+Current testing focus: **Reports Paywall UX Flow**
 
 ### Test Configuration
 - Pro User: `logotest@test.com` / `Test123456`
@@ -12,123 +12,100 @@ Current testing focus: **Yearly Reports Feature (Pro-only)**
 
 ## Current Implementation Status
 
-### Yearly Reports Feature
+### Reports Paywall Feature
 
-#### Backend Endpoints
-| Endpoint | Status | Notes |
-|----------|--------|-------|
-| `GET /api/reports/yearly/history` | ✅ Implemented | Returns generated snapshots and available years |
-| `GET /api/reports/yearly?year=YYYY` | ✅ Implemented | Generates/returns yearly report from monthly snapshots |
+#### Changes Made
+| Component | Change | Status |
+|-----------|--------|--------|
+| `ReportsPaywallModal` | New component with exact copy | ✅ Done |
+| Navigation | Reports dropdown visible to ALL users | ✅ Done |
+| Navigation | Paywall triggers for non-Pro when clicking reports | ✅ Done |
+| PricingView | Handles pendingReportView for redirect | ✅ Done |
+| PaymentSuccess | Redirects to pending report after upgrade | ✅ Done |
 
-#### Frontend Components
-| Component | Status | Notes |
-|-----------|--------|-------|
-| `YearlyReportsView.js` | ✅ Implemented | History list, year selector, report display |
-| Navigation dropdown | ✅ Updated | Added "Yearly" option to Reports dropdown |
-| Pro-only paywall | ✅ Implemented | Non-Pro users see upgrade prompt |
+#### Paywall Copy Verification
+| Element | Expected | Actual |
+|---------|----------|--------|
+| Title | "Unlock Weekly, Monthly & Yearly Reports" | ✅ Matches |
+| Subtitle | "See your real progress with saved snapshots that never change." | ✅ Matches |
+| Bullet 1 | "Weekly Reports: calories, macros & consistency (7 days)" | ✅ Matches |
+| Bullet 2 | "Monthly Reports: trends, patterns & micronutrients" | ✅ Matches |
+| Bullet 3 | "Yearly Reports: big-picture overview of your journey" | ✅ Matches |
+| Bullet 4 | "Saved snapshots: reports stay identical over time" | ✅ Matches |
+| Bullet 5 | "Clean, professional experience" | ✅ Matches |
+| Primary CTA | "Upgrade to Pro" | ✅ Matches |
+| Secondary | "Not now" | ✅ Matches |
+| Footer | "Cancel anytime • Secure payment" | ✅ Matches |
 
-#### Key Features
-- [x] Pro-only access control (backend + frontend)
-- [x] Year selector with disabled states for years without enough data
-- [x] 6 sections: Overview, Consistency, Weight Trend, Macro Balance, Patterns, Recommendations
-- [x] Aggregates from existing MonthlyReportSnapshots ONLY (not raw data)
-- [x] Snapshot-based (generate once, store, reload)
-- [x] Same UX pattern as Weekly/Monthly reports
+#### UX Flow Verification
+| Flow | Expected Behavior | Status |
+|------|-------------------|--------|
+| Non-Pro clicks Weekly Report | Shows paywall modal | ✅ Working |
+| Non-Pro clicks Monthly Report | Shows paywall modal | ✅ Working |
+| Non-Pro clicks Yearly Report | Shows paywall modal | ✅ Working |
+| Pro user clicks any report | Goes directly to report view | ✅ Working |
+| "Not now" clicked | Dismisses modal, stays on current page | ✅ Working |
+| "Upgrade to Pro" clicked | Goes to pricing page | ✅ Working |
+| After upgrade | Should redirect to intended report | Pending test |
 
 ---
 
-backend:
-  - task: "Yearly Reports History API"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: true
-        agent: "testing"
-        comment: "✅ TESTED: GET /api/reports/yearly/history works correctly. Pro user gets {generated: [...], available: [...]} structure with 6 years. Non-Pro user correctly blocked with 403 error 'Yearly Reports is a Pro feature. Please upgrade to access.'"
-
-  - task: "Yearly Reports Generation API"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: true
-        agent: "testing"
-        comment: "✅ TESTED: GET /api/reports/yearly?year=YYYY works correctly. Returns proper insufficient data response when <2 months available: 'Not enough data. Only 1 month(s) available. At least 2 months of monthly reports are required.' All 6 sections present when sufficient data. Year validation rejects years before 2020 or after current year with 400 error."
-
-  - task: "Yearly Reports Pro Access Control"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: true
-        agent: "testing"
-        comment: "✅ TESTED: Pro access control working perfectly. Non-Pro users receive 403 with proper error message 'Yearly Reports is a Pro feature. Please upgrade to access.' for both history and generation endpoints."
-
-  - task: "Yearly Reports Year Validation"
-    implemented: true
-    working: true
-    file: "backend/server.py"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: true
-        agent: "testing"
-        comment: "✅ TESTED: Year validation working correctly. Invalid years (2019, 2030) properly rejected with 400 error and message about valid year range."
+## Test Items
 
 frontend:
-  - task: "Yearly Reports Frontend View"
+  - task: "Reports Paywall Modal Copy"
     implemented: true
-    working: "NA"
-    file: "frontend/src/YearlyReportsView.js"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: "NA"
-        agent: "testing"
-        comment: "Frontend testing not performed as per testing agent limitations. Main agent reported view renders correctly with history list and year selector."
-
-  - task: "Navigation Dropdown"
-    implemented: true
-    working: "NA"
+    working: true
     file: "frontend/src/App.js"
-    stuck_count: 0
     priority: "high"
-    needs_retesting: false
-    status_history:
-      - working: "NA"
-        agent: "testing"
-        comment: "Frontend testing not performed as per testing agent limitations. Main agent reported Reports dropdown shows Weekly, Monthly, Yearly options."
+    comment: "All paywall copy matches exactly as specified"
 
-metadata:
-  created_by: "main_agent"
-  version: "1.1"
-  test_sequence: 1
-  run_ui: false
+  - task: "Reports Dropdown Visibility"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "Reports dropdown visible to ALL users (Pro and Non-Pro)"
 
-test_plan:
-  current_focus: []
-  stuck_tasks: []
-  test_all: false
-  test_priority: "high_first"
+  - task: "Paywall Trigger for Non-Pro"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "Non-Pro users see paywall when clicking any report option"
 
-agent_communication:
-  - agent: "main"
-    message: "Yearly Reports implementation complete. Backend already had endpoints. Added YearlyReportsView.js import to App.js, added yearly-reports view route, and added Yearly option to Reports dropdown. Frontend testing shows view renders correctly. Backend endpoints verified with curl - history returns proper structure, Pro access control working."
-  
-  - agent: "testing"
-    message: "✅ BACKEND TESTING COMPLETE: All yearly reports backend functionality tested and working correctly. Key validations: 1) Pro access control - Non-Pro users blocked with proper 403 error, 2) History endpoint returns proper structure with generated and available arrays, 3) Year validation rejects years before 2020 or after current year, 4) Minimum 2 months of monthly reports required for yearly generation, 5) All 6 sections present in generated report structure, 6) Insufficient data handling works correctly. All backend APIs are production-ready."
+  - task: "Not Now Dismiss Behavior"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "Not now button dismisses modal, user stays on current page"
+
+  - task: "Upgrade to Pro Navigation"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "Upgrade to Pro button navigates to pricing page"
+
+  - task: "Pro User Direct Access"
+    implemented: true
+    working: true
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "Pro users can access reports directly without paywall"
+
+  - task: "Pending Report Redirect After Upgrade"
+    implemented: true
+    working: "pending"
+    file: "frontend/src/App.js"
+    priority: "high"
+    comment: "pendingReportView stored and used for redirect after upgrade - needs demo activation test"
 
 ---
+
+## Agent Communication
+
+- agent: "main"
+  message: "Reports Paywall UX implemented. Created ReportsPaywallModal with exact copy. Updated Navigation to show Reports to all users but trigger paywall for non-Pro. Added pendingReportView state to redirect after upgrade. Screenshots verified: Non-Pro sees paywall, Pro accesses directly, Not now dismisses, Upgrade navigates to pricing."
 
