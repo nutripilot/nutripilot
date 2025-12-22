@@ -8,6 +8,7 @@ import { ProductResult } from './ProductResult';
 import Brand, { ResponsiveBrand } from './components/Brand';
 import { ReportsView } from './ReportsView';
 import { WeeklyReportsView } from './WeeklyReportsView';
+import { YearlyReportsView } from './YearlyReportsView';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
