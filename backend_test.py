@@ -1280,6 +1280,340 @@ class NutripilotAPITester:
             self.log_test("Barcode Scan - Alternative", False, f"Status code: {response.status_code}, Response: {response.text}")
             return False
     
+    # ==================== WEEKLY REPORTS TESTS ====================
+    
+    def test_weekly_reports_history_pro_user(self):
+        """Test Weekly Reports History API - Pro User"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports History - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports History - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test GET /api/reports/weekly/history
+        response, success, error = self.make_request("GET", "/reports/weekly/history", headers=headers)
+        
+        if not success:
+            self.log_test("Weekly Reports History - Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "generated" in data and "available" in data:
+                available_weeks = data["available"]
+                if isinstance(available_weeks, list):
+                    # Verify each available week has required fields
+                    for week in available_weeks:
+                        required_fields = ["week_start", "week_end", "label", "generated", "has_data", "disabled"]
+                        missing_fields = [field for field in required_fields if field not in week]
+                        if missing_fields:
+                            self.log_test("Weekly Reports History - Pro User", False, f"Missing fields in week: {missing_fields}")
+                            return False
+                        
+                        # Verify week label format (e.g., "Dec 15 - 21, 2025")
+                        label = week.get("label", "")
+                        if not label or " - " not in label:
+                            self.log_test("Weekly Reports History - Pro User", False, f"Invalid week label format: {label}")
+                            return False
+                    
+                    self.log_test("Weekly Reports History - Pro User", True, f"Pro user gets {{generated: [...], available: [...]}} with {len(available_weeks)} weeks")
+                    return True
+                else:
+                    self.log_test("Weekly Reports History - Pro User", False, f"Available should be list, got: {type(available_weeks)}")
+                    return False
+            else:
+                self.log_test("Weekly Reports History - Pro User", False, f"Missing generated/available fields: {data}")
+                return False
+        else:
+            self.log_test("Weekly Reports History - Pro User", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+    
+    def test_weekly_reports_history_non_pro_user(self):
+        """Test Weekly Reports History API - Non-Pro User (should get 403)"""
+        # Test with Non-Pro user credentials from review request
+        nonpro_email = "nonpro@test.com"
+        nonpro_password = "Test123456"
+        
+        # Login as Non-Pro user
+        login_data = {
+            "email": nonpro_email,
+            "password": nonpro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports History - Non-Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports History - Non-Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        nonpro_token = data["token"]
+        headers = {"Authorization": f"Bearer {nonpro_token}"}
+        
+        # Test GET /api/reports/weekly/history - should get 403
+        response, success, error = self.make_request("GET", "/reports/weekly/history", headers=headers)
+        
+        if not success:
+            self.log_test("Weekly Reports History - Non-Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "pro feature" in data["detail"].lower():
+                self.log_test("Weekly Reports History - Non-Pro User", True, f"Non-Pro user correctly gets 403: {data['detail']}")
+                return True
+            else:
+                self.log_test("Weekly Reports History - Non-Pro User", False, f"Wrong 403 message: {data}")
+                return False
+        else:
+            self.log_test("Weekly Reports History - Non-Pro User", False, f"Expected 403, got: {response.status_code}")
+            return False
+    
+    def test_weekly_reports_generation_pro_user(self):
+        """Test Weekly Reports Generation API - Pro User with Monday date"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports Generation - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports Generation - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test GET /api/reports/weekly?weekStart=2025-12-15 (Monday date from review request)
+        response, success, error = self.make_request("GET", "/reports/weekly?weekStart=2025-12-15", headers=headers)
+        
+        if not success:
+            self.log_test("Weekly Reports Generation - Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Verify all 6 sections are present
+            required_sections = ["overview", "consistency", "calories_vs_target", "macro_balance", "weight_change", "recommendations"]
+            missing_sections = [section for section in required_sections if section not in data]
+            
+            if missing_sections:
+                self.log_test("Weekly Reports Generation - Pro User", False, f"Missing sections: {missing_sections}")
+                return False
+            
+            # Verify snapshot fields
+            snapshot_fields = ["snapshot_id", "user_id", "week_start", "week_end", "generated_at"]
+            missing_snapshot_fields = [field for field in snapshot_fields if field not in data]
+            
+            if missing_snapshot_fields:
+                self.log_test("Weekly Reports Generation - Pro User", False, f"Missing snapshot fields: {missing_snapshot_fields}")
+                return False
+            
+            # Verify recommendations is an array of 2-5 strings
+            recommendations = data.get("recommendations", [])
+            if not isinstance(recommendations, list):
+                self.log_test("Weekly Reports Generation - Pro User", False, f"Recommendations should be array, got: {type(recommendations)}")
+                return False
+            
+            if not (2 <= len(recommendations) <= 5):
+                self.log_test("Weekly Reports Generation - Pro User", False, f"Recommendations should have 2-5 items, got: {len(recommendations)}")
+                return False
+            
+            for rec in recommendations:
+                if not isinstance(rec, str):
+                    self.log_test("Weekly Reports Generation - Pro User", False, f"Recommendation should be string, got: {type(rec)}")
+                    return False
+            
+            # Store snapshot_id and generated_at for persistence test
+            self.weekly_snapshot_id = data.get("snapshot_id")
+            self.weekly_generated_at = data.get("generated_at")
+            
+            self.log_test("Weekly Reports Generation - Pro User", True, f"Pro user gets full report with 6 sections, snapshot_id: {self.weekly_snapshot_id}")
+            return True
+        else:
+            self.log_test("Weekly Reports Generation - Pro User", False, f"Status code: {response.status_code} - {response.text}")
+            return False
+    
+    def test_weekly_reports_generation_non_pro_user(self):
+        """Test Weekly Reports Generation API - Non-Pro User (should get 403)"""
+        # Test with Non-Pro user credentials from review request
+        nonpro_email = "nonpro@test.com"
+        nonpro_password = "Test123456"
+        
+        # Login as Non-Pro user
+        login_data = {
+            "email": nonpro_email,
+            "password": nonpro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports Generation - Non-Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports Generation - Non-Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        nonpro_token = data["token"]
+        headers = {"Authorization": f"Bearer {nonpro_token}"}
+        
+        # Test GET /api/reports/weekly?weekStart=2025-12-15 - should get 403
+        response, success, error = self.make_request("GET", "/reports/weekly?weekStart=2025-12-15", headers=headers)
+        
+        if not success:
+            self.log_test("Weekly Reports Generation - Non-Pro User", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 403:
+            data = response.json()
+            if "detail" in data and "pro feature" in data["detail"].lower():
+                self.log_test("Weekly Reports Generation - Non-Pro User", True, f"Non-Pro user correctly gets 403: {data['detail']}")
+                return True
+            else:
+                self.log_test("Weekly Reports Generation - Non-Pro User", False, f"Wrong 403 message: {data}")
+                return False
+        else:
+            self.log_test("Weekly Reports Generation - Non-Pro User", False, f"Expected 403, got: {response.status_code}")
+            return False
+    
+    def test_weekly_reports_non_monday_validation(self):
+        """Test Weekly Reports Generation API - Non-Monday date (should get 400)"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports Non-Monday - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports Non-Monday - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Test GET /api/reports/weekly?weekStart=2025-12-16 (Tuesday - non-Monday from review request)
+        response, success, error = self.make_request("GET", "/reports/weekly?weekStart=2025-12-16", headers=headers)
+        
+        if not success:
+            self.log_test("Weekly Reports Non-Monday Validation", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 400:
+            data = response.json()
+            if "detail" in data and "monday" in data["detail"].lower():
+                self.log_test("Weekly Reports Non-Monday Validation", True, f"Non-Monday date correctly returns 400: {data['detail']}")
+                return True
+            else:
+                self.log_test("Weekly Reports Non-Monday Validation", False, f"Wrong 400 message: {data}")
+                return False
+        else:
+            self.log_test("Weekly Reports Non-Monday Validation", False, f"Expected 400, got: {response.status_code}")
+            return False
+    
+    def test_weekly_reports_snapshot_persistence(self):
+        """Test Weekly Reports Snapshot Persistence - Same snapshot_id and generated_at on multiple calls"""
+        # Test with Pro user credentials from review request
+        pro_email = "logotest@test.com"
+        pro_password = "Test123456"
+        
+        # Login as Pro user
+        login_data = {
+            "email": pro_email,
+            "password": pro_password
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Weekly Reports Snapshot Persistence - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code != 200:
+            self.log_test("Weekly Reports Snapshot Persistence - Pro User Login", False, f"Login failed: {response.status_code} - {response.text}")
+            return False
+        
+        data = response.json()
+        pro_token = data["token"]
+        headers = {"Authorization": f"Bearer {pro_token}"}
+        
+        # Make first call to GET /api/reports/weekly?weekStart=2025-12-15
+        response1, success1, error1 = self.make_request("GET", "/reports/weekly?weekStart=2025-12-15", headers=headers)
+        
+        if not success1 or response1.status_code != 200:
+            self.log_test("Weekly Reports Snapshot Persistence", False, f"First call failed: {error1 if not success1 else response1.text}")
+            return False
+        
+        data1 = response1.json()
+        snapshot_id_1 = data1.get("snapshot_id")
+        generated_at_1 = data1.get("generated_at")
+        
+        # Make second call to same endpoint
+        response2, success2, error2 = self.make_request("GET", "/reports/weekly?weekStart=2025-12-15", headers=headers)
+        
+        if not success2 or response2.status_code != 200:
+            self.log_test("Weekly Reports Snapshot Persistence", False, f"Second call failed: {error2 if not success2 else response2.text}")
+            return False
+        
+        data2 = response2.json()
+        snapshot_id_2 = data2.get("snapshot_id")
+        generated_at_2 = data2.get("generated_at")
+        
+        # Verify snapshot persistence
+        if snapshot_id_1 == snapshot_id_2 and generated_at_1 == generated_at_2:
+            self.log_test("Weekly Reports Snapshot Persistence", True, f"Snapshot persistence verified - same snapshot_id: {snapshot_id_1} and generated_at: {generated_at_1}")
+            return True
+        else:
+            self.log_test("Weekly Reports Snapshot Persistence", False, f"Snapshot not persistent - ID1: {snapshot_id_1}, ID2: {snapshot_id_2}, Time1: {generated_at_1}, Time2: {generated_at_2}")
+            return False
+
     # ==================== MONTHLY REPORTS TESTS ====================
     
     def test_monthly_reports_bug_fixes(self):
