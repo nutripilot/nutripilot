@@ -4575,11 +4575,10 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
     }
     
     const calorieDiff = totalCalories - calorieTarget;
-    const proteinDiff = totalProtein - proteinTarget;
     
-    // Build summary sentence
-    if (Math.abs(calorieDiff) <= calorieTarget * 0.05) {
-      // Within 5% - on target
+    // Build summary sentence - use 2% tolerance for "met target"
+    if (Math.abs(calorieDiff) <= calorieTarget * 0.02) {
+      // Within 2% - on target
       return 'You met your calorie target today.';
     } else if (calorieDiff < 0) {
       return `You were under target by ${Math.abs(Math.round(calorieDiff))} kcal today.`;
