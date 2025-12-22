@@ -170,9 +170,11 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Monthly Reports History API"
-    - "Monthly Reports Generation API"
-    - "Monthly Reports Pro Access Control"
+    - "Weekly Reports History API"
+    - "Weekly Reports Generation API"
+    - "Weekly Reports Pro Access Control"
+    - "Weekly Reports Data Validation"
+    - "Weekly Reports Snapshot Persistence"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
