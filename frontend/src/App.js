@@ -2452,7 +2452,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
         {isPro && (
           <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
             <button 
-              className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' ? 'active' : ''}`}
+              className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' || currentView === 'yearly-reports' ? 'active' : ''}`}
               onClick={(e) => {
                 const dropdown = e.currentTarget.nextElementSibling;
                 dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
@@ -2507,6 +2507,24 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 }}
               >
                 Monthly
+              </button>
+              <button
+                onClick={() => {
+                  setCurrentView('yearly-reports');
+                  document.querySelector('.reports-dropdown > div').style.display = 'none';
+                }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  padding: '10px 16px',
+                  border: 'none',
+                  backgroundColor: currentView === 'yearly-reports' ? 'var(--bg-secondary)' : 'white',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Yearly
               </button>
             </div>
           </div>
