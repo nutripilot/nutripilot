@@ -4723,10 +4723,12 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
               </div>
               
               <div className="stat-card-mini remaining">
-                <div className="stat-icon">⚡</div>
+                <div className="stat-icon">{isOverTarget ? '⚠️' : '⚡'}</div>
                 <div className="stat-content">
-                  <div className="stat-value">{Math.max(0, Math.round(calorieTarget - totalCalories))}</div>
-                  <div className="stat-label">Remaining</div>
+                  <div className="stat-value" style={isOverTarget ? { color: dailyStatus.color } : {}}>
+                    {isOverTarget ? `+${Math.round(caloriesOver)}` : Math.round(calorieTarget - totalCalories)}
+                  </div>
+                  <div className="stat-label">{isOverTarget ? 'Over' : 'Remaining'}</div>
                 </div>
               </div>
             </div>
