@@ -81,6 +81,10 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState({ status: 'free', plan: null });
+  
+  // Reports paywall state
+  const [showReportsPaywall, setShowReportsPaywall] = useState(false);
+  const [pendingReportView, setPendingReportView] = useState(null);
 
   useEffect(() => {
     if (token) {
