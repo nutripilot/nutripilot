@@ -5708,6 +5708,15 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           units_system: units
         });
       }
+      
+      // Fetch BMI from /api/me
+      const meResponse = await fetch(`${API_URL}/api/me`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (meResponse.ok) {
+        const meData = await meResponse.json();
+        setBmi(meData.bmi);
+      }
     } catch (err) {
       toast.error('Failed to load profile');
     } finally {
