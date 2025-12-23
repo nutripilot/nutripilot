@@ -1359,10 +1359,44 @@ async def update_profile(profile: UserProfile, current_user: dict = Depends(get_
         {"$set": {"profile": profile_data, "profile_completed": True}}
     )
     
+    # Also create/update today's weight log entry for BMI calculation
+    # This ensures BMI uses the same weight source as profile
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    logger.info(f"[BMI] Profile weight update: {profile.weight}kg for user {current_user['user_id']}")
+    
+    existing_weight = await db.weight_entries.find_one({
+        "user_id": current_user["user_id"],
+        "date": today
+    })
+    
+    if existing_weight:
+        # Update existing entry
+        await db.weight_entries.update_one(
+            {"user_id": current_user["user_id"], "date": today},
+            {"$set": {"weight_kg": profile.weight, "updated_at": datetime.utcnow().isoformat()}}
+        )
+        logger.info(f"[BMI] Updated existing weight entry for {today}")
+    else:
+        # Create new entry
+        weight_entry = {
+            "weight_entry_id": str(uuid.uuid4()),
+            "user_id": current_user["user_id"],
+            "date": today,
+            "weight_kg": profile.weight,
+            "created_at": datetime.utcnow().isoformat()
+        }
+        await db.weight_entries.insert_one(weight_entry)
+        logger.info(f"[BMI] Created new weight entry for {today}")
+    
+    # Calculate BMI for response
+    bmi = calculate_bmi(profile.weight, profile.height)
+    logger.info(f"[BMI] Calculated BMI: {bmi}")
+    
     return {
         "message": "Profile updated successfully",
         "calorie_target": calorie_target,
-        "profile": profile_data
+        "profile": profile_data,
+        "bmi": bmi
     }
 
 @app.get("/api/profile")
