@@ -4652,7 +4652,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 cy="60"
                 r="50"
                 fill="none"
-                stroke="#E8F2F7"
+                stroke="#e5e7eb"
                 strokeWidth="8"
               />
               <circle
@@ -4661,31 +4661,50 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 cy="60"
                 r="50"
                 fill="none"
-                stroke={getRingColor()}
+                stroke={dailyStatus.ringColor}
                 strokeWidth="8"
                 strokeDasharray={`${visualProgress * circumference} ${circumference}`}
                 strokeLinecap="butt"
                 transform="rotate(-90 60 60)"
               />
-              <defs>
-                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#0F3D5E" />
-                  <stop offset="100%" stopColor="#4A90B8" />
-                </linearGradient>
-              </defs>
             </svg>
             <div className="ring-content">
               <div className="ring-value">{Math.round(totalCalories)}</div>
               <div className="ring-label">of {calorieTarget}</div>
-              {isOverTarget ? (
-                <div className="ring-unit" style={{ color: dailyStatus.color, fontWeight: '600' }}>
-                  +{Math.round(caloriesOver)} kcal over target
-                </div>
-              ) : (
-                <div className="ring-unit">{Math.round(calorieProgress)}%</div>
-              )}
+              <div className="ring-unit" style={{ color: dailyStatus.color, fontWeight: '500' }}>
+                {isOverTarget ? (
+                  `+${Math.round(caloriesOver)} kcal over`
+                ) : (
+                  `${Math.round(calorieProgress)}% of target`
+                )}
+              </div>
+              <div style={{ 
+                fontSize: '11px', 
+                fontWeight: '600', 
+                color: dailyStatus.color,
+                marginTop: '2px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px'
+              }}>
+                {dailyStatus.label}
+              </div>
             </div>
           </div>
+          
+          {/* Simple balance message - ONE activity only */}
+          {balanceMessage && (
+            <div style={{
+              textAlign: 'center',
+              fontSize: '12px',
+              color: 'var(--text-secondary)',
+              marginTop: '8px',
+              padding: '8px 12px',
+              background: 'rgba(245, 158, 11, 0.08)',
+              borderRadius: '6px'
+            }}>
+              {balanceMessage}
+            </div>
+          )}
           
           <div className="summary-stats">
             <div className="stat-row">
