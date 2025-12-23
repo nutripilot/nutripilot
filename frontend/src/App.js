@@ -4647,7 +4647,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       {/* Daily Summary - Premium Design */}
       <div className="diary-summary-premium">
         <div className="summary-grid">
-          <div className="calorie-ring-wrapper" style={{position: 'relative', width: '160px', height: '160px', maxWidth: '160px', maxHeight: '160px', overflow: 'hidden', flexShrink: 0}}>
+          <div className="calorie-ring-wrapper" style={{position: 'relative', width: '160px', height: '160px', maxWidth: '160px', maxHeight: '160px', overflow: 'visible', flexShrink: 0}}>
             <svg className="progress-ring-svg" viewBox="0 0 120 120">
               <circle
                 className="progress-ring-bg"
@@ -4671,10 +4671,21 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 transform="rotate(-90 60 60)"
               />
             </svg>
-            <div className="ring-content">
-              <div className="ring-value">{Math.round(totalCalories)}</div>
-              <div className="ring-label">of {calorieTarget}</div>
-              <div className="ring-unit" style={{ color: dailyStatus.color, fontWeight: '500' }}>
+            <div className="ring-content" style={{ 
+              position: 'absolute', 
+              top: '50%', 
+              left: '50%', 
+              transform: 'translate(-50%, -50%)',
+              textAlign: 'center',
+              zIndex: 10
+            }}>
+              <div style={{ fontSize: '28px', fontWeight: '700', color: 'var(--text-primary)', lineHeight: 1 }}>
+                {Math.round(totalCalories)}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '4px 0 2px' }}>
+                of {calorieTarget}
+              </div>
+              <div style={{ fontSize: '11px', color: dailyStatus.color, fontWeight: '500' }}>
                 {isOverTarget ? (
                   `+${Math.round(caloriesOver)} kcal over`
                 ) : (
@@ -4682,7 +4693,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 )}
               </div>
               <div style={{ 
-                fontSize: '11px', 
+                fontSize: '10px', 
                 fontWeight: '600', 
                 color: dailyStatus.color,
                 marginTop: '2px',
