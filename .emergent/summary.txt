@@ -1,63 +1,94 @@
-<analysis>**original_problem_statement:** The user's goal is to enhance the Nutripilot application. The work in this session focused on implementing critical backend functionality, adding comprehensive unit conversion support, and performing a complete visual overhaul of the user interface.
+<analysis>**original_problem_statement:** The user's goal is to continuously build out and polish the Nutripilot application. This session involved a series of iterative feature implementations and refinements based on very specific user requirements.
 
 **PRODUCT REQUIREMENTS:**
-- **Forgot Password Flow:** Implement a secure, end-to-end Forgot Password feature, including token generation, an endpoint for password updates, and a functional frontend view. For this phase, the email sending was to be mocked by logging the reset link to the console.
-- **Metric/Imperial Unit Support:** Allow users to select their preferred unit system (Metric or Imperial). This preference should be persistent and control the display of all relevant values (body weight, height, food quantities) across the application, including onboarding, profile management, and the food diary. The backend must remain a single source of truth, storing all data in metric units (kg, cm, g).
-- **UI/Theme Redesign:** Overhaul the application's visual theme to create a premium, calm, and health-focused aesthetic. This involved implementing a new color palette (soft green-teal background, white cards, deep teal accents), consistent rounded corners, and soft shadows, moving away from a generic white-label look.
-- **Logo Integration:** Implement the official  logo in the application header and on authentication pages.
+- **Yearly Reports (Pro Feature):** Implement a snapshot-based yearly report aggregated from existing monthly snapshots. This feature was discovered to be already mostly implemented on the backend and frontend, requiring only integration into the main .
+- **Reports Paywall UX:** Implement a trigger-based paywall for non-Pro users attempting to access any of the report types (Weekly, Monthly, Yearly). The implementation required specific copy, a redirect-back mechanism after a successful upgrade, and a non-intrusive dismiss option.
+- **Daily View Polish (Series):**
+    1.  **Initial Polish:** Add a daily status badge (On track, Slightly off, Off track), an automatic end-of-day summary, and ensure a  consistency flag is available for reports.
+    2.  **Calorie UX Polish:** Refine the status logic, update the calorie ring to visually reflect the user's status (color changes), and add a Balance suggestion card for when the user is over their calorie target.
+    3.  **Calorie Ring Refinement:** Implement a very specific 5-stage color logic for the progress ring (Light Blue, Blue, Green, Orange, Red) with corresponding text labels and a simplified activity balance message.
+    4.  **Activity Balance Message Polish:** The activity suggestion for calorie surplus was refined multiple times: first to cap suggestions to a realistic maximum, then to make them fully dynamic based on the surplus, and finally to add professional edge-case handling (hiding the block for no surplus, and showing a special message for a very large surplus > 800 kcal).
+- **BMI Implementation (Series):**
+    1.  **Initial Implementation:** Add BMI calculation and display it in the app. This involved backend logic, API updates, and frontend display.
+    2.  **UI Placement Fix:** Move the BMI display from the Daily screen to the user's Profile/Health section, as BMI is not a daily metric.
+    3.  **Reactivity Bug Fix:** Fix a bug where the BMI value did not update on the profile page when the user changed their weight.
+    4.  **Visual Polish:** Enhance the BMI display in the profile section by adding a visual range bar with a marker to show where the user's BMI falls on the standard scale.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack web app with a FastAPI backend and a monolithic React frontend.
-- **Authentication:** A stable email/password auth system is live, along with a complete Emergent-managed Google OAuth integration. A full Forgot Password flow is now implemented and tested, using a mocked (console-logged) email for the reset link.
-- **Unit System:** A comprehensive Metric/Imperial unit system is fully integrated. Users can set their preference during onboarding or in their profile. The UI correctly displays all weights and measures (body metrics, food diary entries, food lookup results) in the user's chosen system, while all data is correctly converted to and stored as metric units in the backend.
-- **UI/Theme:** The application has been completely reskinned with a new, modern visual theme featuring a soft green-teal background (), white content cards, and a consistent color palette, giving it a premium, health-focused feel.
-- **Core Functionality:** Onboarding, AI-powered food lookup, and the food diary are all functional and respect the user's unit preference.
+The application is a full-stack web app with a FastAPI backend, React frontend, and MongoDB database. It has a full authentication system, a daily food diary, and a comprehensive pro-only reporting suite (Weekly, Monthly, Yearly). The Daily Diary view is highly polished with dynamic status badges, a color-coded calorie ring, and context-aware activity suggestions for calorie surpluses. The application also calculates and displays Body Mass Index (BMI) in the user's profile and within the historical reports.
 
 **Last working item**:
-- **Last item agent was working:** Implementing the official  logo into the application's header and authentication pages. The agent was attempting to read the SVG file from a public URL provided by the user.
-- **Status:** BLOCKED
+- **Last item agent was working:** The agent was implementing the final UI polish for the BMI feature: adding a visual BMI range bar with a marker to the user's profile page. The agent has written the necessary JSX and styling for this component.
+- **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** screenshot tool. After successfully integrating the logo, the agent should take screenshots of the login page and the main dashboard to verify the logo appears correctly in the header and on the auth card.
+- **Which testing method agent to use?** screenshot tool. The agent needs to visually verify that the new BMI range bar renders correctly on the profile page with the marker accurately positioned.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: (P0) Blocked on reading the SVG logo file.**
-  - **Attempted fixes:** The agent used the  tool on the public URL for the SVG, but the tool failed with a File extraction failed error.
+- **Issue 1: Visually verify BMI Range Bar implementation** (P0)
+- **Issue 2: CSS Hot Reload/Caching Problem** (P2)
+
+**Issues Detail:**
+- **Issue 1:**
+  - **Attempted fixes:** The agent has written the code for the BMI range bar but has not yet taken a screenshot to confirm it works as intended. The last action was editing the  file.
   - **Next debug checklist:**
-    1.  Attempt to download the file directly using .
-    2.  If the download is successful, use  on the local  to confirm its contents.
-    3.  Create an assets directory: .
-    4.  Move the logo into the assets directory: .
-    5.  Modify  to import the SVG as a React component and place it in the header and auth page components.
-  - **Why fix this issue and what will be achieved with the fix?** To complete the user's request to implement the official brand logo, which is a key part of the UI finalization.
-  - **Status:** BLOCKED
+    1.  Take a screenshot of the Profile page () to see if the BMI range bar and marker are displayed.
+    2.  If not displayed correctly, review the JSX added to  in  (around line 5900) and the associated inline styles for any errors.
+    3.  Verify the  function correctly calculates the percentage for the marker's position.
+  - **Why fix this issue and what will be achieved with the fix?** This will complete the last user request for BMI visual polish, making the feature fully implemented.
+  - **Status:** IN PROGRESS
   - **Is recurring issue?** N
   - **Should Test frontend/backend/both after fix?** Frontend
   - **Blocked on other issue:** None
 
+- **Issue 2:**
+  - **Attempted fixes:** This issue was identified in a previous session and has been worked around by manually restarting the frontend service. No direct fix has been attempted in this session.
+  - **Next debug checklist:** Investigate the  configuration and  settings in the frontend setup for potential caching or file-watching issues.
+  - **Why fix this issue and what will be achieved with the fix?** Solving this would improve development speed by eliminating the need for manual service restarts for simple CSS changes.
+  - **Status:** NOT STARTED
+  - **Is recurring issue?** Y
+  - **Should Test frontend/backend/both after fix?** Frontend
+  - **Blocked on other issue:** None
+
 **In progress Task List**:
-- There are no tasks currently in progress.
+- **Task 1: Complete BMI Range Bar Implementation** (P0)
+  - **Where to resume:** The agent has just finished editing  to add the BMI range bar component. The next step is to use the  to visually verify the implementation on the Profile page.
+  - **What will be achieved with this?** This will finalize the BMI feature as per the user's latest request.
+  - **Status:** IN PROGRESS
+  - **Should Test frontend/backend/both after fix?** Frontend
+  - **Blocked on something:** None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-  - **P0: Implement Forgot Password Backend Emailing:** Replace the mocked console log with a real email-sending implementation using the Resend integration.
-  - **P1: End-to-End Google OAuth Verification:** Conduct a full, manual end-to-end test to confirm that a new user signing up with Google is correctly created, goes through the newly-styled onboarding, and can log in again successfully.
-
+  - **P1: Implement Forgot Password Backend Emailing:** Replace the current console log mock with a real email-sending implementation (Resend integration was mentioned).
 - **Future Tasks:**
-  - **P1: Refactor Monolithic Frontend ():** This is a high-priority architectural debt. The  file is critically oversized and must be broken down into smaller, feature-specific components (, , , etc.).
-  - **P2: Refactor Monolithic Backend ():** The backend logic should be modularized into separate FastAPI routers for concerns like , , , and .
-  - **P3: Integrate AI Daily Analysis:** The backend endpoint  is complete but is not yet integrated into the frontend.
-  - **P4: Connect Real Stripe Keys:** The functional Stripe demo mode needs to be connected to real user-provided Stripe API keys to enable actual subscriptions.
+  - **P1: Refactor Monolithic Frontend ():** The file has become critically bloated with state management, routing, and component logic for nearly the entire application. It needs to be broken down into smaller, manageable components, hooks, and views.
+  - **P2: Refactor Monolithic Backend ():** The backend file contains all API endpoints, models, and business logic. It should be modularized into separate FastAPI routers (e.g., , , ).
+  - **P3: Integrate AI Daily Analysis:** The backend endpoint  is complete but is not yet used by the frontend.
+  - **P4: Connect Real Stripe Keys:** The Stripe integration is in demo mode and needs to be connected to live keys to enable real subscriptions.
+  - **P5: End-to-End Google OAuth Verification:** Conduct a full test of the Google sign-up and onboarding flow.
 
 **Completed work in this session**
-- **Forgot Password Feature:** Implemented the complete backend logic (token generation, expiration, rate limiting, password update) and frontend UI (modal, reset page) for a secure password reset flow (with mocked email). (DONE)
-- **Metric/Imperial Unit System:** Successfully implemented full support for metric and imperial units across the entire application, including onboarding, profile, diary, and food lookup. All displays are unit-aware, and the backend correctly maintains metric as the source of truth. (DONE)
-- **Complete UI/Theme Redesign:** The application's entire visual design was overhauled to a premium, health-focused aesthetic with a new color palette, soft green-teal background, updated typography, and consistent card styling. (DONE)
+- **Yearly Reports Feature:** Integrated the existing backend and frontend components for Yearly Reports into the main application.
+- **Reports Paywall UX:** Implemented a new paywall modal for Pro features with specific copy and a redirect-back flow after upgrading.
+- **Daily View Polish:**
+  - Added a dynamic status badge and end-of-day summary.
+  - Refined calorie status logic and calorie ring visuals for over-target scenarios.
+  - Implemented a highly specific 5-stage color and label system for the calorie ring.
+  - Implemented dynamic activity suggestions for calorie surpluses, including capping and edge-case handling for large surpluses.
+- **BMI Feature Implementation:**
+  - Added backend logic to calculate BMI and included it in API responses (, , and all report snapshots).
+  - Moved BMI display from the Daily view to the Profile/Health section.
+  - Fixed a bug where BMI would not update when the user changed their weight in their profile.
 
 **Earlier issues found/mentioned but not fixed**
-- **CSS Hot Reload/Caching Problem:** A known issue where the frontend development server doesn't reliably apply CSS changes without a full restart remains unaddressed.
+- **Issue 1: CSS Hot Reload/Caching Problem:** The frontend dev server sometimes fails to reflect CSS changes without a full restart. This is a known, recurring issue.
+  - **Debug checklist:** Check  config and  settings.
+  - **Why to solve this issue and what will be achieved with this?** Improves development velocity.
+  - **Should Test frontend/backend/both after fix:** Frontend
+  - **Is recurring issue?** Y
 
 **Known issue recurrence from previous fork**
 - None.
@@ -66,83 +97,88 @@ The application is a full-stack web app with a FastAPI backend and a monolithic 
 
 
 **Key Technical Concepts**
-- **Backend:** FastAPI, MongoDB (), Pydantic, JWT,  for rate limiting,  for secure token generation.
-- **Frontend:** React (monolithic ), extensive use of  and  for client-side unit conversions and conditional UI rendering.
-- **Authentication:** JWT sessions, Emergent-managed Google OAuth, complete Forgot Password flow.
-- **State Management:** Complex state management within  to handle UI state, form data, unit conversions, and API data.
+- **Backend:** FastAPI, MongoDB (), Pydantic, JWT.
+- **Frontend:** React (monolithic ).
+- **Snapshot-based Reporting:** The core architecture for all reports (Weekly, Monthly, Yearly) where data is generated once, stored in MongoDB, and re-read, ensuring historical consistency.
+- **Dynamic UI:** The Daily view now uses several pieces of derived state to render highly contextual UI elements (status badges, calorie ring colors, conditional messages) that update instantly as the user's data changes.
+- **BMI Calculation:** BMI is calculated on the backend using the standard formula () and is now stored in report snapshots.
 
 **key DB schema**
-- **:**  (now includes  preference).
-- **:**  (new collection for password resets).
-- **:**  (no change, amounts stored in metric ).
+- **:** 
+- **:** 
+- **:** 
+- **:** 
+- **:** 
+- **:** 
 
 **changes in tech stack**
--  was added to the backend dependencies to implement rate limiting for the forgot password endpoint.
-
-**All files of reference**
-- : Heavily modified to add Forgot Password endpoints, rate limiting, and support for the  field in user profiles.
-- : **CRITICALLY MODIFIED AND SEVERELY BLOATED.** All UI for Forgot Password, Metric/Imperial conversions, display logic, and theme-related inline style adjustments were added directly to this file, making its refactoring more urgent than ever.
-- : **COMPLETELY OVERHAULED.** All CSS rules were updated to implement the new application-wide color theme and styling.
-- : Modified to accept a  prop and display unit-aware labels.
-- : Updated to match the new visual theme.
-
-**Areas that need refactoring**:
-- **CRITICAL: Monolithic Frontend ():** The file has grown even larger and more complex, making it extremely difficult to maintain and a significant source of risk for future development. It MUST be the next major architectural task.
-- **Monolithic Backend ():** Should be modularized into separate routers.
-- **Monolithic CSS ():** This file is now very large and could be broken down into component-specific CSS or modules.
-
-**key api endpoints**
-- ****: Initiates the password reset process.
-- ****: Completes the password reset with a valid token.
-- ****: Updates the user's unit system preference.
-
-**Critical Info for New Agent**
-- You are currently **BLOCKED** on implementing the SVG logo. Your first action must be to resolve the file access issue using the debugging steps provided in the All Pending/In progress Issue list.
-- The technical debt in  has significantly increased. After the current logo task, you should strongly recommend and plan the refactoring of this file before adding any new features.
-- The application's UI has been completely redesigned. All new UI components must adhere to the new theme defined in  (soft green-teal background, white cards, specific brand colors, and  border radius).
-
-**documents and test_reports created in this job**
 - None.
 
+**All files of reference**
+- : Heavily modified to add BMI calculations to multiple endpoints (, ) and all report generation logic. Also updated the  endpoint to create weight log entries.
+- : Critically modified. Received multiple major feature additions and polishes, including the Reports Paywall, all Daily view enhancements, and the BMI display in the Profile section. Its size and complexity have significantly increased.
+- : Modified to display BMI in the weight section.
+- : Modified to display BMI in the weight section.
+- : Modified to display BMI in the weight section.
+
+**Areas that need refactoring**:
+- **CRITICAL: Monolithic Frontend ():** The file is now responsible for routing, state management, and rendering for auth, diary, all reports, profile, pricing, and multiple modals. It is extremely difficult to maintain and urgently needs to be broken down into a proper component hierarchy with a router.
+- **CRITICAL: Monolithic Backend ():** This file's responsibilities have also grown, now including all logic for auth, profiles, diary, payments, meal plans, and three separate reporting systems plus BMI logic. It should be refactored into modular routers.
+
+**key api endpoints**
+- : Updated to return the user's current BMI.
+- : Updated to return BMI for each weight entry.
+- : Updated to create a  log when the profile weight is changed, ensuring BMI is updated.
+- 
+- 
+
+**Critical Info for New Agent**
+- The immediate next step is to visually verify the BMI range bar implementation on the Profile page using the screenshot tool.
+- The user has been providing very specific, iterative requests for UI polish. Adhere strictly to the copy, logic, and placement rules in their prompts.
+- The  and  files are extremely large and complex. Be very careful when making edits. The risk of introducing regressions is high. Future work should prioritize refactoring.
+
+**documents and test_reports created in this job**
+-  was updated multiple times to coordinate with the testing agent.
+
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Fix the Onboarding screen, which was missed during the initial unit conversion implementation.
-2.  **User:** Fix the Profile page's unit selection UI/UX, including implementing a proper toggle, rounding decimals, and ensuring fields update correctly.
-3.  **User:** A more detailed request to fix unit persistence bugs and redesign the unit selector to a premium pill toggle.
-4.  **User:** Initial request to implement a clean, modern color theme.
-5.  **User:** A more specific request with exact color codes and styles for the theme redesign.
-6.  **User:** Final theme tweak to set a global background color () instead of off-white.
-7.  **User:** Another theme tweak to ensure cards are white with the new global background.
-8.  **User:** Another request to ensure all card shadows and styles are consistent with the new theme.
-9.  **User:** Final theme tweak to update inline styles to match the global theme.
-10. **User:** Provide the official SVG logo and instructions for implementation. (Current blocked task)
+1.  **User (LATEST):** TASK: BMI category visualization — add range bar + marker (UI only).
+2.  **User:** BUG FIX: BMI must update when weight changes (Profile/Health).
+3.  **User:** TASK: Move BMI out of Daily screen (UI fix only).
+4.  **User:** TASK: Add BMI (Body Mass Index) — secondary health metric.
+5.  **User:** ADD-ON: Professional behavior + edge cases (Daily activity balance).
+6.  **User:** BUG FIX: Activity balance minutes must be dynamic.
+7.  **User:** TASK: Daily surplus activity message — cap values + professional tone.
+8.  **User:** TASK: Daily calorie progress ring — professional color logic + clarity.
+9.  **User:** TASK: Daily Calories UX + Over-Target Feedback (Polish).
+10. **User:** TASK: Daily polish (clarity + usability only).
 
 **Project Health Check:**
-- **Broken:**
-  - Logo implementation is blocked.
+- **Broken:** None.
 - **Mocked:**
-  - **Reset Password:** The Forgot Password UI is functional but logs the reset link to the console instead of sending an email.
-  - **Stripe Payments:** The subscription flow works using a demo endpoint; it does not use real Stripe keys.
-- **At-Risk:** The frontend codebase is extremely fragile due to the monolithic  file, which has grown significantly more complex.
+  - Reset Password Email (logs to console).
+  - Stripe Payments (uses demo mode).
+- **At-Risk:**
+  - : **CRITICAL**. Technical debt is extremely high.
+  - : **CRITICAL**. Technical debt is extremely high.
 
 **3rd Party Integrations**
 - **OpenAI:** Powers the AI food analysis feature. Uses **Emergent LLM Key**.
 - **Open Food Facts API:** Used for barcode lookup. No key required.
-- **Stripe:** For Pro subscriptions. Integrated via . Requires user-provided API keys for live functionality.
+- **Stripe:** For Pro subscriptions. Integrated via . Requires user-provided API keys.
 - **Resend:** Intended for sending reset emails (not yet implemented). Requires a user-provided API key.
-- **Emergent-managed Google Auth:** For social login. Integrated.
+- **Emergent-managed Google Auth:** For social login.
 - **@zxing/browser:** Frontend library for the barcode scanner.
 - **slowapi:** Backend library for API rate limiting.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. It was used to verify the Forgot Password flow and parts of the unit conversion work, though it reported a false positive on the diary display.
+- **Testing agent used after significant changes:** YES. Both backend and frontend testing agents were used to verify the Reports Paywall and Daily polish features.
 - **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** Test scripts were generated by the testing agent but not saved as permanent files.
+- **Test files created:** None in this session.
 - **Known regressions:** None.
 
 **Credentials to test flow:**
-- **Standard User:** Register any new user (e.g.,  / ) to experience the full, newly-themed onboarding flow with unit selection.
-- **Forgot Password:** Use the Forgot Password link on the login page. Check the backend logs for the reset link.
+- **Pro User:**  / 
+- **Non-Pro User:**  / 
 
 **What agent forgot to execute**
-- The onboarding flow completion failed during one of the agent's automated screenshot tests ( remained ), but the agent did not circle back to diagnose or fix this potential bug.
-- The initial handoff tasks to **End-to-end Google OAuth Verification** and **Integrate AI Daily Analysis** remain pending.</analysis>
+- The agent was in the middle of implementing the BMI range bar feature and had not yet performed the final verification step (taking a screenshot) before the session ended.</analysis>

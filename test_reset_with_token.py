@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://yearly-health-stats.preview.emergentagent.com/api"
+BASE_URL = "https://nutripilot-2.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_NEW_PASSWORD = "NewTestPass123"
 
