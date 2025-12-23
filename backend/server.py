@@ -534,6 +534,43 @@ def calculate_bmr(weight: float, height: float, age: int, gender: str) -> float:
         bmr = 10 * weight + 6.25 * height - 5 * age - 161
     return bmr
 
+def calculate_bmi(weight_kg: float, height_cm: float) -> dict:
+    """
+    Calculate BMI (Body Mass Index) using metric units.
+    Formula: BMI = weight_kg / (height_m ^ 2)
+    
+    Returns dict with:
+    - value: BMI rounded to 1 decimal
+    - category: WHO classification
+    - category_key: machine-readable key
+    """
+    if not weight_kg or not height_cm or height_cm <= 0:
+        return None
+    
+    height_m = height_cm / 100
+    bmi_value = weight_kg / (height_m ** 2)
+    bmi_rounded = round(bmi_value, 1)
+    
+    # WHO BMI categories
+    if bmi_rounded < 18.5:
+        category = "Underweight"
+        category_key = "underweight"
+    elif 18.5 <= bmi_rounded <= 24.9:
+        category = "Normal"
+        category_key = "normal"
+    elif 25 <= bmi_rounded <= 29.9:
+        category = "Overweight"
+        category_key = "overweight"
+    else:  # >= 30
+        category = "Obesity"
+        category_key = "obesity"
+    
+    return {
+        "value": bmi_rounded,
+        "category": category,
+        "category_key": category_key
+    }
+
 def calculate_tdee(bmr: float, activity_level: str) -> float:
     """Calculate Total Daily Energy Expenditure
     
