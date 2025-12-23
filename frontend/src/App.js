@@ -4054,6 +4054,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   const [weightValue, setWeightValue] = useState('');
   const [weightUnit, setWeightUnit] = useState(() => unitsSystem === 'imperial' ? 'lbs' : 'kg');
   const [weightHistory, setWeightHistory] = useState([]);
+  const [bmi, setBmi] = useState(null);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
