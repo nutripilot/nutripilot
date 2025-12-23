@@ -3595,6 +3595,7 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
   const [mealPlans, setMealPlans] = useState([]);
   const [weightHistory, setWeightHistory] = useState([]);
+  const [bmi, setBmi] = useState(null);
   const [averageCalories, setAverageCalories] = useState(null);
   const [loading, setLoading] = useState(false);
   const weightUnit = localStorage.getItem('weightUnit') || 'kg';
