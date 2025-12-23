@@ -4520,17 +4520,36 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   
   const dailyStatus = getDailyStatus();
   
-  // Activity balance options - DYNAMIC calculation based on surplus
-  // Walking: ~4 kcal/min, Cycling: ~7 kcal/min, Jogging: ~10 kcal/min
+  // Activity balance options - professional behavior + edge cases
+  // surplus_kcal = max(0, consumed_kcal - target_kcal)
   const getBalanceOptions = () => {
-    if (!isOverTarget || caloriesOver === 0) return null;
+    // Precise surplus calculation
+    const surplusKcal = Math.max(0, totalCalories - calorieTarget);
+    
+    // Hide if no surplus
+    if (surplusKcal <= 0) return null;
+    
+    // Large surplus (>800): show neutral message instead of minutes
+    if (surplusKcal > 800) {
+      return { 
+        surplus: surplusKcal,
+        isLargeSurplus: true 
+      };
+    }
     
     // Dynamic calculation: minutes = surplus_kcal / kcal_per_min
-    const walking = Math.round(caloriesOver / 4);
-    const cycling = Math.round(caloriesOver / 7);
-    const jogging = Math.round(caloriesOver / 10);
+    // Round to nearest whole minute, min 1
+    const walking = Math.max(1, Math.round(surplusKcal / 4));
+    const cycling = Math.max(1, Math.round(surplusKcal / 7));
+    const jogging = Math.max(1, Math.round(surplusKcal / 10));
     
-    return { walking, cycling, jogging };
+    return { 
+      surplus: surplusKcal,
+      walking, 
+      cycling, 
+      jogging,
+      isLargeSurplus: false
+    };
   };
   
   const balanceOptions = getBalanceOptions();
