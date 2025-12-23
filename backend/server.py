@@ -3542,7 +3542,7 @@ async def stripe_webhook(request: Request):
 
 @app.get("/api/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
-    """Get current user info including subscription status"""
+    """Get current user info including subscription status and BMI"""
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     
     if not user:
@@ -3551,6 +3551,19 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     # Get units_system from profile, default to metric
     profile = user.get("profile", {})
     units_system = profile.get("units_system", "metric") if profile else "metric"
+    
+    # Calculate BMI using latest weight and profile height
+    bmi = None
+    height_cm = profile.get("height") if profile else None
+    
+    if height_cm:
+        # Get latest weight entry
+        latest_weight = await db.weight_entries.find_one(
+            {"userId": current_user["user_id"]},
+            sort=[("date", -1)]
+        )
+        if latest_weight:
+            bmi = calculate_bmi(latest_weight["weight_kg"], height_cm)
     
     return {
         "user_id": user.get("user_id"),
@@ -3564,7 +3577,9 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "priceId": user.get("priceId"),
         "currentPeriodEnd": user.get("currentPeriodEnd"),
         "profile_completed": user.get("profile_completed", False),
-        "units_system": units_system
+        "units_system": units_system,
+        "profile": profile,
+        "bmi": bmi
     }
 
 @app.get("/api/user/subscription")
