@@ -153,7 +153,7 @@ const MacroBalanceSection = ({ data }) => (
   </Card>
 );
 
-const WeightChangeSection = ({ data, unitsSystem }) => {
+const WeightChangeSection = ({ data, unitsSystem, bmi }) => {
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return '—';
     if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
@@ -177,6 +177,19 @@ const WeightChangeSection = ({ data, unitsSystem }) => {
               <div style={{ fontSize: '18px', fontWeight: '600' }}>
                 {data.change > 0 ? '+' : ''}{formatWeight(data.change)}
               </div>
+            </div>
+          )}
+          {bmi && (
+            <div style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              backgroundColor: bmi.category_key === 'normal' ? '#dcfce7' :
+                             bmi.category_key === 'underweight' ? '#dbeafe' :
+                             bmi.category_key === 'overweight' ? '#fef3c7' : '#fee2e2'
+            }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>BMI</div>
+              <div style={{ fontSize: '18px', fontWeight: '600' }}>{bmi.value}</div>
+              <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>{bmi.category}</div>
             </div>
           )}
         </div>
