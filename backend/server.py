@@ -3574,7 +3574,7 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     if height_cm:
         # Get latest weight entry
         latest_weight = await db.weight_entries.find_one(
-            {"userId": current_user["user_id"]},
+            {"user_id": current_user["user_id"]},
             sort=[("date", -1)]
         )
         if latest_weight:
