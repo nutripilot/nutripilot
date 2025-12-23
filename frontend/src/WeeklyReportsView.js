@@ -512,7 +512,7 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
         <ConsistencySection data={report.consistency} />
         <CaloriesSection data={report.calories_vs_target} />
         <MacroBalanceSection data={report.macro_balance} />
-        <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} />
+        <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} bmi={report.bmi} />
         <RecommendationsSection recommendations={report.recommendations} />
         
         <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '11px' }}>
