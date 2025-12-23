@@ -5830,6 +5830,12 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         // Update stored metric values for future unit switches
         setStoredMetric({ weight: weightKg, height: heightCm });
         
+        // Update BMI from response (immediate update without page reload)
+        if (data.bmi) {
+          console.log('[BMI] Updated from profile save:', data.bmi);
+          setBmi(data.bmi);
+        }
+        
         toast.success(`Profile updated! New calorie target: ${data.calorie_target} cal`);
         
         // Fetch updated user
@@ -5839,7 +5845,8 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         const userData = await userResponse.json();
         setUser(userData);
         
-        setTimeout(() => setCurrentView('dashboard'), 1500);
+        // Don't redirect immediately - let user see updated BMI
+        setTimeout(() => setCurrentView('dashboard'), 2000);
       } else {
         toast.error(data.detail || 'Failed to update profile');
       }
