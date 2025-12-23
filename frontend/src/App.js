@@ -4726,7 +4726,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             </div>
           </div>
           
-          {/* Balance options - ALL THREE activities with DYNAMIC values */}
+          {/* Balance options - professional behavior + edge cases */}
           {balanceOptions && (
             <div style={{
               background: 'var(--bg-secondary, #f8fafc)',
@@ -4743,24 +4743,39 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 Balance options
                 <span style={{ fontWeight: '400', color: 'var(--text-muted)', fontSize: '11px', marginLeft: '6px' }}>(optional)</span>
               </div>
-              <div style={{ 
-                fontSize: '12px', 
-                color: 'var(--text-secondary)',
-                marginBottom: '10px'
-              }}>
-                To offset +{Math.round(caloriesOver)} kcal, approximately:
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🚶 ~{balanceOptions.walking} min walking
+              
+              {balanceOptions.isLargeSurplus ? (
+                // Large surplus (>800 kcal): show neutral message only
+                <div style={{ 
+                  fontSize: '13px', 
+                  color: 'var(--text-secondary)',
+                  lineHeight: '1.5'
+                }}>
+                  Large surplus today. Consider balancing across the next few days.
                 </div>
-                <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🚴 ~{balanceOptions.cycling} min cycling
-                </div>
-                <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🏃 ~{balanceOptions.jogging} min jogging
-                </div>
-              </div>
+              ) : (
+                // Normal surplus (≤800 kcal): show activity minutes
+                <>
+                  <div style={{ 
+                    fontSize: '12px', 
+                    color: 'var(--text-secondary)',
+                    marginBottom: '10px'
+                  }}>
+                    To offset +{balanceOptions.surplus} kcal, approximately:
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                      🚶 ~{balanceOptions.walking} min walking
+                    </div>
+                    <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                      🚴 ~{balanceOptions.cycling} min cycling
+                    </div>
+                    <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                      🏃 ~{balanceOptions.jogging} min jogging
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
           
