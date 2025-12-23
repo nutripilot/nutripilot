@@ -4322,6 +4322,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
+    profile = user.get("profile", {})
+    
     # User targets
     calorie_target = user.get("daily_calorie_target", 2000)
     protein_target = user.get("daily_protein_target", 150)
