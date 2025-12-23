@@ -4592,7 +4592,10 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 fontSize: '13px',
                 fontWeight: '500',
                 backgroundColor: dailyStatus.status === 'on-track' ? '#dcfce7' : 
-                                 dailyStatus.status === 'slightly-off' ? '#fef3c7' : '#fee2e2',
+                                 dailyStatus.status === 'early' ? '#e0f2fe' :
+                                 dailyStatus.status === 'in-progress' ? '#dbeafe' :
+                                 dailyStatus.status === 'slightly-over' ? '#fef3c7' : 
+                                 dailyStatus.status === 'off-track' ? '#fee2e2' : '#f3f4f6',
                 color: dailyStatus.color
               }}>
                 <span style={{ fontSize: '10px' }}>●</span>
