@@ -4131,6 +4131,13 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
             recommendations.append("You're doing well! Maintain your current habits.")
     
     # ========== BUILD FINAL SNAPSHOT ==========
+    
+    # Calculate BMI using end weight and profile height
+    height_cm = profile.get("height") if profile else None
+    bmi = None
+    if weight_end and height_cm:
+        bmi = calculate_bmi(weight_end, height_cm)
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -4142,7 +4149,8 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         "macro_balance": macro_balance,
         "micro_summary": micro_summary,
         "patterns": patterns,
-        "recommendations": recommendations
+        "recommendations": recommendations,
+        "bmi": bmi
     }
     
     return snapshot
