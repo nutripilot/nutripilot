@@ -5897,13 +5897,13 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                 padding: '4px 10px',
                 borderRadius: '12px',
                 fontSize: '12px',
-                fontWeight: '500',
-                backgroundColor: bmi.category_key === 'normal' ? '#dcfce7' :
-                               bmi.category_key === 'underweight' ? '#dbeafe' :
-                               bmi.category_key === 'overweight' ? '#fef3c7' : '#fee2e2',
-                color: bmi.category_key === 'normal' ? '#16a34a' :
-                       bmi.category_key === 'underweight' ? '#2563eb' :
-                       bmi.category_key === 'overweight' ? '#d97706' : '#dc2626'
+                fontWeight: '600',
+                backgroundColor: bmi.category_key === 'normal' ? '#bbf7d0' :
+                               bmi.category_key === 'underweight' ? '#bfdbfe' :
+                               bmi.category_key === 'overweight' ? '#fef08a' : '#fecaca',
+                color: bmi.category_key === 'normal' ? '#15803d' :
+                       bmi.category_key === 'underweight' ? '#1d4ed8' :
+                       bmi.category_key === 'overweight' ? '#a16207' : '#b91c1c'
               }}>
                 {bmi.category}
               </div>
@@ -5946,25 +5946,6 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                 
                 return (
                   <div style={{ marginBottom: '16px' }}>
-                    {/* Marker label above bar */}
-                    <div style={{ 
-                      position: 'relative', 
-                      height: '24px',
-                      marginBottom: '4px'
-                    }}>
-                      <div style={{
-                        position: 'absolute',
-                        left: `${markerPosition}%`,
-                        transform: 'translateX(-50%)',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        color: 'var(--text-primary)',
-                        whiteSpace: 'nowrap'
-                      }}>
-                        BMI {bmi.value}
-                      </div>
-                    </div>
-                    
                     {/* Range bar container */}
                     <div style={{ position: 'relative' }}>
                       {/* Segments */}
@@ -5985,7 +5966,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                         ))}
                       </div>
                       
-                      {/* Marker (vertical line with dot) */}
+                      {/* Marker dot */}
                       <div style={{
                         position: 'absolute',
                         top: '-2px',
@@ -5999,9 +5980,9 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                           width: '12px',
                           height: '12px',
                           borderRadius: '50%',
-                          backgroundColor: 'var(--text-primary)',
+                          backgroundColor: '#1f2937',
                           border: '2px solid white',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                          boxShadow: '0 1px 4px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.1)'
                         }} />
                       </div>
                     </div>
