@@ -4559,6 +4559,14 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
             recommendations.append("You're on track. Maintain your current habits.")
     
     # ========== BUILD SNAPSHOT ==========
+    
+    # Calculate BMI using latest week weight and profile height
+    height_cm = profile.get("height") if profile else None
+    bmi = None
+    latest_weight_kg = weight_end if weight_end else None
+    if latest_weight_kg and height_cm:
+        bmi = calculate_bmi(latest_weight_kg, height_cm)
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -4570,7 +4578,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         "calories_vs_target": calories_vs_target,
         "macro_balance": macro_balance,
         "weight_change": weight_change,
-        "recommendations": recommendations
+        "recommendations": recommendations,
+        "bmi": bmi
     }
     
     return snapshot
