@@ -4931,6 +4931,14 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         recommendations.append("Maintain your current tracking habits for continued progress.")
     
     # ========== BUILD SNAPSHOT ==========
+    # Calculate BMI using end weight and profile height
+    user = await db.users.find_one({"user_id": user_id})
+    profile = user.get("profile", {}) if user else {}
+    height_cm = profile.get("height")
+    bmi = None
+    if weight_trend.get("end_weight_kg") and height_cm:
+        bmi = calculate_bmi(weight_trend["end_weight_kg"], height_cm)
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -4943,7 +4951,8 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "macro_balance": macro_balance,
         "patterns": patterns,
         "recommendations": recommendations,
-        "source_months": source_months
+        "source_months": source_months,
+        "bmi": bmi
     }
     
     return snapshot
