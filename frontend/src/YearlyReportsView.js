@@ -600,7 +600,7 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
         {/* Sections in exact order */}
         <OverviewSection data={report.overview} />
         <ConsistencySection data={report.consistency} />
-        <WeightTrendSection data={report.weight_trend} unitsSystem={unitsSystem} />
+        <WeightTrendSection data={report.weight_trend} unitsSystem={unitsSystem} bmi={report.bmi} />
         <MacroBalanceSection data={report.macro_balance} />
         <PatternsSection patterns={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
