@@ -3638,7 +3638,8 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
 
       if (response.ok) {
         const data = await response.json();
-        setWeightHistory(data);
+        setWeightHistory(data.entries || []);
+        setBmi(data.bmi);
       }
     } catch (err) {
       console.error('Error loading weight history:', err);
@@ -4118,7 +4119,8 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
 
       if (response.ok) {
         const data = await response.json();
-        setWeightHistory(data);
+        setWeightHistory(data.entries || []);
+        setBmi(data.bmi);
       }
     } catch (err) {
       console.error('Error loading weight history:', err);
