@@ -5876,7 +5876,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           <p className="body-medium">Update your information to recalculate your calorie target</p>
         </div>
 
-        {/* BMI Section - Health Metric */}
+        {/* BMI Section - Health Metric with Range Bar */}
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
@@ -5916,10 +5916,120 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                 fontSize: '28px', 
                 fontWeight: '700', 
                 color: 'var(--text-primary)',
-                marginBottom: '4px'
+                marginBottom: '16px'
               }}>
                 {bmi.value}
               </div>
+              
+              {/* BMI Range Bar with Marker */}
+              {(() => {
+                // Fixed scale: min=15, max=40
+                const minBMI = 15;
+                const maxBMI = 40;
+                const range = maxBMI - minBMI;
+                
+                // Clamp BMI value for positioning
+                const clampedBMI = Math.max(minBMI, Math.min(maxBMI, bmi.value));
+                const markerPosition = ((clampedBMI - minBMI) / range) * 100;
+                
+                // Segment widths based on WHO ranges (scaled to 15-40 range)
+                // Underweight: 15-18.5 = 3.5 units = 14%
+                // Normal: 18.5-24.9 = 6.4 units = 25.6%
+                // Overweight: 25-29.9 = 4.9 units = 19.6%
+                // Obesity: 30-40 = 10 units = 40%
+                const segments = [
+                  { label: 'Underweight', color: '#bfdbfe', width: 14 },
+                  { label: 'Normal', color: '#bbf7d0', width: 25.6 },
+                  { label: 'Overweight', color: '#fef08a', width: 19.6 },
+                  { label: 'Obesity', color: '#fecaca', width: 40.8 }
+                ];
+                
+                return (
+                  <div style={{ marginBottom: '16px' }}>
+                    {/* Marker label above bar */}
+                    <div style={{ 
+                      position: 'relative', 
+                      height: '24px',
+                      marginBottom: '4px'
+                    }}>
+                      <div style={{
+                        position: 'absolute',
+                        left: `${markerPosition}%`,
+                        transform: 'translateX(-50%)',
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        color: 'var(--text-primary)',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        BMI {bmi.value}
+                      </div>
+                    </div>
+                    
+                    {/* Range bar container */}
+                    <div style={{ position: 'relative' }}>
+                      {/* Segments */}
+                      <div style={{ 
+                        display: 'flex', 
+                        height: '8px', 
+                        borderRadius: '4px',
+                        overflow: 'hidden'
+                      }}>
+                        {segments.map((seg, i) => (
+                          <div 
+                            key={i}
+                            style={{ 
+                              width: `${seg.width}%`, 
+                              backgroundColor: seg.color 
+                            }} 
+                          />
+                        ))}
+                      </div>
+                      
+                      {/* Marker (vertical line with dot) */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '-2px',
+                        left: `${markerPosition}%`,
+                        transform: 'translateX(-50%)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center'
+                      }}>
+                        <div style={{
+                          width: '12px',
+                          height: '12px',
+                          borderRadius: '50%',
+                          backgroundColor: 'var(--text-primary)',
+                          border: '2px solid white',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                        }} />
+                      </div>
+                    </div>
+                    
+                    {/* Labels below bar */}
+                    <div style={{ 
+                      display: 'flex', 
+                      marginTop: '6px'
+                    }}>
+                      {segments.map((seg, i) => (
+                        <div 
+                          key={i}
+                          style={{ 
+                            width: `${seg.width}%`,
+                            fontSize: '9px',
+                            color: 'var(--text-muted)',
+                            textAlign: 'center',
+                            paddingTop: '2px'
+                          }}
+                        >
+                          {seg.label}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+              
               <div style={{ 
                 fontSize: '12px', 
                 color: 'var(--text-muted)',
