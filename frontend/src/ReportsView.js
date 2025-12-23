@@ -180,7 +180,7 @@ const ConsistencySection = ({ data }) => (
   </Card>
 );
 
-const WeightProgressSection = ({ data, unitsSystem }) => {
+const WeightProgressSection = ({ data, unitsSystem, bmi }) => {
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return '—';
     if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
@@ -218,6 +218,19 @@ const WeightProgressSection = ({ data, unitsSystem }) => {
           }}>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Change</div>
             <div style={{ fontSize: '20px', fontWeight: '700' }}>{formatChange(data.change_kg)}</div>
+          </div>
+        )}
+        {bmi && (
+          <div style={{
+            padding: '12px 20px',
+            borderRadius: '8px',
+            backgroundColor: bmi.category_key === 'normal' ? '#dcfce7' :
+                           bmi.category_key === 'underweight' ? '#dbeafe' :
+                           bmi.category_key === 'overweight' ? '#fef3c7' : '#fee2e2'
+          }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>BMI</div>
+            <div style={{ fontSize: '20px', fontWeight: '700' }}>{bmi.value}</div>
+            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{bmi.category}</div>
           </div>
         )}
       </div>
