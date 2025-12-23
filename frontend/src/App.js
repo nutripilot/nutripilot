@@ -4859,69 +4859,6 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
         />
       )}
 
-      {/* BMI Display */}
-      <div style={{
-        background: 'white',
-        borderRadius: '12px',
-        padding: '16px 20px',
-        marginBottom: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-      }}>
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center',
-          marginBottom: bmi ? '12px' : '0'
-        }}>
-          <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
-            Body Mass Index (BMI)
-          </div>
-          {bmi && (
-            <div style={{
-              padding: '4px 10px',
-              borderRadius: '12px',
-              fontSize: '12px',
-              fontWeight: '500',
-              backgroundColor: bmi.category_key === 'normal' ? '#dcfce7' :
-                             bmi.category_key === 'underweight' ? '#dbeafe' :
-                             bmi.category_key === 'overweight' ? '#fef3c7' : '#fee2e2',
-              color: bmi.category_key === 'normal' ? '#16a34a' :
-                     bmi.category_key === 'underweight' ? '#2563eb' :
-                     bmi.category_key === 'overweight' ? '#d97706' : '#dc2626'
-            }}>
-              {bmi.category}
-            </div>
-          )}
-        </div>
-        
-        {bmi ? (
-          <>
-            <div style={{ 
-              fontSize: '28px', 
-              fontWeight: '700', 
-              color: 'var(--text-primary)',
-              marginBottom: '4px'
-            }}>
-              {bmi.value}
-            </div>
-            <div style={{ 
-              fontSize: '12px', 
-              color: 'var(--text-muted)',
-              fontStyle: 'italic'
-            }}>
-              BMI is a general indicator and does not account for muscle mass.
-            </div>
-          </>
-        ) : (
-          <div style={{ 
-            fontSize: '13px', 
-            color: 'var(--text-secondary)'
-          }}>
-            {user?.profile?.height ? 'Log your weight to calculate BMI' : 'Add height in profile to calculate BMI'}
-          </div>
-        )}
-      </div>
-
       {/* Meals */}
       {loading ? (
         <div className="loading-state">
