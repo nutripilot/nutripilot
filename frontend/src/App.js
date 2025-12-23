@@ -4520,18 +4520,37 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   
   const dailyStatus = getDailyStatus();
   
-  // Simple activity balance message (ONE activity only)
-  const getBalanceMessage = () => {
+  // Activity balance options with CAPPED values
+  const getBalanceOptions = () => {
     if (!isOverTarget || caloriesOver === 0) return null;
     
-    // Walking: ~4 kcal/min, Cycling: ~7 kcal/min
-    const walkingMinutes = Math.round(caloriesOver / 4);
-    const cyclingMinutes = Math.round(caloriesOver / 7);
+    // Calculate raw minutes: Walking ~4 kcal/min, Cycling ~7 kcal/min, Jogging ~10 kcal/min
+    const rawWalking = Math.round(caloriesOver / 4);
+    const rawCycling = Math.round(caloriesOver / 7);
+    const rawJogging = Math.round(caloriesOver / 10);
     
-    return `To balance this surplus, ~${walkingMinutes} min walking or ~${cyclingMinutes} min cycling.`;
+    // Apply caps: Walking 90 min, Cycling 60 min, Jogging 45 min
+    const walkingCap = 90;
+    const cyclingCap = 60;
+    const joggingCap = 45;
+    
+    const walking = Math.min(rawWalking, walkingCap);
+    const cycling = Math.min(rawCycling, cyclingCap);
+    const jogging = Math.min(rawJogging, joggingCap);
+    
+    // Check if any value was capped
+    const isCapped = rawWalking > walkingCap || rawCycling > cyclingCap || rawJogging > joggingCap;
+    
+    return {
+      walking,
+      cycling,
+      jogging,
+      isCapped,
+      prefix: isCapped ? 'up to' : '~'
+    };
   };
   
-  const balanceMessage = getBalanceMessage();
+  const balanceOptions = getBalanceOptions();
   
   // End-of-day Summary Logic (shows after 21:00 local time)
   const getEndOfDaySummary = () => {
