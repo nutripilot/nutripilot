@@ -4567,7 +4567,7 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     # Calculate BMI using latest week weight and profile height
     height_cm = profile.get("height") if profile else None
     bmi = None
-    latest_weight_kg = weight_end if weight_end else None
+    latest_weight_kg = weight_end_val if weight_end_val else None
     if latest_weight_kg and height_cm:
         bmi = calculate_bmi(latest_weight_kg, height_cm)
     
