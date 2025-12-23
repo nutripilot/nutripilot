@@ -2786,7 +2786,7 @@ async def add_weight_entry(entry: WeightEntryCreate, current_user: dict = Depend
 # Get Weight History
 @app.get("/api/weight/history")
 async def get_weight_history(days: int = 30, current_user: dict = Depends(get_current_user)):
-    """Get weight history for the last N days"""
+    """Get weight history for the last N days with BMI calculation"""
     start_date = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
     
     entries = await db.weight_entries.find({
@@ -2794,7 +2794,22 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
         "date": {"$gte": start_date}
     }).sort("date", 1).to_list(length=days)
     
-    return convert_objectid_to_str(entries)
+    # Get user height for BMI calculation
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {}) if user else {}
+    height_cm = profile.get("height")
+    
+    # Calculate BMI for latest weight
+    bmi = None
+    if entries and height_cm:
+        latest_weight_kg = entries[-1]["weight_kg"]
+        bmi = calculate_bmi(latest_weight_kg, height_cm)
+    
+    return {
+        "entries": convert_objectid_to_str(entries),
+        "bmi": bmi,
+        "height_cm": height_cm
+    }
 
 
 # Food Query with Natural Language Processing
