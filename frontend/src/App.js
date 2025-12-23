@@ -5641,6 +5641,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingUnits, setSavingUnits] = useState(false);
+  const [bmi, setBmi] = useState(null);
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
