@@ -4520,34 +4520,17 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
   
   const dailyStatus = getDailyStatus();
   
-  // Activity balance options with CAPPED values
+  // Activity balance options - DYNAMIC calculation based on surplus
+  // Walking: ~4 kcal/min, Cycling: ~7 kcal/min, Jogging: ~10 kcal/min
   const getBalanceOptions = () => {
     if (!isOverTarget || caloriesOver === 0) return null;
     
-    // Calculate raw minutes: Walking ~4 kcal/min, Cycling ~7 kcal/min, Jogging ~10 kcal/min
-    const rawWalking = Math.round(caloriesOver / 4);
-    const rawCycling = Math.round(caloriesOver / 7);
-    const rawJogging = Math.round(caloriesOver / 10);
+    // Dynamic calculation: minutes = surplus_kcal / kcal_per_min
+    const walking = Math.round(caloriesOver / 4);
+    const cycling = Math.round(caloriesOver / 7);
+    const jogging = Math.round(caloriesOver / 10);
     
-    // Apply caps: Walking 90 min, Cycling 60 min, Jogging 45 min
-    const walkingCap = 90;
-    const cyclingCap = 60;
-    const joggingCap = 45;
-    
-    const walking = Math.min(rawWalking, walkingCap);
-    const cycling = Math.min(rawCycling, cyclingCap);
-    const jogging = Math.min(rawJogging, joggingCap);
-    
-    // Check if any value was capped
-    const isCapped = rawWalking > walkingCap || rawCycling > cyclingCap || rawJogging > joggingCap;
-    
-    return {
-      walking,
-      cycling,
-      jogging,
-      isCapped,
-      prefix: isCapped ? 'up to' : '~'
-    };
+    return { walking, cycling, jogging };
   };
   
   const balanceOptions = getBalanceOptions();
