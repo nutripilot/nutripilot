@@ -4707,7 +4707,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
             </div>
           </div>
           
-          {/* Balance options - ALL THREE activities with capped values */}
+          {/* Balance options - ALL THREE activities with DYNAMIC values */}
           {balanceOptions && (
             <div style={{
               background: 'var(--bg-secondary, #f8fafc)',
@@ -4729,29 +4729,19 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
                 color: 'var(--text-secondary)',
                 marginBottom: '10px'
               }}>
-                To offset this surplus, approximately:
+                To offset +{Math.round(caloriesOver)} kcal, approximately:
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🚶 {balanceOptions.prefix} {balanceOptions.walking} min walking
+                  🚶 ~{balanceOptions.walking} min walking
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🚴 {balanceOptions.prefix} {balanceOptions.cycling} min cycling
+                  🚴 ~{balanceOptions.cycling} min cycling
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  🏃 {balanceOptions.prefix} {balanceOptions.jogging} min jogging
+                  🏃 ~{balanceOptions.jogging} min jogging
                 </div>
               </div>
-              {balanceOptions.isCapped && (
-                <div style={{ 
-                  fontSize: '11px', 
-                  color: 'var(--text-muted)',
-                  marginTop: '10px',
-                  fontStyle: 'italic'
-                }}>
-                  (can be spread across multiple days)
-                </div>
-              )}
             </div>
           )}
           
