@@ -2703,6 +2703,11 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
+    // Export page has its own Pro check, so always navigate to it
+    if (reportView === 'export') {
+      setCurrentView(reportView);
+      return;
+    }
     if (isPro) {
       setCurrentView(reportView);
     } else {
