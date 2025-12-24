@@ -3120,30 +3120,6 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
         </div>
       </div>
 
-      <div className="calorie-card">
-        <div className="calorie-info">
-          <div>
-            <h3 className="heading-4">Daily Calorie Target</h3>
-            <p className="calorie-target">{calorieTarget} cal</p>
-          </div>
-          {mealPlan && (
-            <div>
-              <h3 className="heading-4">Today's Total</h3>
-              <p className="calorie-current">{mealPlan.totals.calories} cal</p>
-            </div>
-          )}
-        </div>
-        
-        {mealPlan && (
-          <div className="calorie-progress">
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${Math.min(calorieProgress, 100)}%` }}></div>
-            </div>
-            <p className="caption">{Math.round(calorieProgress)}% of daily goal</p>
-          </div>
-        )}
-      </div>
-
       {/* Food Lookup Section */}
       <div className="food-lookup-card">
         <h2 className="heading-3">Quick Food Lookup</h2>
