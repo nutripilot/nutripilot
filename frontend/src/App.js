@@ -5108,10 +5108,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
 
                 <div className="diary-entries-grid">
                   {mealEntries.length === 0 ? (
-                    <div className="empty-meal-state">
-                      <div className="empty-icon">🍽️</div>
-                      <p className="empty-text">No food logged yet</p>
-                      <p className="empty-hint">Click "+ Add Food" to start tracking</p>
+                    <div className="empty-meal-minimal">
+                      <span className="empty-meal-label">No items</span>
                     </div>
                   ) : (
                     mealEntries.map((entry) => (
