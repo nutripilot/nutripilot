@@ -4379,6 +4379,30 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     setEditGrams('');
   };
 
+  // Update meal type for an entry
+  const handleUpdateMealType = async (entryId, newMealType) => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/entry/${entryId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ meal_type: newMealType })
+      });
+
+      if (response.ok) {
+        toast.success(`Moved to ${newMealType.charAt(0).toUpperCase() + newMealType.slice(1)}`);
+        setEditingMealEntry(null);
+        loadDiary(selectedDate);
+      } else {
+        toast.error('Failed to update meal type');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const handleGenerateSmartMeal = async () => {
     setGeneratingSmartMeal(true);
     try {
