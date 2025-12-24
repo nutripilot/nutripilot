@@ -3203,7 +3203,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         setGeneratedMeals(null);
       } else {
         const errorData = await response.json();
-        toast.error(errorData.detail || 'Failed to add meals to diary');
+        toast.error(errorData.detail || 'Failed to add meals to daily');
       }
     } catch (err) {
       toast.error('Network error');
