@@ -185,8 +185,8 @@ function App() {
       {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
-      {currentView === 'history' && <HistoryView token={token} />}
-      {currentView === 'favorites' && <FavoritesView token={token} />}
+      {currentView === 'history' && <HistoryView token={token} user={user} />}
+      {currentView === 'favorites' && <FavoritesView token={token} user={user} />}
       {currentView === 'reports' && <ReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'weekly-reports' && <WeeklyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'yearly-reports' && <YearlyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
