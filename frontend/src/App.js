@@ -2832,7 +2832,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
 }
 
 // ==================== DASHBOARD ====================
-function Dashboard({ token, user, subscription, setCurrentView }) {
+function Dashboard({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
   const unitsSystem = user?.units_system || 'metric';
   const [showPaywall, setShowPaywall] = useState(false);
