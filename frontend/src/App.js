@@ -3120,6 +3120,15 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
         </div>
       </div>
 
+      <div className="calorie-card">
+        <div className="calorie-info">
+          <div>
+            <h3 className="heading-4">Daily Calorie Target</h3>
+            <p className="calorie-target">{calorieTarget} cal</p>
+          </div>
+        </div>
+      </div>
+
       {/* Food Lookup Section */}
       <div className="food-lookup-card">
         <h2 className="heading-3">Quick Food Lookup</h2>
