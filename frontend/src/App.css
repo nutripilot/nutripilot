@@ -1777,6 +1777,18 @@ body {
   margin: 8px 0;
 }
 
+/* Minimal empty state for individual meals */
+.empty-meal-minimal {
+  padding: 12px 0 4px 0;
+  text-align: center;
+}
+
+.empty-meal-label {
+  font-size: 13px;
+  color: var(--text-muted, #9CA3AF);
+  font-weight: 400;
+}
+
 .empty-icon {
   font-size: 36px;
   margin-bottom: 8px;
