@@ -129,3 +129,36 @@ frontend:
 
   **RECOMMENDATION:** Main agent should create test data entries via backend/API to properly validate all percentage scenarios, as UI food entry has interaction challenges."
 
+
+---
+
+## Test Session: December 24, 2025 - setGrams Crash Fix Verification
+
+### Test: Add Food Flow (Critical Crash Fix)
+
+**Issue:** `Uncaught ReferenceError: setGrams is not defined` in FoodSearchModal.js
+
+**Fix Applied:** Changed `setGrams(100)` to `setAmount('100')` on line 72 of `/app/frontend/src/FoodSearchModal.js`
+
+**Test Steps Performed:**
+1. ✅ Logged in with test account (logotest@test.com)
+2. ✅ Navigated to Daily tab
+3. ✅ Clicked "+ Add Food" button
+4. ✅ Add Food modal opened correctly (showing "Add Food to dinner" - time-based assignment working)
+5. ✅ Selected "White Rice (cooked)" from food list
+6. ✅ Amount field populated with "100" (g) - confirms setAmount is being called
+7. ✅ Clicked "Add to dinner" button
+8. ✅ Food successfully added to diary - toast "Food added to diary!" appeared
+9. ✅ Calories updated from 365 → 495 cal
+10. ✅ No JavaScript crash in console
+
+**Result:** ✅ PASSED - The setGrams crash is fixed. Add Food flow works correctly.
+
+**Console Check:** No `setGrams is not defined` error in browser console.
+
+---
+
+## Agent Communication
+
+- agent: "main"
+  message: "Verified the setGrams crash fix in FoodSearchModal.js. The Add Food flow now works correctly - food can be selected and added to the diary without any JavaScript crashes. Calories update properly after adding food."
