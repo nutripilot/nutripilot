@@ -2198,20 +2198,16 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
 # Update Meal Entry
 @app.put("/api/diary/entry/{entry_id}")
 async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user: dict = Depends(get_current_user)):
-    """Update grams for an entry and recalculate macros server-side.
+    """Update entry (grams or meal_type) and recalculate macros if needed.
     
     Backend is single source of truth:
-    - Validates grams > 0
+    - Validates grams > 0 (if provided)
+    - Validates meal_type is valid (if provided)
     - Verifies user ownership (403 if not owner)
-    - Recalculates all macros server-side
+    - Recalculates all macros server-side (if grams changed)
     - Returns updated entry + recalculated daily totals
     """
     user_id = current_user["user_id"]
-    
-    # VALIDATION: Reject grams <= 0
-    if update.grams <= 0:
-        logger.warning(f"[DIARY:UPDATE] Rejected invalid grams: {update.grams}")
-        raise HTTPException(status_code=400, detail="Grams must be greater than 0")
     
     # First check if entry exists at all
     entry = await db.diary_entries.find_one({"entry_id": entry_id})
@@ -2223,6 +2219,28 @@ async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user
     if entry.get("user_id") != user_id:
         logger.warning(f"[DIARY:UPDATE] Unauthorized access attempt by {user_id} on entry {entry_id}")
         raise HTTPException(status_code=403, detail="You do not have permission to modify this entry")
+    
+    # Handle meal_type update only
+    if update.meal_type and not update.grams:
+        valid_meal_types = ['breakfast', 'lunch', 'dinner', 'snack']
+        if update.meal_type not in valid_meal_types:
+            raise HTTPException(status_code=400, detail=f"Invalid meal_type. Must be one of: {', '.join(valid_meal_types)}")
+        
+        await db.diary_entries.update_one(
+            {"entry_id": entry_id},
+            {"$set": {"meal_type": update.meal_type}}
+        )
+        
+        return {"success": True, "meal_type": update.meal_type}
+    
+    # Handle grams update (existing logic)
+    if not update.grams:
+        raise HTTPException(status_code=400, detail="Either grams or meal_type must be provided")
+    
+    # VALIDATION: Reject grams <= 0
+    if update.grams <= 0:
+        logger.warning(f"[DIARY:UPDATE] Rejected invalid grams: {update.grams}")
+        raise HTTPException(status_code=400, detail="Grams must be greater than 0")
     
     old_grams = entry["grams"]
     old_calories = entry["calories"]
