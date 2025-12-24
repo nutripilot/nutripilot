@@ -5425,8 +5425,10 @@ async def export_pdf(
         cal_summary = snapshot.get("calorie_summary", {})
         story.append(Paragraph("Calorie Summary", section_style))
         story.append(Paragraph(f"Average Daily: {cal_summary.get('avg_daily', 0)} cal", body_style))
-        story.append(Paragraph(f"Target: {cal_summary.get('target', 0)} cal", body_style))
-        story.append(Paragraph(f"Difference: {cal_summary.get('difference', 0)} cal/day", body_style))
+        if cal_summary.get('target'):
+            story.append(Paragraph(f"Target: {cal_summary.get('target')} cal", body_style))
+        if cal_summary.get('difference') is not None:
+            story.append(Paragraph(f"Difference: {cal_summary.get('difference')} cal/day", body_style))
         
         # Macro Balance
         macros = snapshot.get("macro_balance", {})
