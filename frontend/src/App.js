@@ -3452,12 +3452,12 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                         <span className="food-calories">{Math.round(food.calories)} cal</span>
                         {food.per_100g && (
                           <button
-                            className="icon-button"
+                            className={`icon-button ${isFavorited(food.name) ? 'favorited' : ''}`}
                             onClick={() => addGeneratedFoodToFavorites(food)}
-                            title="Add to favorites"
+                            title={isFavorited(food.name) ? 'Remove from favorites' : 'Add to favorites'}
                             style={{ padding: '4px', fontSize: '14px', background: 'none', border: 'none', cursor: 'pointer' }}
                           >
-                            ☆
+                            {isFavorited(food.name) ? '⭐' : '☆'}
                           </button>
                         )}
                       </div>
