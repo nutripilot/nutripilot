@@ -1414,13 +1414,13 @@ body {
 .diary-meal-section {
   width: 100%;
   box-sizing: border-box;
-  background: var(--bg-card);
-  border: none;
-  border-radius: var(--radius-lg);
+  background: white;
+  border: 1px solid var(--border-light, #E5E7EB);
+  border-radius: 12px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: all 0.3s ease;
-  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  margin-bottom: 12px;
 }
 
 .diary-meal-section:last-child {
