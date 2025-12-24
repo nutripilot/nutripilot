@@ -5055,8 +5055,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 <button
                   className="btn-primary"
                   onClick={() => {
-                    setCurrentMealType(getAutoMealType());
-                    setShowFoodModal(true);
+                    setCurrentMealType('snack'); // Default to snack
+                    setShowMealPicker(true);
                   }}
                   style={{ padding: '10px 20px', fontSize: '14px' }}
                 >
