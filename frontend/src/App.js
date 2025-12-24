@@ -5024,30 +5024,51 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             </div>
           )}
 
-          {/* Empty State - shows when diary has no entries for today */}
+          {/* Global Empty State - shows ONLY when entire day has 0 foods */}
           {diaryData?.totals?.entry_count === 0 && !showFirstSuccessMessage && (
             <div style={{
-              background: 'var(--bg-secondary, #f8fafc)',
-              borderRadius: '12px',
-              padding: '32px 24px',
-              marginBottom: '20px',
-              textAlign: 'center'
+              background: 'white',
+              borderRadius: '16px',
+              padding: '40px 24px',
+              marginBottom: '24px',
+              textAlign: 'center',
+              border: '1px solid var(--border-light)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
             }}>
               <p style={{ 
-                margin: '0 0 8px 0', 
-                fontSize: '16px', 
+                margin: '0 0 6px 0', 
+                fontSize: '17px', 
                 color: 'var(--text-primary)',
-                fontWeight: '500'
+                fontWeight: '600'
               }}>
-                Your diary is empty
+                No foods logged today
               </p>
               <p style={{ 
-                margin: 0, 
+                margin: '0 0 20px 0', 
                 fontSize: '14px', 
                 color: 'var(--text-secondary)'
               }}>
-                Add your first food to get started.
+                Add food anytime — we'll organize it for you.
               </p>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    setCurrentMealType(getAutoMealType());
+                    setShowFoodModal(true);
+                  }}
+                  style={{ padding: '10px 20px', fontSize: '14px' }}
+                >
+                  + Add Food
+                </button>
+                <button
+                  className="btn-secondary"
+                  onClick={() => setShowBarcodeModal(true)}
+                  style={{ padding: '10px 20px', fontSize: '14px' }}
+                >
+                  📷 Scan Barcode
+                </button>
+              </div>
             </div>
           )}
 
