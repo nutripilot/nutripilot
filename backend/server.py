@@ -5377,8 +5377,9 @@ async def export_pdf(
         cals = snapshot.get("calories_vs_target", {})
         story.append(Paragraph("Calories", section_style))
         story.append(Paragraph(f"Average Daily: {cals.get('avg_calories', 0)} cal", body_style))
-        if cals.get('target'):
-            story.append(Paragraph(f"Target: {cals.get('target')} cal", body_style))
+        calorie_target = cals.get('calorie_target') or cals.get('target')
+        if calorie_target:
+            story.append(Paragraph(f"Target: {calorie_target} cal", body_style))
         story.append(Paragraph(f"Days On Target: {cals.get('days_on_target', 0)}", body_style))
         
         # Macros section
