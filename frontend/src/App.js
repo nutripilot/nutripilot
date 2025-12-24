@@ -3519,7 +3519,7 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
             onClick={onAddToDiary}
             style={{ flex: 1 }}
           >
-            Add to Diary
+            Add to Daily
           </button>
         )}
       </div>
@@ -3989,7 +3989,7 @@ function FavoritesView({ token }) {
       ) : favorites.length === 0 ? (
         <div className="empty-state">
           <p className="body-large">No favorite foods yet</p>
-          <p className="body-small">Add foods to favorites from Quick Lookup or Diary</p>
+          <p className="body-small">Add foods to favorites from Quick Lookup or Daily</p>
         </div>
       ) : (
         <div className="favorites-grid">
@@ -4032,7 +4032,7 @@ function FavoritesView({ token }) {
                 disabled={submittingItems[favorite.favorite_id]}
                 style={{marginTop: '12px', width: '100%'}}
               >
-                {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Diary'}
+                {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Daily'}
               </button>
             </div>
           ))}
