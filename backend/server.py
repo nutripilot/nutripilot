@@ -45,7 +45,20 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# Rate limiter for export endpoints
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(title="Nutripilot API")
+app.state.limiter = limiter
+
+# Rate limit exception handler
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many requests. Please try again later."}
+    )
+
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://nutripilot.net")
 
 app.add_middleware(
