@@ -3128,13 +3128,13 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         toast.success(`✓ ${item.name} (${UnitConversions.displayFoodAmount(item.grams, unitsSystem)}) added to today's daily!`, {
           duration: 4000
         });
-        console.log('Added to diary:', data);
+        console.log('Added to daily:', data);
       } else {
         const errorData = await response.json();
-        toast.error(errorData.detail || 'Failed to add to diary');
+        toast.error(errorData.detail || 'Failed to add to daily');
       }
     } catch (err) {
-      console.error('Error adding to diary:', err);
+      console.error('Error adding to daily:', err);
       toast.error('Network error');
     } finally {
       // Keep the item as submitted (don't allow re-adding the same item)
