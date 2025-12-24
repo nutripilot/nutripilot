@@ -3040,7 +3040,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         toast.success('Meal added to daily!');
       } else {
-        toast.error('Failed to add to diary');
+        toast.error('Failed to add to daily');
       }
     } catch (err) {
       toast.error('Network error');
@@ -4055,7 +4055,7 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
       if (response.ok) {
         toast.success(`Added ${favorite.food_name} to diary!`);
       } else {
-        toast.error('Failed to add to diary');
+        toast.error('Failed to add to daily');
       }
     } catch (err) {
       toast.error('Network error');
@@ -4596,7 +4596,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         setShowProductResult(false);
         setScannedProduct(null);
       } else {
-        toast.error('Failed to add to diary');
+        toast.error('Failed to add to daily');
       }
     } catch (err) {
       toast.error('Network error');
