@@ -4479,7 +4479,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       setShowSmartMealModal(false);
       loadDiary(selectedDate);
     } catch (err) {
-      toast.error('Failed to add meal to diary');
+      toast.error('Failed to add meal to daily');
     } finally {
       submittingRef.current[mealKey] = false;
       setSubmittingItems(prev => ({ ...prev, [mealKey]: false }));
