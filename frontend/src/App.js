@@ -4591,7 +4591,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       });
 
       if (response.ok) {
-        toast.success(`Added ${productData.name} to diary!`);
+        toast.success(`Added ${productData.name} to daily!`);
         loadDiary(selectedDate);
         setShowProductResult(false);
         setScannedProduct(null);
