@@ -4763,47 +4763,54 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
         
         <div className="diary-actions">
-          <button 
-            className="btn-primary"
-            onClick={handleQuickAddFood}
-            style={{ padding: '10px 20px', fontSize: '15px' }}
-          >
-            + Add Food
-          </button>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="date-input"
-          />
-          {isPro ? (
+          {/* Primary action row */}
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button 
-              className="btn-primary btn-small"
-              onClick={handleGenerateSmartMeal}
-              disabled={generatingSmartMeal}
+              className="btn-primary"
+              onClick={handleQuickAddFood}
+              style={{ padding: '10px 20px', fontSize: '15px' }}
             >
-              {generatingSmartMeal ? '⏳ Generating...' : '✨ Auto-Generate Meal'}
+              + Add Food
             </button>
-          ) : (
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="date-input"
+            />
+          </div>
+          
+          {/* Secondary actions row */}
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px' }}>
+            {isPro ? (
+              <button 
+                className="btn-primary btn-small"
+                onClick={handleGenerateSmartMeal}
+                disabled={generatingSmartMeal}
+              >
+                {generatingSmartMeal ? '⏳ Generating...' : '✨ Auto-Generate Meal'}
+              </button>
+            ) : (
+              <button 
+                className="btn-secondary btn-small"
+                onClick={() => setCurrentView('pricing')}
+              >
+                ✨ Upgrade for Auto-Generate
+              </button>
+            )}
             <button 
               className="btn-secondary btn-small"
-              onClick={() => setCurrentView('pricing')}
+              onClick={() => setShowBarcodeScanner(true)}
             >
-              ✨ Upgrade for Auto-Generate
+              📷 Scan Barcode
             </button>
-          )}
-          <button 
-            className="btn-secondary btn-small"
-            onClick={() => setShowBarcodeScanner(true)}
-          >
-            📷 Scan Barcode
-          </button>
-          <button 
-            className="btn-secondary btn-small"
-            onClick={() => setShowWeightModal(true)}
-          >
-            Log Weight
-          </button>
+            <button 
+              className="btn-secondary btn-small"
+              onClick={() => setShowWeightModal(true)}
+            >
+              Log Weight
+            </button>
+          </div>
         </div>
       </div>
 
