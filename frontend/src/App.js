@@ -5198,14 +5198,65 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                           </button>
                         </div>
                         
-                        {/* Row 2: Calories + meal type */}
+                        {/* Row 2: Calories + tappable meal label */}
                         <div style={{
                           fontSize: '13px',
                           color: 'var(--text-secondary)',
                           marginBottom: '8px',
-                          lineHeight: '1.4'
+                          lineHeight: '1.4',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px'
                         }}>
-                          {Math.round(entry.calories)} kcal
+                          <span>{Math.round(entry.calories)} kcal</span>
+                          <span style={{ color: '#d1d5db' }}>•</span>
+                          {editingMealEntry === entry.entry_id ? (
+                            <div style={{ display: 'inline-flex', gap: '4px' }}>
+                              {['breakfast', 'lunch', 'dinner', 'snack'].map(meal => (
+                                <button
+                                  key={meal}
+                                  onClick={() => handleUpdateMealType(entry.entry_id, meal)}
+                                  style={{
+                                    padding: '2px 8px',
+                                    fontSize: '12px',
+                                    border: entry.meal_type === meal ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+                                    borderRadius: '4px',
+                                    backgroundColor: entry.meal_type === meal ? 'var(--primary)' : 'white',
+                                    color: entry.meal_type === meal ? 'white' : 'var(--text-secondary)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {meal.charAt(0).toUpperCase() + meal.slice(1)}
+                                </button>
+                              ))}
+                              <button
+                                onClick={() => setEditingMealEntry(null)}
+                                style={{
+                                  padding: '2px 6px',
+                                  fontSize: '12px',
+                                  border: 'none',
+                                  background: 'none',
+                                  cursor: 'pointer',
+                                  color: 'var(--text-secondary)'
+                                }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <span 
+                              onClick={() => setEditingMealEntry(entry.entry_id)}
+                              style={{ 
+                                cursor: 'pointer',
+                                textDecoration: 'underline',
+                                textDecorationStyle: 'dotted',
+                                textUnderlineOffset: '2px'
+                              }}
+                              title="Click to change meal"
+                            >
+                              {(entry.meal_type || 'snack').charAt(0).toUpperCase() + (entry.meal_type || 'snack').slice(1)}
+                            </span>
+                          )}
                         </div>
                         
                         {/* Row 3: Macros */}
