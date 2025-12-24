@@ -4118,7 +4118,7 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
 
 
 // ==================== DIARY VIEW ====================
-function DiaryView({ token, user, subscription, setCurrentView }) {
+function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
   const unitsSystem = user?.units_system || 'metric';
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
