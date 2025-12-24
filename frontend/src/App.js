@@ -3578,7 +3578,7 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
     );
   }
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
-  const [mealPlans, setMealPlans] = useState([]);
+  const [weeklyData, setWeeklyData] = useState(null);
   const [weightHistory, setWeightHistory] = useState([]);
   const [bmi, setBmi] = useState(null);
   const [averageCalories, setAverageCalories] = useState(null);
@@ -3586,9 +3586,8 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
   const weightUnit = localStorage.getItem('weightUnit') || 'kg';
 
   useEffect(() => {
-    loadWeeklyPlans();
+    loadWeeklyData();
     loadWeightHistory();
-    loadAverageCalories();
   }, [weekStart]);
 
   function getMonday(date) {
@@ -3598,19 +3597,24 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
     return new Date(d.setDate(diff)).toISOString().split('T')[0];
   }
 
-  const loadWeeklyPlans = async () => {
+  const loadWeeklyData = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/api/meal-plans/week/${weekStart}`, {
+      const response = await fetch(`${API_URL}/api/diary/weekly-totals?week_start=${weekStart}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok) {
         const data = await response.json();
-        setMealPlans(data);
+        setWeeklyData(data);
+        // Set average from weekly data
+        setAverageCalories({
+          average_calories: data.daily_averages?.calories || 0,
+          days_tracked: Object.values(data.daily_breakdown || {}).filter(d => d.entry_count > 0).length
+        });
       }
     } catch (err) {
-      console.error('Error loading weekly plans:', err);
+      console.error('Error loading weekly data:', err);
     } finally {
       setLoading(false);
     }
