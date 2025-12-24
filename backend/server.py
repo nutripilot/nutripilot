@@ -225,7 +225,8 @@ class MealEntryCreate(BaseModel):
     client_ts: Optional[str] = None  # ISO timestamp from client for fallback dedupe
 
 class MealEntryUpdate(BaseModel):
-    grams: float
+    grams: Optional[float] = None
+    meal_type: Optional[str] = None
 
 class WeightEntryCreate(BaseModel):
     date: str  # YYYY-MM-DD
