@@ -4475,7 +4475,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         }
       }
 
-      toast.success('Meal added to diary!');
+      toast.success('Meal added to daily!');
       setShowSmartMealModal(false);
       loadDiary(selectedDate);
     } catch (err) {
