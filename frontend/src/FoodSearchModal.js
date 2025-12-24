@@ -69,7 +69,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
     onAddFood(foodData);
     onClose();
     setSelectedFood(null);
-    setGrams(100);
+    setAmount(unitsSystem === 'imperial' ? 3.5 : 100); // Reset to default
     setSearchQuery('');
   };
 
