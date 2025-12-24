@@ -296,11 +296,11 @@ function App() {
         setPendingReportView={setPendingReportView}
       />
       
-      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
-      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
+      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
+      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} user={user} />}
-      {currentView === 'favorites' && <FavoritesView token={token} user={user} />}
+      {currentView === 'favorites' && <FavoritesView token={token} user={user} globalFavorites={globalFavorites} setGlobalFavorites={setGlobalFavorites} loadGlobalFavorites={loadGlobalFavorites} />}
       {currentView === 'reports' && <ReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'weekly-reports' && <WeeklyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'yearly-reports' && <YearlyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
