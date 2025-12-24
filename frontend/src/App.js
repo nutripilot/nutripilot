@@ -2613,7 +2613,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
           className={`nav-link ${currentView === 'diary' ? 'active' : ''}`}
           onClick={() => setCurrentView('diary')}
         >
-          Diary
+          Daily
         </button>
         <button 
           className={`nav-link ${currentView === 'weekly' ? 'active' : ''}`}
@@ -3243,7 +3243,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                           }}
                           disabled={submittingItems[`${index}`]}
                         >
-                          {submittingItems[`${index}`] ? 'Adding...' : 'Add to Diary'}
+                          {submittingItems[`${index}`] ? 'Adding...' : 'Add to Daily'}
                         </button>
                       </div>
                     </div>
@@ -3387,7 +3387,7 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
               disabled={addingMeals}
               style={{marginTop: '16px'}}
             >
-              {addingMeals ? 'Adding to Diary...' : 'Add All Meals to Diary'}
+              {addingMeals ? 'Adding to Daily...' : 'Add All Meals to Daily'}
             </button>
           </div>
         )}
@@ -4605,7 +4605,7 @@ function DiaryView({ token, user, subscription, setCurrentView }) {
       <div className="diary-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
-            <h1 className="heading-1" style={{ margin: 0 }}>Food Diary</h1>
+            <h1 className="heading-1" style={{ margin: 0 }}>Daily Log</h1>
             {/* Daily Status Badge */}
             {dailyStatus.status !== 'neutral' && (
               <span style={{
