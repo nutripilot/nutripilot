@@ -5044,13 +5044,29 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     </div>
                   ) : (
                     mealEntries.map((entry) => (
-                      <div key={entry.entry_id} className="food-entry-card">
-                        <div className="food-card-header">
-                          <div className="food-icon">🥗</div>
-                          <div className="food-info">
-                            <h4 className="food-card-name">
-                              {entry.custom_food_name || entry.food_id}
-                            </h4>
+                      <div key={entry.entry_id} className="food-entry-card" style={{
+                        backgroundColor: 'white',
+                        borderRadius: '8px',
+                        padding: '16px',
+                        marginBottom: '8px',
+                        border: '1px solid var(--border-color)'
+                      }}>
+                        {/* Row 1: Food name + Delete button */}
+                        <div style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          marginBottom: '6px'
+                        }}>
+                          <div style={{ flex: 1, paddingRight: '12px' }}>
+                            <span style={{
+                              fontWeight: '600',
+                              fontSize: '15px',
+                              color: 'var(--text-primary)',
+                              lineHeight: '1.4'
+                            }}>
+                              {entry.custom_food_name || entry.food_id || entry.food_name}
+                            </span>
                             {editingEntry === entry.entry_id ? (
                               <form 
                                 className="edit-grams-inline"
@@ -5058,6 +5074,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                   e.preventDefault();
                                   handleSaveEdit(entry.entry_id);
                                 }}
+                                style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '8px', gap: '4px' }}
                               >
                                 <input
                                   type="number"
@@ -5066,6 +5083,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                   onChange={(e) => setEditGrams(e.target.value)}
                                   className="edit-grams-input"
                                   autoFocus
+                                  style={{ width: '60px', padding: '4px 8px', fontSize: '13px' }}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
@@ -5073,18 +5091,17 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                     }
                                   }}
                                   onBlur={() => {
-                                    // Save on blur as fallback (e.g., tapping outside)
-                                    // isSavingEdit check prevents double-save if Enter was pressed
                                     if (!isSavingEdit && editGrams) {
                                       handleSaveEdit(entry.entry_id);
                                     }
                                   }}
                                 />
-                                <span>{UnitConversions.getFoodUnit(unitsSystem)}</span>
+                                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{UnitConversions.getFoodUnit(unitsSystem)}</span>
                                 <button 
                                   type="submit"
                                   className="btn-save-edit"
                                   disabled={isSavingEdit}
+                                  style={{ padding: '2px 6px', fontSize: '12px' }}
                                 >
                                   {isSavingEdit ? '...' : '✓'}
                                 </button>
@@ -5092,51 +5109,68 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                   type="button"
                                   className="btn-cancel-edit"
                                   onClick={handleCancelEdit}
+                                  style={{ padding: '2px 6px', fontSize: '12px' }}
                                 >
                                   ✕
                                 </button>
                               </form>
                             ) : (
-                              <>
-                                {entry.grams > 0 && (
-                                  <span 
-                                    className="food-card-amount editable"
-                                    onClick={() => handleEditEntry(entry)}
-                                    title="Click to edit"
-                                  >
-                                    {UnitConversions.displayFoodAmount(entry.grams, unitsSystem)} ✎
-                                  </span>
-                                )}
-                              </>
+                              entry.grams > 0 && (
+                                <span 
+                                  onClick={() => handleEditEntry(entry)}
+                                  title="Click to edit"
+                                  style={{
+                                    marginLeft: '8px',
+                                    fontSize: '13px',
+                                    color: 'var(--text-secondary)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  ({UnitConversions.displayFoodAmount(entry.grams, unitsSystem)})
+                                </span>
+                              )
                             )}
                           </div>
                           <button
-                            className="food-card-delete"
                             onClick={() => handleDeleteEntry(entry.entry_id)}
                             title="Delete"
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: '4px 8px',
+                              cursor: 'pointer',
+                              fontSize: '18px',
+                              color: 'var(--text-secondary)',
+                              lineHeight: '1'
+                            }}
                           >
                             ×
                           </button>
                         </div>
                         
-                        <div className="food-card-calories">
-                          <span className="calories-large">{Math.round(entry.calories)}</span>
-                          <span className="calories-label">calories</span>
+                        {/* Row 2: Calories + meal type */}
+                        <div style={{
+                          fontSize: '13px',
+                          color: 'var(--text-secondary)',
+                          marginBottom: '8px',
+                          lineHeight: '1.4'
+                        }}>
+                          {Math.round(entry.calories)} kcal
                         </div>
                         
-                        <div className="food-card-macros">
-                          <div className="macro-pill">
-                            <span className="macro-icon">💪</span>
-                            <span className="macro-text">{Math.round(entry.protein)}g protein</span>
-                          </div>
-                          <div className="macro-pill">
-                            <span className="macro-icon">🌾</span>
-                            <span className="macro-text">{Math.round(entry.carbs)}g carbs</span>
-                          </div>
-                          <div className="macro-pill">
-                            <span className="macro-icon">🥑</span>
-                            <span className="macro-text">{Math.round(entry.fats)}g fats</span>
-                          </div>
+                        {/* Row 3: Macros */}
+                        <div style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '12px',
+                          fontSize: '13px',
+                          color: '#6b7280',
+                          lineHeight: '1.5'
+                        }}>
+                          <span>Protein: {Math.round(entry.protein)}g</span>
+                          <span>Carbs: {Math.round(entry.carbs)}g</span>
+                          <span>Fats: {Math.round(entry.fats)}g</span>
+                          {entry.fiber > 0 && <span>Fiber: {Math.round(entry.fiber)}g</span>}
                         </div>
                       </div>
                     ))
