@@ -3780,7 +3780,7 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
 }
 
 // ==================== HISTORY VIEW ====================
-function HistoryView({ token }) {
+function HistoryView({ token, user }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
 
