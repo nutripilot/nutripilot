@@ -63,6 +63,43 @@ const ProgressBar = ({ value, max, color, label }) => {
   );
 };
 
+// ==================== WEEK SUMMARY SENTENCE ====================
+
+const getWeekSummary = (report) => {
+  const daysLogged = report.consistency?.days_logged || 0;
+  const daysOnTarget = report.calories_vs_target?.days_on_target || 0;
+  const avgProtein = report.macro_balance?.avg_protein || 0;
+  const proteinTarget = report.macro_balance?.protein_target || 0;
+  
+  // Priority 1: Consistency (logged < 4 days)
+  if (daysLogged < 4) {
+    return "You logged inconsistently this week, which may affect accuracy.";
+  }
+  
+  // Priority 2: Calories (check days on target)
+  const goodCalorieWeek = daysOnTarget >= 4;
+  
+  // Priority 3: Protein (below target on most logged days)
+  const proteinRatio = proteinTarget > 0 ? avgProtein / proteinTarget : 1;
+  const lowProtein = proteinRatio < 0.85;
+  
+  // Determine sentence based on priority
+  if (daysLogged >= 5 && goodCalorieWeek && !lowProtein) {
+    return "Calories and protein were generally well balanced this week.";
+  }
+  
+  if (goodCalorieWeek) {
+    return "You stayed within your calorie target on most days this week.";
+  }
+  
+  if (lowProtein) {
+    return "Protein intake was below target on most days this week.";
+  }
+  
+  // Fallback: neutral balanced message
+  return "Calories and protein were generally well balanced this week.";
+};
+
 // ==================== SECTION COMPONENTS ====================
 
 const OverviewSection = ({ data }) => (
