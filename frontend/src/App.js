@@ -3125,7 +3125,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
 
       if (response.ok) {
         const data = await response.json();
-        toast.success(`✓ ${item.name} (${UnitConversions.displayFoodAmount(item.grams, unitsSystem)}) added to today's diary!`, {
+        toast.success(`✓ ${item.name} (${UnitConversions.displayFoodAmount(item.grams, unitsSystem)}) added to today's daily!`, {
           duration: 4000
         });
         console.log('Added to diary:', data);
