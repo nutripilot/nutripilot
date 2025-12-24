@@ -5326,6 +5326,101 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Meal Picker Modal - for global Add Food */}
+      {showMealPicker && (
+        <div className="modal-overlay" onClick={() => setShowMealPicker(false)}>
+          <div 
+            className="modal-content" 
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '320px',
+              padding: '24px',
+              borderRadius: '16px'
+            }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <h3 style={{ 
+                margin: '0 0 6px 0', 
+                fontSize: '17px', 
+                fontWeight: '600',
+                color: 'var(--text-primary)'
+              }}>
+                Which meal is this for?
+              </h3>
+              <p style={{ 
+                margin: 0, 
+                fontSize: '13px', 
+                color: 'var(--text-secondary)'
+              }}>
+                Select a meal to add your food
+              </p>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {[
+                { key: 'breakfast', label: 'Breakfast', icon: '🌅' },
+                { key: 'lunch', label: 'Lunch', icon: '☀️' },
+                { key: 'dinner', label: 'Dinner', icon: '🌙' },
+                { key: 'snack', label: 'Snack', icon: '🍎' }
+              ].map(({ key, label, icon }) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setCurrentMealType(key);
+                    setShowMealPicker(false);
+                    setShowFoodModal(true);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '14px 16px',
+                    border: currentMealType === key ? '2px solid var(--brand-primary)' : '1px solid #E5E7EB',
+                    borderRadius: '10px',
+                    background: currentMealType === key ? 'rgba(45, 164, 157, 0.08)' : 'white',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    fontSize: '15px',
+                    fontWeight: '500',
+                    color: 'var(--text-primary)',
+                    textAlign: 'left'
+                  }}
+                >
+                  <span style={{ fontSize: '20px' }}>{icon}</span>
+                  <span>{label}</span>
+                  {currentMealType === key && (
+                    <span style={{ 
+                      marginLeft: 'auto', 
+                      color: 'var(--brand-primary)',
+                      fontSize: '13px',
+                      fontWeight: '500'
+                    }}>
+                      Default
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            
+            <button
+              onClick={() => setShowMealPicker(false)}
+              style={{
+                marginTop: '16px',
+                width: '100%',
+                padding: '10px',
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--text-secondary)',
+                fontSize: '14px',
+                cursor: 'pointer'
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Food Search Modal */}
       <FoodSearchModal
         isOpen={showFoodModal}
