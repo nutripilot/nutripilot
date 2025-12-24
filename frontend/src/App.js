@@ -3374,6 +3374,14 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
             >
               {addingMeals ? 'Adding to Daily...' : 'Add All Meals to Daily'}
             </button>
+            <button 
+              className="btn-secondary"
+              onClick={() => setGeneratedMeals(null)}
+              disabled={addingMeals}
+              style={{marginTop: '8px', marginLeft: '8px'}}
+            >
+              Dismiss
+            </button>
           </div>
         )}
       </div>
