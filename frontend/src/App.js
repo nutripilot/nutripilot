@@ -5089,7 +5089,14 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             const mealTotal = mealEntries.reduce((sum, entry) => sum + (entry.calories || 0), 0);
 
             return (
-              <div key={key} className="diary-meal-section">
+              <div key={key} className="diary-meal-section" style={{
+                background: 'white',
+                border: '1px solid #E5E7EB',
+                borderRadius: '12px',
+                padding: '20px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                marginBottom: '12px'
+              }}>
                 <div className="diary-meal-header">
                   <div>
                     <h3 className="meal-section-title">{label}</h3>
