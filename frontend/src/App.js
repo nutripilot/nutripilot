@@ -3636,21 +3636,6 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
     }
   };
 
-  const loadAverageCalories = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/diary/average-calories?week_start=${weekStart}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setAverageCalories(data);
-      }
-    } catch (err) {
-      console.error('Error loading average calories:', err);
-    }
-  };
-
   const getDayNames = () => {
     const days = [];
     const start = new Date(weekStart);
