@@ -4169,8 +4169,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   
   // Open food modal with auto-assigned meal
   const handleQuickAddFood = () => {
-    setCurrentMealType(getAutoMealType());
-    setShowFoodModal(true);
+    setCurrentMealType('snack'); // Default to snack
+    setShowMealPicker(true); // Show meal picker first
   };
   
   // First-day UX hints (disappear after first use)
