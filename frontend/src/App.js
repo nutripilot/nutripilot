@@ -3304,11 +3304,11 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                       </div>
                       <div style={{display: 'flex', gap: '8px'}}>
                         <button
-                          className="star-button"
+                          className={`star-button ${isFavorited(item.name) ? 'favorited' : ''}`}
                           onClick={() => toggleFavorite(item)}
-                          title="Add to favorites"
+                          title={isFavorited(item.name) ? 'Remove from favorites' : 'Add to favorites'}
                         >
-                          ⭐
+                          {isFavorited(item.name) ? '⭐' : '☆'}
                         </button>
                         <button
                           className="btn-secondary btn-small"
