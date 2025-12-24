@@ -3038,7 +3038,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       });
 
       if (response.ok) {
-        toast.success('Meal added to diary!');
+        toast.success('Meal added to daily!');
       } else {
         toast.error('Failed to add to diary');
       }
