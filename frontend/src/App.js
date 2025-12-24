@@ -4053,7 +4053,7 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
       });
 
       if (response.ok) {
-        toast.success(`Added ${favorite.food_name} to diary!`);
+        toast.success(`Added ${favorite.food_name} to daily!`);
       } else {
         toast.error('Failed to add to daily');
       }
