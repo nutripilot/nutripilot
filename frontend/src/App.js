@@ -5762,7 +5762,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span>✓</span>
-                <span style={{fontSize: '14px'}}>Food diary & manual logging</span>
+                <span style={{fontSize: '14px'}}>Food log & manual logging</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span>✓</span>
