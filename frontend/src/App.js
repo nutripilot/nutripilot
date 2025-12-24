@@ -3487,15 +3487,6 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         )}
       </div>
 
-      {!mealPlan && !loading && (
-        <div className="empty-state">
-          <p className="body-large">No meal plan for this date yet</p>
-          <button className="btn-primary" onClick={generateMealPlan}>
-            Generate Today's Plan
-          </button>
-        </div>
-      )}
-
       {loading && (
         <div className="loading-state">
           <div className="spinner"></div>
