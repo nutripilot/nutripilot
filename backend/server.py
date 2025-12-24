@@ -2528,6 +2528,14 @@ Return ONLY valid JSON:
                 food_item["carbs"] = food_data["carbs_per_100g"] * ratio
                 food_item["fats"] = food_data["fats_per_100g"] * ratio
                 
+                # Include per_100g values for favorites functionality
+                food_item["per_100g"] = {
+                    "calories": food_data["calories_per_100g"],
+                    "protein": food_data["protein_per_100g"],
+                    "carbs": food_data["carbs_per_100g"],
+                    "fats": food_data["fats_per_100g"]
+                }
+                
                 meal_calories += food_item["calories"]
                 meal_protein += food_item["protein"]
                 meal_carbs += food_item["carbs"]
