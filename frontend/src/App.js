@@ -5102,15 +5102,18 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     <h3 className="meal-section-title">{label}</h3>
                     <span className="meal-total-cal">{Math.round(mealTotal)} cal</span>
                   </div>
-                  <button
-                    className="btn-secondary btn-small"
-                    onClick={() => {
-                      setCurrentMealType(key);
-                      setShowFoodModal(true);
-                    }}
-                  >
-                    + Add Food
-                  </button>
+                  {/* Hide "+ Add Food" in meal sections when entire day is empty (global CTA handles it) */}
+                  {diaryData?.totals?.entry_count > 0 && (
+                    <button
+                      className="btn-secondary btn-small"
+                      onClick={() => {
+                        setCurrentMealType(key);
+                        setShowFoodModal(true);
+                      }}
+                    >
+                      + Add Food
+                    </button>
+                  )}
                 </div>
 
                 <div className="diary-entries-grid">
