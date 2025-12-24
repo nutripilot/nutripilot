@@ -4289,7 +4289,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       });
 
       if (response.ok) {
-        toast.success('Food added to diary!');
+        toast.success('Food added to daily!');
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
       } else {
