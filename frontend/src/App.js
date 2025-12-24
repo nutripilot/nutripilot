@@ -4060,20 +4060,20 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         <div className="loading-state">
           <div className="spinner"></div>
         </div>
-      ) : favorites.length === 0 ? (
+      ) : globalFavorites.length === 0 ? (
         <div className="empty-state">
           <p className="body-large">No favorite foods yet</p>
           <p className="body-small">Add foods to favorites from Quick Lookup or Daily</p>
         </div>
       ) : (
         <div className="favorites-grid">
-          {favorites.map(favorite => (
+          {globalFavorites.map(favorite => (
             <div key={favorite.favorite_id} className="favorite-card">
               <div className="favorite-header">
                 <h3 className="food-name">{favorite.food_name}</h3>
                 <button 
                   className="star-button favorited"
-                  onClick={() => removeFavorite(favorite.favorite_id)}
+                  onClick={() => removeFavorite(favorite.favorite_id, favorite.food_name)}
                   title="Remove from favorites"
                 >
                   ⭐
