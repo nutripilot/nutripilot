@@ -5220,7 +5220,7 @@ async def export_csv(
         writer.writerow(["date", "weight_kg", "weight_lbs", "bmi"])
         
         # Get user height for BMI calculation (check both 'height' and 'heightCm')
-        user = await db.users.find_one({"id": current_user["user_id"]}, {"_id": 0, "profile": 1})
+        user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
         profile = user.get("profile", {}) if user else {}
         height_cm = profile.get("heightCm") or profile.get("height") or 0
         height_m = height_cm / 100 if height_cm > 0 else 0
