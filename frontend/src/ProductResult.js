@@ -123,7 +123,7 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
             Cancel
           </button>
           <button className="btn-primary" onClick={handleAdd} disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : 'Add to Diary'}
+            {isSubmitting ? 'Adding...' : 'Add to Daily'}
           </button>
         </div>
       </div>
