@@ -5585,7 +5585,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         disabled={submittingItems[`smart-meal-${suggestion.title}`]}
                         style={{width: '100%'}}
                       >
-                        {submittingItems[`smart-meal-${suggestion.title}`] ? 'Adding...' : 'Add this meal to diary'}
+                        {submittingItems[`smart-meal-${suggestion.title}`] ? 'Adding...' : 'Add this meal to daily'}
                       </button>
                     </div>
                   ))}
