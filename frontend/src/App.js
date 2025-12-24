@@ -3040,6 +3040,46 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
       toast.error('Network error');
     }
   };
+
+  const addGeneratedFoodToFavorites = async (food) => {
+    if (!food.per_100g) {
+      toast.error('Cannot add to favorites - missing nutrition data');
+      return;
+    }
+    
+    try {
+      const response = await fetch(`${API_URL}/api/favorites/foods`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          food_name: food.name,
+          default_grams: food.grams,
+          calories_per_100g: food.per_100g.calories,
+          protein_per_100g: food.per_100g.protein,
+          carbs_per_100g: food.per_100g.carbs,
+          fats_per_100g: food.per_100g.fats,
+          source: 'database'
+        })
+      });
+
+      if (response.ok) {
+        toast.success(`Added ${food.name} to favorites!`);
+      } else {
+        const errorData = await response.json();
+        if (errorData.detail && errorData.detail.includes('already')) {
+          toast.info('Already in favorites');
+        } else {
+          toast.error(errorData.detail || 'Couldn\'t save to favorites');
+        }
+      }
+    } catch (err) {
+      toast.error('Couldn\'t save to favorites');
+    }
+  };
+
   const generateMealsForRemaining = async () => {
     setGeneratingMeals(true);
     setGeneratedMeals(null);
