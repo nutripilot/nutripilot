@@ -3866,7 +3866,8 @@ function HistoryView({ token }) {
 }
 
 // ==================== FAVORITES VIEW ====================
-function FavoritesView({ token }) {
+function FavoritesView({ token, user }) {
+  const unitsSystem = user?.units_system || 'metric';
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submittingItems, setSubmittingItems] = useState({});
