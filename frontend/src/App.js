@@ -82,9 +82,123 @@ function App() {
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState({ status: 'free', plan: null });
   
+  // Global favorites state
+  const [globalFavorites, setGlobalFavorites] = useState([]);
+  
   // Reports paywall state
   const [showReportsPaywall, setShowReportsPaywall] = useState(false);
   const [pendingReportView, setPendingReportView] = useState(null);
+
+  // Load global favorites when token is available
+  useEffect(() => {
+    if (token) {
+      loadGlobalFavorites();
+    }
+  }, [token]);
+
+  const loadGlobalFavorites = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/favorites/foods`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setGlobalFavorites(data);
+      }
+    } catch (err) {
+      console.error('Error loading favorites:', err);
+    }
+  };
+
+  const toggleGlobalFavorite = async (food) => {
+    // Check if food is already favorited by name
+    const existing = globalFavorites.find(f => f.food_name === food.name || f.food_name === food.food_name);
+    
+    if (existing) {
+      // Remove from favorites - optimistic update
+      const previousFavorites = [...globalFavorites];
+      setGlobalFavorites(prev => prev.filter(f => f.favorite_id !== existing.favorite_id));
+      
+      try {
+        const response = await fetch(`${API_URL}/api/favorites/foods/${existing.favorite_id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          toast.success(`Removed ${existing.food_name} from favorites`);
+        } else {
+          // Rollback on failure
+          setGlobalFavorites(previousFavorites);
+          toast.error('Failed to remove from favorites');
+        }
+      } catch (err) {
+        setGlobalFavorites(previousFavorites);
+        toast.error('Network error');
+      }
+    } else {
+      // Add to favorites
+      // Determine per_100g values
+      const per100g = food.per_100g || {
+        calories: food.calories_per_100g || (food.calories && food.grams ? (food.calories / food.grams) * 100 : 0),
+        protein: food.protein_per_100g || (food.protein && food.grams ? (food.protein / food.grams) * 100 : 0),
+        carbs: food.carbs_per_100g || (food.carbs && food.grams ? (food.carbs / food.grams) * 100 : 0),
+        fats: food.fats_per_100g || (food.fats && food.grams ? (food.fats / food.grams) * 100 : 0)
+      };
+      
+      const foodName = food.name || food.food_name;
+      const defaultGrams = food.grams || food.default_grams || 100;
+      
+      try {
+        const response = await fetch(`${API_URL}/api/favorites/foods`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            food_name: foodName,
+            default_grams: defaultGrams,
+            calories_per_100g: per100g.calories,
+            protein_per_100g: per100g.protein,
+            carbs_per_100g: per100g.carbs,
+            fats_per_100g: per100g.fats,
+            source: food.source || 'database'
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          // Add to local state
+          setGlobalFavorites(prev => [...prev, {
+            favorite_id: data.favorite_id,
+            food_name: foodName,
+            default_grams: defaultGrams,
+            calories_per_100g: per100g.calories,
+            protein_per_100g: per100g.protein,
+            carbs_per_100g: per100g.carbs,
+            fats_per_100g: per100g.fats,
+            source: food.source || 'database'
+          }]);
+          toast.success(`Added ${foodName} to favorites!`);
+        } else {
+          const errorData = await response.json();
+          if (errorData.detail && errorData.detail.includes('already')) {
+            toast.info('Already in favorites');
+            loadGlobalFavorites(); // Sync state
+          } else {
+            toast.error(errorData.detail || 'Failed to add to favorites');
+          }
+        }
+      } catch (err) {
+        toast.error('Network error');
+      }
+    }
+  };
+
+  const isFavorited = (foodName) => {
+    return globalFavorites.some(f => f.food_name === foodName);
+  };
 
   useEffect(() => {
     if (token) {
