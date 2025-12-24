@@ -3355,10 +3355,20 @@ function Dashboard({ token, user, subscription, setCurrentView }) {
                   </div>
                   <div className="meal-foods">
                     {meal.foods.map((food, foodIndex) => (
-                      <div key={foodIndex} className="meal-food-item">
-                        <span className="food-name">{food.name}</span>
+                      <div key={foodIndex} className="meal-food-item" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="food-name" style={{ flex: 1 }}>{food.name}</span>
                         <span className="food-amount">{UnitConversions.displayFoodAmount(food.grams, unitsSystem)}</span>
-                        <span className="food-calories">{food.calories} cal</span>
+                        <span className="food-calories">{Math.round(food.calories)} cal</span>
+                        {food.per_100g && (
+                          <button
+                            className="icon-button"
+                            onClick={() => addGeneratedFoodToFavorites(food)}
+                            title="Add to favorites"
+                            style={{ padding: '4px', fontSize: '14px', background: 'none', border: 'none', cursor: 'pointer' }}
+                          >
+                            ☆
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
