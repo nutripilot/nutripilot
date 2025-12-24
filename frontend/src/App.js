@@ -5084,7 +5084,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             </p>
           )}
           
-          {mealTypes.map(({ key, label }) => {
+          {/* Meal sections - only render when day has at least 1 entry (avoids duplicate with global empty state) */}
+          {(diaryData?.totals?.entry_count > 0 || showFirstSuccessMessage) && mealTypes.map(({ key, label }) => {
             const mealEntries = diaryData?.meals?.[key] || [];
             const mealTotal = mealEntries.reduce((sum, entry) => sum + (entry.calories || 0), 0);
 
