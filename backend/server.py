@@ -5377,15 +5377,27 @@ async def export_pdf(
         cals = snapshot.get("calories_vs_target", {})
         story.append(Paragraph("Calories", section_style))
         story.append(Paragraph(f"Average Daily: {cals.get('avg_calories', 0)} cal", body_style))
-        story.append(Paragraph(f"Target: {cals.get('target', 0)} cal", body_style))
+        if cals.get('target'):
+            story.append(Paragraph(f"Target: {cals.get('target')} cal", body_style))
         story.append(Paragraph(f"Days On Target: {cals.get('days_on_target', 0)}", body_style))
         
         # Macros section
         macros = snapshot.get("macro_balance", {})
         story.append(Paragraph("Macros (Daily Average)", section_style))
-        story.append(Paragraph(f"Protein: {macros.get('avg_protein', 0)}g (Target: {macros.get('protein_target', 0)}g)", body_style))
-        story.append(Paragraph(f"Carbs: {macros.get('avg_carbs', 0)}g (Target: {macros.get('carbs_target', 0)}g)", body_style))
-        story.append(Paragraph(f"Fats: {macros.get('avg_fats', 0)}g (Target: {macros.get('fats_target', 0)}g)", body_style))
+        protein_line = f"Protein: {macros.get('avg_protein', 0)}g"
+        if macros.get('protein_target'):
+            protein_line += f" (Target: {macros.get('protein_target')}g)"
+        story.append(Paragraph(protein_line, body_style))
+        
+        carbs_line = f"Carbs: {macros.get('avg_carbs', 0)}g"
+        if macros.get('carbs_target'):
+            carbs_line += f" (Target: {macros.get('carbs_target')}g)"
+        story.append(Paragraph(carbs_line, body_style))
+        
+        fats_line = f"Fats: {macros.get('avg_fats', 0)}g"
+        if macros.get('fats_target'):
+            fats_line += f" (Target: {macros.get('fats_target')}g)"
+        story.append(Paragraph(fats_line, body_style))
         
         # Weight section
         weight = snapshot.get("weight_progress", {})
