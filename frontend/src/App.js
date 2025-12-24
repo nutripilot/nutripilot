@@ -3967,35 +3967,22 @@ function HistoryView({ token, user }) {
 }
 
 // ==================== FAVORITES VIEW ====================
-function FavoritesView({ token, user }) {
+function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites }) {
   const unitsSystem = user?.units_system || 'metric';
-  const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
 
   useEffect(() => {
-    loadFavorites();
+    // Use global favorites, just set loading to false
+    setLoading(false);
   }, []);
 
-  const loadFavorites = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/favorites/foods`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setFavorites(data);
-      }
-    } catch (err) {
-      console.error('Error loading favorites:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const removeFavorite = async (favoriteId) => {
+  const removeFavorite = async (favoriteId, foodName) => {
+    // Optimistic update
+    const previousFavorites = [...globalFavorites];
+    setGlobalFavorites(prev => prev.filter(f => f.favorite_id !== favoriteId));
+    
     try {
       const response = await fetch(`${API_URL}/api/favorites/foods/${favoriteId}`, {
         method: 'DELETE',
@@ -4003,10 +3990,14 @@ function FavoritesView({ token, user }) {
       });
 
       if (response.ok) {
-        toast.success('Removed from favorites');
-        setFavorites(favorites.filter(f => f.favorite_id !== favoriteId));
+        toast.success(`Removed ${foodName} from favorites`);
+      } else {
+        // Rollback on failure
+        setGlobalFavorites(previousFavorites);
+        toast.error('Failed to remove favorite');
       }
     } catch (err) {
+      setGlobalFavorites(previousFavorites);
       toast.error('Failed to remove favorite');
     }
   };
