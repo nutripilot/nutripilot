@@ -5119,6 +5119,388 @@ async def get_yearly_report_history(current_user: dict = Depends(get_current_use
     }
 
 
+# ==================== DATA EXPORT (PRO-ONLY) ====================
+
+@app.get("/api/export/csv")
+@limiter.limit("10/minute")
+async def export_csv(
+    request: Request,
+    type: str,
+    from_date: str = None,
+    to_date: str = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Export user data as CSV. Pro-only feature.
+    Types: dailyTotals, foodLogs, weight
+    """
+    # Pro-only check
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
+    
+    # Validate type
+    valid_types = ["dailyTotals", "foodLogs", "weight"]
+    if type not in valid_types:
+        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+    
+    # Validate date range
+    if not from_date or not to_date:
+        raise HTTPException(status_code=400, detail="Both from_date and to_date are required")
+    
+    try:
+        start = datetime.strptime(from_date, "%Y-%m-%d")
+        end = datetime.strptime(to_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+    
+    if end < start:
+        raise HTTPException(status_code=400, detail="End date must be after start date")
+    
+    if (end - start).days > 365:
+        raise HTTPException(status_code=400, detail="Maximum date range is 365 days")
+    
+    # Generate CSV based on type
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    if type == "dailyTotals":
+        writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g"])
+        
+        # Get diary entries grouped by date
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        
+        # Aggregate by date
+        daily_totals = {}
+        for entry in entries:
+            date = entry.get("date", "")
+            if date not in daily_totals:
+                daily_totals[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0}
+            daily_totals[date]["calories"] += entry.get("calories", 0)
+            daily_totals[date]["protein"] += entry.get("protein", 0)
+            daily_totals[date]["carbs"] += entry.get("carbs", 0)
+            daily_totals[date]["fats"] += entry.get("fats", 0)
+        
+        for date in sorted(daily_totals.keys()):
+            totals = daily_totals[date]
+            writer.writerow([
+                date,
+                round(totals["calories"], 1),
+                round(totals["protein"], 1),
+                round(totals["carbs"], 1),
+                round(totals["fats"], 1)
+            ])
+    
+    elif type == "foodLogs":
+        writer.writerow(["datetime", "date", "food_name", "serving_qty", "serving_unit", "grams", "calories", "protein_g", "carbs_g", "fat_g"])
+        
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).sort("date", 1).to_list(length=10000)
+        
+        for entry in entries:
+            writer.writerow([
+                entry.get("created_at", entry.get("date", "")),
+                entry.get("date", ""),
+                entry.get("food_name", ""),
+                entry.get("serving_qty", 1),
+                entry.get("serving_unit", "serving"),
+                entry.get("grams", ""),
+                round(entry.get("calories", 0), 1),
+                round(entry.get("protein", 0), 1),
+                round(entry.get("carbs", 0), 1),
+                round(entry.get("fats", 0), 1)
+            ])
+    
+    elif type == "weight":
+        writer.writerow(["date", "weight_kg", "weight_lbs", "bmi"])
+        
+        # Get user height for BMI calculation
+        user = await db.users.find_one({"id": current_user["user_id"]}, {"_id": 0, "profile.heightCm": 1})
+        height_cm = user.get("profile", {}).get("heightCm", 0) if user else 0
+        height_m = height_cm / 100 if height_cm > 0 else 0
+        
+        entries = await db.weight_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).sort("date", 1).to_list(length=10000)
+        
+        for entry in entries:
+            weight_kg = entry.get("weight_kg", 0)
+            weight_lbs = round(weight_kg * 2.20462, 1) if weight_kg else ""
+            bmi = round(weight_kg / (height_m ** 2), 1) if height_m > 0 and weight_kg > 0 else ""
+            
+            writer.writerow([
+                entry.get("date", ""),
+                round(weight_kg, 1) if weight_kg else "",
+                weight_lbs,
+                bmi
+            ])
+    
+    # Create response with proper headers
+    csv_content = output.getvalue()
+    output.close()
+    
+    filename = f"nutripilot_{type}_{from_date}_{to_date}.csv"
+    
+    return StreamingResponse(
+        io.BytesIO(csv_content.encode('utf-8')),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition"
+        }
+    )
+
+
+@app.get("/api/export/pdf")
+@limiter.limit("5/minute")
+async def export_pdf(
+    request: Request,
+    type: str,
+    weekStart: str = None,
+    month: str = None,
+    year: int = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Export report snapshot as PDF. Pro-only feature.
+    Types: weekly, monthly, yearly
+    """
+    # Pro-only check
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
+    
+    # Validate type and get snapshot
+    valid_types = ["weekly", "monthly", "yearly"]
+    if type not in valid_types:
+        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+    
+    snapshot = None
+    period_label = ""
+    filename = ""
+    
+    if type == "weekly":
+        if not weekStart:
+            raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
+        snapshot = await db.weekly_report_snapshots.find_one({
+            "user_id": current_user["user_id"],
+            "week_start": weekStart
+        }, {"_id": 0})
+        period_label = f"Week of {weekStart}"
+        filename = f"nutripilot_weekly_{weekStart}.pdf"
+    
+    elif type == "monthly":
+        if not month:
+            raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
+        snapshot = await db.monthly_report_snapshots.find_one({
+            "user_id": current_user["user_id"],
+            "month": month
+        }, {"_id": 0})
+        period_label = f"Monthly Report: {month}"
+        filename = f"nutripilot_monthly_{month}.pdf"
+    
+    elif type == "yearly":
+        if not year:
+            raise HTTPException(status_code=400, detail="year parameter required for yearly export")
+        snapshot = await db.yearly_report_snapshots.find_one({
+            "user_id": current_user["user_id"],
+            "year": year
+        }, {"_id": 0})
+        period_label = f"Yearly Report: {year}"
+        filename = f"nutripilot_yearly_{year}.pdf"
+    
+    if not snapshot:
+        raise HTTPException(status_code=404, detail="Report not generated yet. Please generate the report first.")
+    
+    # Generate PDF
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5*inch, bottomMargin=0.5*inch)
+    styles = getSampleStyleSheet()
+    
+    # Custom styles
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Title'],
+        fontSize=24,
+        spaceAfter=20,
+        textColor=colors.HexColor('#1a1a1a'),
+        alignment=TA_CENTER
+    )
+    
+    subtitle_style = ParagraphStyle(
+        'CustomSubtitle',
+        parent=styles['Normal'],
+        fontSize=14,
+        spaceAfter=30,
+        textColor=colors.HexColor('#666666'),
+        alignment=TA_CENTER
+    )
+    
+    section_style = ParagraphStyle(
+        'SectionTitle',
+        parent=styles['Heading2'],
+        fontSize=14,
+        spaceBefore=20,
+        spaceAfter=10,
+        textColor=colors.HexColor('#22c55e')
+    )
+    
+    body_style = ParagraphStyle(
+        'CustomBody',
+        parent=styles['Normal'],
+        fontSize=11,
+        spaceAfter=8,
+        leading=16
+    )
+    
+    story = []
+    
+    # Header
+    story.append(Paragraph("NutriPilot", title_style))
+    story.append(Paragraph(period_label, subtitle_style))
+    
+    # Add sections based on snapshot data
+    if type == "weekly":
+        # Overview section
+        overview = snapshot.get("overview", {})
+        story.append(Paragraph("Overview", section_style))
+        story.append(Paragraph(f"Week: {overview.get('week_label', 'N/A')}", body_style))
+        story.append(Paragraph(f"Days Logged: {snapshot.get('consistency', {}).get('days_logged', 0)} / 7", body_style))
+        
+        # Calories section
+        cals = snapshot.get("calories_vs_target", {})
+        story.append(Paragraph("Calories", section_style))
+        story.append(Paragraph(f"Average Daily: {cals.get('avg_calories', 0)} cal", body_style))
+        story.append(Paragraph(f"Target: {cals.get('target', 0)} cal", body_style))
+        story.append(Paragraph(f"Days On Target: {cals.get('days_on_target', 0)}", body_style))
+        
+        # Macros section
+        macros = snapshot.get("macro_balance", {})
+        story.append(Paragraph("Macros (Daily Average)", section_style))
+        story.append(Paragraph(f"Protein: {macros.get('avg_protein', 0)}g (Target: {macros.get('protein_target', 0)}g)", body_style))
+        story.append(Paragraph(f"Carbs: {macros.get('avg_carbs', 0)}g (Target: {macros.get('carbs_target', 0)}g)", body_style))
+        story.append(Paragraph(f"Fats: {macros.get('avg_fats', 0)}g (Target: {macros.get('fats_target', 0)}g)", body_style))
+        
+        # Weight section
+        weight = snapshot.get("weight_progress", {})
+        if weight.get("start_weight") or weight.get("end_weight"):
+            story.append(Paragraph("Weight Progress", section_style))
+            if weight.get("start_weight"):
+                story.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
+            if weight.get("end_weight"):
+                story.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
+            if weight.get("change"):
+                story.append(Paragraph(f"Change: {weight.get('change')} kg", body_style))
+        
+        # BMI
+        if snapshot.get("bmi"):
+            story.append(Paragraph(f"BMI: {snapshot.get('bmi')}", body_style))
+    
+    elif type == "monthly":
+        # Overview
+        overview = snapshot.get("overview", {})
+        story.append(Paragraph("Overview", section_style))
+        story.append(Paragraph(f"Month: {overview.get('month_label', snapshot.get('month', 'N/A'))}", body_style))
+        story.append(Paragraph(f"Days Tracked: {overview.get('days_tracked', 0)} / {overview.get('days_in_month', 30)}", body_style))
+        
+        # Calorie Summary
+        cal_summary = snapshot.get("calorie_summary", {})
+        story.append(Paragraph("Calorie Summary", section_style))
+        story.append(Paragraph(f"Average Daily: {cal_summary.get('avg_daily', 0)} cal", body_style))
+        story.append(Paragraph(f"Target: {cal_summary.get('target', 0)} cal", body_style))
+        story.append(Paragraph(f"Difference: {cal_summary.get('difference', 0)} cal/day", body_style))
+        
+        # Macro Balance
+        macros = snapshot.get("macro_balance", {})
+        story.append(Paragraph("Macro Balance", section_style))
+        story.append(Paragraph(f"Protein: {macros.get('protein', {}).get('avg', 0)}g", body_style))
+        story.append(Paragraph(f"Carbs: {macros.get('carbs', {}).get('avg', 0)}g", body_style))
+        story.append(Paragraph(f"Fats: {macros.get('fats', {}).get('avg', 0)}g", body_style))
+        
+        # Weight Progress
+        weight = snapshot.get("weight_progress", {})
+        if weight:
+            story.append(Paragraph("Weight Progress", section_style))
+            if weight.get("start_weight"):
+                story.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
+            if weight.get("end_weight"):
+                story.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
+            if weight.get("change"):
+                story.append(Paragraph(f"Change: {weight.get('change')} kg", body_style))
+        
+        # BMI
+        if snapshot.get("bmi"):
+            story.append(Paragraph(f"BMI: {snapshot.get('bmi')}", body_style))
+    
+    elif type == "yearly":
+        # Overview
+        overview = snapshot.get("overview", {})
+        story.append(Paragraph("Overview", section_style))
+        story.append(Paragraph(f"Year: {snapshot.get('year', 'N/A')}", body_style))
+        story.append(Paragraph(f"Months Included: {overview.get('months_included', 0)}", body_style))
+        story.append(Paragraph(f"Total Days Tracked: {overview.get('total_days_tracked', 0)}", body_style))
+        
+        # Calorie Stats
+        cal_stats = snapshot.get("calorie_stats", {})
+        story.append(Paragraph("Calorie Statistics", section_style))
+        story.append(Paragraph(f"Yearly Average: {cal_stats.get('yearly_average', 0)} cal/day", body_style))
+        story.append(Paragraph(f"Best Month: {cal_stats.get('best_month', {}).get('month', 'N/A')} ({cal_stats.get('best_month', {}).get('avg_calories', 0)} cal)", body_style))
+        
+        # Macro Averages
+        macros = snapshot.get("macro_averages", {})
+        story.append(Paragraph("Yearly Macro Averages", section_style))
+        story.append(Paragraph(f"Protein: {macros.get('protein', 0)}g/day", body_style))
+        story.append(Paragraph(f"Carbs: {macros.get('carbs', 0)}g/day", body_style))
+        story.append(Paragraph(f"Fats: {macros.get('fats', 0)}g/day", body_style))
+        
+        # Weight Journey
+        weight = snapshot.get("weight_journey", {})
+        if weight:
+            story.append(Paragraph("Weight Journey", section_style))
+            if weight.get("start_weight"):
+                story.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
+            if weight.get("end_weight"):
+                story.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
+            if weight.get("total_change"):
+                story.append(Paragraph(f"Total Change: {weight.get('total_change')} kg", body_style))
+        
+        # BMI
+        if snapshot.get("bmi"):
+            story.append(Paragraph(f"Current BMI: {snapshot.get('bmi')}", body_style))
+    
+    # Footer
+    story.append(Spacer(1, 30))
+    footer_style = ParagraphStyle(
+        'Footer',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#999999'),
+        alignment=TA_CENTER
+    )
+    generated_at = snapshot.get("generated_at", datetime.now(timezone.utc).isoformat())
+    story.append(Paragraph(f"Generated: {generated_at} (UTC)", footer_style))
+    story.append(Paragraph("NutriPilot - Your Personal Nutrition Companion", footer_style))
+    
+    # Build PDF
+    doc.build(story)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition"
+        }
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
