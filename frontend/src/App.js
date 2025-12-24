@@ -3199,7 +3199,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       });
 
       if (response.ok) {
-        toast.success('Added all meals to diary!');
+        toast.success('Added all meals to daily!');
         setGeneratedMeals(null);
       } else {
         const errorData = await response.json();
