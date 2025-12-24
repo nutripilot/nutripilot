@@ -5702,6 +5702,455 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
   );
 }
 
+// ==================== EXPORT VIEW (PRO-ONLY) ====================
+function ExportView({ token, user, subscription, setCurrentView }) {
+  const isPro = subscription?.isPro === true;
+  
+  // CSV Export state
+  const [csvType, setCsvType] = useState('dailyTotals');
+  const [csvFromDate, setCsvFromDate] = useState('');
+  const [csvToDate, setCsvToDate] = useState('');
+  const [csvLoading, setCsvLoading] = useState(false);
+  
+  // PDF Export state
+  const [pdfType, setPdfType] = useState('monthly');
+  const [pdfWeekStart, setPdfWeekStart] = useState('');
+  const [pdfMonth, setPdfMonth] = useState('');
+  const [pdfYear, setPdfYear] = useState(new Date().getFullYear());
+  const [pdfLoading, setPdfLoading] = useState(false);
+  
+  // Available options
+  const [weeklySnapshots, setWeeklySnapshots] = useState([]);
+  const [monthlySnapshots, setMonthlySnapshots] = useState([]);
+  const [yearlySnapshots, setYearlySnapshots] = useState([]);
+  
+  // Set default dates
+  useEffect(() => {
+    const today = new Date();
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    setCsvToDate(today.toISOString().split('T')[0]);
+    setCsvFromDate(thirtyDaysAgo.toISOString().split('T')[0]);
+    
+    // Set current month as default
+    setPdfMonth(today.toISOString().slice(0, 7));
+  }, []);
+  
+  // Load available snapshots for Pro users
+  useEffect(() => {
+    if (isPro) {
+      loadSnapshots();
+    }
+  }, [isPro]);
+  
+  const loadSnapshots = async () => {
+    try {
+      // Load weekly snapshots
+      const weeklyRes = await fetch(`${API_URL}/api/reports/weekly/history`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (weeklyRes.ok) {
+        const data = await weeklyRes.json();
+        setWeeklySnapshots(data.generated || []);
+        if (data.generated?.length > 0) {
+          setPdfWeekStart(data.generated[0].week_start);
+        }
+      }
+      
+      // Load monthly snapshots
+      const monthlyRes = await fetch(`${API_URL}/api/reports/history`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (monthlyRes.ok) {
+        const data = await monthlyRes.json();
+        setMonthlySnapshots(data.generated || []);
+        if (data.generated?.length > 0) {
+          setPdfMonth(data.generated[0].month);
+        }
+      }
+      
+      // Load yearly snapshots
+      const yearlyRes = await fetch(`${API_URL}/api/reports/yearly/history`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (yearlyRes.ok) {
+        const data = await yearlyRes.json();
+        setYearlySnapshots(data.generated || []);
+        if (data.generated?.length > 0) {
+          setPdfYear(data.generated[0].year);
+        }
+      }
+    } catch (err) {
+      console.error('Error loading snapshots:', err);
+    }
+  };
+  
+  const handleCsvDownload = async () => {
+    if (!csvFromDate || !csvToDate) {
+      toast.error('Please select a date range');
+      return;
+    }
+    
+    setCsvLoading(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/export/csv?type=${csvType}&from_date=${csvFromDate}&to_date=${csvToDate}`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nutripilot_${csvType}_${csvFromDate}_${csvToDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('CSV downloaded successfully!');
+      } else {
+        const data = await response.json();
+        toast.error(data.detail || 'Failed to download CSV');
+      }
+    } catch (err) {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setCsvLoading(false);
+    }
+  };
+  
+  const handlePdfDownload = async () => {
+    setPdfLoading(true);
+    try {
+      let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
+      
+      if (pdfType === 'weekly') {
+        if (!pdfWeekStart) {
+          toast.error('Please select a week');
+          setPdfLoading(false);
+          return;
+        }
+        url += `&weekStart=${pdfWeekStart}`;
+      } else if (pdfType === 'monthly') {
+        if (!pdfMonth) {
+          toast.error('Please select a month');
+          setPdfLoading(false);
+          return;
+        }
+        url += `&month=${pdfMonth}`;
+      } else if (pdfType === 'yearly') {
+        if (!pdfYear) {
+          toast.error('Please select a year');
+          setPdfLoading(false);
+          return;
+        }
+        url += `&year=${pdfYear}`;
+      }
+      
+      const response = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        
+        let filename = 'nutripilot_report.pdf';
+        if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
+        else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
+        else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
+        
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(a);
+        toast.success('PDF downloaded successfully!');
+      } else if (response.status === 404) {
+        toast.error('Report not generated yet. Please generate the report first.');
+      } else {
+        const data = await response.json();
+        toast.error(data.detail || 'Failed to download PDF');
+      }
+    } catch (err) {
+      toast.error('Network error. Please try again.');
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+  
+  // Non-Pro: Show upgrade prompt
+  if (!isPro) {
+    return (
+      <div className="reports-container" style={{ maxWidth: '600px', margin: '0 auto', padding: '40px 20px', textAlign: 'center' }}>
+        <h1 className="heading-1" style={{ marginBottom: '16px' }}>Export Data</h1>
+        <p className="body-large" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
+          Export your nutrition data to CSV or PDF for sharing with nutritionists or doctors.
+        </p>
+        
+        <div style={{
+          backgroundColor: 'var(--bg-secondary)',
+          borderRadius: '12px',
+          padding: '32px',
+          marginBottom: '24px'
+        }}>
+          <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
+          <h2 className="heading-3" style={{ marginBottom: '12px' }}>Pro Feature</h2>
+          <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
+            Data export is available to Pro subscribers. Upgrade to download your data as CSV or PDF reports.
+          </p>
+          <button 
+            className="btn-primary"
+            onClick={() => setCurrentView('pricing')}
+            style={{ padding: '12px 32px' }}
+          >
+            Upgrade to Pro
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="reports-container" style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
+      <h1 className="heading-1" style={{ marginBottom: '8px' }}>Export Data</h1>
+      <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
+        Download your nutrition data for sharing with healthcare providers or personal records.
+      </p>
+      
+      {/* CSV Export Card */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        marginBottom: '24px',
+        border: '1px solid var(--border-color)'
+      }}>
+        <h2 className="heading-3" style={{ marginBottom: '8px' }}>📄 Export CSV (Raw Data)</h2>
+        <p className="body-small" style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
+          Use CSV for spreadsheets or sharing raw logs with your nutritionist.
+        </p>
+        
+        <div style={{ marginBottom: '16px' }}>
+          <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+            Data Type
+          </label>
+          <select
+            value={csvType}
+            onChange={(e) => setCsvType(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)',
+              fontSize: '14px'
+            }}
+          >
+            <option value="dailyTotals">Daily Totals (calories, macros per day)</option>
+            <option value="foodLogs">Food Logs (individual entries)</option>
+            <option value="weight">Weight & BMI</option>
+          </select>
+        </div>
+        
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ flex: 1 }}>
+            <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+              From
+            </label>
+            <input
+              type="date"
+              value={csvFromDate}
+              onChange={(e) => setCsvFromDate(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                fontSize: '14px'
+              }}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+              To
+            </label>
+            <input
+              type="date"
+              value={csvToDate}
+              onChange={(e) => setCsvToDate(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                fontSize: '14px'
+              }}
+            />
+          </div>
+        </div>
+        
+        <button
+          className="btn-primary"
+          onClick={handleCsvDownload}
+          disabled={csvLoading || !csvFromDate || !csvToDate}
+          style={{ width: '100%', padding: '12px' }}
+        >
+          {csvLoading ? 'Downloading...' : 'Download CSV'}
+        </button>
+      </div>
+      
+      {/* PDF Export Card */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '24px',
+        border: '1px solid var(--border-color)'
+      }}>
+        <h2 className="heading-3" style={{ marginBottom: '8px' }}>📑 Export PDF (Reports)</h2>
+        <p className="body-small" style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
+          PDF uses saved report snapshots — data won't change after generation.
+        </p>
+        
+        <div style={{ marginBottom: '16px' }}>
+          <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+            Report Type
+          </label>
+          <select
+            value={pdfType}
+            onChange={(e) => setPdfType(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)',
+              fontSize: '14px'
+            }}
+          >
+            <option value="weekly">Weekly Report</option>
+            <option value="monthly">Monthly Report</option>
+            <option value="yearly">Yearly Report</option>
+          </select>
+        </div>
+        
+        {/* Dynamic picker based on type */}
+        <div style={{ marginBottom: '20px' }}>
+          {pdfType === 'weekly' && (
+            <>
+              <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+                Select Week
+              </label>
+              {weeklySnapshots.length > 0 ? (
+                <select
+                  value={pdfWeekStart}
+                  onChange={(e) => setPdfWeekStart(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '14px'
+                  }}
+                >
+                  {weeklySnapshots.map(s => (
+                    <option key={s.week_start} value={s.week_start}>
+                      {s.overview?.week_label || s.week_start}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="body-small" style={{ color: 'var(--text-secondary)', padding: '10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px' }}>
+                  No weekly reports generated yet. Generate a report first.
+                </p>
+              )}
+            </>
+          )}
+          
+          {pdfType === 'monthly' && (
+            <>
+              <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+                Select Month
+              </label>
+              {monthlySnapshots.length > 0 ? (
+                <select
+                  value={pdfMonth}
+                  onChange={(e) => setPdfMonth(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '14px'
+                  }}
+                >
+                  {monthlySnapshots.map(s => (
+                    <option key={s.month} value={s.month}>
+                      {s.overview?.month_label || s.month}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="body-small" style={{ color: 'var(--text-secondary)', padding: '10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px' }}>
+                  No monthly reports generated yet. Generate a report first.
+                </p>
+              )}
+            </>
+          )}
+          
+          {pdfType === 'yearly' && (
+            <>
+              <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+                Select Year
+              </label>
+              {yearlySnapshots.length > 0 ? (
+                <select
+                  value={pdfYear}
+                  onChange={(e) => setPdfYear(parseInt(e.target.value))}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '14px'
+                  }}
+                >
+                  {yearlySnapshots.map(s => (
+                    <option key={s.year} value={s.year}>
+                      {s.year}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="body-small" style={{ color: 'var(--text-secondary)', padding: '10px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px' }}>
+                  No yearly reports generated yet. Generate a report first.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        
+        <button
+          className="btn-primary"
+          onClick={handlePdfDownload}
+          disabled={pdfLoading || 
+            (pdfType === 'weekly' && weeklySnapshots.length === 0) ||
+            (pdfType === 'monthly' && monthlySnapshots.length === 0) ||
+            (pdfType === 'yearly' && yearlySnapshots.length === 0)
+          }
+          style={{ width: '100%', padding: '12px' }}
+        >
+          {pdfLoading ? 'Downloading...' : 'Download PDF'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ==================== PROFILE EDIT ====================
 function ProfileEdit({ token, setUser, setCurrentView }) {
   const [formData, setFormData] = useState({
