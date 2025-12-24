@@ -1418,8 +1418,13 @@ body {
   border: none;
   border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
+  margin-bottom: 16px;
+}
+
+.diary-meal-section:last-child {
+  margin-bottom: 0;
 }
 
 .diary-meal-section:hover {
