@@ -2810,6 +2810,22 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             >
               Yearly
             </button>
+            <div style={{ borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
+            <button
+              onClick={() => handleReportClick('export')}
+              style={{
+                display: 'block',
+                width: '100%',
+                padding: '10px 16px',
+                border: 'none',
+                backgroundColor: currentView === 'export' ? 'var(--bg-secondary)' : 'white',
+                textAlign: 'left',
+                cursor: 'pointer',
+                fontSize: '14px'
+              }}
+            >
+              Export Data
+            </button>
           </div>
         </div>
       </div>
