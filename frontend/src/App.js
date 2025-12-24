@@ -4155,6 +4155,22 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [generatingSmartMeal, setGeneratingSmartMeal] = useState(false);
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
+  const [editingMealEntry, setEditingMealEntry] = useState(null);
+  
+  // Auto-assign meal based on current time
+  const getAutoMealType = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 11) return 'breakfast';
+    if (hour >= 11 && hour < 17) return 'lunch';
+    if (hour >= 17 && hour < 23) return 'dinner';
+    return 'snack';
+  };
+  
+  // Open food modal with auto-assigned meal
+  const handleQuickAddFood = () => {
+    setCurrentMealType(getAutoMealType());
+    setShowFoodModal(true);
+  };
   
   // First-day UX hints (disappear after first use)
   const [showFirstFoodHint, setShowFirstFoodHint] = useState(() => {
