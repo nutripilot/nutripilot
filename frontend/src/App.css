@@ -2080,6 +2080,10 @@ body {
   .empty-meal-state {
     padding: 24px 16px;
   }
+
+  .empty-meal-minimal {
+    padding: 8px 0 0 0;
+  }
 }
 
 
