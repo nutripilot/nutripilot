@@ -557,6 +557,16 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
           </h1>
         </div>
         
+        {/* Week summary sentence */}
+        <div style={{ 
+          fontSize: '14px', 
+          color: 'var(--text-secondary)', 
+          marginBottom: '20px',
+          lineHeight: '1.5'
+        }}>
+          {getWeekSummary(report)}
+        </div>
+        
         {/* Sections in exact order */}
         <OverviewSection data={report.overview} />
         <ConsistencySection data={report.consistency} />
