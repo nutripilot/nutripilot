@@ -4756,9 +4756,19 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             )}
           </div>
           <p className="body-large" style={{ margin: 0 }}>Track your daily food intake</p>
+          <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Add food anytime — we'll organize it for you.
+          </p>
         </div>
         
         <div className="diary-actions">
+          <button 
+            className="btn-primary"
+            onClick={handleQuickAddFood}
+            style={{ padding: '10px 20px', fontSize: '15px' }}
+          >
+            + Add Food
+          </button>
           <input
             type="date"
             value={selectedDate}
