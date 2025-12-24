@@ -162,3 +162,45 @@ frontend:
 
 - agent: "main"
   message: "Verified the setGrams crash fix in FoodSearchModal.js. The Add Food flow now works correctly - food can be selected and added to the diary without any JavaScript crashes. Calories update properly after adding food."
+
+---
+
+## Test Session: December 24, 2025 - Daily View UI Polish (Premium)
+
+### Changes Made:
+
+1. **Global Empty State** (when entire day has 0 foods):
+   - Removed old generic empty state
+   - Added new centered block with:
+     - Title: "No foods logged today"
+     - Subtitle: "Add food anytime — we'll organize it for you."
+     - Two action buttons: "+ Add Food" (primary) and "📷 Scan Barcode" (secondary)
+
+2. **Meal-level Empty State** (per Breakfast/Lunch/Dinner/Snacks):
+   - REMOVED: Repeated "No food logged yet / Click + Add Food..." text
+   - KEPT: Meal title, calories line, "+ Add Food" button
+   - ADDED: Minimal "No items" label (small, grey, one line)
+
+3. **Visual Spacing**:
+   - Added card styling with white background, subtle border, rounded corners
+   - Added margin-bottom spacing (12px) between meal sections
+   - Subtle box-shadow for depth
+
+### Test Results:
+
+✅ **Global empty state** - Shows "No foods logged today" only when day has 0 entries
+✅ **Meal cards** - Clean white cards with proper spacing between sections
+✅ **Empty meals** - Show minimal "No items" text only
+✅ **Meals with entries** - Food cards display correctly (tested with Dinner having 2 items)
+✅ **No repeated paragraphs** - Eliminated verbose empty state text
+
+### Files Modified:
+- `/app/frontend/src/App.js` - Updated global empty state and meal-level empty state
+- `/app/frontend/src/App.css` - Added `.empty-meal-minimal` styles, updated card styling
+
+---
+
+## Agent Communication
+
+- agent: "main"
+  message: "UI Polish (Premium) for Daily meals layout completed. Removed boring repeated empty text, added clean global empty state with action buttons, minimal 'No items' per meal, and improved card spacing. Daily view now looks clean and premium like Cronometer."
