@@ -4156,6 +4156,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
   const [editingMealEntry, setEditingMealEntry] = useState(null);
+  const [showMealPicker, setShowMealPicker] = useState(false); // Meal selection modal for global Add Food
   
   // Auto-assign meal based on current time
   const getAutoMealType = () => {
