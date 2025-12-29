@@ -6995,6 +6995,83 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     }
   };
 
+  // Load share settings
+  const loadShareSettings = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/share/settings`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setShareEnabled(data.enabled);
+        setShareUrl(data.share_url || '');
+        setShareToken(data.token || '');
+      }
+    } catch (err) {
+      console.error('Error loading share settings:', err);
+    }
+  };
+
+  // Toggle share link
+  const toggleShareLink = async () => {
+    setLoadingShare(true);
+    try {
+      const response = await fetch(`${API_URL}/api/share/toggle`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ enabled: !shareEnabled })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setShareEnabled(data.enabled);
+        setShareUrl(data.share_url || '');
+        setShareToken(data.token || '');
+        toast.success(data.enabled ? 'Share link enabled' : 'Share link disabled');
+      }
+    } catch (err) {
+      toast.error('Failed to update share settings');
+    } finally {
+      setLoadingShare(false);
+    }
+  };
+
+  // Regenerate share link
+  const regenerateShareLink = async () => {
+    setLoadingShare(true);
+    try {
+      const response = await fetch(`${API_URL}/api/share/regenerate`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setShareEnabled(data.enabled);
+        setShareUrl(data.share_url || '');
+        setShareToken(data.token || '');
+        toast.success('Share link regenerated (old link no longer works)');
+      }
+    } catch (err) {
+      toast.error('Failed to regenerate link');
+    } finally {
+      setLoadingShare(false);
+    }
+  };
+
+  // Copy share link to clipboard
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Link copied to clipboard');
+    } catch (err) {
+      toast.error('Failed to copy link');
+    }
+  };
+
   // Handle units toggle - convert displayed values immediately
   const handleUnitsChange = async (newUnits) => {
     // Don't do anything if already on this unit
