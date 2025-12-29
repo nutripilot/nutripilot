@@ -74,6 +74,80 @@ const UnitConversions = {
   displayMacro: (val) => `${parseFloat((val || 0).toFixed(1))}g`
 };
 
+// ==================== DATE/TIME FORMATTING HELPERS ====================
+// All timestamps are stored in UTC. Display always converts to user's local timezone.
+// Uses browser timezone as the single source of truth.
+
+const DateTimeHelpers = {
+  // Get user's timezone (browser-detected)
+  getUserTimezone: () => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return 'UTC';
+    }
+  },
+  
+  // Format UTC timestamp to local time (HH:mm format)
+  formatTimeLocal: (utcTimestamp) => {
+    if (!utcTimestamp) return '--:--';
+    try {
+      const date = new Date(utcTimestamp);
+      // Check if valid date
+      if (isNaN(date.getTime())) return '--:--';
+      
+      // Use Intl.DateTimeFormat for consistent timezone handling
+      return new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: DateTimeHelpers.getUserTimezone()
+      }).format(date);
+    } catch {
+      return '--:--';
+    }
+  },
+  
+  // Format UTC timestamp to local date (for display)
+  formatDateLocal: (utcTimestamp, options = {}) => {
+    if (!utcTimestamp) return '';
+    try {
+      const date = new Date(utcTimestamp);
+      if (isNaN(date.getTime())) return '';
+      
+      const defaultOptions = {
+        timeZone: DateTimeHelpers.getUserTimezone(),
+        ...options
+      };
+      
+      return new Intl.DateTimeFormat('en-US', defaultOptions).format(date);
+    } catch {
+      return '';
+    }
+  },
+  
+  // Format to full datetime (for debugging/display)
+  formatDateTimeLocal: (utcTimestamp) => {
+    if (!utcTimestamp) return '';
+    try {
+      const date = new Date(utcTimestamp);
+      if (isNaN(date.getTime())) return '';
+      
+      return new Intl.DateTimeFormat('en-US', {
+        timeZone: DateTimeHelpers.getUserTimezone(),
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(date);
+    } catch {
+      return '';
+    }
+  }
+};
+
 function App() {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
