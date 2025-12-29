@@ -149,6 +149,35 @@ logger.info(f"STRIPE_API_KEY: {'Set' if STRIPE_API_KEY else 'NOT SET'}")
 logger.info(f"REQUIRE_EMAIL_VERIFICATION: {REQUIRE_EMAIL_VERIFICATION}")
 logger.info("==================================")
 
+
+# ==================== TIMESTAMP HELPERS ====================
+def ensure_utc_timestamp(ts_str: str) -> str:
+    """Ensure timestamp string has UTC indicator (Z suffix) for proper JS parsing.
+    
+    Timestamps without timezone info are ambiguous - JS may treat them as local time.
+    This ensures all timestamps are properly marked as UTC.
+    """
+    if not ts_str:
+        return ts_str
+    # If already has timezone indicator, return as-is
+    if ts_str.endswith('Z') or '+' in ts_str[-6:]:
+        return ts_str
+    # Add Z suffix to indicate UTC
+    return ts_str + 'Z'
+
+
+def normalize_entry_timestamps(entry: dict) -> dict:
+    """Normalize all timestamp fields in a diary entry to have UTC indicator."""
+    if not entry:
+        return entry
+    # Fields that contain timestamps
+    timestamp_fields = ['created_at', 'updated_at', 'logged_at']
+    for field in timestamp_fields:
+        if field in entry and entry[field]:
+            entry[field] = ensure_utc_timestamp(str(entry[field]))
+    return entry
+
+
 # ==================== MODELS ====================
 
 class UserRegister(BaseModel):
