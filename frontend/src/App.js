@@ -5854,12 +5854,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                 style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '8px', gap: '4px' }}
                               >
                                 <input
+                                  ref={editInputRef}
                                   type="number"
                                   inputMode="decimal"
                                   value={editGrams}
                                   onChange={(e) => setEditGrams(e.target.value)}
                                   className="edit-grams-input"
-                                  autoFocus
                                   style={{ width: '60px', padding: '4px 8px', fontSize: '13px' }}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
