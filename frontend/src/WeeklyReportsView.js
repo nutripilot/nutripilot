@@ -568,6 +568,19 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
           </h1>
         </div>
         
+        {/* Consistency Summary (text-only) */}
+        <div style={{ 
+          textAlign: 'center',
+          padding: '8px 0 16px 0',
+          fontSize: '14px',
+          color: 'var(--text-secondary)'
+        }}>
+          {report.consistency?.days_logged === 0 
+            ? 'No days logged this week.'
+            : `Logged ${report.consistency?.days_logged || 0}/7 days this week`
+          }
+        </div>
+        
         {/* Week summary sentence */}
         <div style={{ 
           fontSize: '14px', 
