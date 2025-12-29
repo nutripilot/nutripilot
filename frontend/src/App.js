@@ -5333,6 +5333,143 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Daily Timeline / History View */}
+      {diaryData?.entries?.length > 0 && (
+        <div style={{
+          background: 'white',
+          border: '1px solid #E5E7EB',
+          borderRadius: '12px',
+          padding: '20px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          marginTop: '24px'
+        }}>
+          <h3 style={{
+            fontSize: '15px',
+            fontWeight: '600',
+            color: 'var(--text-primary)',
+            margin: '0 0 16px 0'
+          }}>
+            Timeline
+          </h3>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+            {[...diaryData.entries]
+              .sort((a, b) => {
+                const timeA = a.created_at || a.date || '';
+                const timeB = b.created_at || b.date || '';
+                return timeA.localeCompare(timeB);
+              })
+              .map((entry, index, arr) => {
+                // Parse time from created_at
+                const createdAt = entry.created_at ? new Date(entry.created_at) : null;
+                const timeStr = createdAt 
+                  ? createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+                  : '--:--';
+                
+                const isLast = index === arr.length - 1;
+                
+                return (
+                  <div 
+                    key={entry.entry_id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '12px',
+                      paddingBottom: isLast ? '0' : '12px',
+                      borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
+                    }}
+                  >
+                    {/* Time column */}
+                    <div style={{
+                      minWidth: '45px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      color: 'var(--text-muted)',
+                      paddingTop: '2px'
+                    }}>
+                      {timeStr}
+                    </div>
+                    
+                    {/* Content column */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: '8px'
+                      }}>
+                        <span style={{
+                          fontSize: '14px',
+                          fontWeight: '500',
+                          color: 'var(--text-primary)',
+                          lineHeight: '1.4',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
+                          {entry.custom_food_name || entry.food_id || entry.food_name}
+                        </span>
+                        <span style={{
+                          fontSize: '14px',
+                          fontWeight: '600',
+                          color: 'var(--text-primary)',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {Math.round(entry.calories)} kcal
+                        </span>
+                      </div>
+                      
+                      {/* Macros (subtle) */}
+                      <div style={{
+                        fontSize: '12px',
+                        color: 'var(--text-muted)',
+                        marginTop: '2px',
+                        display: 'flex',
+                        gap: '8px'
+                      }}>
+                        <span>P: {Math.round(entry.protein)}g</span>
+                        <span>C: {Math.round(entry.carbs)}g</span>
+                        <span>F: {Math.round(entry.fats)}g</span>
+                      </div>
+                    </div>
+                    
+                    {/* Edit/Delete actions */}
+                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                      <button
+                        onClick={() => handleEditEntry(entry)}
+                        title="Edit"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '4px 6px',
+                          cursor: 'pointer',
+                          fontSize: '12px',
+                          color: 'var(--text-muted)'
+                        }}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        onClick={() => handleDeleteEntry(entry.entry_id)}
+                        title="Delete"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '4px 6px',
+                          cursor: 'pointer',
+                          fontSize: '14px',
+                          color: 'var(--text-muted)'
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {/* Meal Picker Modal - for global Add Food */}
       {showMealPicker && (
         <div className="modal-overlay" onClick={() => setShowMealPicker(false)}>
