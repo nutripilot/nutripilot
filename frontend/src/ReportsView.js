@@ -180,7 +180,7 @@ const ConsistencySection = ({ data }) => (
   </Card>
 );
 
-const WeightProgressSection = ({ data, unitsSystem, bmi }) => {
+const WeightProgressSection = ({ data, unitsSystem, bmi, bodyFat }) => {
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return '—';
     if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
@@ -231,6 +231,17 @@ const WeightProgressSection = ({ data, unitsSystem, bmi }) => {
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>BMI</div>
             <div style={{ fontSize: '20px', fontWeight: '700' }}>{bmi.value}</div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{bmi.category}</div>
+          </div>
+        )}
+        {bodyFat && (
+          <div style={{
+            padding: '12px 20px',
+            borderRadius: '8px',
+            backgroundColor: '#f3f4f6'
+          }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Body Fat</div>
+            <div style={{ fontSize: '20px', fontWeight: '700' }}>{bodyFat.value_percent}%</div>
+            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{bodyFat.source}</div>
           </div>
         )}
       </div>
