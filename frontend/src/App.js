@@ -506,12 +506,12 @@ function SharedNutritionistView({ shareToken }) {
             )}
           </>
         ) : activeTab === 'weekly' && weeklyReport ? (
-          <div style={{ background: 'white', borderRadius: '12px', padding: '20px', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'default' }}>
+          <div style={{ background: 'white', borderRadius: '12px', padding: '20px' }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Weekly Report</h3>
             
-            {/* Overview (Read-Only) */}
+            {/* Overview */}
             {weeklyReport.overview && (
-              <div style={{ marginBottom: '20px', pointerEvents: 'none' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '4px' }}>Overview</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '12px' }}>
                   <div style={{ textAlign: 'center', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px' }}>
@@ -526,9 +526,9 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Consistency (Read-Only) */}
+            {/* Consistency */}
             {weeklyReport.consistency && (
-              <div style={{ marginBottom: '20px', pointerEvents: 'none' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <div style={{ fontSize: '14px', color: 'var(--text-secondary)', textAlign: 'center' }}>
                   Logged {weeklyReport.consistency.days_logged}/7 days
                 </div>
