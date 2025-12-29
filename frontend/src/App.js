@@ -365,7 +365,7 @@ function SharedNutritionistView({ shareToken }) {
               </button>
             </div>
 
-            {/* Consistency Summary */}
+            {/* Consistency Summary (Read-Only) */}
             <div style={{
               textAlign: 'center',
               padding: '12px',
@@ -373,7 +373,11 @@ function SharedNutritionistView({ shareToken }) {
               color: 'var(--text-secondary)',
               background: 'white',
               borderRadius: '12px',
-              marginBottom: '16px'
+              marginBottom: '16px',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              cursor: 'default',
+              pointerEvents: 'none'
             }}>
               {data.week_consistency?.days_logged === 0 
                 ? 'No days logged this week yet.'
