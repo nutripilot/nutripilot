@@ -788,6 +788,28 @@ export function ReportsView({ token, user, setCurrentView }) {
         <PatternsSection data={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
         
+        {/* Daily Notes Section - only show if notes exist */}
+        {report.daily_notes && report.daily_notes.length > 0 && (
+          <Card title="📝 Your Notes This Month">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '300px', overflowY: 'auto' }}>
+              {report.daily_notes.map((note, i) => (
+                <div key={i} style={{
+                  padding: '10px 12px',
+                  background: 'var(--bg-secondary, #f8fafc)',
+                  borderRadius: '8px'
+                }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    {new Date(note.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </div>
+                  <div style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.4' }}>
+                    {note.note_text}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+        
         <div style={{ 
           textAlign: 'center', 
           padding: '20px', 
