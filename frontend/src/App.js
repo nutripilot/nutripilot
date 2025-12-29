@@ -535,9 +535,9 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Macro Balance (Read-Only) */}
+            {/* Macro Balance */}
             {weeklyReport.macro_balance && (
-              <div style={{ marginBottom: '20px', pointerEvents: 'none' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>Macro Averages</div>
                 <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '13px' }}>Protein: {weeklyReport.macro_balance.avg_protein}g</span>
@@ -547,9 +547,9 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Daily Notes (Read-Only) */}
+            {/* Daily Notes */}
             {weeklyReport.daily_notes && weeklyReport.daily_notes.length > 0 && (
-              <div style={{ pointerEvents: 'none' }}>
+              <div>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>Notes</div>
                 {weeklyReport.daily_notes.map((note, i) => (
                   <div key={i} style={{
@@ -568,7 +568,7 @@ function SharedNutritionistView({ shareToken }) {
             )}
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)', userSelect: 'none', pointerEvents: 'none' }}>
+          <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
             No data available
           </div>
         )}
