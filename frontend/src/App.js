@@ -4989,7 +4989,20 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
     // Dismiss edit hint after first use
     dismissEditHint();
+    // Focus will be handled by useEffect after render
   };
+
+  // Focus edit input when editingEntry changes (explicit edit action only)
+  useEffect(() => {
+    if (editingEntry && editInputRef.current) {
+      // Small delay to ensure DOM is ready on iOS Safari
+      const timer = setTimeout(() => {
+        editInputRef.current?.focus();
+        editInputRef.current?.select();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [editingEntry]);
 
   const handleSaveEdit = async (entryId) => {
     // Prevent double-saving (from Enter + onBlur firing together)
