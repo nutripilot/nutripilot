@@ -6073,28 +6073,20 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       paddingBottom: isLast ? '0' : '12px',
                       borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
                     }}
-                    onFocusCapture={(e) => {
-                      if (!e.target.closest('[data-allow-focus="true"]')) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        e.target.blur?.();
-                      }
-                    }}
                   >
-                    {/* Time column - non-interactive */}
+                    {/* Time column */}
                     <div style={{
                       minWidth: '45px',
                       fontSize: '13px',
                       fontWeight: '500',
                       color: 'var(--text-muted)',
-                      paddingTop: '2px',
-                      pointerEvents: 'none'
+                      paddingTop: '2px'
                     }}>
                       {timeStr}
                     </div>
                     
-                    {/* Content column - non-interactive */}
-                    <div style={{ flex: 1, minWidth: 0, pointerEvents: 'none' }}>
+                    {/* Content column */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -6133,40 +6125,6 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         <span>C: {Math.round(entry.carbs)}g</span>
                         <span>F: {Math.round(entry.fats)}g</span>
                       </div>
-                    </div>
-                    
-                    {/* Edit/Delete actions - ONLY these are interactive */}
-                    <div data-allow-focus="true" style={{ display: 'flex', gap: '4px', alignItems: 'center', pointerEvents: 'auto' }}>
-                      <button
-                        data-allow-focus="true"
-                        onClick={() => handleEditEntry(entry)}
-                        title="Edit"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '4px 6px',
-                          cursor: 'pointer',
-                          fontSize: '12px',
-                          color: 'var(--text-muted)'
-                        }}
-                      >
-                        ✎
-                      </button>
-                      <button
-                        data-allow-focus="true"
-                        onClick={() => handleDeleteEntry(entry.entry_id)}
-                        title="Delete"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '4px 6px',
-                          cursor: 'pointer',
-                          fontSize: '14px',
-                          color: 'var(--text-muted)'
-                        }}
-                      >
-                        ×
-                      </button>
                     </div>
                   </div>
                 );
