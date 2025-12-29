@@ -7311,6 +7311,154 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           </div>
         </form>
       </div>
+      
+      {/* Body Fat Modal */}
+      {showBodyFatModal && (
+        <div className="modal-overlay" onClick={() => setShowBodyFatModal(false)}>
+          <div 
+            className="modal-content" 
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '360px',
+              padding: '24px',
+              borderRadius: '16px'
+            }}
+          >
+            <h3 style={{ 
+              margin: '0 0 20px 0', 
+              fontSize: '17px', 
+              fontWeight: '600',
+              color: 'var(--text-primary)',
+              textAlign: 'center'
+            }}>
+              {bodyFat ? 'Update Body Fat' : 'Add Body Fat'}
+            </h3>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ 
+                display: 'block', 
+                fontSize: '13px', 
+                fontWeight: '500', 
+                color: 'var(--text-secondary)',
+                marginBottom: '6px'
+              }}>
+                Body Fat %
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="1"
+                max="70"
+                value={bodyFatForm.value_percent}
+                onChange={(e) => setBodyFatForm({ ...bodyFatForm, value_percent: e.target.value })}
+                placeholder="e.g. 18.5"
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '8px',
+                  fontSize: '15px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ 
+                display: 'block', 
+                fontSize: '13px', 
+                fontWeight: '500', 
+                color: 'var(--text-secondary)',
+                marginBottom: '6px'
+              }}>
+                Measurement Method
+              </label>
+              <select
+                value={bodyFatForm.source}
+                onChange={(e) => setBodyFatForm({ ...bodyFatForm, source: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '8px',
+                  fontSize: '15px',
+                  boxSizing: 'border-box',
+                  background: 'white'
+                }}
+              >
+                <option value="DEXA">DEXA Scan</option>
+                <option value="InBody">InBody / BIA</option>
+                <option value="Caliper">Caliper (Skinfold)</option>
+                <option value="Estimate">Estimate</option>
+              </select>
+            </div>
+            
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ 
+                display: 'block', 
+                fontSize: '13px', 
+                fontWeight: '500', 
+                color: 'var(--text-secondary)',
+                marginBottom: '6px'
+              }}>
+                Date of Measurement
+              </label>
+              <input
+                type="date"
+                value={bodyFatForm.measured_at}
+                onChange={(e) => setBodyFatForm({ ...bodyFatForm, measured_at: e.target.value })}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '8px',
+                  fontSize: '15px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+            
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setShowBodyFatModal(false)}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '8px',
+                  background: 'white',
+                  color: 'var(--text-secondary)',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveBodyFat}
+                disabled={savingBodyFat}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  border: 'none',
+                  borderRadius: '8px',
+                  background: 'var(--brand-primary)',
+                  color: 'white',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: savingBodyFat ? 'wait' : 'pointer',
+                  opacity: savingBodyFat ? 0.7 : 1
+                }}
+              >
+                {savingBodyFat ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
