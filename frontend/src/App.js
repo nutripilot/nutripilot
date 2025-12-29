@@ -4322,10 +4322,64 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         const data = await response.json();
         setDiaryData(data);
       }
+      
+      // Load daily note for this date
+      const noteResponse = await fetch(`${API_URL}/api/daily-notes/${date}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (noteResponse.ok) {
+        const noteData = await noteResponse.json();
+        const noteText = noteData.note?.note_text || '';
+        setDailyNote(noteText);
+        setSavedNote(noteText);
+      } else {
+        setDailyNote('');
+        setSavedNote('');
+      }
     } catch (err) {
       console.error('Error loading diary:', err);
     } finally {
       setLoading(false);
+    }
+  };
+  
+  // Save daily note
+  const saveDailyNote = async () => {
+    if (dailyNote === savedNote) return; // No changes
+    
+    setSavingNote(true);
+    try {
+      if (dailyNote.trim()) {
+        const response = await fetch(`${API_URL}/api/daily-notes`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            date: selectedDate,
+            note_text: dailyNote.trim()
+          })
+        });
+        
+        if (response.ok) {
+          setSavedNote(dailyNote.trim());
+          toast.success('Note saved');
+        }
+      } else if (savedNote) {
+        // Delete note if cleared
+        await fetch(`${API_URL}/api/daily-notes/${selectedDate}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        setSavedNote('');
+        toast.success('Note removed');
+      }
+    } catch (err) {
+      console.error('Error saving note:', err);
+      toast.error('Failed to save note');
+    } finally {
+      setSavingNote(false);
     }
   };
 
