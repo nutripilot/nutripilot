@@ -6946,6 +6946,17 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         const bodyFatData = await bodyFatResponse.json();
         setBodyFat(bodyFatData.current);
       }
+      
+      // Fetch Share Settings
+      const shareResponse = await fetch(`${API_URL}/api/share/settings`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (shareResponse.ok) {
+        const shareData = await shareResponse.json();
+        setShareEnabled(shareData.enabled);
+        setShareUrl(shareData.share_url || '');
+        setShareToken(shareData.token || '');
+      }
     } catch (err) {
       toast.error('Failed to load profile');
     } finally {
