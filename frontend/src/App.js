@@ -148,6 +148,404 @@ const DateTimeHelpers = {
   }
 };
 
+// ==================== SHARED VIEW (Nutritionist - Read-Only) ====================
+function SharedNutritionistView({ shareToken }) {
+  const [data, setData] = useState(null);
+  const [weeklyReport, setWeeklyReport] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('daily'); // daily, weekly, monthly
+  const [userName, setUserName] = useState('');
+
+  // Load daily data
+  const loadDailyData = async (date) => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/public/shared/${shareToken}?date=${date}`);
+      if (response.ok) {
+        const result = await response.json();
+        setData(result);
+        setUserName(result.user_name || 'User');
+        setError(null);
+      } else {
+        const err = await response.json();
+        setError(err.detail || 'Failed to load data');
+      }
+    } catch (err) {
+      setError('Failed to connect');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load weekly report
+  const loadWeeklyReport = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/public/shared/${shareToken}/weekly`);
+      if (response.ok) {
+        const result = await response.json();
+        setWeeklyReport(result.report);
+      }
+    } catch (err) {
+      console.error('Error loading weekly report:', err);
+    }
+  };
+
+  useEffect(() => {
+    loadDailyData(selectedDate);
+  }, [selectedDate, shareToken]);
+
+  useEffect(() => {
+    if (activeTab === 'weekly') {
+      loadWeeklyReport();
+    }
+  }, [activeTab]);
+
+  if (error) {
+    return (
+      <div style={{ 
+        minHeight: '100vh', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        background: 'var(--bg-secondary, #f8fafc)',
+        padding: '20px'
+      }}>
+        <div style={{ 
+          background: 'white', 
+          padding: '40px', 
+          borderRadius: '16px',
+          textAlign: 'center',
+          maxWidth: '400px'
+        }}>
+          <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔒</div>
+          <h2 style={{ margin: '0 0 8px 0', color: 'var(--text-primary)' }}>Access Denied</h2>
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ 
+      minHeight: '100vh', 
+      background: 'var(--bg-secondary, #f8fafc)',
+      padding: '20px'
+    }}>
+      <ToastContainer />
+      
+      {/* Header */}
+      <div style={{
+        maxWidth: '800px',
+        margin: '0 auto 24px auto',
+        background: 'white',
+        borderRadius: '16px',
+        padding: '20px 24px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Shared Nutrition Data
+            </div>
+            <h1 style={{ margin: '4px 0 0 0', fontSize: '20px', fontWeight: '600', color: 'var(--text-primary)' }}>
+              {userName}'s Nutrition Log
+            </h1>
+          </div>
+          <div style={{
+            padding: '6px 12px',
+            background: '#dbeafe',
+            borderRadius: '20px',
+            fontSize: '12px',
+            fontWeight: '500',
+            color: '#1e40af'
+          }}>
+            Read-Only View
+          </div>
+        </div>
+      </div>
+
+      {/* Tab Navigation */}
+      <div style={{
+        maxWidth: '800px',
+        margin: '0 auto 20px auto',
+        display: 'flex',
+        gap: '8px'
+      }}>
+        {['daily', 'weekly'].map(tab => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              padding: '10px 20px',
+              border: 'none',
+              borderRadius: '10px',
+              background: activeTab === tab ? 'var(--brand-primary)' : 'white',
+              color: activeTab === tab ? 'white' : 'var(--text-secondary)',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: 'pointer',
+              textTransform: 'capitalize'
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
+            Loading...
+          </div>
+        ) : activeTab === 'daily' && data ? (
+          <>
+            {/* Date Picker */}
+            <div style={{ 
+              background: 'white', 
+              borderRadius: '12px', 
+              padding: '16px', 
+              marginBottom: '16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px'
+            }}>
+              <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Date:</span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  fontSize: '14px'
+                }}
+              />
+            </div>
+
+            {/* Consistency Summary */}
+            <div style={{
+              textAlign: 'center',
+              padding: '12px',
+              fontSize: '13px',
+              color: 'var(--text-secondary)',
+              background: 'white',
+              borderRadius: '12px',
+              marginBottom: '16px'
+            }}>
+              {data.week_consistency?.days_logged === 0 
+                ? 'No days logged this week yet.'
+                : `Logged ${data.week_consistency?.days_logged || 0}/7 days this week`
+              }
+            </div>
+
+            {/* Daily Totals */}
+            <div style={{
+              background: 'white',
+              borderRadius: '12px',
+              padding: '20px',
+              marginBottom: '16px'
+            }}>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Daily Totals</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '12px' }}>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)' }}>
+                    {Math.round(data.totals?.calories || 0)}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Calories</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '600', color: '#ef4444' }}>
+                    {Math.round(data.totals?.protein || 0)}g
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Protein</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '600', color: '#3b82f6' }}>
+                    {Math.round(data.totals?.carbs || 0)}g
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Carbs</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '600', color: '#eab308' }}>
+                    {Math.round(data.totals?.fats || 0)}g
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Fats</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '600', color: '#22c55e' }}>
+                    {Math.round(data.totals?.fiber || 0)}g
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Fiber</div>
+                </div>
+              </div>
+              {data.calorie_target && (
+                <div style={{ marginTop: '12px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Target: {data.calorie_target} cal
+                </div>
+              )}
+            </div>
+
+            {/* Timeline */}
+            {data.entries && data.entries.length > 0 && (
+              <div style={{
+                background: 'white',
+                borderRadius: '12px',
+                padding: '20px',
+                marginBottom: '16px'
+              }}>
+                <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Timeline</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+                  {[...data.entries]
+                    .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
+                    .map((entry, index, arr) => {
+                      const timeStr = DateTimeHelpers.formatTimeLocal(entry.created_at);
+                      const isLast = index === arr.length - 1;
+                      return (
+                        <div key={entry.entry_id || index} style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '12px',
+                          paddingBottom: isLast ? '0' : '12px',
+                          borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
+                        }}>
+                          <div style={{ minWidth: '45px', fontSize: '13px', fontWeight: '500', color: 'var(--text-muted)' }}>
+                            {timeStr}
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>
+                                {entry.custom_food_name || entry.food_id || entry.food_name}
+                              </span>
+                              <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
+                                {Math.round(entry.calories)} kcal
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                              P: {Math.round(entry.protein)}g · C: {Math.round(entry.carbs)}g · F: {Math.round(entry.fats)}g
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {/* Daily Note */}
+            {data.daily_note?.note_text && (
+              <div style={{
+                background: 'white',
+                borderRadius: '12px',
+                padding: '20px',
+                marginBottom: '16px'
+              }}>
+                <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '600' }}>Daily Note</h3>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                  "{data.daily_note.note_text}"
+                </p>
+              </div>
+            )}
+
+            {/* Empty State */}
+            {(!data.entries || data.entries.length === 0) && (
+              <div style={{
+                background: 'white',
+                borderRadius: '12px',
+                padding: '40px',
+                textAlign: 'center',
+                color: 'var(--text-muted)'
+              }}>
+                No food logged for this date.
+              </div>
+            )}
+          </>
+        ) : activeTab === 'weekly' && weeklyReport ? (
+          <div style={{ background: 'white', borderRadius: '12px', padding: '20px' }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Weekly Report</h3>
+            
+            {/* Overview */}
+            {weeklyReport.overview && (
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '4px' }}>Overview</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '12px' }}>
+                  <div style={{ textAlign: 'center', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '20px', fontWeight: '700' }}>{weeklyReport.overview.avg_calories}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Avg Calories</div>
+                  </div>
+                  <div style={{ textAlign: 'center', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '20px', fontWeight: '700' }}>{weeklyReport.overview.total_entries}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Total Entries</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Consistency */}
+            {weeklyReport.consistency && (
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ fontSize: '14px', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                  Logged {weeklyReport.consistency.days_logged}/7 days
+                </div>
+              </div>
+            )}
+
+            {/* Macro Balance */}
+            {weeklyReport.macro_balance && (
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>Macro Averages</div>
+                <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '13px' }}>Protein: {weeklyReport.macro_balance.avg_protein}g</span>
+                  <span style={{ fontSize: '13px' }}>Carbs: {weeklyReport.macro_balance.avg_carbs}g</span>
+                  <span style={{ fontSize: '13px' }}>Fats: {weeklyReport.macro_balance.avg_fats}g</span>
+                </div>
+              </div>
+            )}
+
+            {/* Daily Notes */}
+            {weeklyReport.daily_notes && weeklyReport.daily_notes.length > 0 && (
+              <div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>Notes</div>
+                {weeklyReport.daily_notes.map((note, i) => (
+                  <div key={i} style={{
+                    padding: '10px 12px',
+                    background: 'var(--bg-secondary)',
+                    borderRadius: '8px',
+                    marginBottom: '8px'
+                  }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      {new Date(note.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                    </div>
+                    <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{note.note_text}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
+            No data available
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div style={{
+        maxWidth: '800px',
+        margin: '24px auto 0 auto',
+        textAlign: 'center',
+        fontSize: '11px',
+        color: 'var(--text-muted)'
+      }}>
+        Powered by NutriPilot · This is a read-only view
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
