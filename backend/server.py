@@ -5160,6 +5160,16 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
     if weight_trend.get("end_weight_kg") and height_cm:
         bmi = calculate_bmi(weight_trend["end_weight_kg"], height_cm)
     
+    # Get body fat data (if exists)
+    body_fat = None
+    body_fat_percent = profile.get("body_fat_percent")
+    if body_fat_percent:
+        body_fat = {
+            "value_percent": body_fat_percent,
+            "source": profile.get("body_fat_source"),
+            "measured_at": profile.get("body_fat_measured_at")
+        }
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -5173,7 +5183,8 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "patterns": patterns,
         "recommendations": recommendations,
         "source_months": source_months,
-        "bmi": bmi
+        "bmi": bmi,
+        "body_fat": body_fat
     }
     
     return snapshot
