@@ -482,16 +482,19 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Daily Note */}
+            {/* Daily Note (Read-Only) */}
             {data.daily_note?.note_text && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '20px',
-                marginBottom: '16px'
+                marginBottom: '16px',
+                userSelect: 'none',
+                WebkitUserSelect: 'none',
+                cursor: 'default'
               }}>
                 <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '600' }}>Daily Note</h3>
-                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5', pointerEvents: 'none' }}>
                   "{data.daily_note.note_text}"
                 </p>
               </div>
