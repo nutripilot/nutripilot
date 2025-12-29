@@ -6856,6 +6856,12 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     measured_at: new Date().toISOString().split('T')[0]
   });
   const [savingBodyFat, setSavingBodyFat] = useState(false);
+  
+  // Share Link state
+  const [shareEnabled, setShareEnabled] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
+  const [shareToken, setShareToken] = useState('');
+  const [loadingShare, setLoadingShare] = useState(false);
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
