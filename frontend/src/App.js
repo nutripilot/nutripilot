@@ -5434,10 +5434,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 return timeA.localeCompare(timeB);
               })
               .map((entry, index, arr) => {
-                // Parse time from created_at
-                const createdAt = entry.created_at ? new Date(entry.created_at) : null;
-                const timeStr = createdAt 
-                  ? createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+                // Format time using timezone-aware helper
+                const timeStr = DateTimeHelpers.formatTimeLocal(entry.created_at);
                   : '--:--';
                 
                 const isLast = index === arr.length - 1;
