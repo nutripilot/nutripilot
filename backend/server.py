@@ -4891,6 +4891,15 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
             "measured_at": profile.get("body_fat_measured_at")
         }
     
+    # Get daily notes for the week
+    notes = await db.daily_notes.find(
+        {
+            "user_id": user_id,
+            "date": {"$gte": week_start, "$lte": week_end}
+        },
+        {"_id": 0, "user_id": 0}
+    ).sort("date", 1).to_list(length=7)
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -4904,7 +4913,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         "weight_change": weight_change,
         "recommendations": recommendations,
         "bmi": bmi,
-        "body_fat": body_fat
+        "body_fat": body_fat,
+        "daily_notes": notes
     }
     
     return snapshot
