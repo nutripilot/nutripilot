@@ -208,6 +208,10 @@ class UserProfile(BaseModel):
 
 class MealPlanRequest(BaseModel):
     date: str  # YYYY-MM-DD
+
+class DailyNoteCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    note_text: str = Field(..., max_length=200, description="Daily note text (max 200 chars)")
     regenerate: bool = False
 
 class SwapMealRequest(BaseModel):
