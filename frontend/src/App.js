@@ -6531,10 +6531,61 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
         const meData = await meResponse.json();
         setBmi(meData.bmi);
       }
+      
+      // Fetch Body Fat
+      const bodyFatResponse = await fetch(`${API_URL}/api/body-fat`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (bodyFatResponse.ok) {
+        const bodyFatData = await bodyFatResponse.json();
+        setBodyFat(bodyFatData.current);
+      }
     } catch (err) {
       toast.error('Failed to load profile');
     } finally {
       setLoading(false);
+    }
+  };
+  
+  // Save Body Fat
+  const handleSaveBodyFat = async () => {
+    if (!bodyFatForm.value_percent || bodyFatForm.value_percent < 1 || bodyFatForm.value_percent > 70) {
+      toast.error('Body fat must be between 1% and 70%');
+      return;
+    }
+    
+    setSavingBodyFat(true);
+    try {
+      const response = await fetch(`${API_URL}/api/body-fat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          value_percent: parseFloat(bodyFatForm.value_percent),
+          source: bodyFatForm.source,
+          measured_at: bodyFatForm.measured_at
+        })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setBodyFat({
+          value_percent: data.value_percent,
+          source: data.source,
+          measured_at: data.measured_at
+        });
+        setShowBodyFatModal(false);
+        toast.success('Body fat saved');
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to save body fat');
+      }
+    } catch (err) {
+      toast.error('Failed to save body fat');
+    } finally {
+      setSavingBodyFat(false);
     }
   };
 
