@@ -365,7 +365,7 @@ function SharedNutritionistView({ shareToken }) {
               </button>
             </div>
 
-            {/* Consistency Summary (Read-Only) */}
+            {/* Consistency Summary */}
             <div style={{
               textAlign: 'center',
               padding: '12px',
@@ -373,11 +373,7 @@ function SharedNutritionistView({ shareToken }) {
               color: 'var(--text-secondary)',
               background: 'white',
               borderRadius: '12px',
-              marginBottom: '16px',
-              userSelect: 'none',
-              WebkitUserSelect: 'none',
-              cursor: 'default',
-              pointerEvents: 'none'
+              marginBottom: '16px'
             }}>
               {data.week_consistency?.days_logged === 0 
                 ? 'No days logged this week yet.'
@@ -385,18 +381,15 @@ function SharedNutritionistView({ shareToken }) {
               }
             </div>
 
-            {/* Daily Totals (Read-Only) */}
+            {/* Daily Totals */}
             <div style={{
               background: 'white',
               borderRadius: '12px',
               padding: '20px',
-              marginBottom: '16px',
-              userSelect: 'none',
-              WebkitUserSelect: 'none',
-              cursor: 'default'
+              marginBottom: '16px'
             }}>
               <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Daily Totals</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '12px', pointerEvents: 'none' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '12px' }}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)' }}>
                     {Math.round(data.totals?.calories || 0)}
