@@ -5817,195 +5817,193 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     </div>
                   ) : (
                     mealEntries.map((entry) => (
-                      <div key={entry.entry_id} className="food-entry-card" style={{
-                        backgroundColor: 'white',
-                        borderRadius: '8px',
-                        padding: '16px',
-                        marginBottom: '8px',
-                        border: '1px solid var(--border-color)',
-                        WebkitTapHighlightColor: 'transparent',
-                        touchAction: 'manipulation',
-                        userSelect: 'none',
-                        WebkitUserSelect: 'none',
-                        pointerEvents: 'none'
-                      }}
-                      tabIndex={-1}
+                      <div 
+                        key={entry.entry_id} 
+                        className="food-entry-card" 
+                        style={{
+                          backgroundColor: 'white',
+                          borderRadius: '8px',
+                          padding: '16px',
+                          marginBottom: '8px',
+                          border: '1px solid var(--border-color)',
+                          position: 'relative'
+                        }}
                       >
-                        {/* Row 1: Food name + Delete button */}
-                        <div style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'flex-start',
-                          marginBottom: '6px'
-                        }}>
-                          <div style={{ flex: 1, paddingRight: '12px' }}>
-                            <span style={{
-                              fontWeight: '600',
-                              fontSize: '15px',
-                              color: 'var(--text-primary)',
-                              lineHeight: '1.4'
-                            }}>
-                              {entry.custom_food_name || entry.food_id || entry.food_name}
-                            </span>
-                            {editingEntry === entry.entry_id ? (
-                              <form 
-                                className="edit-grams-inline"
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  handleSaveEdit(entry.entry_id);
-                                }}
-                                style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '8px', gap: '4px', pointerEvents: 'auto' }}
-                              >
-                                <input
-                                  ref={editInputRef}
-                                  type="number"
-                                  inputMode="decimal"
-                                  value={editGrams}
-                                  onChange={(e) => setEditGrams(e.target.value)}
-                                  className="edit-grams-input"
-                                  style={{ width: '60px', padding: '4px 8px', fontSize: '13px' }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      handleSaveEdit(entry.entry_id);
-                                    }
-                                  }}
-                                  onBlur={() => {
-                                    if (!isSavingEdit && editGrams) {
-                                      handleSaveEdit(entry.entry_id);
-                                    }
-                                  }}
-                                />
-                                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{UnitConversions.getFoodUnit(unitsSystem)}</span>
-                                <button 
-                                  type="submit"
-                                  className="btn-save-edit"
-                                  disabled={isSavingEdit}
-                                  style={{ padding: '2px 6px', fontSize: '12px' }}
-                                >
-                                  {isSavingEdit ? '...' : '✓'}
-                                </button>
-                                <button 
-                                  type="button"
-                                  className="btn-cancel-edit"
-                                  onClick={handleCancelEdit}
-                                  style={{ padding: '2px 6px', fontSize: '12px' }}
-                                >
-                                  ✕
-                                </button>
-                              </form>
-                            ) : (
-                              entry.grams > 0 && (
-                                <span 
-                                  onClick={() => handleEditEntry(entry)}
-                                  title="Click to edit"
-                                  style={{
-                                    marginLeft: '8px',
-                                    fontSize: '13px',
-                                    color: 'var(--text-secondary)',
-                                    cursor: 'pointer',
-                                    pointerEvents: 'auto'
-                                  }}
-                                >
+                        {/* Non-interactive content layer */}
+                        <div 
+                          style={{
+                            pointerEvents: 'none',
+                            userSelect: 'none',
+                            WebkitUserSelect: 'none',
+                            WebkitTouchCallout: 'none',
+                            WebkitTapHighlightColor: 'transparent'
+                          }}
+                          onTouchStart={(e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {/* Row 1: Food name */}
+                          <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            marginBottom: '6px'
+                          }}>
+                            <div style={{ flex: 1, paddingRight: '60px' }}>
+                              <span style={{
+                                fontWeight: '600',
+                                fontSize: '15px',
+                                color: 'var(--text-primary)',
+                                lineHeight: '1.4'
+                              }}>
+                                {entry.custom_food_name || entry.food_id || entry.food_name}
+                              </span>
+                              {editingEntry !== entry.entry_id && entry.grams > 0 && (
+                                <span style={{
+                                  marginLeft: '8px',
+                                  fontSize: '13px',
+                                  color: 'var(--text-secondary)'
+                                }}>
                                   ({UnitConversions.displayFoodAmount(entry.grams, unitsSystem)})
                                 </span>
-                              )
-                            )}
+                              )}
+                            </div>
                           </div>
-                          <button
-                            onClick={() => handleDeleteEntry(entry.entry_id)}
-                            title="Delete"
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              padding: '4px 8px',
-                              cursor: 'pointer',
-                              fontSize: '18px',
-                              color: 'var(--text-secondary)',
-                              pointerEvents: 'auto',
-                              lineHeight: '1'
-                            }}
-                          >
-                            ×
-                          </button>
+                          
+                          {/* Row 2: Calories + meal label (display only) */}
+                          <div style={{
+                            fontSize: '13px',
+                            color: 'var(--text-secondary)',
+                            marginBottom: '8px',
+                            lineHeight: '1.4'
+                          }}>
+                            <span>{Math.round(entry.calories)} kcal</span>
+                            <span style={{ color: '#d1d5db', margin: '0 8px' }}>•</span>
+                            <span>{(entry.meal_type || 'snack').charAt(0).toUpperCase() + (entry.meal_type || 'snack').slice(1)}</span>
+                          </div>
+                          
+                          {/* Row 3: Macros */}
+                          <div style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '12px',
+                            fontSize: '13px',
+                            color: '#6b7280',
+                            lineHeight: '1.5'
+                          }}>
+                            <span>Protein: {Math.round(entry.protein)}g</span>
+                            <span>Carbs: {Math.round(entry.carbs)}g</span>
+                            <span>Fats: {Math.round(entry.fats)}g</span>
+                            {entry.fiber > 0 && <span>Fiber: {Math.round(entry.fiber)}g</span>}
+                          </div>
                         </div>
-                        
-                        {/* Row 2: Calories + tappable meal label */}
+
+                        {/* Interactive elements - absolute positioned */}
                         <div style={{
-                          fontSize: '13px',
-                          color: 'var(--text-secondary)',
-                          marginBottom: '8px',
-                          lineHeight: '1.4',
+                          position: 'absolute',
+                          top: '12px',
+                          right: '12px',
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px'
+                          gap: '4px',
+                          pointerEvents: 'auto'
                         }}>
-                          <span>{Math.round(entry.calories)} kcal</span>
-                          <span style={{ color: '#d1d5db' }}>•</span>
-                          {editingMealEntry === entry.entry_id ? (
-                            <div style={{ display: 'inline-flex', gap: '4px', pointerEvents: 'auto' }}>
-                              {['breakfast', 'lunch', 'dinner', 'snack'].map(meal => (
-                                <button
-                                  key={meal}
-                                  onClick={() => handleUpdateMealType(entry.entry_id, meal)}
-                                  style={{
-                                    padding: '2px 8px',
-                                    fontSize: '12px',
-                                    border: entry.meal_type === meal ? '1px solid var(--primary)' : '1px solid var(--border-color)',
-                                    borderRadius: '4px',
-                                    backgroundColor: entry.meal_type === meal ? 'var(--primary)' : 'white',
-                                    color: entry.meal_type === meal ? 'white' : 'var(--text-secondary)',
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  {meal.charAt(0).toUpperCase() + meal.slice(1)}
-                                </button>
-                              ))}
+                          {editingEntry !== entry.entry_id && (
+                            <>
                               <button
-                                onClick={() => setEditingMealEntry(null)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditEntry(entry);
+                                }}
+                                title="Edit grams"
                                 style={{
-                                  padding: '2px 6px',
-                                  fontSize: '12px',
+                                  background: 'var(--bg-secondary, #f1f5f9)',
                                   border: 'none',
-                                  background: 'none',
+                                  padding: '6px 10px',
+                                  borderRadius: '6px',
                                   cursor: 'pointer',
+                                  fontSize: '12px',
                                   color: 'var(--text-secondary)'
                                 }}
                               >
-                                ✕
+                                ✎ Edit
                               </button>
-                            </div>
-                          ) : (
-                            <span 
-                              onClick={() => setEditingMealEntry(entry.entry_id)}
-                              style={{ 
-                                cursor: 'pointer',
-                                textDecoration: 'underline',
-                                textDecorationStyle: 'dotted',
-                                textUnderlineOffset: '2px',
-                                pointerEvents: 'auto'
-                              }}
-                              title="Click to change meal"
-                            >
-                              {(entry.meal_type || 'snack').charAt(0).toUpperCase() + (entry.meal_type || 'snack').slice(1)}
-                            </span>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteEntry(entry.entry_id);
+                                }}
+                                title="Delete"
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  padding: '6px 8px',
+                                  cursor: 'pointer',
+                                  fontSize: '16px',
+                                  color: 'var(--text-secondary)',
+                                  lineHeight: '1'
+                                }}
+                              >
+                                ×
+                              </button>
+                            </>
                           )}
                         </div>
-                        
-                        {/* Row 3: Macros */}
-                        <div style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '12px',
-                          fontSize: '13px',
-                          color: '#6b7280',
-                          lineHeight: '1.5'
-                        }}>
-                          <span>Protein: {Math.round(entry.protein)}g</span>
-                          <span>Carbs: {Math.round(entry.carbs)}g</span>
-                          <span>Fats: {Math.round(entry.fats)}g</span>
-                          {entry.fiber > 0 && <span>Fiber: {Math.round(entry.fiber)}g</span>}
-                        </div>
+
+                        {/* Edit form - only rendered when editing this entry */}
+                        {editingEntry === entry.entry_id && (
+                          <div style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            pointerEvents: 'auto'
+                          }}>
+                            <form 
+                              className="edit-grams-inline"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                handleSaveEdit(entry.entry_id);
+                              }}
+                              style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+                            >
+                              <input
+                                ref={editInputRef}
+                                type="number"
+                                inputMode="decimal"
+                                value={editGrams}
+                                onChange={(e) => setEditGrams(e.target.value)}
+                                className="edit-grams-input"
+                                style={{ width: '60px', padding: '4px 8px', fontSize: '13px', borderRadius: '4px', border: '1px solid #d1d5db' }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveEdit(entry.entry_id);
+                                  }
+                                }}
+                                onBlur={() => {
+                                  if (!isSavingEdit && editGrams) {
+                                    handleSaveEdit(entry.entry_id);
+                                  }
+                                }}
+                              />
+                              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{UnitConversions.getFoodUnit(unitsSystem)}</span>
+                              <button 
+                                type="submit"
+                                className="btn-save-edit"
+                                disabled={isSavingEdit}
+                                style={{ padding: '4px 8px', fontSize: '12px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                              >
+                                {isSavingEdit ? '...' : '✓'}
+                              </button>
+                              <button 
+                                type="button"
+                                className="btn-cancel-edit"
+                                onClick={handleCancelEdit}
+                                style={{ padding: '4px 8px', fontSize: '12px', background: '#f1f5f9', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                              >
+                                ✕
+                              </button>
+                            </form>
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
