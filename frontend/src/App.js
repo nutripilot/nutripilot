@@ -5600,6 +5600,78 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Daily Notes Section */}
+      <div style={{
+        background: 'white',
+        border: '1px solid #E5E7EB',
+        borderRadius: '12px',
+        padding: '16px 20px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+        marginTop: '24px'
+      }}>
+        <label style={{
+          display: 'block',
+          fontSize: '13px',
+          fontWeight: '500',
+          color: 'var(--text-secondary)',
+          marginBottom: '8px'
+        }}>
+          Daily notes (optional)
+        </label>
+        <textarea
+          value={dailyNote}
+          onChange={(e) => {
+            if (e.target.value.length <= 200) {
+              setDailyNote(e.target.value);
+            }
+          }}
+          onBlur={saveDailyNote}
+          placeholder="How did today feel? (optional)"
+          maxLength={200}
+          rows={2}
+          style={{
+            width: '100%',
+            padding: '10px 12px',
+            border: '1px solid #E5E7EB',
+            borderRadius: '8px',
+            fontSize: '14px',
+            resize: 'none',
+            fontFamily: 'inherit',
+            lineHeight: '1.5',
+            boxSizing: 'border-box',
+            color: 'var(--text-primary)'
+          }}
+        />
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginTop: '6px'
+        }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {dailyNote.length}/200
+          </span>
+          {savingNote && (
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Saving...</span>
+          )}
+          {!savingNote && dailyNote !== savedNote && dailyNote.trim() && (
+            <button
+              onClick={saveDailyNote}
+              style={{
+                background: 'none',
+                border: 'none',
+                fontSize: '12px',
+                color: 'var(--brand-primary)',
+                cursor: 'pointer',
+                fontWeight: '500'
+              }}
+            >
+              Save
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Meal Picker Modal - for global Add Food */}
       {showMealPicker && (
         <div className="modal-overlay" onClick={() => setShowMealPicker(false)}>
