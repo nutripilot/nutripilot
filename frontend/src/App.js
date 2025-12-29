@@ -7362,6 +7362,50 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
                   boxSizing: 'border-box'
                 }}
               />
+              <button
+                type="button"
+                onClick={() => setShowBodyFatInfo(!showBodyFatInfo)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '6px 0',
+                  fontSize: '12px',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  textDecoration: 'underline'
+                }}
+              >
+                Don't know your body fat?
+              </button>
+              
+              {/* Body Fat Info Box */}
+              {showBodyFatInfo && (
+                <div style={{
+                  marginTop: '8px',
+                  padding: '12px',
+                  background: '#f9fafb',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: '1.5'
+                }}>
+                  <p style={{ margin: '0 0 10px 0' }}>
+                    Body fat is optional. NutriPilot works normally without it.
+                  </p>
+                  <p style={{ margin: '0 0 6px 0', fontWeight: '500', color: 'var(--text-primary)' }}>
+                    Methods overview:
+                  </p>
+                  <ul style={{ margin: '0 0 10px 0', paddingLeft: '16px' }}>
+                    <li><strong>DEXA</strong> – most accurate (recommended)</li>
+                    <li><strong>InBody / BIA</strong> – estimate, affected by hydration</li>
+                    <li><strong>Caliper</strong> – estimate, depends on technician</li>
+                    <li><strong>Estimate</strong> – self-reported, least accurate</li>
+                  </ul>
+                  <p style={{ margin: 0, fontStyle: 'italic' }}>
+                    NutriPilot does not guess body fat.
+                  </p>
+                </div>
+              )}
             </div>
             
             <div style={{ marginBottom: '16px' }}>
