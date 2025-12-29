@@ -5436,7 +5436,6 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
               .map((entry, index, arr) => {
                 // Format time using timezone-aware helper
                 const timeStr = DateTimeHelpers.formatTimeLocal(entry.created_at);
-                  : '--:--';
                 
                 const isLast = index === arr.length - 1;
                 
