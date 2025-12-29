@@ -631,6 +631,20 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
         <PatternsSection patterns={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
         
+        {/* Daily Notes Summary - only show if notes exist */}
+        {report.daily_notes_count > 0 && (
+          <Card title="📝 Notes Summary">
+            <div style={{ textAlign: 'center', padding: '12px' }}>
+              <div style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)' }}>
+                {report.daily_notes_count}
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                daily notes recorded this year
+              </div>
+            </div>
+          </Card>
+        )}
+        
         <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '11px' }}>
           Generated {new Date(report.generated_at).toLocaleString()}
         </div>
