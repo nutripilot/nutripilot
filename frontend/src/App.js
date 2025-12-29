@@ -5176,6 +5176,19 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Week Consistency Summary (text-only) */}
+      <div style={{
+        textAlign: 'center',
+        padding: '12px 0',
+        fontSize: '13px',
+        color: 'var(--text-secondary)'
+      }}>
+        {weekConsistency.daysLogged === 0 
+          ? 'No days logged this week yet.'
+          : `Logged ${weekConsistency.daysLogged}/7 days this week`
+        }
+      </div>
+
       {/* Weight Tracking */}
       {weightHistory.length > 0 && (
         <WeightChart 
