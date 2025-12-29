@@ -2221,10 +2221,14 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         meal_totals[mt]["carbs"] = round(meal_totals[mt]["carbs"], 1)
         meal_totals[mt]["fats"] = round(meal_totals[mt]["fats"], 1)
     
+    # Normalize timestamps in entries for proper JS timezone handling
+    normalized_entries = [normalize_entry_timestamps(e) for e in entries]
+    normalized_meals = {k: [normalize_entry_timestamps(e) for e in v] for k, v in meals.items()}
+    
     return {
         "date": date,
-        "entries": convert_objectid_to_str(entries),
-        "meals": convert_objectid_to_str(meals),
+        "entries": convert_objectid_to_str(normalized_entries),
+        "meals": convert_objectid_to_str(normalized_meals),
         "meal_totals": meal_totals,
         "totals": totals
     }
