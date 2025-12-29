@@ -4297,6 +4297,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   useEffect(() => {
     loadDiary(selectedDate);
     loadWeightHistory();
+    loadWeekConsistency();
   }, [selectedDate]);
 
   const loadWeightHistory = async () => {
