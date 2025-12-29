@@ -5922,7 +5922,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                               cursor: 'pointer',
                               fontSize: '18px',
                               color: 'var(--text-secondary)',
-                              pointerEvents: 'auto'
+                              pointerEvents: 'auto',
                               lineHeight: '1'
                             }}
                           >
