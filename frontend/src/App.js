@@ -156,12 +156,26 @@ function App() {
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState({ status: 'free', plan: null });
   
+  // Shared view state (for nutritionist access)
+  const [sharedToken, setSharedToken] = useState(null);
+  
   // Global favorites state
   const [globalFavorites, setGlobalFavorites] = useState([]);
   
   // Reports paywall state
   const [showReportsPaywall, setShowReportsPaywall] = useState(false);
   const [pendingReportView, setPendingReportView] = useState(null);
+
+  // Check URL for shared view on mount
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (path.startsWith('/shared/')) {
+      const shareToken = path.replace('/shared/', '');
+      if (shareToken) {
+        setSharedToken(shareToken);
+      }
+    }
+  }, []);
 
   // Load global favorites when token is available
   useEffect(() => {
