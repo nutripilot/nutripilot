@@ -4218,6 +4218,11 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [weightUnit, setWeightUnit] = useState(() => unitsSystem === 'imperial' ? 'lbs' : 'kg');
   const [weightHistory, setWeightHistory] = useState([]);
   const [bmi, setBmi] = useState(null);
+  
+  // Daily Notes state
+  const [dailyNote, setDailyNote] = useState('');
+  const [savedNote, setSavedNote] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
