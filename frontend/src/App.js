@@ -5808,8 +5808,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         borderRadius: '8px',
                         padding: '16px',
                         marginBottom: '8px',
-                        border: '1px solid var(--border-color)'
-                      }}>
+                        border: '1px solid var(--border-color)',
+                        WebkitTapHighlightColor: 'transparent',
+                        touchAction: 'manipulation'
+                      }}
+                      tabIndex={-1}
+                      >
                         {/* Row 1: Food name + Delete button */}
                         <div style={{
                           display: 'flex',
