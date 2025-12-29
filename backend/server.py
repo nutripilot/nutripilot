@@ -2906,6 +2906,107 @@ async def get_weight_history(days: int = 30, current_user: dict = Depends(get_cu
     }
 
 
+# ============== BODY FAT TRACKING ==============
+
+@app.post("/api/body-fat")
+async def add_body_fat(entry: BodyFatCreate, current_user: dict = Depends(get_current_user)):
+    """Add or update body fat measurement"""
+    # Validate source
+    valid_sources = ["DEXA", "InBody", "Caliper", "Estimate"]
+    if entry.source not in valid_sources:
+        raise HTTPException(status_code=400, detail=f"Source must be one of: {', '.join(valid_sources)}")
+    
+    # Round to 1 decimal
+    value_percent = round(entry.value_percent, 1)
+    
+    body_fat_entry = {
+        "entry_id": str(uuid.uuid4()),
+        "user_id": current_user["user_id"],
+        "value_percent": value_percent,
+        "source": entry.source,
+        "measured_at": entry.measured_at,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.body_fat_entries.insert_one(body_fat_entry)
+    
+    # Also update user profile with latest body fat
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {
+            "profile.body_fat_percent": value_percent,
+            "profile.body_fat_source": entry.source,
+            "profile.body_fat_measured_at": entry.measured_at
+        }}
+    )
+    
+    return convert_objectid_to_str(body_fat_entry)
+
+@app.get("/api/body-fat")
+async def get_body_fat(current_user: dict = Depends(get_current_user)):
+    """Get current body fat and history"""
+    # Get user's latest from profile
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {}) if user else {}
+    
+    current = None
+    if profile.get("body_fat_percent"):
+        current = {
+            "value_percent": profile.get("body_fat_percent"),
+            "source": profile.get("body_fat_source"),
+            "measured_at": profile.get("body_fat_measured_at")
+        }
+    
+    # Get history (last 10 entries)
+    history = await db.body_fat_entries.find(
+        {"user_id": current_user["user_id"]}
+    ).sort("measured_at", -1).to_list(length=10)
+    
+    return {
+        "current": current,
+        "history": convert_objectid_to_str(history)
+    }
+
+@app.delete("/api/body-fat/{entry_id}")
+async def delete_body_fat(entry_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a body fat entry"""
+    result = await db.body_fat_entries.delete_one({
+        "entry_id": entry_id,
+        "user_id": current_user["user_id"]
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Entry not found")
+    
+    # Update profile with most recent remaining entry
+    latest = await db.body_fat_entries.find_one(
+        {"user_id": current_user["user_id"]},
+        sort=[("measured_at", -1)]
+    )
+    
+    if latest:
+        await db.users.update_one(
+            {"user_id": current_user["user_id"]},
+            {"$set": {
+                "profile.body_fat_percent": latest["value_percent"],
+                "profile.body_fat_source": latest["source"],
+                "profile.body_fat_measured_at": latest["measured_at"]
+            }}
+        )
+    else:
+        await db.users.update_one(
+            {"user_id": current_user["user_id"]},
+            {"$unset": {
+                "profile.body_fat_percent": "",
+                "profile.body_fat_source": "",
+                "profile.body_fat_measured_at": ""
+            }}
+        )
+    
+    return {"message": "Entry deleted"}
+
+
 # Food Query with Natural Language Processing
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
