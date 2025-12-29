@@ -6136,8 +6136,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     </div>
                     
                     {/* Edit/Delete actions - ONLY these are interactive */}
-                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center', pointerEvents: 'auto' }}>
+                    <div data-allow-focus="true" style={{ display: 'flex', gap: '4px', alignItems: 'center', pointerEvents: 'auto' }}>
                       <button
+                        data-allow-focus="true"
                         onClick={() => handleEditEntry(entry)}
                         title="Edit"
                         style={{
@@ -6152,6 +6153,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         ✎
                       </button>
                       <button
+                        data-allow-focus="true"
                         onClick={() => handleDeleteEntry(entry.entry_id)}
                         title="Delete"
                         style={{
