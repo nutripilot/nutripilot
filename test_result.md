@@ -204,3 +204,44 @@ frontend:
 
 - agent: "main"
   message: "UI Polish (Premium) for Daily meals layout completed. Removed boring repeated empty text, added clean global empty state with action buttons, minimal 'No items' per meal, and improved card spacing. Daily view now looks clean and premium like Cronometer."
+
+---
+
+## Test Session: December 29, 2025 - Read-only Share Link Feature
+
+### Feature: Share with Nutritionist (Read-Only Link)
+
+**Implementation Complete:**
+- Backend endpoints: `/api/share/settings`, `/api/share/toggle`, `/api/share/regenerate`
+- Public endpoints: `/api/public/shared/{token}`, `/api/public/shared/{token}/weekly`, `/api/public/shared/{token}/monthly`
+- Frontend: `SharedNutritionistView` component, Profile page share settings UI
+
+**Test Results:**
+
+| Test Case | Status | Notes |
+|-----------|--------|-------|
+| Enable share link from Profile | ✅ PASSED | Toggle changes to green "Enabled", URL generated |
+| Share URL displayed correctly | ✅ PASSED | Full URL shown with Copy button |
+| Public shared view loads | ✅ PASSED | `/shared/{token}` renders SharedNutritionistView |
+| Read-Only badge visible | ✅ PASSED | "Read-Only View" badge in header |
+| User name displayed | ✅ PASSED | Shows "Logo Test's Nutrition Log" |
+| Daily tab works | ✅ PASSED | Shows date picker, totals, notes, timeline |
+| Weekly tab works | ✅ PASSED | Shows weekly report with averages and notes |
+| Daily Note shown | ✅ PASSED | Displays user's daily notes |
+| No edit controls | ✅ PASSED | No Add/Edit/Delete buttons visible |
+| Consistency summary | ✅ PASSED | Shows "Logged X/7 days this week" |
+| Calorie target shown | ✅ PASSED | "Target: 2000 cal" displayed |
+
+**API Verification:**
+- `GET /api/share/settings` → Returns `{enabled: true, token: "...", share_url: "..."}`
+- `GET /api/public/shared/{token}` → Returns daily data with entries, totals, notes
+- `GET /api/public/shared/{token}/weekly` → Returns weekly report snapshot
+
+**Result:** ✅ FEATURE COMPLETE - Read-only Share Link working end-to-end
+
+---
+
+## Agent Communication
+
+- agent: "main"
+  message: "Read-only Share Link feature verified complete. Users can enable sharing from Profile, get a unique URL, and nutritionists can view daily logs, macros, notes, and weekly reports without any editing capability."
