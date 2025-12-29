@@ -65,7 +65,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         FRONTEND_URL,
-        "https://nutripilot-app-1.preview.emergentagent.com",
+        "https://nutrition-sharelink.preview.emergentagent.com",
         "https://nutripilot.net",
         "https://www.nutripilot.net",
         "http://localhost:3000",  # Allow local development
