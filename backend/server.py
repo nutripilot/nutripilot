@@ -4766,6 +4766,16 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     if latest_weight_kg and height_cm:
         bmi = calculate_bmi(latest_weight_kg, height_cm)
     
+    # Get body fat data (if exists)
+    body_fat = None
+    body_fat_percent = profile.get("body_fat_percent")
+    if body_fat_percent:
+        body_fat = {
+            "value_percent": body_fat_percent,
+            "source": profile.get("body_fat_source"),
+            "measured_at": profile.get("body_fat_measured_at")
+        }
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -4778,7 +4788,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         "macro_balance": macro_balance,
         "weight_change": weight_change,
         "recommendations": recommendations,
-        "bmi": bmi
+        "bmi": bmi,
+        "body_fat": body_fat
     }
     
     return snapshot
