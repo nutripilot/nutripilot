@@ -302,7 +302,7 @@ function SharedNutritionistView({ shareToken }) {
           </div>
         ) : activeTab === 'daily' && data ? (
           <>
-            {/* Date Picker */}
+            {/* Date Navigation (Read-Only) */}
             <div style={{ 
               background: 'white', 
               borderRadius: '12px', 
@@ -310,20 +310,59 @@ function SharedNutritionistView({ shareToken }) {
               marginBottom: '16px',
               display: 'flex',
               alignItems: 'center',
-              gap: '12px'
+              justifyContent: 'center',
+              gap: '16px'
             }}>
-              <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Date:</span>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+              <button
+                onClick={() => {
+                  const d = new Date(selectedDate);
+                  d.setDate(d.getDate() - 1);
+                  setSelectedDate(d.toISOString().split('T')[0]);
+                }}
                 style={{
                   padding: '8px 12px',
-                  border: '1px solid #e5e7eb',
+                  border: 'none',
+                  background: 'var(--bg-secondary, #f1f5f9)',
                   borderRadius: '8px',
-                  fontSize: '14px'
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  color: 'var(--text-secondary)'
                 }}
-              />
+              >
+                ← Prev
+              </button>
+              <span style={{ 
+                fontSize: '15px', 
+                fontWeight: '500', 
+                color: 'var(--text-primary)',
+                minWidth: '140px',
+                textAlign: 'center'
+              }}>
+                {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { 
+                  weekday: 'short', 
+                  month: 'short', 
+                  day: 'numeric',
+                  year: 'numeric'
+                })}
+              </span>
+              <button
+                onClick={() => {
+                  const d = new Date(selectedDate);
+                  d.setDate(d.getDate() + 1);
+                  setSelectedDate(d.toISOString().split('T')[0]);
+                }}
+                style={{
+                  padding: '8px 12px',
+                  border: 'none',
+                  background: 'var(--bg-secondary, #f1f5f9)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  color: 'var(--text-secondary)'
+                }}
+              >
+                Next →
+              </button>
             </div>
 
             {/* Consistency Summary */}
