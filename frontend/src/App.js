@@ -5809,8 +5809,24 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                           border: '1px solid var(--border-color)',
                           position: 'relative'
                         }}
+                        // Defensive handlers to prevent ANY accidental focus
+                        onFocusCapture={(e) => {
+                          // Only allow focus on Edit button or its children
+                          if (!e.target.closest('[data-allow-focus="true"]')) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.target.blur?.();
+                          }
+                        }}
+                        onTouchStartCapture={(e) => {
+                          // Only allow touch on Edit/Delete buttons
+                          if (!e.target.closest('[data-allow-focus="true"]')) {
+                            // Don't preventDefault here as it breaks scrolling
+                            e.stopPropagation();
+                          }
+                        }}
                       >
-                        {/* Non-interactive content layer */}
+                        {/* Non-interactive content layer - NEVER focusable */}
                         <div 
                           style={{
                             pointerEvents: 'none',
@@ -5819,8 +5835,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                             WebkitTouchCallout: 'none',
                             WebkitTapHighlightColor: 'transparent'
                           }}
-                          onTouchStart={(e) => e.stopPropagation()}
-                          onClick={(e) => e.stopPropagation()}
+                          tabIndex={-1}
+                          onFocus={(e) => { e.preventDefault(); e.target.blur?.(); }}
                         >
                           {/* Row 1: Food name */}
                           <div style={{
