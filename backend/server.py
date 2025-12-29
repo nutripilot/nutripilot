@@ -5294,6 +5294,12 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
             "measured_at": profile.get("body_fat_measured_at")
         }
     
+    # Get count of daily notes for the year (summary only for yearly)
+    notes_count = await db.daily_notes.count_documents({
+        "user_id": user_id,
+        "date": {"$gte": f"{year}-01-01", "$lte": f"{year}-12-31"}
+    })
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -5308,7 +5314,8 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "recommendations": recommendations,
         "source_months": source_months,
         "bmi": bmi,
-        "body_fat": body_fat
+        "body_fat": body_fat,
+        "daily_notes_count": notes_count
     }
     
     return snapshot
