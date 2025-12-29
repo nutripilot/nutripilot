@@ -381,15 +381,18 @@ function SharedNutritionistView({ shareToken }) {
               }
             </div>
 
-            {/* Daily Totals */}
+            {/* Daily Totals (Read-Only) */}
             <div style={{
               background: 'white',
               borderRadius: '12px',
               padding: '20px',
-              marginBottom: '16px'
+              marginBottom: '16px',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              cursor: 'default'
             }}>
               <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Daily Totals</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '12px', pointerEvents: 'none' }}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)' }}>
                     {Math.round(data.totals?.calories || 0)}
