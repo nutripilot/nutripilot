@@ -5437,6 +5437,21 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 // Format time using timezone-aware helper
                 const timeStr = DateTimeHelpers.formatTimeLocal(entry.created_at);
                 
+                // DEV-ONLY DEBUG: Log first entry timestamp details
+                if (index === 0) {
+                  const raw = entry.created_at;
+                  const d = new Date(raw);
+                  console.log('[TIMELINE DEBUG]', {
+                    'raw timestamp': raw,
+                    'typeof raw': typeof raw,
+                    'new Date(raw).toString()': d.toString(),
+                    'new Date(raw).toLocaleTimeString()': d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    'formatted (helper)': timeStr,
+                    'device time now': new Date().toString(),
+                    'timezone offset (min)': new Date().getTimezoneOffset()
+                  });
+                }
+                
                 const isLast = index === arr.length - 1;
                 
                 return (
