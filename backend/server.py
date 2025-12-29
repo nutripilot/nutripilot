@@ -214,6 +214,9 @@ class DailyNoteCreate(BaseModel):
     note_text: str = Field(..., max_length=200, description="Daily note text (max 200 chars)")
     regenerate: bool = False
 
+class ShareLinkToggle(BaseModel):
+    enabled: bool
+
 class SwapMealRequest(BaseModel):
     meal_plan_id: str
     meal_type: str  # breakfast/lunch/dinner/snack
