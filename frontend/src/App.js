@@ -5895,17 +5895,21 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         </div>
 
                         {/* Interactive elements - absolute positioned */}
-                        <div style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          display: 'flex',
-                          gap: '4px',
-                          pointerEvents: 'auto'
-                        }}>
+                        <div 
+                          data-allow-focus="true"
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            display: 'flex',
+                            gap: '4px',
+                            pointerEvents: 'auto'
+                          }}
+                        >
                           {editingEntry !== entry.entry_id && (
                             <>
                               <button
+                                data-allow-focus="true"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleEditEntry(entry);
@@ -5924,6 +5928,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                 ✎ Edit
                               </button>
                               <button
+                                data-allow-focus="true"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleDeleteEntry(entry.entry_id);
@@ -5947,12 +5952,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
 
                         {/* Edit form - only rendered when editing this entry */}
                         {editingEntry === entry.entry_id && (
-                          <div style={{
-                            position: 'absolute',
-                            top: '12px',
-                            right: '12px',
-                            pointerEvents: 'auto'
-                          }}>
+                          <div 
+                            data-allow-focus="true"
+                            style={{
+                              position: 'absolute',
+                              top: '12px',
+                              right: '12px',
+                              pointerEvents: 'auto'
+                            }}
+                          >
                             <form 
                               className="edit-grams-inline"
                               onSubmit={(e) => {
