@@ -6450,6 +6450,7 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
   // Body Fat state
   const [bodyFat, setBodyFat] = useState(null);
   const [showBodyFatModal, setShowBodyFatModal] = useState(false);
+  const [showBodyFatInfo, setShowBodyFatInfo] = useState(false);
   const [bodyFatForm, setBodyFatForm] = useState({
     value_percent: '',
     source: 'Estimate',
