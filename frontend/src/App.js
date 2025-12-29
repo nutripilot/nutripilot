@@ -428,15 +428,13 @@ function SharedNutritionistView({ shareToken }) {
               )}
             </div>
 
-            {/* Timeline (Read-Only - No interactive elements) */}
+            {/* Timeline - Static text only, no inputs */}
             {data.entries && data.entries.length > 0 && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '20px',
-                marginBottom: '16px',
-                userSelect: 'none',
-                WebkitUserSelect: 'none'
+                marginBottom: '16px'
               }}>
                 <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Timeline</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
@@ -453,11 +451,8 @@ function SharedNutritionistView({ shareToken }) {
                             alignItems: 'flex-start',
                             gap: '12px',
                             paddingBottom: isLast ? '0' : '12px',
-                            borderBottom: isLast ? 'none' : '1px solid #f3f4f6',
-                            cursor: 'default',
-                            pointerEvents: 'none'
+                            borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
                           }}
-                          tabIndex={-1}
                         >
                           <div style={{ minWidth: '45px', fontSize: '13px', fontWeight: '500', color: 'var(--text-muted)' }}>
                             {timeStr}
@@ -482,36 +477,29 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Daily Note (Read-Only) */}
+            {/* Daily Note - Static text only */}
             {data.daily_note?.note_text && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '20px',
-                marginBottom: '16px',
-                userSelect: 'none',
-                WebkitUserSelect: 'none',
-                cursor: 'default'
+                marginBottom: '16px'
               }}>
                 <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '600' }}>Daily Note</h3>
-                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5', pointerEvents: 'none' }}>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
                   "{data.daily_note.note_text}"
                 </p>
               </div>
             )}
 
-            {/* Empty State (Read-Only) */}
+            {/* Empty State */}
             {(!data.entries || data.entries.length === 0) && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '40px',
                 textAlign: 'center',
-                color: 'var(--text-muted)',
-                userSelect: 'none',
-                WebkitUserSelect: 'none',
-                cursor: 'default',
-                pointerEvents: 'none'
+                color: 'var(--text-muted)'
               }}>
                 No food logged for this date.
               </div>
