@@ -355,6 +355,11 @@ function App() {
     return <AuthCallback setToken={setToken} setUser={setUser} setCurrentView={setCurrentView} />;
   }
 
+  // Show shared view if accessing via share link (no auth required)
+  if (sharedToken) {
+    return <SharedNutritionistView shareToken={sharedToken} />;
+  }
+
   if (!token) {
     if (currentView === 'verify-email') {
       return <EmailVerificationView setCurrentView={setCurrentView} />;
