@@ -6062,8 +6062,11 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       alignItems: 'flex-start',
                       gap: '12px',
                       paddingBottom: isLast ? '0' : '12px',
-                      borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
+                      borderBottom: isLast ? 'none' : '1px solid #f3f4f6',
+                      WebkitTapHighlightColor: 'transparent',
+                      touchAction: 'manipulation'
                     }}
+                    tabIndex={-1}
                   >
                     {/* Time column */}
                     <div style={{
