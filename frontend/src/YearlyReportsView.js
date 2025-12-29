@@ -98,7 +98,7 @@ const ConsistencySection = ({ data }) => (
   </Card>
 );
 
-const WeightTrendSection = ({ data, unitsSystem, bmi }) => {
+const WeightTrendSection = ({ data, unitsSystem, bmi, bodyFat }) => {
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return '—';
     if (unitsSystem === 'imperial') return `${(kg * 2.20462).toFixed(1)} lb`;
@@ -167,6 +167,18 @@ const WeightTrendSection = ({ data, unitsSystem, bmi }) => {
                 <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>BMI</div>
                 <div style={{ fontSize: '18px', fontWeight: '600' }}>{bmi.value}</div>
                 <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>{bmi.category}</div>
+              </div>
+            )}
+            {bodyFat && (
+              <div style={{
+                padding: '10px 20px',
+                borderRadius: '8px',
+                backgroundColor: '#f3f4f6',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Body Fat</div>
+                <div style={{ fontSize: '18px', fontWeight: '600' }}>{bodyFat.value_percent}%</div>
+                <div style={{ fontSize: '9px', color: 'var(--text-muted)' }}>{bodyFat.source}</div>
               </div>
             )}
           </div>
