@@ -3044,6 +3044,73 @@ async def delete_body_fat(entry_id: str, current_user: dict = Depends(get_curren
     return {"message": "Entry deleted"}
 
 
+# ============== DAILY NOTES ==============
+
+@app.post("/api/daily-notes")
+async def save_daily_note(note: DailyNoteCreate, current_user: dict = Depends(get_current_user)):
+    """Save or update daily note for a specific date (one note per day)"""
+    user_id = current_user["user_id"]
+    
+    # Validate note length
+    if len(note.note_text) > 200:
+        raise HTTPException(status_code=400, detail="Note must be 200 characters or less")
+    
+    note_data = {
+        "user_id": user_id,
+        "date": note.date,
+        "note_text": note.note_text.strip(),
+        "updated_at": datetime.now(timezone.utc).isoformat() + 'Z'
+    }
+    
+    # Upsert - one note per day
+    await db.daily_notes.update_one(
+        {"user_id": user_id, "date": note.date},
+        {"$set": note_data},
+        upsert=True
+    )
+    
+    return {"message": "Note saved", "note": note_data}
+
+@app.get("/api/daily-notes/{date}")
+async def get_daily_note(date: str, current_user: dict = Depends(get_current_user)):
+    """Get daily note for a specific date"""
+    user_id = current_user["user_id"]
+    
+    note = await db.daily_notes.find_one(
+        {"user_id": user_id, "date": date},
+        {"_id": 0}
+    )
+    
+    return {"note": note}
+
+@app.get("/api/daily-notes")
+async def get_daily_notes_range(start_date: str, end_date: str, current_user: dict = Depends(get_current_user)):
+    """Get daily notes for a date range (for reports)"""
+    user_id = current_user["user_id"]
+    
+    notes = await db.daily_notes.find(
+        {
+            "user_id": user_id,
+            "date": {"$gte": start_date, "$lte": end_date}
+        },
+        {"_id": 0}
+    ).to_list(length=100)
+    
+    return {"notes": notes}
+
+@app.delete("/api/daily-notes/{date}")
+async def delete_daily_note(date: str, current_user: dict = Depends(get_current_user)):
+    """Delete daily note for a specific date"""
+    user_id = current_user["user_id"]
+    
+    result = await db.daily_notes.delete_one({"user_id": user_id, "date": date})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Note not found")
+    
+    return {"message": "Note deleted"}
+
+
 # Food Query with Natural Language Processing
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
