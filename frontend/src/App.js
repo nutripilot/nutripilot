@@ -5943,7 +5943,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                           <span>{Math.round(entry.calories)} kcal</span>
                           <span style={{ color: '#d1d5db' }}>•</span>
                           {editingMealEntry === entry.entry_id ? (
-                            <div style={{ display: 'inline-flex', gap: '4px' }}>
+                            <div style={{ display: 'inline-flex', gap: '4px', pointerEvents: 'auto' }}>
                               {['breakfast', 'lunch', 'dinner', 'snack'].map(meal => (
                                 <button
                                   key={meal}
@@ -5982,7 +5982,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                 cursor: 'pointer',
                                 textDecoration: 'underline',
                                 textDecorationStyle: 'dotted',
-                                textUnderlineOffset: '2px'
+                                textUnderlineOffset: '2px',
+                                pointerEvents: 'auto'
                               }}
                               title="Click to change meal"
                             >
