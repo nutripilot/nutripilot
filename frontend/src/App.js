@@ -6446,6 +6446,16 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
   const [saving, setSaving] = useState(false);
   const [savingUnits, setSavingUnits] = useState(false);
   const [bmi, setBmi] = useState(null);
+  
+  // Body Fat state
+  const [bodyFat, setBodyFat] = useState(null);
+  const [showBodyFatModal, setShowBodyFatModal] = useState(false);
+  const [bodyFatForm, setBodyFatForm] = useState({
+    value_percent: '',
+    source: 'Estimate',
+    measured_at: new Date().toISOString().split('T')[0]
+  });
+  const [savingBodyFat, setSavingBodyFat] = useState(false);
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
