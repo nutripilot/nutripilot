@@ -6071,28 +6071,30 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       alignItems: 'flex-start',
                       gap: '12px',
                       paddingBottom: isLast ? '0' : '12px',
-                      borderBottom: isLast ? 'none' : '1px solid #f3f4f6',
-                      WebkitTapHighlightColor: 'transparent',
-                      touchAction: 'manipulation',
-                      userSelect: 'none',
-                      WebkitUserSelect: 'none',
-                      pointerEvents: 'none'
+                      borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
                     }}
-                    tabIndex={-1}
+                    onFocusCapture={(e) => {
+                      if (!e.target.closest('[data-allow-focus="true"]')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.target.blur?.();
+                      }
+                    }}
                   >
-                    {/* Time column */}
+                    {/* Time column - non-interactive */}
                     <div style={{
                       minWidth: '45px',
                       fontSize: '13px',
                       fontWeight: '500',
                       color: 'var(--text-muted)',
-                      paddingTop: '2px'
+                      paddingTop: '2px',
+                      pointerEvents: 'none'
                     }}>
                       {timeStr}
                     </div>
                     
-                    {/* Content column */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    {/* Content column - non-interactive */}
+                    <div style={{ flex: 1, minWidth: 0, pointerEvents: 'none' }}>
                       <div style={{
                         display: 'flex',
                         justifyContent: 'space-between',
