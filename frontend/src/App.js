@@ -6894,6 +6894,122 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           )}
         </div>
 
+        {/* Body Fat Section - Secondary Health Metric */}
+        <div style={{
+          background: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          marginBottom: '24px'
+        }}>
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            marginBottom: bodyFat ? '12px' : '0'
+          }}>
+            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
+              Body Fat %
+            </div>
+            {bodyFat && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBodyFatForm({
+                    value_percent: bodyFat.value_percent,
+                    source: bodyFat.source,
+                    measured_at: bodyFat.measured_at
+                  });
+                  setShowBodyFatModal(true);
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--brand-primary)',
+                  fontSize: '13px',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                  padding: '4px 8px'
+                }}
+              >
+                Edit
+              </button>
+            )}
+          </div>
+          
+          {bodyFat ? (
+            <>
+              <div style={{ 
+                fontSize: '28px', 
+                fontWeight: '700', 
+                color: 'var(--text-primary)',
+                marginBottom: '8px'
+              }}>
+                {bodyFat.value_percent} %
+              </div>
+              <div style={{ 
+                fontSize: '12px', 
+                color: 'var(--text-muted)',
+                marginBottom: '4px'
+              }}>
+                Measured on: {new Date(bodyFat.measured_at).toLocaleDateString()}
+              </div>
+              <div style={{ 
+                fontSize: '12px', 
+                color: 'var(--text-muted)',
+                marginBottom: '12px'
+              }}>
+                Source: {bodyFat.source}
+              </div>
+            </>
+          ) : (
+            <div style={{ marginTop: '8px' }}>
+              <div style={{ 
+                fontSize: '13px', 
+                color: 'var(--text-secondary)',
+                marginBottom: '12px'
+              }}>
+                Not added
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setBodyFatForm({
+                    value_percent: '',
+                    source: 'Estimate',
+                    measured_at: new Date().toISOString().split('T')[0]
+                  });
+                  setShowBodyFatModal(true);
+                }}
+                style={{
+                  background: 'var(--brand-primary)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: '500',
+                  cursor: 'pointer'
+                }}
+              >
+                Add body fat
+              </button>
+            </div>
+          )}
+          
+          {/* Accuracy note */}
+          <div style={{ 
+            fontSize: '11px', 
+            color: 'var(--text-muted)',
+            fontStyle: 'italic',
+            marginTop: '12px',
+            padding: '10px 12px',
+            background: 'rgba(0,0,0,0.02)',
+            borderRadius: '8px'
+          }}>
+            <strong>Accuracy note:</strong> For highest accuracy, DEXA is recommended. Other methods are estimates and depend on testing conditions.
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="profile-form">
           {/* Units System Toggle - Premium Segmented Control */}
           <div style={{ marginBottom: '28px' }}>
