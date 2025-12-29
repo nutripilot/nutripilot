@@ -3114,6 +3114,214 @@ async def delete_daily_note(date: str, current_user: dict = Depends(get_current_
     return {"message": "Note deleted"}
 
 
+# ============== SHARE LINK (Nutritionist) ==============
+
+@app.get("/api/share/settings")
+async def get_share_settings(current_user: dict = Depends(get_current_user)):
+    """Get current share link settings"""
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    
+    share_enabled = user.get("share_enabled", False)
+    share_token = user.get("share_token")
+    
+    return {
+        "enabled": share_enabled,
+        "token": share_token if share_enabled else None,
+        "share_url": f"{APP_URL}/shared/{share_token}" if share_enabled and share_token else None
+    }
+
+@app.post("/api/share/toggle")
+async def toggle_share_link(data: ShareLinkToggle, current_user: dict = Depends(get_current_user)):
+    """Enable or disable share link"""
+    user_id = current_user["user_id"]
+    
+    if data.enabled:
+        # Generate new token if enabling and no token exists
+        user = await db.users.find_one({"user_id": user_id})
+        share_token = user.get("share_token")
+        
+        if not share_token:
+            share_token = str(uuid.uuid4()).replace("-", "")[:24]
+        
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {"share_enabled": True, "share_token": share_token}}
+        )
+        
+        return {
+            "enabled": True,
+            "token": share_token,
+            "share_url": f"{APP_URL}/shared/{share_token}"
+        }
+    else:
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {"share_enabled": False}}
+        )
+        return {"enabled": False, "token": None, "share_url": None}
+
+@app.post("/api/share/regenerate")
+async def regenerate_share_link(current_user: dict = Depends(get_current_user)):
+    """Regenerate share token (invalidates old links)"""
+    user_id = current_user["user_id"]
+    
+    new_token = str(uuid.uuid4()).replace("-", "")[:24]
+    
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {"share_token": new_token, "share_enabled": True}}
+    )
+    
+    return {
+        "enabled": True,
+        "token": new_token,
+        "share_url": f"{APP_URL}/shared/{new_token}"
+    }
+
+# Public endpoint - NO AUTH REQUIRED
+@app.get("/api/public/shared/{token}")
+async def get_shared_data(token: str, date: Optional[str] = None):
+    """Public read-only endpoint for nutritionist access"""
+    # Find user by share token
+    user = await db.users.find_one({"share_token": token, "share_enabled": True})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="Share link not found or disabled")
+    
+    user_id = user["user_id"]
+    profile = user.get("profile", {})
+    
+    # Use provided date or today
+    if not date:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    
+    # Get diary data for the date
+    entries = await db.diary_entries.find({"user_id": user_id, "date": date}).to_list(length=100)
+    
+    # Normalize timestamps
+    entries = [normalize_entry_timestamps(e) for e in entries]
+    
+    # Group by meal type
+    meals = {"breakfast": [], "lunch": [], "dinner": [], "snack": []}
+    totals = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0, "entry_count": 0}
+    
+    for entry in entries:
+        meal_type = entry.get("meal_type", "snack")
+        if meal_type not in meals:
+            meal_type = "snack"
+        meals[meal_type].append(entry)
+        totals["calories"] += entry.get("calories", 0)
+        totals["protein"] += entry.get("protein", 0)
+        totals["carbs"] += entry.get("carbs", 0)
+        totals["fats"] += entry.get("fats", 0)
+        totals["fiber"] += entry.get("fiber", 0)
+        totals["entry_count"] += 1
+    
+    # Round totals
+    for key in ["calories", "protein", "carbs", "fats", "fiber"]:
+        totals[key] = round(totals[key], 1)
+    
+    # Get daily note
+    note = await db.daily_notes.find_one({"user_id": user_id, "date": date}, {"_id": 0, "user_id": 0})
+    
+    # Get week consistency
+    today = datetime.strptime(date, "%Y-%m-%d")
+    day_of_week = today.weekday()
+    week_start = today - timedelta(days=day_of_week)
+    week_end = week_start + timedelta(days=6)
+    
+    days_logged = 0
+    for i in range(7):
+        check_date = (week_start + timedelta(days=i)).strftime("%Y-%m-%d")
+        count = await db.diary_entries.count_documents({"user_id": user_id, "date": check_date})
+        if count > 0:
+            days_logged += 1
+    
+    # Get calorie target from profile
+    calorie_target = profile.get("daily_calorie_target", 2000)
+    
+    return {
+        "date": date,
+        "user_name": user.get("name", "User"),
+        "entries": convert_objectid_to_str(entries),
+        "meals": convert_objectid_to_str(meals),
+        "totals": totals,
+        "daily_note": note,
+        "week_consistency": {"days_logged": days_logged, "total_days": 7},
+        "calorie_target": calorie_target,
+        "macro_targets": {
+            "protein": profile.get("daily_protein_target"),
+            "carbs": profile.get("daily_carb_target"),
+            "fats": profile.get("daily_fat_target"),
+            "fiber": profile.get("daily_fiber_target")
+        }
+    }
+
+@app.get("/api/public/shared/{token}/weekly")
+async def get_shared_weekly(token: str, week_start: Optional[str] = None):
+    """Public read-only weekly report for nutritionist"""
+    user = await db.users.find_one({"share_token": token, "share_enabled": True})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="Share link not found or disabled")
+    
+    user_id = user["user_id"]
+    
+    # Default to current week
+    if not week_start:
+        today = datetime.now(timezone.utc)
+        day_of_week = today.weekday()
+        week_start = (today - timedelta(days=day_of_week)).strftime("%Y-%m-%d")
+    
+    # Try to get existing snapshot
+    snapshot = await db.weekly_report_snapshots.find_one(
+        {"user_id": user_id, "week_start": week_start},
+        {"_id": 0, "user_id": 0}
+    )
+    
+    if snapshot:
+        return {"report": snapshot, "user_name": user.get("name", "User")}
+    
+    # Generate snapshot if doesn't exist
+    snapshot = await generate_weekly_report_snapshot(user_id, week_start)
+    if snapshot:
+        snapshot.pop("user_id", None)
+        return {"report": snapshot, "user_name": user.get("name", "User")}
+    
+    raise HTTPException(status_code=404, detail="No data available for this week")
+
+@app.get("/api/public/shared/{token}/monthly")
+async def get_shared_monthly(token: str, month: Optional[str] = None):
+    """Public read-only monthly report for nutritionist"""
+    user = await db.users.find_one({"share_token": token, "share_enabled": True})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="Share link not found or disabled")
+    
+    user_id = user["user_id"]
+    
+    # Default to current month
+    if not month:
+        month = datetime.now(timezone.utc).strftime("%Y-%m")
+    
+    # Try to get existing snapshot
+    snapshot = await db.monthly_report_snapshots.find_one(
+        {"user_id": user_id, "month": month},
+        {"_id": 0, "user_id": 0}
+    )
+    
+    if snapshot:
+        return {"report": snapshot, "user_name": user.get("name", "User")}
+    
+    # Generate snapshot if doesn't exist
+    snapshot = await generate_monthly_report_snapshot(user_id, month)
+    if snapshot:
+        snapshot.pop("user_id", None)
+        return {"report": snapshot, "user_name": user.get("name", "User")}
+    
+    raise HTTPException(status_code=404, detail="No data available for this month")
+
+
 # Food Query with Natural Language Processing
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
