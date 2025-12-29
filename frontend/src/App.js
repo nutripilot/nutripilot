@@ -507,21 +507,25 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Empty State */}
+            {/* Empty State (Read-Only) */}
             {(!data.entries || data.entries.length === 0) && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '40px',
                 textAlign: 'center',
-                color: 'var(--text-muted)'
+                color: 'var(--text-muted)',
+                userSelect: 'none',
+                WebkitUserSelect: 'none',
+                cursor: 'default',
+                pointerEvents: 'none'
               }}>
                 No food logged for this date.
               </div>
             )}
           </>
         ) : activeTab === 'weekly' && weeklyReport ? (
-          <div style={{ background: 'white', borderRadius: '12px', padding: '20px' }}>
+          <div style={{ background: 'white', borderRadius: '12px', padding: '20px', userSelect: 'none', WebkitUserSelect: 'none' }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Weekly Report</h3>
             
             {/* Overview */}
