@@ -6070,7 +6070,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       paddingBottom: isLast ? '0' : '12px',
                       borderBottom: isLast ? 'none' : '1px solid #f3f4f6',
                       WebkitTapHighlightColor: 'transparent',
-                      touchAction: 'manipulation'
+                      touchAction: 'manipulation',
+                      userSelect: 'none',
+                      WebkitUserSelect: 'none',
+                      pointerEvents: 'none'
                     }}
                     tabIndex={-1}
                   >
@@ -6127,8 +6130,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       </div>
                     </div>
                     
-                    {/* Edit/Delete actions */}
-                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    {/* Edit/Delete actions - ONLY these are interactive */}
+                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center', pointerEvents: 'auto' }}>
                       <button
                         onClick={() => handleEditEntry(entry)}
                         title="Edit"
