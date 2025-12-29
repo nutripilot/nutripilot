@@ -4223,6 +4223,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [dailyNote, setDailyNote] = useState('');
   const [savedNote, setSavedNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  
+  // Week consistency state
+  const [weekConsistency, setWeekConsistency] = useState({ daysLogged: 0, totalDays: 7 });
+  
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
