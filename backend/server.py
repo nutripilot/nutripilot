@@ -232,6 +232,11 @@ class WeightEntryCreate(BaseModel):
     date: str  # YYYY-MM-DD
     weight_kg: float
 
+class BodyFatCreate(BaseModel):
+    value_percent: float = Field(..., ge=1, le=70, description="Body fat percentage (1-70%)")
+    source: str = Field(..., description="DEXA, InBody, Caliper, or Estimate")
+    measured_at: str  # YYYY-MM-DD
+
 class AddAIMealToDiary(BaseModel):
     meal_plan_id: str
     meal_type: str
