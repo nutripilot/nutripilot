@@ -586,6 +586,28 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
         <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} bmi={report.bmi} bodyFat={report.body_fat} />
         <RecommendationsSection recommendations={report.recommendations} />
         
+        {/* Daily Notes Section - only show if notes exist */}
+        {report.daily_notes && report.daily_notes.length > 0 && (
+          <Card title="📝 Your Notes">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {report.daily_notes.map((note, i) => (
+                <div key={i} style={{
+                  padding: '10px 12px',
+                  background: 'var(--bg-secondary, #f8fafc)',
+                  borderRadius: '8px'
+                }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                    {new Date(note.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </div>
+                  <div style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.4' }}>
+                    {note.note_text}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+        
         <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '11px' }}>
           Generated {new Date(report.generated_at).toLocaleString()}
         </div>
