@@ -5824,7 +5824,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                         marginBottom: '8px',
                         border: '1px solid var(--border-color)',
                         WebkitTapHighlightColor: 'transparent',
-                        touchAction: 'manipulation'
+                        touchAction: 'manipulation',
+                        userSelect: 'none',
+                        WebkitUserSelect: 'none',
+                        pointerEvents: 'none'
                       }}
                       tabIndex={-1}
                       >
@@ -5851,7 +5854,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                   e.preventDefault();
                                   handleSaveEdit(entry.entry_id);
                                 }}
-                                style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '8px', gap: '4px' }}
+                                style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '8px', gap: '4px', pointerEvents: 'auto' }}
                               >
                                 <input
                                   ref={editInputRef}
@@ -5900,7 +5903,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                     marginLeft: '8px',
                                     fontSize: '13px',
                                     color: 'var(--text-secondary)',
-                                    cursor: 'pointer'
+                                    cursor: 'pointer',
+                                    pointerEvents: 'auto'
                                   }}
                                 >
                                   ({UnitConversions.displayFoodAmount(entry.grams, unitsSystem)})
@@ -5918,6 +5922,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                               cursor: 'pointer',
                               fontSize: '18px',
                               color: 'var(--text-secondary)',
+                              pointerEvents: 'auto'
                               lineHeight: '1'
                             }}
                           >
