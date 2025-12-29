@@ -1819,10 +1819,10 @@ body {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  pointer-events: none;
 }
 
 .food-entry-card:hover {
-  transform: translateY(-1px);
   box-shadow: 0px 3px 10px rgba(0, 0, 0, 0.06);
   border-color: var(--border-medium);
 }
