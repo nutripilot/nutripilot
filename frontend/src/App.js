@@ -428,13 +428,15 @@ function SharedNutritionistView({ shareToken }) {
               )}
             </div>
 
-            {/* Timeline */}
+            {/* Timeline (Read-Only - No interactive elements) */}
             {data.entries && data.entries.length > 0 && (
               <div style={{
                 background: 'white',
                 borderRadius: '12px',
                 padding: '20px',
-                marginBottom: '16px'
+                marginBottom: '16px',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}>
                 <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Timeline</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
@@ -444,13 +446,19 @@ function SharedNutritionistView({ shareToken }) {
                       const timeStr = DateTimeHelpers.formatTimeLocal(entry.created_at);
                       const isLast = index === arr.length - 1;
                       return (
-                        <div key={entry.entry_id || index} style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '12px',
-                          paddingBottom: isLast ? '0' : '12px',
-                          borderBottom: isLast ? 'none' : '1px solid #f3f4f6'
-                        }}>
+                        <div 
+                          key={entry.entry_id || index} 
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '12px',
+                            paddingBottom: isLast ? '0' : '12px',
+                            borderBottom: isLast ? 'none' : '1px solid #f3f4f6',
+                            cursor: 'default',
+                            pointerEvents: 'none'
+                          }}
+                          tabIndex={-1}
+                        >
                           <div style={{ minWidth: '45px', fontSize: '13px', fontWeight: '500', color: 'var(--text-muted)' }}>
                             {timeStr}
                           </div>
