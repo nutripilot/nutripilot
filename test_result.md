@@ -284,3 +284,23 @@ GET /api/favorites/foods response:
 
 - agent: "main"
   message: "Favorites Macro Calculation verified. Backend calculates macros based on default_grams serving (nutritionPer100g × serving). Frontend displays calculated values correctly. Allergen warnings show for lactose-containing items (Milk, Yogurt) but not for Chicken. Values match when added to Daily."
+
+- agent: "testing"
+  message: "FAVORITES MACRO CALCULATION TESTING COMPLETED (Dec 30, 2025):
+
+  **COMPREHENSIVE VERIFICATION:**
+  ✅ PASSED: GET /api/favorites/foods - Macro calculations verified (3 favorites tested)
+  ✅ PASSED: Specific favorites data verification:
+    - Milk (skim) 200g: 68 cal (34×2), allergens: ['lactose'] ✓
+    - Greek Yogurt 150g: 88 cal (59×1.5), allergens: ['lactose'] ✓  
+    - Chicken Breast 150g: 248 cal (165×1.5), allergens: [] ✓
+  ✅ PASSED: POST /api/diary/entry - Adding favorite to diary with matching macros
+  ✅ PASSED: Edge cases - default_grams handling, zero values, no negative values
+  
+  **CALCULATION FORMULA VERIFIED:**
+  - Backend correctly implements: value = value_per_100g × (default_grams / 100)
+  - All macro fields (calories, protein, carbs, fats) calculated accurately
+  - Allergen mapping working correctly based on food names
+  - Values match exactly when favorites are added to diary
+  
+  **RESULT:** All test cases from review request validated successfully. Favorites feature behaves as real previews with correct macro calculations."
