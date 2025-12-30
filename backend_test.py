@@ -2482,6 +2482,295 @@ class NutripilotAPITester:
         self.log_test("Yearly Reports Year Validation", True, "Invalid years correctly rejected with 400 error")
         return True
 
+    # ==================== FAVORITES MACRO CALCULATION TESTS ====================
+    
+    def test_favorites_macro_calculation_login(self):
+        """Login as Pro user for favorites testing"""
+        login_data = {
+            "email": "logotest@test.com",
+            "password": "Test123456"
+        }
+        
+        response, success, error = self.make_request("POST", "/auth/login", login_data)
+        
+        if not success:
+            self.log_test("Favorites Test - Pro User Login", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if "token" in data:
+                self.token = data["token"]
+                self.user_id = data["user"]["user_id"]
+                self.log_test("Favorites Test - Pro User Login", True, f"Logged in as Pro user: {data['user']['email']}")
+                return True
+            else:
+                self.log_test("Favorites Test - Pro User Login", False, f"Missing token: {data}")
+                return False
+        else:
+            self.log_test("Favorites Test - Pro User Login", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_favorites_foods_macro_calculation(self):
+        """Test GET /api/favorites/foods - Verify macro calculations and allergen data"""
+        if not self.token:
+            self.log_test("Favorites Foods - Macro Calculation", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/favorites/foods", headers=headers)
+        
+        if not success:
+            self.log_test("Favorites Foods - Macro Calculation", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            if not isinstance(data, list):
+                self.log_test("Favorites Foods - Macro Calculation", False, f"Expected list, got: {type(data)}")
+                return False
+            
+            if len(data) == 0:
+                self.log_test("Favorites Foods - Macro Calculation", True, "No favorites found (empty list is valid)")
+                return True
+            
+            # Verify each favorite has calculated macro fields
+            required_fields = ["calories", "protein", "carbs", "fats", "allergens", "default_grams"]
+            calculation_errors = []
+            
+            for fav in data:
+                # Check required fields
+                missing_fields = [field for field in required_fields if field not in fav]
+                if missing_fields:
+                    calculation_errors.append(f"Missing fields in {fav.get('food_name', 'unknown')}: {missing_fields}")
+                    continue
+                
+                # Verify calculation formula: value = value_per_100g × (default_grams / 100)
+                grams = fav.get("default_grams", 100)
+                multiplier = grams / 100
+                
+                # Check if per_100g values exist for calculation verification
+                if "calories_per_100g" in fav:
+                    expected_calories = round(fav["calories_per_100g"] * multiplier)
+                    if fav["calories"] != expected_calories:
+                        calculation_errors.append(f"{fav['food_name']}: calories mismatch - expected {expected_calories}, got {fav['calories']}")
+                
+                if "protein_per_100g" in fav:
+                    expected_protein = round(fav["protein_per_100g"] * multiplier, 1)
+                    if abs(fav["protein"] - expected_protein) > 0.1:  # Allow small rounding differences
+                        calculation_errors.append(f"{fav['food_name']}: protein mismatch - expected {expected_protein}, got {fav['protein']}")
+                
+                # Verify allergens is a list
+                if not isinstance(fav["allergens"], list):
+                    calculation_errors.append(f"{fav['food_name']}: allergens should be list, got {type(fav['allergens'])}")
+            
+            if calculation_errors:
+                self.log_test("Favorites Foods - Macro Calculation", False, f"Calculation errors: {'; '.join(calculation_errors)}")
+                return False
+            
+            self.log_test("Favorites Foods - Macro Calculation", True, f"Retrieved {len(data)} favorites with correct macro calculations")
+            return True
+        else:
+            self.log_test("Favorites Foods - Macro Calculation", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_specific_favorites_data(self):
+        """Test specific favorites data: Milk (skim), Greek Yogurt, Chicken Breast"""
+        if not self.token:
+            self.log_test("Specific Favorites Data", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/favorites/foods", headers=headers)
+        
+        if not success:
+            self.log_test("Specific Favorites Data", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Expected values based on review request
+            expected_foods = {
+                "milk (skim)": {"grams": 200, "expected_calories": 68, "expected_allergens": ["lactose"]},
+                "greek yogurt": {"grams": 150, "expected_calories": 88, "expected_allergens": ["lactose"]},
+                "chicken breast": {"grams": 150, "expected_calories": 248, "expected_allergens": []}
+            }
+            
+            verification_results = []
+            
+            for fav in data:
+                food_name_lower = fav.get("food_name", "").lower()
+                
+                for expected_name, expected_data in expected_foods.items():
+                    if expected_name in food_name_lower:
+                        # Verify serving size
+                        if fav.get("default_grams") == expected_data["grams"]:
+                            # Verify calories (allow ±2 for rounding)
+                            actual_calories = fav.get("calories", 0)
+                            expected_calories = expected_data["expected_calories"]
+                            if abs(actual_calories - expected_calories) <= 2:
+                                # Verify allergens
+                                actual_allergens = fav.get("allergens", [])
+                                expected_allergens = expected_data["expected_allergens"]
+                                if set(actual_allergens) == set(expected_allergens):
+                                    verification_results.append(f"✅ {fav['food_name']}: {actual_calories} cal, allergens: {actual_allergens}")
+                                else:
+                                    verification_results.append(f"❌ {fav['food_name']}: allergen mismatch - expected {expected_allergens}, got {actual_allergens}")
+                            else:
+                                verification_results.append(f"❌ {fav['food_name']}: calorie mismatch - expected ~{expected_calories}, got {actual_calories}")
+                        else:
+                            verification_results.append(f"❌ {fav['food_name']}: serving size mismatch - expected {expected_data['grams']}g, got {fav.get('default_grams')}g")
+            
+            if verification_results:
+                details = "; ".join(verification_results)
+                success_count = sum(1 for result in verification_results if result.startswith("✅"))
+                if success_count == len(verification_results):
+                    self.log_test("Specific Favorites Data", True, details)
+                    return True
+                else:
+                    self.log_test("Specific Favorites Data", False, details)
+                    return False
+            else:
+                self.log_test("Specific Favorites Data", True, "No matching favorites found (test data may not exist)")
+                return True
+        else:
+            self.log_test("Specific Favorites Data", False, f"Status code: {response.status_code}")
+            return False
+    
+    def test_add_favorite_to_diary(self):
+        """Test POST /api/diary/entry - Adding favorite to diary with calculated macros"""
+        if not self.token:
+            self.log_test("Add Favorite to Diary", False, "No authentication token available")
+            return False
+        
+        # First get favorites to find one to add
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/favorites/foods", headers=headers)
+        
+        if not success or response.status_code != 200:
+            self.log_test("Add Favorite to Diary", False, "Could not retrieve favorites")
+            return False
+        
+        favorites = response.json()
+        if not favorites:
+            self.log_test("Add Favorite to Diary", True, "No favorites to test with")
+            return True
+        
+        # Find chicken breast or use first favorite
+        test_favorite = None
+        for fav in favorites:
+            if "chicken" in fav.get("food_name", "").lower() and "breast" in fav.get("food_name", "").lower():
+                test_favorite = fav
+                break
+        
+        if not test_favorite:
+            test_favorite = favorites[0]  # Use first favorite
+        
+        # Add favorite to diary
+        today = datetime.now().strftime("%Y-%m-%d")
+        entry_data = {
+            "date": today,
+            "meal_type": "lunch",
+            "custom_food_name": test_favorite["food_name"],
+            "grams": test_favorite["default_grams"],
+            "calories": test_favorite["calories"],
+            "protein": test_favorite["protein"],
+            "carbs": test_favorite["carbs"],
+            "fats": test_favorite["fats"],
+            "source": "favorites"
+        }
+        
+        response, success, error = self.make_request("POST", "/diary/entry", entry_data, headers)
+        
+        if not success:
+            self.log_test("Add Favorite to Diary", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Verify the entry was created with matching values
+            required_fields = ["entry_id", "calories", "protein", "carbs", "fats"]
+            missing_fields = [field for field in required_fields if field not in data]
+            
+            if missing_fields:
+                self.log_test("Add Favorite to Diary", False, f"Missing fields: {missing_fields}")
+                return False
+            
+            # Verify values match the favorite
+            value_matches = []
+            if data["calories"] == test_favorite["calories"]:
+                value_matches.append("calories")
+            if abs(data["protein"] - test_favorite["protein"]) <= 0.1:
+                value_matches.append("protein")
+            if abs(data["carbs"] - test_favorite["carbs"]) <= 0.1:
+                value_matches.append("carbs")
+            if abs(data["fats"] - test_favorite["fats"]) <= 0.1:
+                value_matches.append("fats")
+            
+            if len(value_matches) == 4:
+                self.log_test("Add Favorite to Diary", True, f"Added {test_favorite['food_name']} to diary with matching macros: {data['calories']} cal")
+                return True
+            else:
+                self.log_test("Add Favorite to Diary", False, f"Macro values don't match favorite. Matched: {value_matches}")
+                return False
+        else:
+            self.log_test("Add Favorite to Diary", False, f"Status code: {response.status_code}, Response: {response.text}")
+            return False
+    
+    def test_favorites_edge_cases(self):
+        """Test edge cases: default_grams fallback, zero values handling"""
+        if not self.token:
+            self.log_test("Favorites Edge Cases", False, "No authentication token available")
+            return False
+        
+        headers = {"Authorization": f"Bearer {self.token}"}
+        response, success, error = self.make_request("GET", "/favorites/foods", headers=headers)
+        
+        if not success:
+            self.log_test("Favorites Edge Cases", False, f"Request failed: {error}")
+            return False
+        
+        if response.status_code == 200:
+            data = response.json()
+            
+            edge_case_results = []
+            
+            for fav in data:
+                # Check default_grams is present and reasonable
+                default_grams = fav.get("default_grams", 0)
+                if default_grams <= 0:
+                    edge_case_results.append(f"❌ {fav['food_name']}: invalid default_grams: {default_grams}")
+                elif default_grams == 100:
+                    edge_case_results.append(f"✅ {fav['food_name']}: using fallback 100g")
+                else:
+                    edge_case_results.append(f"✅ {fav['food_name']}: custom serving {default_grams}g")
+                
+                # Check for legitimate zero values (e.g., chicken breast should have 0 carbs)
+                if fav.get("carbs", -1) == 0 and "chicken" in fav.get("food_name", "").lower():
+                    edge_case_results.append(f"✅ {fav['food_name']}: legitimate 0 carbs")
+                
+                # Verify no negative values
+                for macro in ["calories", "protein", "carbs", "fats"]:
+                    value = fav.get(macro, 0)
+                    if value < 0:
+                        edge_case_results.append(f"❌ {fav['food_name']}: negative {macro}: {value}")
+            
+            # Check if any errors found
+            error_count = sum(1 for result in edge_case_results if result.startswith("❌"))
+            
+            if error_count == 0:
+                self.log_test("Favorites Edge Cases", True, f"All edge cases handled correctly: {len(edge_case_results)} checks")
+                return True
+            else:
+                details = "; ".join([r for r in edge_case_results if r.startswith("❌")])
+                self.log_test("Favorites Edge Cases", False, f"Edge case errors: {details}")
+                return False
+        else:
+            self.log_test("Favorites Edge Cases", False, f"Status code: {response.status_code}")
+            return False
+
     def run_all_tests(self):
         """Run all tests in sequence"""
         print(f"🚀 Starting Nutripilot API Tests - Yearly Reports Feature Testing")
