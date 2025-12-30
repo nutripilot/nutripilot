@@ -2835,7 +2835,14 @@ class NutripilotAPITester:
             self.test_yearly_reports_history_non_pro_user,
             self.test_yearly_reports_generation_pro_user,
             self.test_yearly_reports_generation_non_pro_user,
-            self.test_yearly_reports_year_validation
+            self.test_yearly_reports_year_validation,
+            
+            # Favorites Macro Calculation tests - New Feature Testing
+            self.test_favorites_macro_calculation_login,
+            self.test_favorites_foods_macro_calculation,
+            self.test_specific_favorites_data,
+            self.test_add_favorite_to_diary,
+            self.test_favorites_edge_cases
         ]
         
         passed = 0
