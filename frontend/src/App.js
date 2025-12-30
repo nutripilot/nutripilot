@@ -4897,6 +4897,14 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
             </div>
           ) : (
             <>
+              <p style={{ 
+                margin: '0 0 12px 0', 
+                fontSize: '12px', 
+                color: '#6b7280',
+                fontWeight: '500'
+              }}>
+                Average per day
+              </p>
               <div style={{ 
                 display: 'grid', 
                 gridTemplateColumns: 'repeat(2, 1fr)', 
