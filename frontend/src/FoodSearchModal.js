@@ -96,7 +96,16 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       calories: selectedFood.calories_per_100g * ratio,
       protein: selectedFood.protein_per_100g * ratio,
       carbs: selectedFood.carbs_per_100g * ratio,
-      fats: selectedFood.fats_per_100g * ratio
+      fats: selectedFood.fats_per_100g * ratio,
+      // Micronutrients (calculated from per_100g values if available)
+      sodium: selectedFood.sodium_per_100g ? selectedFood.sodium_per_100g * ratio : null,
+      potassium: selectedFood.potassium_per_100g ? selectedFood.potassium_per_100g * ratio : null,
+      calcium: selectedFood.calcium_per_100g ? selectedFood.calcium_per_100g * ratio : null,
+      iron: selectedFood.iron_per_100g ? selectedFood.iron_per_100g * ratio : null,
+      magnesium: selectedFood.magnesium_per_100g ? selectedFood.magnesium_per_100g * ratio : null,
+      vitamin_c: selectedFood.vitamin_c_per_100g ? selectedFood.vitamin_c_per_100g * ratio : null,
+      vitamin_d: selectedFood.vitamin_d_per_100g ? selectedFood.vitamin_d_per_100g * ratio : null,
+      vitamin_b12: selectedFood.vitamin_b12_per_100g ? selectedFood.vitamin_b12_per_100g * ratio : null
     };
 
     onAddFood(foodData);
