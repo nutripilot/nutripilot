@@ -4701,6 +4701,16 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [editingMealEntry, setEditingMealEntry] = useState(null);
   const [showMealPicker, setShowMealPicker] = useState(false); // Meal selection modal for global Add Food
   
+  // Get user's allergies from profile
+  const userAllergies = user?.profile?.allergens || [];
+  
+  // Helper to check for allergen matches
+  const getAllergenWarnings = (entry) => {
+    if (!userAllergies.length) return [];
+    const foodAllergens = entry.allergens || [];
+    return userAllergies.filter(a => foodAllergens.includes(a));
+  };
+  
   // Auto-assign meal based on current time
   const getAutoMealType = () => {
     const hour = new Date().getHours();
