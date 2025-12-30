@@ -4538,11 +4538,11 @@ function HistoryView({ token, user }) {
 }
 
 // ==================== FAVORITES VIEW ====================
-function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites }) {
-  const unitsSystem = user?.units_system || 'metric';
+function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites, setCurrentView }) {
   const [loading, setLoading] = useState(true);
-  const [submittingItems, setSubmittingItems] = useState({});
-  const submittingRef = useRef({});
+  const [showFoodModal, setShowFoodModal] = useState(false);
+  const [selectedFavorite, setSelectedFavorite] = useState(null);
+  const unitsSystem = user?.units_system || 'metric';
 
   // Get user's allergies from profile
   const userAllergies = user?.profile?.allergens || [];
@@ -4559,7 +4559,8 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
     setLoading(false);
   }, []);
 
-  const removeFavorite = async (favoriteId, foodName) => {
+  const removeFavorite = async (e, favoriteId, foodName) => {
+    e.stopPropagation(); // Prevent card click
     // Optimistic update
     const previousFavorites = [...globalFavorites];
     setGlobalFavorites(prev => prev.filter(f => f.favorite_id !== favoriteId));
@@ -4583,21 +4584,16 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
     }
   };
 
-  const addToDiary = async (favorite) => {
-    // Synchronous check using ref (state updates are async)
-    if (submittingRef.current[favorite.favorite_id]) return;
-    
-    // Immediately mark as submitting (synchronous)
-    submittingRef.current[favorite.favorite_id] = true;
-    setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
-    
-    // Generate idempotency key
-    const clientRequestId = crypto.randomUUID();
-    const clientTs = new Date().toISOString();
-    
+  const handleCardClick = (favorite) => {
+    setSelectedFavorite(favorite);
+    setShowFoodModal(true);
+  };
+
+  const handleAddFood = async (foodData) => {
     try {
       const today = new Date().toISOString().split('T')[0];
-      const ratio = favorite.default_grams / 100;
+      const clientRequestId = crypto.randomUUID();
+      const clientTs = new Date().toISOString();
       
       const response = await fetch(`${API_URL}/api/diary/entry`, {
         method: 'POST',
@@ -4607,35 +4603,35 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         },
         body: JSON.stringify({
           date: today,
-          meal_type: 'snack',
-          custom_food_name: favorite.food_name,
-          grams: favorite.default_grams,
-          calories: favorite.calories_per_100g * ratio,
-          protein: favorite.protein_per_100g * ratio,
-          carbs: favorite.carbs_per_100g * ratio,
-          fats: favorite.fats_per_100g * ratio,
-          source: favorite.source,
+          meal_type: foodData.meal_type || 'snack',
+          custom_food_name: foodData.name,
+          grams: foodData.grams,
+          calories: foodData.calories,
+          protein: foodData.protein,
+          carbs: foodData.carbs,
+          fats: foodData.fats,
+          source: foodData.source || 'favorites',
           client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
 
       if (response.ok) {
-        toast.success(`Added ${favorite.food_name} to daily!`);
+        toast.success(`Added ${foodData.name} to daily!`);
+        setShowFoodModal(false);
+        setSelectedFavorite(null);
       } else {
         toast.error('Failed to add to daily');
       }
     } catch (err) {
       toast.error('Network error');
-    } finally {
-      submittingRef.current[favorite.favorite_id] = false;
-      setSubmittingItems(prev => ({ ...prev, [favorite.favorite_id]: false }));
     }
   };
 
   return (
     <div className="favorites-container">
       <h1 className="heading-1">Favorite Foods</h1>
+      <p className="body-small" style={{ color: '#6b7280', marginBottom: '24px' }}>Tap a food to add it to your daily log</p>
 
       {loading ? (
         <div className="loading-state">
@@ -4651,7 +4647,12 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
           {globalFavorites.map(favorite => {
             const allergenWarnings = getAllergenWarnings(favorite);
             return (
-              <div key={favorite.favorite_id} className="favorite-card">
+              <div 
+                key={favorite.favorite_id} 
+                className="favorite-card favorite-card-simple"
+                onClick={() => handleCardClick(favorite)}
+                style={{ cursor: 'pointer' }}
+              >
                 <div className="favorite-header">
                   <h3 className="food-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {favorite.food_name}
@@ -4666,47 +4667,160 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
                   </h3>
                   <button 
                     className="star-button favorited"
-                    onClick={() => removeFavorite(favorite.favorite_id, favorite.food_name)}
+                    onClick={(e) => removeFavorite(e, favorite.favorite_id, favorite.food_name)}
                     title="Remove from favorites"
                   >
                     ⭐
                   </button>
                 </div>
-                
-                <div className="favorite-info">
-                  <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams || favorite.grams, unitsSystem)} serving</p>
-                  <p className="favorite-helper" style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 4px 0' }}>Based on 100g</p>
-                  <p className="favorite-cals">{Math.round(favorite.calories || (favorite.calories_per_100g * (favorite.default_grams || 100) / 100))} cal</p>
-                </div>
-                
-                <div className="favorite-macros">
-                  <div className="macro">
-                    <span className="macro-value">{UnitConversions.displayMacro(favorite.protein || (favorite.protein_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                    <span className="macro-label">protein</span>
-                  </div>
-                  <div className="macro">
-                    <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs || (favorite.carbs_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                    <span className="macro-label">carbs</span>
-                  </div>
-                  <div className="macro">
-                    <span className="macro-value">{UnitConversions.displayMacro(favorite.fats || (favorite.fats_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                    <span className="macro-label">fats</span>
-                  </div>
-                </div>
-
-                <button 
-                  className="btn-primary btn-small"
-                  onClick={() => addToDiary(favorite)}
-                  disabled={submittingItems[favorite.favorite_id]}
-                  style={{marginTop: '12px', width: '100%'}}
-                >
-                  {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Daily'}
-                </button>
               </div>
             );
           })}
         </div>
       )}
+
+      {/* Food Add Modal - opens when tapping a favorite */}
+      {showFoodModal && selectedFavorite && (
+        <FavoriteAddModal
+          isOpen={showFoodModal}
+          onClose={() => { setShowFoodModal(false); setSelectedFavorite(null); }}
+          onAddFood={handleAddFood}
+          favorite={selectedFavorite}
+          unitsSystem={unitsSystem}
+          userAllergies={userAllergies}
+        />
+      )}
+    </div>
+  );
+}
+
+// Simple modal for adding a favorite food to diary with serving selection
+function FavoriteAddModal({ isOpen, onClose, onAddFood, favorite, unitsSystem, userAllergies }) {
+  const [grams, setGrams] = useState(favorite?.default_grams || 100);
+  const [mealType, setMealType] = useState('snack');
+
+  if (!isOpen || !favorite) return null;
+
+  const ratio = grams / 100;
+  const calories = Math.round((favorite.calories_per_100g || 0) * ratio);
+  const protein = Math.round((favorite.protein_per_100g || 0) * ratio * 10) / 10;
+  const carbs = Math.round((favorite.carbs_per_100g || 0) * ratio * 10) / 10;
+  const fats = Math.round((favorite.fats_per_100g || 0) * ratio * 10) / 10;
+
+  const allergenWarnings = userAllergies.filter(a => (favorite.allergens || []).includes(a));
+
+  const handleSubmit = () => {
+    onAddFood({
+      name: favorite.food_name,
+      grams,
+      calories,
+      protein,
+      carbs,
+      fats,
+      meal_type: mealType,
+      source: favorite.source || 'favorites'
+    });
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '400px' }}>
+        <div className="modal-header">
+          <h2 className="heading-3" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {favorite.food_name}
+            {allergenWarnings.length > 0 && (
+              <span title={`Contains: ${allergenWarnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`} style={{ fontSize: '16px' }}>⚠️</span>
+            )}
+          </h2>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        
+        <div className="modal-body">
+          {/* Meal Type Selection */}
+          <div className="form-group" style={{ marginBottom: '16px' }}>
+            <label style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px', display: 'block' }}>Meal</label>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {['breakfast', 'lunch', 'dinner', 'snack'].map(type => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setMealType(type)}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: mealType === type ? '2px solid #0d9488' : '1px solid #e5e7eb',
+                    background: mealType === type ? '#f0fdfa' : 'white',
+                    color: mealType === type ? '#0d9488' : '#374151',
+                    fontWeight: mealType === type ? '600' : '400',
+                    textTransform: 'capitalize',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Serving Size */}
+          <div className="form-group" style={{ marginBottom: '16px' }}>
+            <label style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px', display: 'block' }}>
+              Serving Size ({unitsSystem === 'imperial' ? 'oz' : 'g'})
+            </label>
+            <input
+              type="number"
+              value={unitsSystem === 'imperial' ? Math.round(grams / 28.35 * 10) / 10 : grams}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value) || 0;
+                setGrams(unitsSystem === 'imperial' ? val * 28.35 : val);
+              }}
+              style={{
+                width: '100%',
+                padding: '12px',
+                borderRadius: '8px',
+                border: '1px solid #e5e7eb',
+                fontSize: '16px'
+              }}
+              min="1"
+            />
+          </div>
+
+          {/* Calculated Nutrition */}
+          <div style={{ 
+            background: '#f3f4f6', 
+            borderRadius: '12px', 
+            padding: '16px',
+            marginBottom: '16px'
+          }}>
+            <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+              <span style={{ fontSize: '28px', fontWeight: '700', color: '#0d9488' }}>{calories}</span>
+              <span style={{ fontSize: '14px', color: '#6b7280', marginLeft: '4px' }}>cal</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-around' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '18px', fontWeight: '600' }}>{protein}g</div>
+                <div style={{ fontSize: '12px', color: '#6b7280' }}>protein</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '18px', fontWeight: '600' }}>{carbs}g</div>
+                <div style={{ fontSize: '12px', color: '#6b7280' }}>carbs</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '18px', fontWeight: '600' }}>{fats}g</div>
+                <div style={{ fontSize: '12px', color: '#6b7280' }}>fats</div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            className="btn-primary"
+            onClick={handleSubmit}
+            style={{ width: '100%', padding: '14px', fontSize: '16px' }}
+          >
+            Add to Daily
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
