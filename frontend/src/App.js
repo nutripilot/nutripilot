@@ -7564,6 +7564,40 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
     }
   };
 
+  // Toggle allergy selection
+  const toggleAllergy = async (allergen) => {
+    const newAllergies = selectedAllergies.includes(allergen)
+      ? selectedAllergies.filter(a => a !== allergen)
+      : [...selectedAllergies, allergen];
+    
+    setSelectedAllergies(newAllergies);
+    setSavingAllergies(true);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/profile/allergies`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ allergens: newAllergies })
+      });
+      
+      if (response.ok) {
+        // Silent save - no toast for each toggle
+      } else {
+        // Revert on error
+        setSelectedAllergies(selectedAllergies);
+        toast.error('Failed to save allergies');
+      }
+    } catch (err) {
+      setSelectedAllergies(selectedAllergies);
+      toast.error('Failed to save allergies');
+    } finally {
+      setSavingAllergies(false);
+    }
+  };
+
   // Handle units toggle - convert displayed values immediately
   const handleUnitsChange = async (newUnits) => {
     // Don't do anything if already on this unit
