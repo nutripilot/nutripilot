@@ -4631,6 +4631,153 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
 }
 
 
+// ==================== MICRONUTRIENTS SECTION ====================
+// Daily Value (DV) references based on FDA guidelines
+const MICRONUTRIENT_DV = {
+  calcium: { dv: 1300, unit: 'mg', name: 'Calcium', icon: '🦴' },
+  potassium: { dv: 4700, unit: 'mg', name: 'Potassium', icon: '⚡' },
+  sodium: { dv: 2300, unit: 'mg', name: 'Sodium', icon: '🧂' },
+  iron: { dv: 18, unit: 'mg', name: 'Iron', icon: '🩸' },
+  magnesium: { dv: 420, unit: 'mg', name: 'Magnesium', icon: '💎' },
+  vitamin_c: { dv: 90, unit: 'mg', name: 'Vitamin C', icon: '🍊' },
+  vitamin_d: { dv: 20, unit: 'mcg', name: 'Vitamin D', icon: '☀️' },
+  vitamin_b12: { dv: 2.4, unit: 'mcg', name: 'Vitamin B12', icon: '🔋' }
+};
+
+function MicronutrientsSection({ totals }) {
+  const [expanded, setExpanded] = useState(false);
+  
+  if (!totals) return null;
+  
+  // Helper to format value with N/A handling
+  const formatValue = (value, unit) => {
+    if (value === null || value === undefined) return 'N/A';
+    const rounded = unit === 'mcg' ? Math.round(value * 100) / 100 : Math.round(value * 10) / 10;
+    return `${rounded} ${unit}`;
+  };
+  
+  // Helper to calculate %DV
+  const getDVPercent = (value, dv) => {
+    if (value === null || value === undefined || !dv) return null;
+    return Math.round((value / dv) * 100);
+  };
+  
+  // Build micronutrient list with values
+  const micronutrients = Object.entries(MICRONUTRIENT_DV).map(([key, config]) => {
+    const value = totals[key];
+    const dvPercent = getDVPercent(value, config.dv);
+    return {
+      key,
+      ...config,
+      value,
+      formattedValue: formatValue(value, config.unit),
+      dvPercent,
+      hasData: value !== null && value !== undefined
+    };
+  });
+  
+  // Sort: items with data first, then by %DV descending
+  const sortedMicros = [...micronutrients].sort((a, b) => {
+    if (a.hasData && !b.hasData) return -1;
+    if (!a.hasData && b.hasData) return 1;
+    if (a.dvPercent && b.dvPercent) return b.dvPercent - a.dvPercent;
+    return 0;
+  });
+  
+  const visibleMicros = expanded ? sortedMicros : sortedMicros.slice(0, 4);
+  const hasMore = sortedMicros.length > 4;
+  
+  return (
+    <div style={{
+      marginTop: '16px',
+      padding: '16px',
+      background: 'var(--bg-card, white)',
+      borderRadius: '12px',
+      border: '1px solid var(--border-light, #e5e7eb)'
+    }}>
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        marginBottom: '12px'
+      }}>
+        <h3 style={{ 
+          margin: 0, 
+          fontSize: '14px', 
+          fontWeight: '600', 
+          color: 'var(--text-primary, #1f2937)' 
+        }}>
+          Micronutrients
+        </h3>
+        {hasMore && (
+          <button
+            onClick={() => setExpanded(!expanded)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#0d9488',
+              fontSize: '12px',
+              fontWeight: '500',
+              cursor: 'pointer',
+              padding: '4px 8px',
+              borderRadius: '4px'
+            }}
+          >
+            {expanded ? 'Show less' : 'Show more'}
+          </button>
+        )}
+      </div>
+      
+      <div style={{ 
+        display: 'grid', 
+        gridTemplateColumns: 'repeat(2, 1fr)', 
+        gap: '8px' 
+      }}>
+        {visibleMicros.map(micro => (
+          <div 
+            key={micro.key}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 10px',
+              background: 'var(--bg-secondary, #f9fafb)',
+              borderRadius: '8px'
+            }}
+          >
+            <span style={{ fontSize: '14px' }}>{micro.icon}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ 
+                fontSize: '13px', 
+                fontWeight: '500', 
+                color: micro.hasData ? 'var(--text-primary, #1f2937)' : '#9ca3af'
+              }}>
+                {micro.formattedValue}
+              </div>
+              <div style={{ 
+                fontSize: '11px', 
+                color: '#6b7280',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}>
+                <span>{micro.name}</span>
+                {micro.dvPercent !== null && micro.hasData && (
+                  <span style={{ 
+                    color: micro.dvPercent >= 100 ? '#059669' : micro.dvPercent >= 50 ? '#0d9488' : '#9ca3af',
+                    fontWeight: micro.dvPercent >= 50 ? '500' : '400'
+                  }}>
+                    · {micro.dvPercent}% DV
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ==================== DIARY VIEW ====================
 function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
