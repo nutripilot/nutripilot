@@ -372,6 +372,16 @@ class MealEntryCreate(BaseModel):
     protein: float
     carbs: float
     fats: float
+    fiber: Optional[float] = None
+    # Micronutrients (optional - skip if not available)
+    sodium: Optional[float] = None  # mg
+    potassium: Optional[float] = None  # mg
+    calcium: Optional[float] = None  # mg
+    iron: Optional[float] = None  # mg
+    magnesium: Optional[float] = None  # mg
+    vitamin_c: Optional[float] = None  # mg
+    vitamin_d: Optional[float] = None  # mcg
+    vitamin_b12: Optional[float] = None  # mcg
     source: Optional[str] = "manual"  # database/llm_estimate/manual
     client_request_id: Optional[str] = None  # Client-generated UUID v4 for idempotency
     idempotency_key: Optional[str] = None  # Alias for client_request_id (backward compat)
