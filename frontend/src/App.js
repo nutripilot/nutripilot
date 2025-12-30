@@ -4648,49 +4648,62 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         </div>
       ) : (
         <div className="favorites-grid">
-          {globalFavorites.map(favorite => (
-            <div key={favorite.favorite_id} className="favorite-card">
-              <div className="favorite-header">
-                <h3 className="food-name">{favorite.food_name}</h3>
+          {globalFavorites.map(favorite => {
+            const allergenWarnings = getAllergenWarnings(favorite);
+            return (
+              <div key={favorite.favorite_id} className="favorite-card">
+                <div className="favorite-header">
+                  <h3 className="food-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {favorite.food_name}
+                    {allergenWarnings.length > 0 && (
+                      <span 
+                        title={`Contains: ${allergenWarnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
+                        style={{ fontSize: '14px', cursor: 'help' }}
+                      >
+                        ⚠️
+                      </span>
+                    )}
+                  </h3>
+                  <button 
+                    className="star-button favorited"
+                    onClick={() => removeFavorite(favorite.favorite_id, favorite.food_name)}
+                    title="Remove from favorites"
+                  >
+                    ⭐
+                  </button>
+                </div>
+                
+                <div className="favorite-info">
+                  <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams || favorite.grams, unitsSystem)} serving</p>
+                  <p className="favorite-cals">{Math.round(favorite.calories || (favorite.calories_per_100g * (favorite.default_grams || 100) / 100))} cal</p>
+                </div>
+                
+                <div className="favorite-macros">
+                  <div className="macro">
+                    <span className="macro-value">{UnitConversions.displayMacro(favorite.protein || (favorite.protein_per_100g * (favorite.default_grams || 100) / 100))}</span>
+                    <span className="macro-label">protein</span>
+                  </div>
+                  <div className="macro">
+                    <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs || (favorite.carbs_per_100g * (favorite.default_grams || 100) / 100))}</span>
+                    <span className="macro-label">carbs</span>
+                  </div>
+                  <div className="macro">
+                    <span className="macro-value">{UnitConversions.displayMacro(favorite.fats || (favorite.fats_per_100g * (favorite.default_grams || 100) / 100))}</span>
+                    <span className="macro-label">fats</span>
+                  </div>
+                </div>
+
                 <button 
-                  className="star-button favorited"
-                  onClick={() => removeFavorite(favorite.favorite_id, favorite.food_name)}
-                  title="Remove from favorites"
+                  className="btn-primary btn-small"
+                  onClick={() => addToDiary(favorite)}
+                  disabled={submittingItems[favorite.favorite_id]}
+                  style={{marginTop: '12px', width: '100%'}}
                 >
-                  ⭐
+                  {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Daily'}
                 </button>
               </div>
-              
-              <div className="favorite-info">
-                <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams || favorite.grams, unitsSystem)} serving</p>
-                <p className="favorite-cals">{Math.round(favorite.calories || (favorite.calories_per_100g * (favorite.default_grams || 100) / 100))} cal</p>
-              </div>
-              
-              <div className="favorite-macros">
-                <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.protein || (favorite.protein_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                  <span className="macro-label">protein</span>
-                </div>
-                <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs || (favorite.carbs_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                  <span className="macro-label">carbs</span>
-                </div>
-                <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.fats || (favorite.fats_per_100g * (favorite.default_grams || 100) / 100))}</span>
-                  <span className="macro-label">fats</span>
-                </div>
-              </div>
-
-              <button 
-                className="btn-primary btn-small"
-                onClick={() => addToDiary(favorite)}
-                disabled={submittingItems[favorite.favorite_id]}
-                style={{marginTop: '12px', width: '100%'}}
-              >
-                {submittingItems[favorite.favorite_id] ? 'Adding...' : 'Add to Daily'}
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
