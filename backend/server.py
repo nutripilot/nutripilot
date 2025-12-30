@@ -2187,6 +2187,16 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "protein": round(entry.protein, 1),  # 1 decimal
         "carbs": round(entry.carbs, 1),
         "fats": round(entry.fats, 1),
+        "fiber": round(entry.fiber, 1) if entry.fiber else 0,
+        # Micronutrients (store if provided, default to 0)
+        "sodium": round(entry.sodium, 1) if entry.sodium else 0,
+        "potassium": round(entry.potassium, 1) if entry.potassium else 0,
+        "calcium": round(entry.calcium, 1) if entry.calcium else 0,
+        "iron": round(entry.iron, 1) if entry.iron else 0,
+        "magnesium": round(entry.magnesium, 1) if entry.magnesium else 0,
+        "vitamin_c": round(entry.vitamin_c, 1) if entry.vitamin_c else 0,
+        "vitamin_d": round(entry.vitamin_d, 1) if entry.vitamin_d else 0,
+        "vitamin_b12": round(entry.vitamin_b12, 2) if entry.vitamin_b12 else 0,
         "source": entry.source,
         "allergens": get_food_allergens(entry.custom_food_name or entry.food_id or ""),
         "client_request_id": request_id,
