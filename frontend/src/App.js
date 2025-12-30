@@ -467,8 +467,12 @@ function SharedNutritionistView({ shareToken }) {
                           </div>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>
+                              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 {entry.custom_food_name || entry.food_id || entry.food_name}
+                                {/* Allergen warning icon */}
+                                {getAllergenWarnings(entry).length > 0 && (
+                                  <span title={`Contains: ${getAllergenWarnings(entry).join(', ')}`} style={{ fontSize: '12px' }}>⚠️</span>
+                                )}
                               </span>
                               <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
                                 {Math.round(entry.calories)} kcal
@@ -477,6 +481,19 @@ function SharedNutritionistView({ shareToken }) {
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                               P: {Math.round(entry.protein)}g · C: {Math.round(entry.carbs)}g · F: {Math.round(entry.fats)}g
                             </div>
+                            {/* Full allergen warning in shared view */}
+                            {getAllergenWarnings(entry).length > 0 && (
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                marginTop: '4px',
+                                fontSize: '11px',
+                                color: '#92400e'
+                              }}>
+                                <span>Contains: {getAllergenWarnings(entry).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
