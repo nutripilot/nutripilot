@@ -8019,6 +8019,68 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
           </div>
         </div>
 
+        {/* Allergies Section */}
+        <div style={{
+          background: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          marginBottom: '24px'
+        }}>
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            marginBottom: '12px'
+          }}>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
+                Allergies
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Get warnings when logging foods with these allergens
+              </div>
+            </div>
+          </div>
+          
+          <div style={{ 
+            display: 'flex', 
+            flexWrap: 'wrap', 
+            gap: '8px',
+            marginBottom: '12px'
+          }}>
+            {SUPPORTED_ALLERGENS.map(allergen => (
+              <button
+                key={allergen}
+                type="button"
+                onClick={() => toggleAllergy(allergen)}
+                disabled={savingAllergies}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '20px',
+                  border: selectedAllergies.includes(allergen) ? '2px solid var(--brand-primary)' : '1px solid #e5e7eb',
+                  background: selectedAllergies.includes(allergen) ? 'rgba(59, 130, 246, 0.1)' : 'white',
+                  color: selectedAllergies.includes(allergen) ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                  fontSize: '13px',
+                  fontWeight: selectedAllergies.includes(allergen) ? '600' : '400',
+                  cursor: savingAllergies ? 'wait' : 'pointer',
+                  transition: 'all 0.15s ease',
+                  textTransform: 'capitalize'
+                }}
+              >
+                {selectedAllergies.includes(allergen) && '✓ '}{allergen}
+              </button>
+            ))}
+          </div>
+          
+          <div style={{ 
+            fontSize: '11px', 
+            color: 'var(--text-muted)',
+            fontStyle: 'italic'
+          }}>
+            Warnings are based on ingredient data when available. Not all foods have allergen information.
+          </div>
+        </div>
+
         {/* Share with Nutritionist Section */}
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
