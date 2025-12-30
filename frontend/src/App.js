@@ -5745,39 +5745,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
             }}>
               <p style={{ 
-                margin: '0 0 6px 0', 
-                fontSize: '17px', 
-                color: 'var(--text-primary)',
-                fontWeight: '600'
+                margin: '0', 
+                fontSize: '15px', 
+                color: 'var(--text-secondary)',
+                fontWeight: '500'
               }}>
                 No foods logged today
               </p>
-              <p style={{ 
-                margin: '0 0 20px 0', 
-                fontSize: '14px', 
-                color: 'var(--text-secondary)'
-              }}>
-                Add food anytime — we'll organize it for you.
-              </p>
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button
-                  className="btn-primary"
-                  onClick={() => {
-                    setCurrentMealType('snack'); // Default to snack
-                    setShowMealPicker(true);
-                  }}
-                  style={{ padding: '10px 20px', fontSize: '14px' }}
-                >
-                  + Add Food
-                </button>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setShowBarcodeModal(true)}
-                  style={{ padding: '10px 20px', fontSize: '14px' }}
-                >
-                  📷 Scan Barcode
-                </button>
-              </div>
             </div>
           )}
 
