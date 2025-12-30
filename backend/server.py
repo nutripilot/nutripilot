@@ -1591,7 +1591,33 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
     profile = current_user.get("profile")
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not set up yet")
+    # Ensure allergens field exists with safe default
+    if "allergens" not in profile:
+        profile["allergens"] = []
     return profile
+
+
+class AllergiesUpdate(BaseModel):
+    allergens: List[str] = []
+
+@app.patch("/api/profile/allergies")
+async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
+    """Update user's allergen selections"""
+    # Validate allergens - only allow supported values
+    supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish"}
+    invalid = set(data.allergens) - supported_allergens
+    if invalid:
+        raise HTTPException(status_code=400, detail=f"Invalid allergens: {invalid}. Supported: {supported_allergens}")
+    
+    # Update only the allergens field in profile
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"profile.allergens": data.allergens}}
+    )
+    
+    logger.info(f"[ALLERGIES] User {current_user['user_id']} updated allergens: {data.allergens}")
+    
+    return {"message": "Allergies updated", "allergens": data.allergens}
 
 
 class UnitsPreferenceUpdate(BaseModel):
