@@ -1882,11 +1882,24 @@ async def add_favorite_food(food: FavoriteFoodCreate, current_user: dict = Depen
 
 @app.get("/api/favorites/foods")
 async def get_favorite_foods(current_user: dict = Depends(get_current_user)):
-    """Get all favorite foods"""
+    """Get all favorite foods with calculated macros based on default_grams"""
     favorites = await db.favorite_foods.find(
         {"user_id": current_user["user_id"]},
         {"_id": 0}
     ).to_list(length=100)
+    
+    # Calculate actual macros based on default_grams for each favorite
+    for fav in favorites:
+        grams = fav.get("default_grams", 100)
+        multiplier = grams / 100
+        
+        # Calculate and add actual values (not per 100g)
+        fav["calories"] = round(fav.get("calories_per_100g", 0) * multiplier)
+        fav["protein"] = round(fav.get("protein_per_100g", 0) * multiplier, 1)
+        fav["carbs"] = round(fav.get("carbs_per_100g", 0) * multiplier, 1)
+        fav["fats"] = round(fav.get("fats_per_100g", 0) * multiplier, 1)
+        fav["fiber"] = round(fav.get("fiber_per_100g", 0) * multiplier, 1)
+        fav["grams"] = grams
     
     return favorites
 
