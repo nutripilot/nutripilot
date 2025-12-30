@@ -6513,11 +6513,32 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       </div>
 
                       <div style={{marginBottom: '12px'}}>
-                        {suggestion.foods.map((food, idx) => (
-                          <div key={idx} style={{padding: '8px', background: 'var(--bg-section)', borderRadius: '6px', marginBottom: '4px', fontSize: '14px'}}>
-                            <span style={{fontWeight: '500'}}>{food.name}</span> - {UnitConversions.displayFoodAmount(food.grams, unitsSystem)} ({food.calories} cal)
-                          </div>
-                        ))}
+                        {suggestion.foods.map((food, idx) => {
+                          // Check allergen warnings for smart meal foods
+                          const foodAllergens = [];
+                          const foodNameLower = (food.name || '').toLowerCase();
+                          if (userAllergies.includes('gluten') && (foodNameLower.includes('bread') || foodNameLower.includes('pasta') || foodNameLower.includes('oats') || foodNameLower.includes('wheat'))) foodAllergens.push('gluten');
+                          if (userAllergies.includes('lactose') && (foodNameLower.includes('milk') || foodNameLower.includes('yogurt') || foodNameLower.includes('cheese') || foodNameLower.includes('cream'))) foodAllergens.push('lactose');
+                          if (userAllergies.includes('nuts') && (foodNameLower.includes('almond') || foodNameLower.includes('walnut') || foodNameLower.includes('peanut') || foodNameLower.includes('cashew') || foodNameLower.includes('nut'))) foodAllergens.push('nuts');
+                          if (userAllergies.includes('eggs') && (foodNameLower.includes('egg') || foodNameLower.includes('omelette'))) foodAllergens.push('eggs');
+                          if (userAllergies.includes('soy') && (foodNameLower.includes('tofu') || foodNameLower.includes('soy') || foodNameLower.includes('edamame'))) foodAllergens.push('soy');
+                          if (userAllergies.includes('fish') && (foodNameLower.includes('salmon') || foodNameLower.includes('tuna') || foodNameLower.includes('fish') || foodNameLower.includes('shrimp') || foodNameLower.includes('cod'))) foodAllergens.push('fish');
+                          
+                          return (
+                            <div key={idx} style={{padding: '8px', background: 'var(--bg-section)', borderRadius: '6px', marginBottom: '4px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px'}}>
+                              <span style={{fontWeight: '500'}}>{food.name}</span>
+                              {foodAllergens.length > 0 && (
+                                <span 
+                                  title={`Contains: ${foodAllergens.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
+                                  style={{ fontSize: '12px', cursor: 'help' }}
+                                >
+                                  ⚠️
+                                </span>
+                              )}
+                              <span style={{color: 'var(--text-secondary)'}}> - {UnitConversions.displayFoodAmount(food.grams, unitsSystem)} ({food.calories} cal)</span>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       <button 
