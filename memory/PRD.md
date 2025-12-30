@@ -1,0 +1,108 @@
+# NutriPilot - Product Requirements Document
+
+## Overview
+NutriPilot is an AI-powered nutrition tracking application that helps users track their daily food intake, monitor macronutrients and micronutrients, and achieve their health goals.
+
+## Core Features
+
+### Authentication
+- JWT-based custom authentication
+- Emergent-managed Google OAuth integration
+- User profile management with onboarding flow
+
+### Meal Tracking
+- Daily food logging with meal types (breakfast, lunch, dinner, snack)
+- AI-powered food recognition and calorie estimation (OpenAI GPT)
+- Barcode scanning for packaged foods (Open Food Facts API)
+- Favorites system for quick food access
+
+### Nutrition Analytics
+
+#### Daily View
+- Calorie tracking vs daily target
+- Macro breakdown (protein, carbs, fats)
+- **Micronutrients section** (collapsible, shows totals with %DV)
+- Weight logging and notes
+
+#### Weekly View
+- 7-day summary with daily breakdown
+- Consistency tracking (logged days streak)
+- **Weekly Micronutrients section** (collapsible, shows daily averages with %DV)
+- Trend visualization
+
+#### Monthly Reports (Pro Feature)
+- Comprehensive monthly analysis
+- Weight progress tracking
+- Macro balance assessment
+- **Monthly Micronutrients section** (collapsible, shows daily averages with %DV)
+- Pattern detection and recommendations
+
+#### Yearly Reports (Pro Feature)
+- Year-in-review aggregated from monthly reports
+- Weight trend analysis across the year
+- **Yearly Micronutrients section** (collapsible, shows daily averages with %DV)
+- Pattern detection and recommendations
+- Requires at least 2 monthly reports to generate
+
+### Micronutrients Tracking
+All micronutrient sections share consistent behavior:
+- Collapsed by default
+- Shows top 8 nutrients sorted by %DV
+- "Show more/Show less" toggle
+- Displays "N/A" for missing data, "0" only if truly zero
+- Footer showing number of logged days the calculation is based on
+- %DV color coding: green (≥100%), teal (≥50%), gray (<50%)
+
+Tracked micronutrients:
+- Calcium, Potassium, Sodium, Iron
+- Magnesium, Vitamin C, Vitamin D, Vitamin B12
+
+### Pro Subscription
+- Stripe integration (currently in demo mode)
+- Unlocks Monthly and Yearly reports
+- PDF export functionality
+
+## Tech Stack
+- **Frontend**: React with Tailwind CSS, Shadcn/UI components
+- **Backend**: FastAPI (Python)
+- **Database**: MongoDB
+- **AI**: OpenAI GPT (via Emergent LLM Key)
+- **Payments**: Stripe (demo mode)
+- **Authentication**: JWT + Google OAuth
+
+## What's Been Implemented
+
+### December 2025
+- ✅ Daily Micronutrients section with totals and %DV
+- ✅ Weekly Micronutrients section with daily averages
+- ✅ Monthly Micronutrients section with daily averages
+- ✅ **Yearly Micronutrients section with daily averages** (completed Dec 30, 2025)
+- ✅ Food database seeded with micronutrient data
+- ✅ Favorites view simplified to management-only list
+- ✅ Backend aggregation for all time periods
+
+## Known Issues / Tech Debt
+
+### P0 - Critical
+- Monolithic `App.js` - needs to be broken into smaller components
+- Monolithic `server.py` - needs to be modularized into FastAPI routers
+
+### P1 - High Priority
+- Inefficient "Consistency Summary" calculation (makes 7 API calls, should be 1)
+- Forgot Password email is mocked (logs to console, needs Resend integration)
+- Duplicate micronutrient components should be refactored into single reusable component
+
+### P2 - Medium Priority
+- CSS hot reload/caching issues in development
+- Connect real Stripe keys for production
+
+### P3 - Low Priority
+- AI Daily Analysis endpoint exists but not integrated in frontend
+
+## Mocked Features
+- Reset Password Email (logs to console)
+- Stripe Payments (uses demo mode)
+
+## Test Accounts
+- Pro User: `logotest@test.com` / `Test123456`
+- Non-Pro User: `nonpro@test.com` / `Test123456`
