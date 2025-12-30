@@ -65,7 +65,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         FRONTEND_URL,
-        "https://nutriwarning.preview.emergentagent.com",
+        "https://microtracker-1.preview.emergentagent.com",
         "https://nutripilot.net",
         "https://www.nutripilot.net",
         "http://localhost:3000",  # Allow local development

@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://nutriwarning.preview.emergentagent.com/api"
+BASE_URL = "https://microtracker-1.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 OLD_PASSWORD = "password123"
 
