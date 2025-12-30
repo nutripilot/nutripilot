@@ -6369,6 +6369,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         mealType={currentMealType}
         token={token}
         unitsSystem={unitsSystem}
+        userAllergies={userAllergies}
       />
 
       {/* Weight Modal */}
