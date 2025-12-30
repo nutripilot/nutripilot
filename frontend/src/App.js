@@ -4540,9 +4540,8 @@ function HistoryView({ token, user }) {
 // ==================== FAVORITES VIEW ====================
 function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites, setCurrentView }) {
   const [loading, setLoading] = useState(true);
-  const [showFoodModal, setShowFoodModal] = useState(false);
-  const [selectedFavorite, setSelectedFavorite] = useState(null);
-  const unitsSystem = user?.units_system || 'metric';
+  const [addingItems, setAddingItems] = useState({});
+  const addingRef = useRef({});
 
   // Get user's allergies from profile
   const userAllergies = user?.profile?.allergens || [];
@@ -4584,16 +4583,21 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
     }
   };
 
-  const handleCardClick = (favorite) => {
-    setSelectedFavorite(favorite);
-    setShowFoodModal(true);
-  };
+  // One-tap quick add to diary
+  const quickAddToDaily = async (favorite) => {
+    // Prevent double-tap
+    if (addingRef.current[favorite.favorite_id]) return;
+    addingRef.current[favorite.favorite_id] = true;
+    setAddingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
 
-  const handleAddFood = async (foodData) => {
     try {
       const today = new Date().toISOString().split('T')[0];
       const clientRequestId = crypto.randomUUID();
       const clientTs = new Date().toISOString();
+      
+      // Use default serving (default_grams or 100g)
+      const grams = favorite.default_grams || 100;
+      const ratio = grams / 100;
       
       const response = await fetch(`${API_URL}/api/diary/entry`, {
         method: 'POST',
@@ -4603,35 +4607,36 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         },
         body: JSON.stringify({
           date: today,
-          meal_type: foodData.meal_type || 'snack',
-          custom_food_name: foodData.name,
-          grams: foodData.grams,
-          calories: foodData.calories,
-          protein: foodData.protein,
-          carbs: foodData.carbs,
-          fats: foodData.fats,
-          source: foodData.source || 'favorites',
+          meal_type: 'snack', // Default meal type
+          custom_food_name: favorite.food_name,
+          grams: grams,
+          calories: Math.round((favorite.calories_per_100g || 0) * ratio),
+          protein: Math.round((favorite.protein_per_100g || 0) * ratio * 10) / 10,
+          carbs: Math.round((favorite.carbs_per_100g || 0) * ratio * 10) / 10,
+          fats: Math.round((favorite.fats_per_100g || 0) * ratio * 10) / 10,
+          source: favorite.source || 'favorites',
           client_request_id: clientRequestId,
           client_ts: clientTs
         })
       });
 
       if (response.ok) {
-        toast.success(`Added ${foodData.name} to daily!`);
-        setShowFoodModal(false);
-        setSelectedFavorite(null);
+        toast.success(`Added ${favorite.food_name} to daily!`);
       } else {
         toast.error('Failed to add to daily');
       }
     } catch (err) {
       toast.error('Network error');
+    } finally {
+      addingRef.current[favorite.favorite_id] = false;
+      setAddingItems(prev => ({ ...prev, [favorite.favorite_id]: false }));
     }
   };
 
   return (
     <div className="favorites-container">
       <h1 className="heading-1">Favorite Foods</h1>
-      <p className="body-small" style={{ color: '#6b7280', marginBottom: '24px' }}>Tap a food to add it to your daily log</p>
+      <p className="body-small" style={{ color: '#6b7280', marginBottom: '24px' }}>Tap to instantly add to today's log</p>
 
       {loading ? (
         <div className="loading-state">
@@ -4646,17 +4651,18 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         <div className="favorites-grid">
           {globalFavorites.map(favorite => {
             const allergenWarnings = getAllergenWarnings(favorite);
+            const isAdding = addingItems[favorite.favorite_id];
             return (
               <div 
                 key={favorite.favorite_id} 
-                className="favorite-card favorite-card-simple"
-                onClick={() => handleCardClick(favorite)}
-                style={{ cursor: 'pointer' }}
+                className={`favorite-card favorite-card-simple ${isAdding ? 'adding' : ''}`}
+                onClick={() => !isAdding && quickAddToDaily(favorite)}
+                style={{ cursor: isAdding ? 'wait' : 'pointer', opacity: isAdding ? 0.7 : 1 }}
               >
                 <div className="favorite-header">
                   <h3 className="food-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {favorite.food_name}
-                    {allergenWarnings.length > 0 && (
+                    {isAdding ? '✓ Adding...' : favorite.food_name}
+                    {!isAdding && allergenWarnings.length > 0 && (
                       <span 
                         title={`Contains: ${allergenWarnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
                         style={{ fontSize: '14px', cursor: 'help' }}
@@ -4677,18 +4683,6 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
             );
           })}
         </div>
-      )}
-
-      {/* Food Add Modal - opens when tapping a favorite */}
-      {showFoodModal && selectedFavorite && (
-        <FavoriteAddModal
-          isOpen={showFoodModal}
-          onClose={() => { setShowFoodModal(false); setSelectedFavorite(null); }}
-          onAddFood={handleAddFood}
-          favorite={selectedFavorite}
-          unitsSystem={unitsSystem}
-          userAllergies={userAllergies}
-        />
       )}
     </div>
   );
