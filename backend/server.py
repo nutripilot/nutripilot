@@ -3384,6 +3384,9 @@ async def get_shared_data(token: str, date: Optional[str] = None):
     # Get calorie target from profile
     calorie_target = profile.get("daily_calorie_target", 2000)
     
+    # Get user allergies for warning display
+    user_allergies = profile.get("allergens", [])
+    
     return {
         "date": date,
         "user_name": user.get("name", "User"),
@@ -3393,6 +3396,7 @@ async def get_shared_data(token: str, date: Optional[str] = None):
         "daily_note": note,
         "week_consistency": {"days_logged": days_logged, "total_days": 7},
         "calorie_target": calorie_target,
+        "user_allergies": user_allergies,
         "macro_targets": {
             "protein": profile.get("daily_protein_target"),
             "carbs": profile.get("daily_carb_target"),
