@@ -1900,6 +1900,9 @@ async def get_favorite_foods(current_user: dict = Depends(get_current_user)):
         fav["fats"] = round(fav.get("fats_per_100g", 0) * multiplier, 1)
         fav["fiber"] = round(fav.get("fiber_per_100g", 0) * multiplier, 1)
         fav["grams"] = grams
+        
+        # Add allergens based on food name (same logic as diary entries)
+        fav["allergens"] = get_food_allergens(fav.get("food_name", ""))
     
     return favorites
 
