@@ -995,6 +995,7 @@ export function ReportsView({ token, user, setCurrentView }) {
         <WeightProgressSection data={report.weight_progress} unitsSystem={unitsSystem} bmi={report.bmi} bodyFat={report.body_fat} />
         <MacroBalanceSection data={report.macro_balance} />
         <MicroSummarySection data={report.micro_summary} />
+        <MonthlyMicronutrientsSection micronutrientAverages={report.micro_summary?.micronutrient_averages} />
         <PatternsSection data={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
         
