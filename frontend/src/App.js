@@ -4544,6 +4544,16 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
   const [submittingItems, setSubmittingItems] = useState({});
   const submittingRef = useRef({});
 
+  // Get user's allergies from profile
+  const userAllergies = user?.profile?.allergens || [];
+  
+  // Helper to check for allergen matches (reuses same logic as Daily/Timeline)
+  const getAllergenWarnings = (favorite) => {
+    if (!userAllergies.length) return [];
+    const foodAllergens = favorite.allergens || [];
+    return userAllergies.filter(a => foodAllergens.includes(a));
+  };
+
   useEffect(() => {
     // Use global favorites, just set loading to false
     setLoading(false);
