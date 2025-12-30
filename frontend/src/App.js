@@ -4652,21 +4652,21 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
               </div>
               
               <div className="favorite-info">
-                <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams, unitsSystem)} default</p>
-                <p className="favorite-cals">{Math.round(favorite.calories_per_100g)} cal {UnitConversions.getPerServingLabel(unitsSystem).toLowerCase()}</p>
+                <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams || favorite.grams, unitsSystem)} serving</p>
+                <p className="favorite-cals">{Math.round(favorite.calories || (favorite.calories_per_100g * (favorite.default_grams || 100) / 100))} cal</p>
               </div>
               
               <div className="favorite-macros">
                 <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.protein_per_100g)}</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.protein || (favorite.protein_per_100g * (favorite.default_grams || 100) / 100))}</span>
                   <span className="macro-label">protein</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs_per_100g)}</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.carbs || (favorite.carbs_per_100g * (favorite.default_grams || 100) / 100))}</span>
                   <span className="macro-label">carbs</span>
                 </div>
                 <div className="macro">
-                  <span className="macro-value">{UnitConversions.displayMacro(favorite.fats_per_100g)}</span>
+                  <span className="macro-value">{UnitConversions.displayMacro(favorite.fats || (favorite.fats_per_100g * (favorite.default_grams || 100) / 100))}</span>
                   <span className="macro-label">fats</span>
                 </div>
               </div>
