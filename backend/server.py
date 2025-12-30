@@ -4780,11 +4780,29 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
     # ========== SECTION 5: MICRONUTRIENT SUMMARY ==========
     avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
     
+    # Count days with micronutrient data
+    days_with_micro_data = sum(1 for d in daily_data.values() if d.get("has_micro_data", False))
+    
+    # Calculate micronutrient averages (only from days with data)
+    micro_avg_divisor = max(days_with_micro_data, 1)
+    micronutrient_averages = {
+        "sodium": round(sum(d["sodium"] for d in daily_data.values()) / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "potassium": round(sum(d["potassium"] for d in daily_data.values()) / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "calcium": round(sum(d["calcium"] for d in daily_data.values()) / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "iron": round(sum(d["iron"] for d in daily_data.values()) / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "magnesium": round(sum(d["magnesium"] for d in daily_data.values()) / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "vitamin_c": round(sum(d["vitamin_c"] for d in daily_data.values()) / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "vitamin_d": round(sum(d["vitamin_d"] for d in daily_data.values()) / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "vitamin_b12": round(sum(d["vitamin_b12"] for d in daily_data.values()) / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "days_with_data": days_with_micro_data
+    }
+    
     # Simplified micro assessment (fiber-focused since we track it)
     micro_summary = {
         "avg_fiber_g": avg_fiber,
         "fiber_target_g": fiber_target,
         "fiber_status": "good" if avg_fiber >= fiber_target * 0.8 else "low",
+        "micronutrient_averages": micronutrient_averages,
         "top_low": [],
         "top_good": [],
         "insights": []
