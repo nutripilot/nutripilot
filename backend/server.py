@@ -4523,7 +4523,11 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         if date not in daily_data:
             daily_data[date] = {
                 "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
-                "entries": 0, "meal_types": set()
+                "entries": 0, "meal_types": set(),
+                # Micronutrients
+                "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
+                "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
+                "has_micro_data": False
             }
         daily_data[date]["calories"] += entry.get("calories", 0)
         daily_data[date]["protein"] += entry.get("protein", 0)
@@ -4535,6 +4539,18 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         daily_data[date]["meal_types"].add(meal_type)
         if meal_type in meal_type_counts:
             meal_type_counts[meal_type] += 1
+        # Micronutrients
+        daily_data[date]["sodium"] += entry.get("sodium", 0) or 0
+        daily_data[date]["potassium"] += entry.get("potassium", 0) or 0
+        daily_data[date]["calcium"] += entry.get("calcium", 0) or 0
+        daily_data[date]["iron"] += entry.get("iron", 0) or 0
+        daily_data[date]["magnesium"] += entry.get("magnesium", 0) or 0
+        daily_data[date]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+        daily_data[date]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+        daily_data[date]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
+        # Check if entry has any micronutrient data
+        if any(entry.get(m, 0) for m in ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]):
+            daily_data[date]["has_micro_data"] = True
     
     days_logged = len(daily_data)
     total_days = last_day
