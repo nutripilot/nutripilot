@@ -2314,7 +2314,18 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
             "protein": 0,
             "carbs": 0,
             "fats": 0,
-            "entry_count": 0
+            "entry_count": 0,
+            # Micronutrients
+            "sodium": 0,
+            "potassium": 0,
+            "calcium": 0,
+            "iron": 0,
+            "magnesium": 0,
+            "vitamin_c": 0,
+            "vitamin_d": 0,
+            "vitamin_b12": 0,
+            # Track if any micronutrient data exists for this day
+            "has_micro_data": False
         }
     
     # Accumulate daily totals
@@ -2326,6 +2337,18 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
             daily_breakdown[day]["carbs"] += entry.get("carbs", 0)
             daily_breakdown[day]["fats"] += entry.get("fats", 0)
             daily_breakdown[day]["entry_count"] += 1
+            # Micronutrients
+            daily_breakdown[day]["sodium"] += entry.get("sodium", 0) or 0
+            daily_breakdown[day]["potassium"] += entry.get("potassium", 0) or 0
+            daily_breakdown[day]["calcium"] += entry.get("calcium", 0) or 0
+            daily_breakdown[day]["iron"] += entry.get("iron", 0) or 0
+            daily_breakdown[day]["magnesium"] += entry.get("magnesium", 0) or 0
+            daily_breakdown[day]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+            daily_breakdown[day]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+            daily_breakdown[day]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
+            # Check if entry has any micronutrient data
+            if any(entry.get(m, 0) for m in ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]):
+                daily_breakdown[day]["has_micro_data"] = True
     
     # Apply rounding to daily totals
     for day in daily_breakdown:
@@ -2333,6 +2356,15 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
         daily_breakdown[day]["protein"] = round(daily_breakdown[day]["protein"], 1)
         daily_breakdown[day]["carbs"] = round(daily_breakdown[day]["carbs"], 1)
         daily_breakdown[day]["fats"] = round(daily_breakdown[day]["fats"], 1)
+        # Round micronutrients
+        daily_breakdown[day]["sodium"] = round(daily_breakdown[day]["sodium"], 1)
+        daily_breakdown[day]["potassium"] = round(daily_breakdown[day]["potassium"], 1)
+        daily_breakdown[day]["calcium"] = round(daily_breakdown[day]["calcium"], 1)
+        daily_breakdown[day]["iron"] = round(daily_breakdown[day]["iron"], 2)
+        daily_breakdown[day]["magnesium"] = round(daily_breakdown[day]["magnesium"], 1)
+        daily_breakdown[day]["vitamin_c"] = round(daily_breakdown[day]["vitamin_c"], 1)
+        daily_breakdown[day]["vitamin_d"] = round(daily_breakdown[day]["vitamin_d"], 2)
+        daily_breakdown[day]["vitamin_b12"] = round(daily_breakdown[day]["vitamin_b12"], 2)
     
     # Calculate weekly totals
     weekly_totals = {
@@ -2340,10 +2372,24 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
         "protein": round(sum(d["protein"] for d in daily_breakdown.values()), 1),
         "carbs": round(sum(d["carbs"] for d in daily_breakdown.values()), 1),
         "fats": round(sum(d["fats"] for d in daily_breakdown.values()), 1),
-        "total_entries": sum(d["entry_count"] for d in daily_breakdown.values())
+        "total_entries": sum(d["entry_count"] for d in daily_breakdown.values()),
+        # Micronutrient weekly totals
+        "sodium": round(sum(d["sodium"] for d in daily_breakdown.values()), 1),
+        "potassium": round(sum(d["potassium"] for d in daily_breakdown.values()), 1),
+        "calcium": round(sum(d["calcium"] for d in daily_breakdown.values()), 1),
+        "iron": round(sum(d["iron"] for d in daily_breakdown.values()), 2),
+        "magnesium": round(sum(d["magnesium"] for d in daily_breakdown.values()), 1),
+        "vitamin_c": round(sum(d["vitamin_c"] for d in daily_breakdown.values()), 1),
+        "vitamin_d": round(sum(d["vitamin_d"] for d in daily_breakdown.values()), 2),
+        "vitamin_b12": round(sum(d["vitamin_b12"] for d in daily_breakdown.values()), 2)
     }
     
-    # Calculate daily averages (over 7 days)
+    # Count days with entries (for micronutrient averaging)
+    days_tracked = sum(1 for d in daily_breakdown.values() if d["entry_count"] > 0)
+    days_with_micro_data = sum(1 for d in daily_breakdown.values() if d["has_micro_data"])
+    
+    # Calculate daily averages (based on days tracked, not 7 days)
+    avg_divisor = max(days_tracked, 1)  # Avoid division by zero
     daily_averages = {
         "calories": round(weekly_totals["calories"] / 7),
         "protein": round(weekly_totals["protein"] / 7, 1),
@@ -2351,8 +2397,19 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
         "fats": round(weekly_totals["fats"] / 7, 1)
     }
     
-    # Count days with entries
-    days_tracked = sum(1 for d in daily_breakdown.values() if d["entry_count"] > 0)
+    # Micronutrient daily averages (based on days with data)
+    micro_avg_divisor = max(days_with_micro_data, 1)
+    micronutrient_averages = {
+        "sodium": round(weekly_totals["sodium"] / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "potassium": round(weekly_totals["potassium"] / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "calcium": round(weekly_totals["calcium"] / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "iron": round(weekly_totals["iron"] / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "magnesium": round(weekly_totals["magnesium"] / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "vitamin_c": round(weekly_totals["vitamin_c"] / micro_avg_divisor, 1) if days_with_micro_data > 0 else None,
+        "vitamin_d": round(weekly_totals["vitamin_d"] / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "vitamin_b12": round(weekly_totals["vitamin_b12"] / micro_avg_divisor, 2) if days_with_micro_data > 0 else None,
+        "days_with_data": days_with_micro_data
+    }
     
     return {
         "week_start": week_start,
@@ -2360,6 +2417,7 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
         "daily_breakdown": daily_breakdown,
         "weekly_totals": weekly_totals,
         "daily_averages": daily_averages,
+        "micronutrient_averages": micronutrient_averages,
         "days_tracked": days_tracked
     }
 
