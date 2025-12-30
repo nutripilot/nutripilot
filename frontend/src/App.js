@@ -4675,6 +4675,7 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
                 
                 <div className="favorite-info">
                   <p className="favorite-amount">{UnitConversions.displayFoodAmount(favorite.default_grams || favorite.grams, unitsSystem)} serving</p>
+                  <p className="favorite-helper" style={{ fontSize: '11px', color: '#9ca3af', margin: '2px 0 4px 0' }}>Based on 100g</p>
                   <p className="favorite-cals">{Math.round(favorite.calories || (favorite.calories_per_100g * (favorite.default_grams || 100) / 100))} cal</p>
                 </div>
                 
