@@ -6131,9 +6131,16 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                           color: 'var(--text-primary)',
                           lineHeight: '1.4',
                           overflow: 'hidden',
-                          textOverflow: 'ellipsis'
+                          textOverflow: 'ellipsis',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
                         }}>
                           {entry.custom_food_name || entry.food_id || entry.food_name}
+                          {/* Allergen warning icon in Timeline */}
+                          {getAllergenWarnings(entry).length > 0 && (
+                            <span title={`Contains: ${getAllergenWarnings(entry).join(', ')}`} style={{ fontSize: '12px' }}>⚠️</span>
+                          )}
                         </span>
                         <span style={{
                           fontSize: '14px',
