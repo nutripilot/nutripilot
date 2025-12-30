@@ -245,3 +245,42 @@ frontend:
 
 - agent: "main"
   message: "Read-only Share Link feature verified complete. Users can enable sharing from Profile, get a unique URL, and nutritionists can view daily logs, macros, notes, and weekly reports without any editing capability."
+
+---
+
+## Test Session: December 30, 2025 - Favorites Macro Calculation Verification
+
+### Feature: Favorites Macros Display Fix
+
+**Verification Task:** Confirm Favorites cards display correct macros calculated from `nutritionPer100g × serving`, with allergen warnings where applicable.
+
+**Test Results:**
+
+| Test Case | Status | Notes |
+|-----------|--------|-------|
+| Backend calculates macros from per_100g values | ✅ PASSED | `/api/favorites/foods` returns calculated `calories`, `protein`, `carbs`, `fats` |
+| Milk (skim) - 200g serving | ✅ PASSED | 68 cal (34×2), 6.8g P, 10g C, 0.2g F |
+| Greek Yogurt - 150g serving | ✅ PASSED | 88 cal (59×1.5), 15g P, 5.4g C, 1g F |
+| Chicken Breast - 150g serving | ✅ PASSED | 248 cal (165×1.5), 46.5g P, 0g C, 5.4g F |
+| Milk shows ⚠️ allergen warning | ✅ PASSED | Contains: Lactose displayed |
+| Yogurt shows ⚠️ allergen warning | ✅ PASSED | Contains: Lactose displayed |
+| Chicken has NO allergen warning | ✅ PASSED | No warning icon - correct behavior |
+| Add Favorite to Daily matches macros | ✅ PASSED | Chicken in Daily shows 248 kcal, 47g P, 0g C, 5g F |
+| Timeline shows allergen warnings | ✅ PASSED | milk_whole shows ⚠️ in timeline |
+
+**API Verification:**
+```
+GET /api/favorites/foods response:
+- Milk (skim): calories=68, protein=6.8, carbs=10.0, fats=0.2, allergens=['lactose']
+- Greek Yogurt: calories=88, protein=15.0, carbs=5.4, fats=1.0, allergens=['lactose']
+- Chicken Breast: calories=248, protein=46.5, carbs=0.0, fats=5.4, allergens=[]
+```
+
+**Result:** ✅ VERIFIED - Favorites behave as real previews with correct macro calculations (no placeholders, no 0 values unless true)
+
+---
+
+## Agent Communication
+
+- agent: "main"
+  message: "Favorites Macro Calculation verified. Backend calculates macros based on default_grams serving (nutritionPer100g × serving). Frontend displays calculated values correctly. Allergen warnings show for lactose-containing items (Milk, Yogurt) but not for Chicken. Values match when added to Daily."
