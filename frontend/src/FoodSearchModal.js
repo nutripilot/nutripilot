@@ -7,12 +7,45 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 const gToOz = (g) => g / 28.349523125;
 const ozToG = (oz) => oz * 28.349523125;
 
-export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric' }) {
+// Allergen mapping for common foods (same as backend)
+const ALLERGEN_MAPPING = {
+  "white bread": ["gluten"], "whole wheat bread": ["gluten"], "bread": ["gluten"],
+  "oats": ["gluten"], "pasta": ["gluten"], "wheat": ["gluten"], "cereal": ["gluten"],
+  "milk": ["lactose"], "yogurt": ["lactose"], "cheese": ["lactose"], "butter": ["lactose"],
+  "cream": ["lactose"], "ice cream": ["lactose"], "whey protein": ["lactose"],
+  "almonds": ["nuts"], "walnuts": ["nuts"], "peanuts": ["nuts"], "peanut butter": ["nuts"],
+  "cashews": ["nuts"], "hazelnuts": ["nuts"], "pistachios": ["nuts"],
+  "eggs": ["eggs"], "egg": ["eggs"], "omelette": ["eggs"], "mayonnaise": ["eggs"],
+  "tofu": ["soy"], "soy": ["soy"], "edamame": ["soy"], "tempeh": ["soy"], "miso": ["soy"],
+  "salmon": ["fish"], "tuna": ["fish"], "cod": ["fish"], "fish": ["fish"],
+  "shrimp": ["fish"], "crab": ["fish"], "lobster": ["fish"],
+  "greek yogurt": ["lactose"], "cottage cheese": ["lactose"], "mozzarella": ["lactose"],
+  "scrambled eggs": ["eggs"], "fried egg": ["eggs"], "boiled egg": ["eggs"],
+};
+
+const getFoodAllergens = (foodName) => {
+  if (!foodName) return [];
+  const normalized = foodName.toLowerCase().trim();
+  if (ALLERGEN_MAPPING[normalized]) return ALLERGEN_MAPPING[normalized];
+  for (const [key, allergens] of Object.entries(ALLERGEN_MAPPING)) {
+    if (normalized.includes(key)) return allergens;
+  }
+  return [];
+};
+
+export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric', userAllergies = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [foods, setFoods] = useState([]);
   const [selectedFood, setSelectedFood] = useState(null);
   const [amount, setAmount] = useState(unitsSystem === 'imperial' ? 3.5 : 100); // oz or grams
   const [loading, setLoading] = useState(false);
+
+  // Helper to check allergen warnings
+  const getAllergenWarnings = (food) => {
+    if (!userAllergies.length) return [];
+    const foodAllergens = getFoodAllergens(food.name);
+    return userAllergies.filter(a => foodAllergens.includes(a));
+  };
 
   // Get grams for calculation (always convert to grams)
   const getGrams = () => unitsSystem === 'imperial' ? ozToG(amount) : amount;
