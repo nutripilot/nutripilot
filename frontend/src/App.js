@@ -4538,15 +4538,13 @@ function HistoryView({ token, user }) {
 }
 
 // ==================== FAVORITES VIEW ====================
-function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites, setCurrentView }) {
+function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadGlobalFavorites }) {
   const [loading, setLoading] = useState(true);
-  const [addingItems, setAddingItems] = useState({});
-  const addingRef = useRef({});
 
   // Get user's allergies from profile
   const userAllergies = user?.profile?.allergens || [];
   
-  // Helper to check for allergen matches (reuses same logic as Daily/Timeline)
+  // Helper to check for allergen matches
   const getAllergenWarnings = (favorite) => {
     if (!userAllergies.length) return [];
     const foodAllergens = favorite.allergens || [];
@@ -4554,12 +4552,10 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
   };
 
   useEffect(() => {
-    // Use global favorites, just set loading to false
     setLoading(false);
   }, []);
 
-  const removeFavorite = async (e, favoriteId, foodName) => {
-    e.stopPropagation(); // Prevent card click
+  const removeFavorite = async (favoriteId, foodName) => {
     // Optimistic update
     const previousFavorites = [...globalFavorites];
     setGlobalFavorites(prev => prev.filter(f => f.favorite_id !== favoriteId));
@@ -4573,7 +4569,6 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
       if (response.ok) {
         toast.success(`Removed ${foodName} from favorites`);
       } else {
-        // Rollback on failure
         setGlobalFavorites(previousFavorites);
         toast.error('Failed to remove favorite');
       }
@@ -4583,60 +4578,10 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
     }
   };
 
-  // One-tap quick add to diary
-  const quickAddToDaily = async (favorite) => {
-    // Prevent double-tap
-    if (addingRef.current[favorite.favorite_id]) return;
-    addingRef.current[favorite.favorite_id] = true;
-    setAddingItems(prev => ({ ...prev, [favorite.favorite_id]: true }));
-
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      const clientRequestId = crypto.randomUUID();
-      const clientTs = new Date().toISOString();
-      
-      // Use default serving (default_grams or 100g)
-      const grams = favorite.default_grams || 100;
-      const ratio = grams / 100;
-      
-      const response = await fetch(`${API_URL}/api/diary/entry`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          date: today,
-          meal_type: 'snack', // Default meal type
-          custom_food_name: favorite.food_name,
-          grams: grams,
-          calories: Math.round((favorite.calories_per_100g || 0) * ratio),
-          protein: Math.round((favorite.protein_per_100g || 0) * ratio * 10) / 10,
-          carbs: Math.round((favorite.carbs_per_100g || 0) * ratio * 10) / 10,
-          fats: Math.round((favorite.fats_per_100g || 0) * ratio * 10) / 10,
-          source: favorite.source || 'favorites',
-          client_request_id: clientRequestId,
-          client_ts: clientTs
-        })
-      });
-
-      if (response.ok) {
-        toast.success(`Added ${favorite.food_name} to daily!`);
-      } else {
-        toast.error('Failed to add to daily');
-      }
-    } catch (err) {
-      toast.error('Network error');
-    } finally {
-      addingRef.current[favorite.favorite_id] = false;
-      setAddingItems(prev => ({ ...prev, [favorite.favorite_id]: false }));
-    }
-  };
-
   return (
     <div className="favorites-container">
       <h1 className="heading-1">Favorite Foods</h1>
-      <p className="body-small" style={{ color: '#6b7280', marginBottom: '24px' }}>Tap to instantly add to today's log</p>
+      <p className="body-small" style={{ color: '#6b7280', marginBottom: '24px' }}>Your saved foods for quick access in Daily</p>
 
       {loading ? (
         <div className="loading-state">
@@ -4651,18 +4596,15 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
         <div className="favorites-grid">
           {globalFavorites.map(favorite => {
             const allergenWarnings = getAllergenWarnings(favorite);
-            const isAdding = addingItems[favorite.favorite_id];
             return (
               <div 
                 key={favorite.favorite_id} 
-                className={`favorite-card favorite-card-simple ${isAdding ? 'adding' : ''}`}
-                onClick={() => !isAdding && quickAddToDaily(favorite)}
-                style={{ cursor: isAdding ? 'wait' : 'pointer', opacity: isAdding ? 0.7 : 1 }}
+                className="favorite-card favorite-card-simple"
               >
                 <div className="favorite-header">
                   <h3 className="food-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {isAdding ? '✓ Adding...' : favorite.food_name}
-                    {!isAdding && allergenWarnings.length > 0 && (
+                    {favorite.food_name}
+                    {allergenWarnings.length > 0 && (
                       <span 
                         title={`Contains: ${allergenWarnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
                         style={{ fontSize: '14px', cursor: 'help' }}
@@ -4673,7 +4615,7 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
                   </h3>
                   <button 
                     className="star-button favorited"
-                    onClick={(e) => removeFavorite(e, favorite.favorite_id, favorite.food_name)}
+                    onClick={() => removeFavorite(favorite.favorite_id, favorite.food_name)}
                     title="Remove from favorites"
                   >
                     ⭐
