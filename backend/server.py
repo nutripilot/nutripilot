@@ -2084,7 +2084,16 @@ async def calculate_daily_totals(user_id: str, date: str) -> dict:
         "carbs": round(sum(e.get("carbs", 0) for e in entries), 1),
         "fats": round(sum(e.get("fats", 0) for e in entries), 1),
         "fiber": round(sum(e.get("fiber", 0) for e in entries), 1),
-        "entry_count": len(entries)
+        "entry_count": len(entries),
+        # Micronutrients (skip if not present on food)
+        "sodium": round(sum(e.get("sodium", 0) for e in entries), 1),  # mg
+        "potassium": round(sum(e.get("potassium", 0) for e in entries), 1),  # mg
+        "calcium": round(sum(e.get("calcium", 0) for e in entries), 1),  # mg
+        "iron": round(sum(e.get("iron", 0) for e in entries), 1),  # mg
+        "magnesium": round(sum(e.get("magnesium", 0) for e in entries), 1),  # mg
+        "vitamin_c": round(sum(e.get("vitamin_c", 0) for e in entries), 1),  # mg
+        "vitamin_d": round(sum(e.get("vitamin_d", 0) for e in entries), 1),  # mcg
+        "vitamin_b12": round(sum(e.get("vitamin_b12", 0) for e in entries), 2)  # mcg
     }
     return totals
 
