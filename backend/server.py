@@ -4960,7 +4960,7 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
     notes = await db.daily_notes.find(
         {
             "user_id": user_id,
-            "date": {"$gte": first_day, "$lte": last_day}
+            "date": {"$gte": start_date, "$lte": end_date}
         },
         {"_id": 0, "user_id": 0}
     ).sort("date", 1).to_list(length=31)
