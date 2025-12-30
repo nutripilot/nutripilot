@@ -5604,6 +5604,31 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 </div>
               </div>
             </div>
+            
+            {/* Micronutrients Testing Section */}
+            {diaryData?.totals && (
+              <div style={{
+                marginTop: '16px',
+                padding: '12px 16px',
+                background: '#f8fafc',
+                borderRadius: '8px',
+                border: '1px dashed #cbd5e1'
+              }}>
+                <p style={{ margin: '0 0 8px 0', fontSize: '12px', fontWeight: '600', color: '#64748b' }}>
+                  Micronutrients (Testing)
+                </p>
+                <div style={{ fontSize: '13px', color: '#334155', lineHeight: '1.6' }}>
+                  <div>Calcium: {diaryData.totals.calcium || 0} mg</div>
+                  <div>Potassium: {diaryData.totals.potassium || 0} mg</div>
+                  <div>Sodium: {diaryData.totals.sodium || 0} mg</div>
+                  <div>Iron: {diaryData.totals.iron || 0} mg</div>
+                  <div>Magnesium: {diaryData.totals.magnesium || 0} mg</div>
+                  <div>Vitamin C: {diaryData.totals.vitamin_c || 0} mg</div>
+                  <div>Vitamin D: {diaryData.totals.vitamin_d || 0} mcg</div>
+                  <div>Vitamin B12: {diaryData.totals.vitamin_b12 || 0} mcg</div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
