@@ -5902,6 +5902,28 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                             <span>Fats: {Math.round(entry.fats)}g</span>
                             {entry.fiber > 0 && <span>Fiber: {Math.round(entry.fiber)}g</span>}
                           </div>
+                          
+                          {/* Allergen Warning */}
+                          {(() => {
+                            const warnings = getAllergenWarnings(entry);
+                            if (warnings.length === 0) return null;
+                            return (
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                marginTop: '8px',
+                                padding: '6px 10px',
+                                background: '#fef3c7',
+                                borderRadius: '6px',
+                                fontSize: '12px',
+                                color: '#92400e'
+                              }}>
+                                <span>⚠️</span>
+                                <span>Contains: {warnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}</span>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {/* Interactive elements - absolute positioned */}
