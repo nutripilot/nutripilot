@@ -178,7 +178,124 @@ def normalize_entry_timestamps(entry: dict) -> dict:
     return entry
 
 
-# ==================== MODELS ====================
+# ==================== ALLERGEN MAPPING ====================
+# Supported allergens: gluten, lactose, nuts, eggs, soy, fish
+# This is a static mapping for common foods - if food not in map, allergens = []
+
+ALLERGEN_MAPPING = {
+    # Gluten-containing foods
+    "white bread": ["gluten"],
+    "whole wheat bread": ["gluten"],
+    "bread": ["gluten"],
+    "oats (dry)": ["gluten"],
+    "oats": ["gluten"],
+    "whole wheat pasta (dry)": ["gluten"],
+    "whole wheat pasta (cooked)": ["gluten"],
+    "pasta": ["gluten"],
+    "wheat": ["gluten"],
+    "barley": ["gluten"],
+    "rye": ["gluten"],
+    "cereal": ["gluten"],
+    "crackers": ["gluten"],
+    "cookies": ["gluten", "eggs"],
+    "cake": ["gluten", "eggs", "lactose"],
+    "pizza": ["gluten", "lactose"],
+    "pancakes": ["gluten", "eggs", "lactose"],
+    "waffles": ["gluten", "eggs", "lactose"],
+    
+    # Lactose/Dairy-containing foods
+    "milk (whole)": ["lactose"],
+    "milk (skim)": ["lactose"],
+    "milk": ["lactose"],
+    "greek yogurt (plain, non-fat)": ["lactose"],
+    "greek yogurt": ["lactose"],
+    "yogurt": ["lactose"],
+    "cottage cheese (low-fat)": ["lactose"],
+    "cottage cheese": ["lactose"],
+    "cheddar cheese": ["lactose"],
+    "mozzarella (part-skim)": ["lactose"],
+    "mozzarella": ["lactose"],
+    "cheese": ["lactose"],
+    "butter": ["lactose"],
+    "cream": ["lactose"],
+    "ice cream": ["lactose"],
+    "whey protein": ["lactose"],
+    "protein powder (whey)": ["lactose"],
+    
+    # Nuts
+    "almonds": ["nuts"],
+    "walnuts": ["nuts"],
+    "peanuts": ["nuts"],
+    "peanut butter": ["nuts"],
+    "cashews": ["nuts"],
+    "hazelnuts": ["nuts"],
+    "pistachios": ["nuts"],
+    "macadamia": ["nuts"],
+    "pecans": ["nuts"],
+    "mixed nuts": ["nuts"],
+    "almond butter": ["nuts"],
+    "almond milk": ["nuts"],
+    
+    # Eggs
+    "eggs (whole, cooked)": ["eggs"],
+    "eggs": ["eggs"],
+    "egg whites": ["eggs"],
+    "egg yolk": ["eggs"],
+    "omelette": ["eggs"],
+    "scrambled eggs": ["eggs"],
+    "fried egg": ["eggs"],
+    "boiled egg": ["eggs"],
+    "mayonnaise": ["eggs"],
+    
+    # Soy
+    "tofu (firm)": ["soy"],
+    "tofu": ["soy"],
+    "soy milk": ["soy"],
+    "soy sauce": ["soy"],
+    "edamame": ["soy"],
+    "tempeh": ["soy"],
+    "miso": ["soy"],
+    "soy protein": ["soy"],
+    
+    # Fish
+    "salmon (cooked)": ["fish"],
+    "salmon": ["fish"],
+    "tuna (canned in water)": ["fish"],
+    "tuna": ["fish"],
+    "cod": ["fish"],
+    "tilapia": ["fish"],
+    "sardines": ["fish"],
+    "mackerel": ["fish"],
+    "trout": ["fish"],
+    "halibut": ["fish"],
+    "fish": ["fish"],
+    "shrimp": ["fish"],
+    "crab": ["fish"],
+    "lobster": ["fish"],
+    "shellfish": ["fish"],
+}
+
+def get_food_allergens(food_name: str) -> List[str]:
+    """Get allergens for a food item based on name matching.
+    Returns empty list if no match found (no guessing).
+    """
+    if not food_name:
+        return []
+    
+    # Normalize food name for matching
+    normalized = food_name.lower().strip()
+    
+    # Direct match
+    if normalized in ALLERGEN_MAPPING:
+        return ALLERGEN_MAPPING[normalized]
+    
+    # Partial match - check if any key is contained in the food name
+    for key, allergens in ALLERGEN_MAPPING.items():
+        if key in normalized:
+            return allergens
+    
+    # No match - return empty (no guessing)
+    return []
 
 class UserRegister(BaseModel):
     email: EmailStr
