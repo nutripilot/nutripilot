@@ -2127,6 +2127,7 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "carbs": round(entry.carbs, 1),
         "fats": round(entry.fats, 1),
         "source": entry.source,
+        "allergens": get_food_allergens(entry.custom_food_name or entry.food_id or ""),
         "client_request_id": request_id,
         "idempotency_key": request_id,
         "client_ts": entry.client_ts,
