@@ -4411,41 +4411,49 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
           <div className="spinner"></div>
         </div>
       ) : (
-        <div className="weekly-grid">
-          {days.map(day => {
-            const dayData = weeklyData?.daily_breakdown?.[day.date];
-            const hasData = dayData && dayData.entry_count > 0;
-            return (
-              <div key={day.date} className="day-card">
-                <h3 className="day-name">{day.name}</h3>
-                <p className="day-date">{new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
-                
-                {hasData ? (
-                  <>
-                    <div className="day-summary">
-                      <div className="summary-item">
-                        <span className="summary-value">{dayData.calories}</span>
-                        <span className="summary-label">calories</span>
+        <>
+          <div className="weekly-grid">
+            {days.map(day => {
+              const dayData = weeklyData?.daily_breakdown?.[day.date];
+              const hasData = dayData && dayData.entry_count > 0;
+              return (
+                <div key={day.date} className="day-card">
+                  <h3 className="day-name">{day.name}</h3>
+                  <p className="day-date">{new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                  
+                  {hasData ? (
+                    <>
+                      <div className="day-summary">
+                        <div className="summary-item">
+                          <span className="summary-value">{dayData.calories}</span>
+                          <span className="summary-label">calories</span>
+                        </div>
+                        <div className="summary-item">
+                          <span className="summary-value">{dayData.protein}g</span>
+                          <span className="summary-label">protein</span>
+                        </div>
                       </div>
-                      <div className="summary-item">
-                        <span className="summary-value">{dayData.protein}g</span>
-                        <span className="summary-label">protein</span>
+                      <div className="day-meals">
+                        <div className="day-meal-item">
+                          <span className="meal-icon">•</span>
+                          <span className="meal-name-small">{dayData.entry_count} item{dayData.entry_count !== 1 ? 's' : ''} logged</span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="day-meals">
-                      <div className="day-meal-item">
-                        <span className="meal-icon">•</span>
-                        <span className="meal-name-small">{dayData.entry_count} item{dayData.entry_count !== 1 ? 's' : ''} logged</span>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <p className="no-plan">No entries yet</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    </>
+                  ) : (
+                    <p className="no-plan">No entries yet</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          
+          {/* Weekly Micronutrients Section */}
+          <WeeklyMicronutrientsSection 
+            micronutrientAverages={weeklyData?.micronutrient_averages}
+            daysTracked={weeklyData?.days_tracked || 0}
+          />
+        </>
       )}
     </div>
   );
