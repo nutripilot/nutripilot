@@ -5807,6 +5807,40 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "date": {"$gte": f"{year}-01-01", "$lte": f"{year}-12-31"}
     })
     
+    # ========== SECTION 7: MICRONUTRIENT AVERAGES ==========
+    # Aggregate micronutrient averages from monthly reports
+    micro_totals = {
+        "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
+        "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+    }
+    total_micro_days = 0
+    
+    for snap in monthly_snapshots:
+        micro_summary = snap.get("micro_summary", {})
+        ma = micro_summary.get("micronutrient_averages", {})
+        days_with_data = ma.get("days_with_data", 0)
+        
+        if days_with_data and days_with_data > 0:
+            total_micro_days += days_with_data
+            # Multiply average by days to get total, then we'll divide by total days later
+            for key in micro_totals:
+                val = ma.get(key)
+                if val is not None:
+                    micro_totals[key] += val * days_with_data
+    
+    # Calculate yearly average per day
+    micronutrient_averages = {
+        "sodium": round(micro_totals["sodium"] / total_micro_days, 1) if total_micro_days > 0 else None,
+        "potassium": round(micro_totals["potassium"] / total_micro_days, 1) if total_micro_days > 0 else None,
+        "calcium": round(micro_totals["calcium"] / total_micro_days, 1) if total_micro_days > 0 else None,
+        "iron": round(micro_totals["iron"] / total_micro_days, 2) if total_micro_days > 0 else None,
+        "magnesium": round(micro_totals["magnesium"] / total_micro_days, 1) if total_micro_days > 0 else None,
+        "vitamin_c": round(micro_totals["vitamin_c"] / total_micro_days, 1) if total_micro_days > 0 else None,
+        "vitamin_d": round(micro_totals["vitamin_d"] / total_micro_days, 2) if total_micro_days > 0 else None,
+        "vitamin_b12": round(micro_totals["vitamin_b12"] / total_micro_days, 2) if total_micro_days > 0 else None,
+        "days_with_data": total_micro_days
+    }
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -5822,7 +5856,8 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "source_months": source_months,
         "bmi": bmi,
         "body_fat": body_fat,
-        "daily_notes_count": notes_count
+        "daily_notes_count": notes_count,
+        "micronutrient_averages": micronutrient_averages
     }
     
     return snapshot
