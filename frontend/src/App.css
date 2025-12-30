@@ -2158,6 +2158,14 @@ body {
   transition: all 0.2s ease;
 }
 
+.favorite-card-simple {
+  padding: 16px 20px;
+}
+
+.favorite-card-simple .favorite-header {
+  margin-bottom: 0;
+}
+
 .favorite-card:hover {
   transform: translateY(-2px);
   box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.08);
