@@ -2105,8 +2105,8 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
                 score += 300
         
         # 4. State preference based on user query
-        is_raw = any(s in name_lower for s in ['raw', 'dry'])
-        is_cooked = any(s in name_lower for s in ['cooked', 'boiled', 'baked', 'grilled'])
+        is_raw = any(s in name_lower for s in ['(raw)', '(dry)'])
+        is_cooked = any(s in name_lower for s in ['(cooked)', '(boiled)', '(baked)', '(grilled)'])
         
         if user_wants_raw and is_raw:
             score += 200
