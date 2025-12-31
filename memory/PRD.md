@@ -80,6 +80,10 @@ Tracked micronutrients:
 - ✅ Food database seeded with micronutrient data
 - ✅ Favorites view simplified to management-only list
 - ✅ Backend aggregation for all time periods
+- ✅ **PDF Report Consistency Fix** (completed Dec 31, 2025)
+  - All PDF sections (Overview, Calories, Macros, Micronutrients) now compute data from diary entries
+  - Yearly PDF refactored to use same aggregation pattern as Weekly/Monthly
+  - Fallback text shown when no data exists (instead of "0 days tracked" with values)
 
 ## Known Issues / Tech Debt
 
