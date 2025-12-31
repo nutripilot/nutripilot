@@ -3336,13 +3336,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
           className={`nav-link ${currentView === 'diary' ? 'active' : ''}`}
           onClick={() => setCurrentView('diary')}
         >
-          Daily
-        </button>
-        <button 
-          className={`nav-link ${currentView === 'weekly' ? 'active' : ''}`}
-          onClick={() => setCurrentView('weekly')}
-        >
-          Weekly
+          Today
         </button>
         <button 
           className={`nav-link ${currentView === 'favorites' ? 'active' : ''}`}
