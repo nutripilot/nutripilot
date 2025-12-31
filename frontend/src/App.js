@@ -7328,7 +7328,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       }
       
       // Load monthly snapshots
-      const monthlyRes = await fetch(`${API_URL}/api/reports/history`, {
+      const monthlyRes = await fetch(`${API_URL}/api/reports/monthly/history`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (monthlyRes.ok) {
