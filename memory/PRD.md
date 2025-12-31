@@ -84,6 +84,18 @@ Tracked micronutrients:
   - All PDF sections (Overview, Calories, Macros, Micronutrients) now compute data from diary entries
   - Yearly PDF refactored to use same aggregation pattern as Weekly/Monthly
   - Fallback text shown when no data exists (instead of "0 days tracked" with values)
+- ✅ **PDF Clinical Polish** (completed Dec 31, 2025)
+  - Low calorie note when avg < 500 kcal/day AND days < 7
+  - Zero micronutrient handling (0.0 mg/mcg display)
+  - "Months with data" wording in yearly reports
+- ✅ **Navigation Simplification** (completed Dec 31, 2025)
+  - Removed duplicate "Weekly" tab from top navigation
+  - Renamed "Daily" → "Today"
+  - Weekly Reports accessible only via Reports dropdown
+- ✅ **Micronutrients Visual Polish** (completed Dec 31, 2025)
+  - Reduced card padding/height ~12%
+  - Reduced icon size ~14% (14px → 12px)
+  - Improved compactness while maintaining clinical readability
 
 ## Known Issues / Tech Debt
 
