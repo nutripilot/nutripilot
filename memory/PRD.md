@@ -96,6 +96,12 @@ Tracked micronutrients:
   - Reduced card padding/height ~12%
   - Reduced icon size ~14% (14px → 12px)
   - Improved compactness while maintaining clinical readability
+- ✅ **Food Search Fix & Database Cleanup** (completed Dec 31, 2025)
+  - Fixed critical search bug where `query` parameter wasn't being read correctly
+  - Implemented intelligent search that treats state keywords (raw/dry/cooked) as filters
+  - Synonyms working correctly: "boiled" → cooked, "uncooked" → dry/raw
+  - Database verified clean: 92 foods, no duplicates, consistent naming convention
+  - All staple foods have proper raw/cooked variants (pasta, rice, oats, chicken, lentils, beans, etc.)
 
 ## Known Issues / Tech Debt
 
