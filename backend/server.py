@@ -3594,6 +3594,8 @@ async def get_shared_weekly(token: str, week_start: Optional[str] = None):
         day_of_week = today.weekday()
         week_start = (today - timedelta(days=day_of_week)).strftime("%Y-%m-%d")
     
+    week_end = (datetime.strptime(week_start, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+    
     # Try to get existing snapshot
     snapshot = await db.weekly_report_snapshots.find_one(
         {"user_id": user_id, "week_start": week_start},
@@ -3601,6 +3603,9 @@ async def get_shared_weekly(token: str, week_start: Optional[str] = None):
     )
     
     if snapshot:
+        # Always compute fresh micronutrients (same as Weekly Reports view)
+        micronutrient_averages = await compute_weekly_micronutrients(user_id, week_start, week_end)
+        snapshot["micronutrient_averages"] = micronutrient_averages
         return {"report": snapshot, "user_name": user.get("name", "User")}
     
     # Generate snapshot if doesn't exist
