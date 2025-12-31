@@ -3637,6 +3637,9 @@ async def get_shared_monthly(token: str, month: Optional[str] = None):
     )
     
     if snapshot:
+        # Always compute fresh micronutrients (same as Monthly view)
+        micronutrient_averages = await compute_monthly_micronutrients(user_id, month)
+        snapshot["micronutrient_averages"] = micronutrient_averages
         return {"report": snapshot, "user_name": user.get("name", "User")}
     
     # Generate snapshot if doesn't exist
