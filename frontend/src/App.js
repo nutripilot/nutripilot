@@ -6061,34 +6061,78 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 <div className="macro-icon-circle protein">💪</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.protein || 0)}g</span>
-                  <span className="macro-label-premium">Protein ({Math.round(proteinProgress)}%)</span>
+                  <span className="macro-label-premium">
+                    Protein
+                    {targetsEnabled && effectiveTargets.protein && (
+                      <span style={{ marginLeft: '4px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                        / {Math.round(effectiveTargets.protein)}g
+                        {(() => {
+                          const status = getTargetStatus(diaryData?.totals?.protein || 0, effectiveTargets.protein);
+                          return status ? <span style={{ marginLeft: '4px', color: status.color, fontWeight: '500' }}>{status.label}</span> : null;
+                        })()}
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
               <div className="macro-card">
                 <div className="macro-icon-circle carbs">🌾</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.carbs || 0)}g</span>
-                  <span className="macro-label-premium">Carbs</span>
+                  <span className="macro-label-premium">
+                    Carbs
+                    {targetsEnabled && effectiveTargets.carbs && (
+                      <span style={{ marginLeft: '4px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                        / {Math.round(effectiveTargets.carbs)}g
+                        {(() => {
+                          const status = getTargetStatus(diaryData?.totals?.carbs || 0, effectiveTargets.carbs);
+                          return status ? <span style={{ marginLeft: '4px', color: status.color, fontWeight: '500' }}>{status.label}</span> : null;
+                        })()}
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
               <div className="macro-card">
                 <div className="macro-icon-circle fats">🥑</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.fats || 0)}g</span>
-                  <span className="macro-label-premium">Fats</span>
+                  <span className="macro-label-premium">
+                    Fats
+                    {targetsEnabled && effectiveTargets.fat && (
+                      <span style={{ marginLeft: '4px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                        / {Math.round(effectiveTargets.fat)}g
+                        {(() => {
+                          const status = getTargetStatus(diaryData?.totals?.fats || 0, effectiveTargets.fat);
+                          return status ? <span style={{ marginLeft: '4px', color: status.color, fontWeight: '500' }}>{status.label}</span> : null;
+                        })()}
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
               <div className="macro-card">
                 <div className="macro-icon-circle fiber">🌿</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.fiber || 0)}g</span>
-                  <span className="macro-label-premium">Fiber</span>
+                  <span className="macro-label-premium">
+                    Fiber
+                    {targetsEnabled && effectiveTargets.fiber && (
+                      <span style={{ marginLeft: '4px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                        / {Math.round(effectiveTargets.fiber)}g
+                        {(() => {
+                          const status = getTargetStatus(diaryData?.totals?.fiber || 0, effectiveTargets.fiber);
+                          return status ? <span style={{ marginLeft: '4px', color: status.color, fontWeight: '500' }}>{status.label}</span> : null;
+                        })()}
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
             </div>
             
             {/* Micronutrients Section */}
-            <MicronutrientsSection totals={diaryData?.totals} />
+            <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
           </div>
         </div>
       </div>
