@@ -3938,6 +3938,12 @@ async def get_shared_data(token: str, date: Optional[str] = None):
     # Get daily note
     note = await db.daily_notes.find_one({"user_id": user_id, "date": date}, {"_id": 0, "user_id": 0})
     
+    # Get nutritionist note (read-only in share link)
+    nutritionist_note = await db.nutritionist_notes.find_one(
+        {"user_id": user_id, "date": date}, 
+        {"_id": 0, "user_id": 0, "note_id": 0}
+    )
+    
     # Get week consistency
     today = datetime.strptime(date, "%Y-%m-%d")
     day_of_week = today.weekday()
