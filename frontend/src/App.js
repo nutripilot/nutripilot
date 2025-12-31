@@ -4110,6 +4110,14 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                         <span className="food-name" style={{ flex: 1 }}>{food.name}</span>
                         <span className="food-amount">{UnitConversions.displayFoodAmount(food.grams, unitsSystem)}</span>
                         <span className="food-calories">{Math.round(food.calories)} cal</span>
+                        <button
+                          className="btn-small"
+                          onClick={() => addGeneratedFoodToToday(food, meal.name.toLowerCase().includes('breakfast') ? 'breakfast' : meal.name.toLowerCase().includes('lunch') ? 'lunch' : meal.name.toLowerCase().includes('dinner') ? 'dinner' : 'snack')}
+                          title="Add to Today"
+                          style={{ padding: '4px 8px', fontSize: '12px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                        >
+                          + Today
+                        </button>
                         {food.per_100g && (
                           <button
                             className={`icon-button ${isFavorited(food.name) ? 'favorited' : ''}`}
