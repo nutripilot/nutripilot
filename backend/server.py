@@ -1413,13 +1413,97 @@ async def reset_password(data: ResetPasswordRequest):
 
 @app.get("/api/auth/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
+    # Get targets settings with defaults
+    targets_settings = current_user.get("targets_settings", {})
+    
     return {
         "user_id": current_user["user_id"],
         "email": current_user["email"],
         "name": current_user["name"],
         "profile_completed": current_user.get("profile_completed", False),
-        "profile": current_user.get("profile")
+        "profile": current_user.get("profile"),
+        "targets_settings": {
+            "targets_enabled": targets_settings.get("targets_enabled", False),
+            "macro_targets": targets_settings.get("macro_targets", {}),
+            "micro_targets_profile": targets_settings.get("micro_targets_profile", "standard_adult"),
+            "micro_targets": targets_settings.get("micro_targets", {
+                "calcium_mg": 1000,
+                "potassium_mg": 4700,
+                "sodium_mg": 2300,
+                "magnesium_mg": 420,
+                "iron_mg": 18,
+                "vitamin_c_mg": 90,
+                "vitamin_d_mcg": 20,
+                "vitamin_b12_mcg": 2.4
+            })
+        }
     }
+
+# ==================== TARGETS SETTINGS ====================
+@app.get("/api/targets")
+async def get_targets(current_user: dict = Depends(get_current_user)):
+    """Get user's target settings"""
+    targets_settings = current_user.get("targets_settings", {})
+    profile = current_user.get("profile", {})
+    
+    # Build effective targets (merge profile defaults with custom targets)
+    macro_targets = targets_settings.get("macro_targets", {})
+    effective_macro_targets = {
+        "calories_kcal": macro_targets.get("calories_kcal") or profile.get("calorie_target"),
+        "protein_g": macro_targets.get("protein_g") or profile.get("daily_protein_target"),
+        "carbs_g": macro_targets.get("carbs_g") or profile.get("daily_carb_target"),
+        "fat_g": macro_targets.get("fat_g") or profile.get("daily_fat_target"),
+        "fiber_g": macro_targets.get("fiber_g") or profile.get("daily_fiber_target")
+    }
+    
+    # Default micro targets (standard adult RDA)
+    default_micro = {
+        "calcium_mg": 1000,
+        "potassium_mg": 4700,
+        "sodium_mg": 2300,
+        "magnesium_mg": 420,
+        "iron_mg": 18,
+        "vitamin_c_mg": 90,
+        "vitamin_d_mcg": 20,
+        "vitamin_b12_mcg": 2.4
+    }
+    micro_targets = targets_settings.get("micro_targets", default_micro)
+    
+    return {
+        "targets_enabled": targets_settings.get("targets_enabled", False),
+        "macro_targets": macro_targets,
+        "effective_macro_targets": effective_macro_targets,
+        "micro_targets_profile": targets_settings.get("micro_targets_profile", "standard_adult"),
+        "micro_targets": micro_targets
+    }
+
+@app.put("/api/targets")
+async def update_targets(settings: TargetsSettings, current_user: dict = Depends(get_current_user)):
+    """Update user's target settings"""
+    update_data = {
+        "targets_settings": {
+            "targets_enabled": settings.targets_enabled,
+            "macro_targets": settings.macro_targets.dict(),
+            "micro_targets_profile": settings.micro_targets_profile,
+            "micro_targets": settings.micro_targets.dict()
+        }
+    }
+    
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": update_data}
+    )
+    
+    return {"message": "Targets updated successfully", **update_data["targets_settings"]}
+
+@app.patch("/api/targets/toggle")
+async def toggle_targets(enabled: bool, current_user: dict = Depends(get_current_user)):
+    """Quick toggle for targets_enabled"""
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"targets_settings.targets_enabled": enabled}}
+    )
+    return {"targets_enabled": enabled}
 
 # ==================== GOOGLE OAUTH (Emergent Auth) ====================
 @app.post("/api/auth/google/session")
