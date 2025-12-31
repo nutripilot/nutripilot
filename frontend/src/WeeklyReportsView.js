@@ -827,8 +827,12 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
         <OverviewSection data={report.overview} />
         <ConsistencySection data={report.consistency} />
         <CaloriesSection data={report.calories_vs_target} />
-        <MacroBalanceSection data={report.macro_balance} />
-        <WeeklyReportMicronutrientsSection micronutrientAverages={report.micronutrient_averages} />
+        <MacroBalanceSection data={report.macro_balance} targetsEnabled={user?.targets_settings?.targets_enabled} />
+        <WeeklyReportMicronutrientsSection 
+          micronutrientAverages={report.micronutrient_averages} 
+          targetsEnabled={user?.targets_settings?.targets_enabled}
+          microTargets={user?.targets_settings?.micro_targets}
+        />
         <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} bmi={report.bmi} bodyFat={report.body_fat} />
         <RecommendationsSection recommendations={report.recommendations} />
         
