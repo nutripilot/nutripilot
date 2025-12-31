@@ -4736,21 +4736,21 @@ function MicronutrientsSection({ totals }) {
   
   return (
     <div style={{
-      marginTop: '16px',
-      padding: '16px',
+      marginTop: '14px',
+      padding: '14px',
       background: 'var(--bg-card, white)',
-      borderRadius: '12px',
+      borderRadius: '10px',
       border: '1px solid var(--border-light, #e5e7eb)'
     }}>
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        marginBottom: '12px'
+        marginBottom: '10px'
       }}>
         <h3 style={{ 
           margin: 0, 
-          fontSize: '14px', 
+          fontSize: '13px', 
           fontWeight: '600', 
           color: 'var(--text-primary, #1f2937)' 
         }}>
@@ -4763,10 +4763,10 @@ function MicronutrientsSection({ totals }) {
               background: 'none',
               border: 'none',
               color: '#0d9488',
-              fontSize: '12px',
+              fontSize: '11px',
               fontWeight: '500',
               cursor: 'pointer',
-              padding: '4px 8px',
+              padding: '3px 6px',
               borderRadius: '4px'
             }}
           >
@@ -4778,7 +4778,7 @@ function MicronutrientsSection({ totals }) {
       <div style={{ 
         display: 'grid', 
         gridTemplateColumns: 'repeat(2, 1fr)', 
-        gap: '8px' 
+        gap: '6px' 
       }}>
         {visibleMicros.map(micro => (
           <div 
@@ -4786,27 +4786,27 @@ function MicronutrientsSection({ totals }) {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
-              padding: '8px 10px',
+              gap: '6px',
+              padding: '6px 8px',
               background: 'var(--bg-secondary, #f9fafb)',
-              borderRadius: '8px'
+              borderRadius: '6px'
             }}
           >
-            <span style={{ fontSize: '14px' }}>{micro.icon}</span>
+            <span style={{ fontSize: '12px' }}>{micro.icon}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ 
-                fontSize: '13px', 
+                fontSize: '12px', 
                 fontWeight: '500', 
                 color: micro.hasData ? 'var(--text-primary, #1f2937)' : '#9ca3af'
               }}>
                 {micro.formattedValue}
               </div>
               <div style={{ 
-                fontSize: '11px', 
+                fontSize: '10px', 
                 color: '#6b7280',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px'
+                gap: '3px'
               }}>
                 <span>{micro.name}</span>
                 {micro.dvPercent !== null && micro.hasData && (
