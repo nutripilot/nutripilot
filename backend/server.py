@@ -5661,6 +5661,124 @@ async def compute_weekly_micronutrients(user_id: str, week_start: str, week_end:
     }
 
 
+async def compute_monthly_micronutrients(user_id: str, month: str) -> dict:
+    """
+    Compute monthly micronutrient averages from diary entries.
+    Same logic as Monthly view. month format: YYYY-MM
+    """
+    # Get all entries for the month
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$regex": f"^{month}"}
+    }).to_list(length=5000)
+    
+    micro_keys = ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]
+    daily_micro_totals = {}
+    
+    for entry in entries:
+        day = entry.get("date")
+        if not day:
+            continue
+            
+        if day not in daily_micro_totals:
+            daily_micro_totals[day] = {k: 0 for k in micro_keys}
+            daily_micro_totals[day]["has_data"] = False
+        
+        nested_micros = entry.get("micronutrients", {}) or {}
+        
+        for key in micro_keys:
+            val = entry.get(key) or nested_micros.get(key) or 0
+            if val > 0:
+                daily_micro_totals[day][key] += val
+                daily_micro_totals[day]["has_data"] = True
+    
+    days_with_data = sum(1 for d in daily_micro_totals.values() if d.get("has_data"))
+    
+    if days_with_data == 0:
+        return {
+            "sodium": None, "potassium": None, "calcium": None, "iron": None,
+            "magnesium": None, "vitamin_c": None, "vitamin_d": None, "vitamin_b12": None,
+            "days_with_data": 0
+        }
+    
+    totals = {k: 0 for k in micro_keys}
+    for day_data in daily_micro_totals.values():
+        if day_data.get("has_data"):
+            for key in micro_keys:
+                totals[key] += day_data[key]
+    
+    return {
+        "sodium": round(totals["sodium"] / days_with_data, 1),
+        "potassium": round(totals["potassium"] / days_with_data, 1),
+        "calcium": round(totals["calcium"] / days_with_data, 1),
+        "iron": round(totals["iron"] / days_with_data, 2),
+        "magnesium": round(totals["magnesium"] / days_with_data, 1),
+        "vitamin_c": round(totals["vitamin_c"] / days_with_data, 1),
+        "vitamin_d": round(totals["vitamin_d"] / days_with_data, 2),
+        "vitamin_b12": round(totals["vitamin_b12"] / days_with_data, 2),
+        "days_with_data": days_with_data
+    }
+
+
+async def compute_yearly_micronutrients(user_id: str, year: int) -> dict:
+    """
+    Compute yearly micronutrient averages from diary entries.
+    Same logic as Yearly view.
+    """
+    year_str = str(year)
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$regex": f"^{year_str}"}
+    }).to_list(length=50000)
+    
+    micro_keys = ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]
+    daily_micro_totals = {}
+    
+    for entry in entries:
+        day = entry.get("date")
+        if not day:
+            continue
+            
+        if day not in daily_micro_totals:
+            daily_micro_totals[day] = {k: 0 for k in micro_keys}
+            daily_micro_totals[day]["has_data"] = False
+        
+        nested_micros = entry.get("micronutrients", {}) or {}
+        
+        for key in micro_keys:
+            val = entry.get(key) or nested_micros.get(key) or 0
+            if val > 0:
+                daily_micro_totals[day][key] += val
+                daily_micro_totals[day]["has_data"] = True
+    
+    days_with_data = sum(1 for d in daily_micro_totals.values() if d.get("has_data"))
+    
+    if days_with_data == 0:
+        return {
+            "sodium": None, "potassium": None, "calcium": None, "iron": None,
+            "magnesium": None, "vitamin_c": None, "vitamin_d": None, "vitamin_b12": None,
+            "days_with_data": 0
+        }
+    
+    totals = {k: 0 for k in micro_keys}
+    for day_data in daily_micro_totals.values():
+        if day_data.get("has_data"):
+            for key in micro_keys:
+                totals[key] += day_data[key]
+    
+    return {
+        "sodium": round(totals["sodium"] / days_with_data, 1),
+        "potassium": round(totals["potassium"] / days_with_data, 1),
+        "calcium": round(totals["calcium"] / days_with_data, 1),
+        "iron": round(totals["iron"] / days_with_data, 2),
+        "magnesium": round(totals["magnesium"] / days_with_data, 1),
+        "vitamin_c": round(totals["vitamin_c"] / days_with_data, 1),
+        "vitamin_d": round(totals["vitamin_d"] / days_with_data, 2),
+        "vitamin_b12": round(totals["vitamin_b12"] / days_with_data, 2),
+        "days_with_data": days_with_data
+    }
+
+
 @app.get("/api/reports/weekly/history")
 async def get_weekly_report_history(current_user: dict = Depends(get_current_user)):
     """
