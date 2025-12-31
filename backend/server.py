@@ -2175,7 +2175,6 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
     """Search for foods by name with professional prioritization"""
     # Support both 'q' and 'query' parameters for backward compatibility
     query = q or query
-    logger.info(f"[FOOD_SEARCH] Query received: '{query}', limit: {limit}")
     
     # Check if query contains pork keywords
     if query and contains_pork(query):
@@ -2184,7 +2183,6 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
     if not query:
         # Return common staple foods first when no query
         all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
-        logger.info(f"[FOOD_SEARCH] No query - returning all {len(all_foods)} foods")
     else:
         # State keywords that should filter, not expand the search
         state_keywords = {'raw', 'dry', 'uncooked', 'cooked', 'boiled', 'baked', 'grilled'}
@@ -2202,8 +2200,6 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
             else:
                 food_terms.extend(normalized)
         
-        logger.info(f"[FOOD_SEARCH] Food terms: {food_terms}, State terms: {state_terms}")
-        
         # Build the query: food terms are required, state terms filter
         if food_terms:
             # Search for foods matching ANY food term
@@ -2220,8 +2216,6 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
             # Only state terms - search by state
             regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in state_terms]
             all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
-        
-        logger.info(f"[FOOD_SEARCH] Found {len(all_foods)} matches")
     
     # Filter out any pork products from results
     filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
