@@ -7097,6 +7097,237 @@ async def export_csv(
     )
 
 
+# Daily PDF Generation Helper
+async def generate_daily_pdf(date: str, current_user: dict):
+    """Generate a 1-page daily PDF report using same data as Today view"""
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    
+    if not date:
+        raise HTTPException(status_code=400, detail="date parameter required for daily export (YYYY-MM-DD)")
+    
+    # Validate date format
+    try:
+        target_date = datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+    
+    # Get diary entries for that day (same source as Today view)
+    entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": date
+    }).to_list(length=500)
+    
+    if not entries:
+        raise HTTPException(status_code=404, detail="No daily data for selected date")
+    
+    # Calculate totals (same aggregation as Today view)
+    totals = {
+        "calories": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fats": 0,
+        "fiber": 0,
+        "calcium": 0,
+        "potassium": 0,
+        "sodium": 0,
+        "magnesium": 0,
+        "iron": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_b12": 0,
+        "entry_count": len(entries)
+    }
+    
+    for entry in entries:
+        totals["calories"] += entry.get("calories", 0) or 0
+        totals["protein"] += entry.get("protein", 0) or 0
+        totals["carbs"] += entry.get("carbs", 0) or 0
+        totals["fats"] += entry.get("fats", 0) or 0
+        totals["fiber"] += entry.get("fiber", 0) or 0
+        totals["calcium"] += entry.get("calcium", 0) or 0
+        totals["potassium"] += entry.get("potassium", 0) or 0
+        totals["sodium"] += entry.get("sodium", 0) or 0
+        totals["magnesium"] += entry.get("magnesium", 0) or 0
+        totals["iron"] += entry.get("iron", 0) or 0
+        totals["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+        totals["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+        totals["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
+    
+    # Get daily note if exists
+    daily_note = await db.daily_notes.find_one({
+        "user_id": current_user["user_id"],
+        "date": date
+    }, {"_id": 0, "note_text": 1})
+    
+    # Get BMI (same logic as Today view - latest BMI)
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {}) if user else {}
+    height_cm = profile.get("height")
+    bmi_value = None
+    bmi_category = None
+    
+    if height_cm:
+        latest_weight = await db.weight_entries.find_one(
+            {"user_id": current_user["user_id"]},
+            sort=[("date", -1)]
+        )
+        if latest_weight:
+            weight_kg = latest_weight.get("weight_kg")
+            if weight_kg:
+                height_m = height_cm / 100
+                bmi_value = round(weight_kg / (height_m * height_m), 1)
+                if bmi_value < 18.5:
+                    bmi_category = "Underweight"
+                elif bmi_value < 25:
+                    bmi_category = "Normal"
+                elif bmi_value < 30:
+                    bmi_category = "Overweight"
+                else:
+                    bmi_category = "Obese"
+    
+    # %DV references (FDA)
+    dv_references = {
+        "calcium": 1300,
+        "potassium": 4700,
+        "sodium": 2300,
+        "magnesium": 420,
+        "iron": 18,
+        "vitamin_c": 90,
+        "vitamin_d": 20,
+        "vitamin_b12": 2.4
+    }
+    
+    # Generate PDF
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5*inch, bottomMargin=0.5*inch)
+    styles = getSampleStyleSheet()
+    
+    # Custom styles
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Title'],
+        fontSize=24,
+        spaceAfter=10,
+        textColor=colors.HexColor('#1a1a1a'),
+        alignment=TA_CENTER
+    )
+    
+    subtitle_style = ParagraphStyle(
+        'CustomSubtitle',
+        parent=styles['Normal'],
+        fontSize=14,
+        spaceAfter=25,
+        textColor=colors.HexColor('#666666'),
+        alignment=TA_CENTER
+    )
+    
+    section_style = ParagraphStyle(
+        'SectionTitle',
+        parent=styles['Heading2'],
+        fontSize=14,
+        spaceBefore=18,
+        spaceAfter=8,
+        textColor=colors.HexColor('#22c55e')
+    )
+    
+    body_style = ParagraphStyle(
+        'CustomBody',
+        parent=styles['Normal'],
+        fontSize=11,
+        spaceAfter=6,
+        leading=15
+    )
+    
+    footer_style = ParagraphStyle(
+        'FooterStyle',
+        parent=styles['Normal'],
+        fontSize=9,
+        spaceAfter=4,
+        textColor=colors.HexColor('#999999'),
+        alignment=TA_CENTER
+    )
+    
+    story = []
+    
+    # Header
+    story.append(Paragraph("NutriPilot", title_style))
+    story.append(Paragraph("Daily Report", subtitle_style))
+    
+    # Date
+    formatted_date = target_date.strftime("%B %d, %Y")
+    story.append(Paragraph(f"<b>Date:</b> {formatted_date}", body_style))
+    story.append(Spacer(1, 10))
+    
+    # Overview Section
+    story.append(Paragraph("Overview", section_style))
+    story.append(Paragraph(f"Calories: {round(totals['calories'])} cal", body_style))
+    story.append(Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style))
+    
+    # Macros Section
+    story.append(Paragraph("Macros", section_style))
+    story.append(Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style))
+    story.append(Paragraph(f"Carbs: {round(totals['carbs'], 1)}g", body_style))
+    story.append(Paragraph(f"Fats: {round(totals['fats'], 1)}g", body_style))
+    story.append(Paragraph(f"Fiber: {round(totals['fiber'], 1)}g", body_style))
+    
+    # Micronutrients Section
+    story.append(Paragraph("Micronutrients", section_style))
+    
+    def format_micro(name, value, unit, dv_key):
+        dv = dv_references.get(dv_key)
+        val_rounded = round(value, 2) if unit == "mcg" else round(value, 1)
+        if dv and value > 0:
+            pct = round((value / dv) * 100)
+            return f"{name}: {val_rounded} {unit} ({pct}% DV)"
+        return f"{name}: {val_rounded} {unit}"
+    
+    story.append(Paragraph(format_micro("Calcium", totals["calcium"], "mg", "calcium"), body_style))
+    story.append(Paragraph(format_micro("Potassium", totals["potassium"], "mg", "potassium"), body_style))
+    story.append(Paragraph(format_micro("Sodium", totals["sodium"], "mg", "sodium"), body_style))
+    story.append(Paragraph(format_micro("Magnesium", totals["magnesium"], "mg", "magnesium"), body_style))
+    story.append(Paragraph(format_micro("Iron", totals["iron"], "mg", "iron"), body_style))
+    story.append(Paragraph(format_micro("Vitamin C", totals["vitamin_c"], "mg", "vitamin_c"), body_style))
+    story.append(Paragraph(format_micro("Vitamin D", totals["vitamin_d"], "mcg", "vitamin_d"), body_style))
+    story.append(Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style))
+    
+    # BMI Section
+    if bmi_value:
+        story.append(Paragraph("Body Metrics", section_style))
+        story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
+    
+    # Notes Section (if exists)
+    if daily_note and daily_note.get("note_text"):
+        story.append(Paragraph("Notes", section_style))
+        note_text = daily_note.get("note_text", "").replace("\n", "<br/>")
+        story.append(Paragraph(note_text, body_style))
+    
+    # Footer
+    story.append(Spacer(1, 30))
+    now = datetime.now()
+    story.append(Paragraph(f"Generated: {now.strftime('%Y-%m-%d %H:%M:%S')} (UTC)", footer_style))
+    story.append(Paragraph("Snapshot: Daily (computed from logs on that date)", footer_style))
+    
+    # Build PDF
+    doc.build(story)
+    buffer.seek(0)
+    
+    filename = f"nutripilot_daily_{date}.pdf"
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition"
+        }
+    )
+
+
 @app.get("/api/export/pdf")
 @limiter.limit("5/minute")
 async def export_pdf(
