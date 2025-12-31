@@ -6212,7 +6212,13 @@ async def export_csv(
             ])
     
     elif type == "foodLogs":
-        writer.writerow(["datetime", "date", "food_name", "serving_qty", "serving_unit", "grams", "calories", "protein_g", "carbs_g", "fat_g"])
+        # Include micronutrients in food logs export
+        writer.writerow([
+            "datetime", "date", "food_name", "serving_qty", "serving_unit", "grams",
+            "calories", "protein_g", "carbs_g", "fat_g",
+            "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+            "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
+        ])
         
         entries = await db.diary_entries.find({
             "user_id": current_user["user_id"],
@@ -6220,17 +6226,27 @@ async def export_csv(
         }, {"_id": 0}).sort("date", 1).to_list(length=10000)
         
         for entry in entries:
+            # Micronutrients: check both top-level and nested (same as app views)
+            nested = entry.get("micronutrients", {}) or {}
             writer.writerow([
                 entry.get("created_at", entry.get("date", "")),
                 entry.get("date", ""),
-                entry.get("food_name", ""),
+                entry.get("food_name") or entry.get("custom_food_name", ""),
                 entry.get("serving_qty", 1),
                 entry.get("serving_unit", "serving"),
-                entry.get("grams", ""),
-                round(entry.get("calories", 0), 1),
-                round(entry.get("protein", 0), 1),
-                round(entry.get("carbs", 0), 1),
-                round(entry.get("fats", 0), 1)
+                entry.get("grams") or entry.get("quantity_g", ""),
+                round(entry.get("calories", 0) or 0, 1),
+                round(entry.get("protein", 0) or 0, 1),
+                round(entry.get("carbs", 0) or 0, 1),
+                round(entry.get("fats", 0) or 0, 1),
+                round(entry.get("calcium") or nested.get("calcium") or 0, 1),
+                round(entry.get("potassium") or nested.get("potassium") or 0, 1),
+                round(entry.get("sodium") or nested.get("sodium") or 0, 1),
+                round(entry.get("iron") or nested.get("iron") or 0, 2),
+                round(entry.get("magnesium") or nested.get("magnesium") or 0, 1),
+                round(entry.get("vitamin_c") or nested.get("vitamin_c") or 0, 1),
+                round(entry.get("vitamin_d") or nested.get("vitamin_d") or 0, 2),
+                round(entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0, 2)
             ])
     
     elif type == "weight":
