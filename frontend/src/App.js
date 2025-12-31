@@ -6007,6 +6007,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   <span className="macro-label-premium">Fats</span>
                 </div>
               </div>
+              <div className="macro-card">
+                <div className="macro-icon-circle fiber">🌿</div>
+                <div className="macro-content">
+                  <span className="macro-value-premium">{Math.round(diaryData?.totals?.fiber || 0)}g</span>
+                  <span className="macro-label-premium">Fiber</span>
+                </div>
+              </div>
             </div>
             
             {/* Micronutrients Section */}
