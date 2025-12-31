@@ -186,19 +186,26 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
               <label>Amount ({getUnit()})</label>
               <input
                 type="number"
-                value={amount}
+                value={amountInput}
                 onChange={(e) => {
                   let val = e.target.value;
                   // Remove leading zeros (but keep single 0 or decimal like 0.5)
                   if (val.length > 1 && val.startsWith('0') && val[1] !== '.') {
                     val = val.replace(/^0+/, '');
                   }
-                  setAmount(parseFloat(val) || 0);
+                  setAmountInput(val);
+                  // Update numeric amount only when valid
+                  const numVal = parseFloat(val);
+                  if (!isNaN(numVal) && numVal > 0) {
+                    setAmount(numVal);
+                  } else if (val === '' || val === '0') {
+                    setAmount(0);
+                  }
                 }}
                 onFocus={() => {
-                  // Auto-clear if value is 0
-                  if (amount === 0) {
-                    setAmount('');
+                  // Auto-clear if value is "0"
+                  if (amountInput === '0') {
+                    setAmountInput('');
                   }
                 }}
                 min="0.1"
