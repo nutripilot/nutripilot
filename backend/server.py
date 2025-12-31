@@ -2435,6 +2435,9 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
         "days_with_data": days_with_micro_data
     }
     
+    # DEBUG: Log micronutrient calculation results
+    logger.info(f"[WEEKLY-MICROS] days_with_micro_data={days_with_micro_data}, calcium_total={weekly_totals['calcium']}, calcium_avg={micronutrient_averages.get('calcium')}")
+    
     return {
         "week_start": week_start,
         "week_end": end_date,
