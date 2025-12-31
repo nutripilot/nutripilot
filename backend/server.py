@@ -2171,9 +2171,10 @@ def normalize_search_query(query: str) -> list:
     return list(set(search_terms))  # Remove duplicates
 
 @app.get("/api/foods")
-async def search_foods(q: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
+async def search_foods(q: str = "", query: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
     """Search for foods by name with professional prioritization"""
-    query = q  # Map q parameter to query for consistency
+    # Support both 'q' and 'query' parameters for backward compatibility
+    query = q or query
     logger.info(f"[FOOD_SEARCH] Query received: '{query}', limit: {limit}")
     
     # Check if query contains pork keywords
