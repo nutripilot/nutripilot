@@ -2052,6 +2052,114 @@ async def startup_event():
         logger.warning(f"[STARTUP] Could not create idempotency_key index: {e}")
 
 # Food Search API
+# English synonym mappings (bidirectional)
+FOOD_SYNONYMS = {
+    'yogurt': ['yoghurt'],
+    'yoghurt': ['yogurt'],
+    'chili': ['chilli'],
+    'chilli': ['chili'],
+    'zucchini': ['courgette'],
+    'courgette': ['zucchini'],
+    'eggplant': ['aubergine'],
+    'aubergine': ['eggplant'],
+    'bell pepper': ['capsicum', 'pepper'],
+    'capsicum': ['bell pepper', 'pepper'],
+    'ground beef': ['minced beef', 'beef mince'],
+    'minced beef': ['ground beef'],
+    'cilantro': ['coriander'],
+    'coriander': ['cilantro'],
+    'arugula': ['rocket'],
+    'rocket': ['arugula'],
+    'shrimp': ['prawn', 'prawns'],
+    'prawn': ['shrimp'],
+    'prawns': ['shrimp'],
+    'scallion': ['green onion', 'spring onion'],
+    'green onion': ['scallion', 'spring onion'],
+    'spring onion': ['scallion', 'green onion'],
+    'chickpea': ['garbanzo'],
+    'garbanzo': ['chickpea'],
+    'oatmeal': ['porridge', 'oats'],
+    'porridge': ['oatmeal', 'oats'],
+}
+
+# Common typo corrections
+TYPO_CORRECTIONS = {
+    'yougurt': 'yogurt',
+    'yogart': 'yogurt',
+    'yoghourt': 'yogurt',
+    'mozarela': 'mozzarella',
+    'mozarella': 'mozzarella',
+    'mozzarela': 'mozzarella',
+    'brocoli': 'broccoli',
+    'brocolli': 'broccoli',
+    'avacado': 'avocado',
+    'avacodo': 'avocado',
+    'avocdo': 'avocado',
+    'bananana': 'banana',
+    'bananna': 'banana',
+    'tomatos': 'tomato',
+    'potatos': 'potato',
+    'potatoe': 'potato',
+    'lettace': 'lettuce',
+    'letuce': 'lettuce',
+    'spinich': 'spinach',
+    'spinnach': 'spinach',
+    'salamon': 'salmon',
+    'samon': 'salmon',
+    'chiken': 'chicken',
+    'chciken': 'chicken',
+    'chickin': 'chicken',
+    'stawberry': 'strawberry',
+    'strawbery': 'strawberry',
+    'bluberry': 'blueberry',
+    'bluebarry': 'blueberry',
+    'oragne': 'orange',
+    'ornage': 'orange',
+    'pineaple': 'pineapple',
+    'pinneapple': 'pineapple',
+    'watermellon': 'watermelon',
+    'watermelen': 'watermelon',
+    'cucmber': 'cucumber',
+    'cucmumber': 'cucumber',
+    'chedder': 'cheddar',
+    'chedar': 'cheddar',
+    'parmasan': 'parmesan',
+    'parmasen': 'parmesan',
+    'parsely': 'parsley',
+    'parsly': 'parsley',
+    'cinamon': 'cinnamon',
+    'cinnamom': 'cinnamon',
+    'cabage': 'cabbage',
+    'cabege': 'cabbage',
+    'carot': 'carrot',
+    'carott': 'carrot',
+    'onoin': 'onion',
+    'oinon': 'onion',
+    'mushrrom': 'mushroom',
+    'mushrom': 'mushroom',
+    'quinua': 'quinoa',
+    'quiona': 'quinoa',
+    'lentils': 'lentil',
+}
+
+def normalize_search_query(query: str) -> list:
+    """Normalize query: fix typos and expand synonyms. Returns list of search terms."""
+    query_lower = query.lower().strip()
+    
+    # Fix typos first
+    corrected = TYPO_CORRECTIONS.get(query_lower, query_lower)
+    
+    # Get synonyms (include original term)
+    search_terms = [corrected]
+    if corrected in FOOD_SYNONYMS:
+        search_terms.extend(FOOD_SYNONYMS[corrected])
+    
+    # Also check if original (uncorrected) has synonyms
+    if query_lower != corrected and query_lower in FOOD_SYNONYMS:
+        search_terms.extend(FOOD_SYNONYMS[query_lower])
+    
+    return list(set(search_terms))  # Remove duplicates
+
 @app.get("/api/foods")
 async def search_foods(query: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
     """Search for foods by name with professional prioritization"""
@@ -2063,17 +2171,17 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
         # Return common staple foods first when no query
         all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
     else:
-        # For multi-word queries, match any word
+        # Normalize query: fix typos and get synonyms
         query_words = query.strip().split()
-        if len(query_words) > 1:
-            # Create OR regex for each word
-            regex_patterns = [{"name": {"$regex": word, "$options": "i"}} for word in query_words]
-            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
-        else:
-            # Single word: case-insensitive partial match
-            all_foods = await db.foods.find({
-                "name": {"$regex": query, "$options": "i"}
-            }, {"_id": 0}).to_list(length=500)
+        all_search_terms = []
+        
+        for word in query_words:
+            normalized_terms = normalize_search_query(word)
+            all_search_terms.extend(normalized_terms)
+        
+        # Create OR regex for all terms (original + synonyms + typo-corrected)
+        regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in all_search_terms]
+        all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
     
     # Filter out any pork products from results
     filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
