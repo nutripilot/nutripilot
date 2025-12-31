@@ -2080,6 +2080,16 @@ FOOD_SYNONYMS = {
     'garbanzo': ['chickpea'],
     'oatmeal': ['porridge', 'oats'],
     'porridge': ['oatmeal', 'oats'],
+    # Cooked/uncooked synonyms
+    'cooked': ['boiled'],
+    'boiled': ['cooked'],
+    'uncooked': ['dry', 'raw'],
+    'dry': ['uncooked', 'raw'],
+    'raw': ['uncooked', 'dry'],
+    # Pasta synonyms
+    'macaroni': ['pasta'],
+    'spaghetti': ['pasta'],
+    'noodles': ['pasta'],
 }
 
 # Common typo corrections
