@@ -6275,6 +6275,282 @@ async def export_csv(
                 bmi
             ])
     
+    elif type == "weeklyAvg":
+        # Weekly averages export - same logic as Weekly view
+        writer.writerow([
+            "week_start", "week_end", "days_logged",
+            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g",
+            "calcium_avg_mg", "potassium_avg_mg", "sodium_avg_mg", "iron_avg_mg",
+            "magnesium_avg_mg", "vitamin_c_avg_mg", "vitamin_d_avg_mcg", "vitamin_b12_avg_mcg",
+            "days_with_micro_data"
+        ])
+        
+        # Get all entries in date range
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        
+        # Group entries by week (using same logic as Weekly view)
+        weeks_data = {}
+        for entry in entries:
+            date_str = entry.get("date", "")
+            if not date_str:
+                continue
+            week_start, week_end = get_week_bounds(date_str)
+            
+            if week_start not in weeks_data:
+                weeks_data[week_start] = {
+                    "week_end": week_end,
+                    "daily_data": {}
+                }
+            
+            day = date_str
+            if day not in weeks_data[week_start]["daily_data"]:
+                weeks_data[week_start]["daily_data"][day] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
+                    "has_micro_data": False
+                }
+            
+            dd = weeks_data[week_start]["daily_data"][day]
+            dd["calories"] += entry.get("calories", 0) or 0
+            dd["protein"] += entry.get("protein", 0) or 0
+            dd["carbs"] += entry.get("carbs", 0) or 0
+            dd["fats"] += entry.get("fats", 0) or 0
+            
+            # Micronutrients (same logic as app views)
+            nested = entry.get("micronutrients", {}) or {}
+            ca = entry.get("calcium") or nested.get("calcium") or 0
+            k = entry.get("potassium") or nested.get("potassium") or 0
+            na = entry.get("sodium") or nested.get("sodium") or 0
+            fe = entry.get("iron") or nested.get("iron") or 0
+            mg = entry.get("magnesium") or nested.get("magnesium") or 0
+            vc = entry.get("vitamin_c") or nested.get("vitamin_c") or 0
+            vd = entry.get("vitamin_d") or nested.get("vitamin_d") or 0
+            vb12 = entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0
+            
+            dd["calcium"] += ca
+            dd["potassium"] += k
+            dd["sodium"] += na
+            dd["iron"] += fe
+            dd["magnesium"] += mg
+            dd["vitamin_c"] += vc
+            dd["vitamin_d"] += vd
+            dd["vitamin_b12"] += vb12
+            
+            if any([ca, k, na, fe, mg, vc, vd, vb12]):
+                dd["has_micro_data"] = True
+        
+        # Calculate weekly averages
+        for week_start in sorted(weeks_data.keys()):
+            wd = weeks_data[week_start]
+            days_logged = len(wd["daily_data"])
+            days_with_micro = sum(1 for d in wd["daily_data"].values() if d["has_micro_data"])
+            
+            if days_logged > 0:
+                totals = {k: sum(d[k] for d in wd["daily_data"].values()) for k in ["calories", "protein", "carbs", "fats", "calcium", "potassium", "sodium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]}
+                
+                writer.writerow([
+                    week_start,
+                    wd["week_end"],
+                    days_logged,
+                    round(totals["calories"] / days_logged, 1),
+                    round(totals["protein"] / days_logged, 1),
+                    round(totals["carbs"] / days_logged, 1),
+                    round(totals["fats"] / days_logged, 1),
+                    round(totals["calcium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["potassium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["sodium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["iron"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["magnesium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_c"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_d"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["vitamin_b12"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    days_with_micro
+                ])
+    
+    elif type == "monthlyAvg":
+        # Monthly averages export - same logic as Monthly view
+        writer.writerow([
+            "month", "days_logged",
+            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g",
+            "calcium_avg_mg", "potassium_avg_mg", "sodium_avg_mg", "iron_avg_mg",
+            "magnesium_avg_mg", "vitamin_c_avg_mg", "vitamin_d_avg_mcg", "vitamin_b12_avg_mcg",
+            "days_with_micro_data"
+        ])
+        
+        # Get all entries in date range
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        
+        # Group by month
+        months_data = {}
+        for entry in entries:
+            date_str = entry.get("date", "")
+            if not date_str:
+                continue
+            month = date_str[:7]  # YYYY-MM
+            
+            if month not in months_data:
+                months_data[month] = {"daily_data": {}}
+            
+            day = date_str
+            if day not in months_data[month]["daily_data"]:
+                months_data[month]["daily_data"][day] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
+                    "has_micro_data": False
+                }
+            
+            dd = months_data[month]["daily_data"][day]
+            dd["calories"] += entry.get("calories", 0) or 0
+            dd["protein"] += entry.get("protein", 0) or 0
+            dd["carbs"] += entry.get("carbs", 0) or 0
+            dd["fats"] += entry.get("fats", 0) or 0
+            
+            nested = entry.get("micronutrients", {}) or {}
+            ca = entry.get("calcium") or nested.get("calcium") or 0
+            k = entry.get("potassium") or nested.get("potassium") or 0
+            na = entry.get("sodium") or nested.get("sodium") or 0
+            fe = entry.get("iron") or nested.get("iron") or 0
+            mg = entry.get("magnesium") or nested.get("magnesium") or 0
+            vc = entry.get("vitamin_c") or nested.get("vitamin_c") or 0
+            vd = entry.get("vitamin_d") or nested.get("vitamin_d") or 0
+            vb12 = entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0
+            
+            dd["calcium"] += ca
+            dd["potassium"] += k
+            dd["sodium"] += na
+            dd["iron"] += fe
+            dd["magnesium"] += mg
+            dd["vitamin_c"] += vc
+            dd["vitamin_d"] += vd
+            dd["vitamin_b12"] += vb12
+            
+            if any([ca, k, na, fe, mg, vc, vd, vb12]):
+                dd["has_micro_data"] = True
+        
+        for month in sorted(months_data.keys()):
+            md = months_data[month]
+            days_logged = len(md["daily_data"])
+            days_with_micro = sum(1 for d in md["daily_data"].values() if d["has_micro_data"])
+            
+            if days_logged > 0:
+                totals = {k: sum(d[k] for d in md["daily_data"].values()) for k in ["calories", "protein", "carbs", "fats", "calcium", "potassium", "sodium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]}
+                
+                writer.writerow([
+                    month,
+                    days_logged,
+                    round(totals["calories"] / days_logged, 1),
+                    round(totals["protein"] / days_logged, 1),
+                    round(totals["carbs"] / days_logged, 1),
+                    round(totals["fats"] / days_logged, 1),
+                    round(totals["calcium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["potassium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["sodium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["iron"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["magnesium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_c"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_d"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["vitamin_b12"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    days_with_micro
+                ])
+    
+    elif type == "yearlyAvg":
+        # Yearly averages export - same logic as Yearly view
+        writer.writerow([
+            "year", "days_logged",
+            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g",
+            "calcium_avg_mg", "potassium_avg_mg", "sodium_avg_mg", "iron_avg_mg",
+            "magnesium_avg_mg", "vitamin_c_avg_mg", "vitamin_d_avg_mcg", "vitamin_b12_avg_mcg",
+            "days_with_micro_data"
+        ])
+        
+        # Get all entries in date range
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        
+        # Group by year
+        years_data = {}
+        for entry in entries:
+            date_str = entry.get("date", "")
+            if not date_str:
+                continue
+            year = date_str[:4]  # YYYY
+            
+            if year not in years_data:
+                years_data[year] = {"daily_data": {}}
+            
+            day = date_str
+            if day not in years_data[year]["daily_data"]:
+                years_data[year]["daily_data"][day] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
+                    "has_micro_data": False
+                }
+            
+            dd = years_data[year]["daily_data"][day]
+            dd["calories"] += entry.get("calories", 0) or 0
+            dd["protein"] += entry.get("protein", 0) or 0
+            dd["carbs"] += entry.get("carbs", 0) or 0
+            dd["fats"] += entry.get("fats", 0) or 0
+            
+            nested = entry.get("micronutrients", {}) or {}
+            ca = entry.get("calcium") or nested.get("calcium") or 0
+            k = entry.get("potassium") or nested.get("potassium") or 0
+            na = entry.get("sodium") or nested.get("sodium") or 0
+            fe = entry.get("iron") or nested.get("iron") or 0
+            mg = entry.get("magnesium") or nested.get("magnesium") or 0
+            vc = entry.get("vitamin_c") or nested.get("vitamin_c") or 0
+            vd = entry.get("vitamin_d") or nested.get("vitamin_d") or 0
+            vb12 = entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0
+            
+            dd["calcium"] += ca
+            dd["potassium"] += k
+            dd["sodium"] += na
+            dd["iron"] += fe
+            dd["magnesium"] += mg
+            dd["vitamin_c"] += vc
+            dd["vitamin_d"] += vd
+            dd["vitamin_b12"] += vb12
+            
+            if any([ca, k, na, fe, mg, vc, vd, vb12]):
+                dd["has_micro_data"] = True
+        
+        for year in sorted(years_data.keys()):
+            yd = years_data[year]
+            days_logged = len(yd["daily_data"])
+            days_with_micro = sum(1 for d in yd["daily_data"].values() if d["has_micro_data"])
+            
+            if days_logged > 0:
+                totals = {k: sum(d[k] for d in yd["daily_data"].values()) for k in ["calories", "protein", "carbs", "fats", "calcium", "potassium", "sodium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]}
+                
+                writer.writerow([
+                    year,
+                    days_logged,
+                    round(totals["calories"] / days_logged, 1),
+                    round(totals["protein"] / days_logged, 1),
+                    round(totals["carbs"] / days_logged, 1),
+                    round(totals["fats"] / days_logged, 1),
+                    round(totals["calcium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["potassium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["sodium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["iron"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["magnesium"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_c"] / days_with_micro, 1) if days_with_micro > 0 else "",
+                    round(totals["vitamin_d"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    round(totals["vitamin_b12"] / days_with_micro, 2) if days_with_micro > 0 else "",
+                    days_with_micro
+                ])
+    
     # Create response with proper headers
     csv_content = output.getvalue()
     output.close()
