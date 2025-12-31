@@ -192,39 +192,75 @@ const WeightTrendSection = ({ data, unitsSystem, bmi, bodyFat }) => {
   );
 };
 
-const MacroBalanceSection = ({ data }) => (
-  <Card title="🥗 Macro Balance">
-    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '16px' }}>
-      <StatBox label="Protein" value={`${Math.round(data.avg_protein_g)}g`} subtext={`${data.protein_pct}%`} color="#3b82f6" />
-      <StatBox label="Carbs" value={`${Math.round(data.avg_carbs_g)}g`} subtext={`${data.carbs_pct}%`} color="#22c55e" />
-      <StatBox label="Fats" value={`${Math.round(data.avg_fats_g)}g`} subtext={`${data.fats_pct}%`} color="#f59e0b" />
-    </div>
-    
-    {/* Simple pie visual */}
-    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
-      <div style={{
-        width: '80px',
-        height: '80px',
-        borderRadius: '50%',
-        background: `conic-gradient(
-          #3b82f6 0% ${data.protein_pct}%,
-          #22c55e ${data.protein_pct}% ${data.protein_pct + data.carbs_pct}%,
-          #f59e0b ${data.protein_pct + data.carbs_pct}% 100%
-        )`
-      }} />
-    </div>
-    
-    {data.insights && data.insights.length > 0 && (
-      <div style={{ marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
-        {data.insights.map((insight, i) => (
-          <div key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
-            • {insight}
+const MacroBalanceSection = ({ data, targetsEnabled = false, effectiveTargets = {} }) => {
+  // Helper to get target status
+  const getTargetStatus = (intake, target) => {
+    if (!target || target === 0) return null;
+    const percent = (intake / target) * 100;
+    if (percent < 80) return { label: 'Low', color: '#f59e0b' };
+    if (percent > 120) return { label: 'High', color: '#ef4444' };
+    return { label: 'OK', color: '#22c55e' };
+  };
+  
+  const proteinStatus = targetsEnabled ? getTargetStatus(data.avg_protein_g, effectiveTargets.protein) : null;
+  const carbsStatus = targetsEnabled ? getTargetStatus(data.avg_carbs_g, effectiveTargets.carbs) : null;
+  const fatsStatus = targetsEnabled ? getTargetStatus(data.avg_fats_g, effectiveTargets.fat) : null;
+  
+  return (
+    <Card title="🥗 Macro Balance">
+      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '16px' }}>
+        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Protein</div>
+          <div style={{ fontSize: '24px', fontWeight: '700', color: '#3b82f6' }}>{Math.round(data.avg_protein_g)}g</div>
+          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+            {data.protein_pct}%
+            {proteinStatus && <span style={{ marginLeft: '4px', color: proteinStatus.color, fontWeight: '500' }}>{proteinStatus.label}</span>}
           </div>
-        ))}
+        </div>
+        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Carbs</div>
+          <div style={{ fontSize: '24px', fontWeight: '700', color: '#22c55e' }}>{Math.round(data.avg_carbs_g)}g</div>
+          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+            {data.carbs_pct}%
+            {carbsStatus && <span style={{ marginLeft: '4px', color: carbsStatus.color, fontWeight: '500' }}>{carbsStatus.label}</span>}
+          </div>
+        </div>
+        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Fats</div>
+          <div style={{ fontSize: '24px', fontWeight: '700', color: '#f59e0b' }}>{Math.round(data.avg_fats_g)}g</div>
+          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+            {data.fats_pct}%
+            {fatsStatus && <span style={{ marginLeft: '4px', color: fatsStatus.color, fontWeight: '500' }}>{fatsStatus.label}</span>}
+          </div>
+        </div>
       </div>
-    )}
-  </Card>
-);
+      
+      {/* Simple pie visual */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+        <div style={{
+          width: '80px',
+          height: '80px',
+          borderRadius: '50%',
+          background: `conic-gradient(
+            #3b82f6 0% ${data.protein_pct}%,
+            #22c55e ${data.protein_pct}% ${data.protein_pct + data.carbs_pct}%,
+            #f59e0b ${data.protein_pct + data.carbs_pct}% 100%
+          )`
+        }} />
+      </div>
+      
+      {data.insights && data.insights.length > 0 && (
+        <div style={{ marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
+          {data.insights.map((insight, i) => (
+            <div key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              • {insight}
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+};
 
 const PatternsSection = ({ patterns }) => (
   <Card title="🔍 Pattern Detection">
