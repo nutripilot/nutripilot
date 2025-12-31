@@ -6129,7 +6129,7 @@ async def export_csv(
         raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
     
     # Validate type
-    valid_types = ["dailyTotals", "foodLogs", "weight"]
+    valid_types = ["dailyTotals", "foodLogs", "weight", "weeklyAvg", "monthlyAvg", "yearlyAvg"]
     if type not in valid_types:
         raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
     
