@@ -5389,6 +5389,52 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         if not recommendations:
             recommendations.append("You're on track. Maintain your current habits.")
     
+    # ========== SECTION 7: MICRONUTRIENT AVERAGES ==========
+    # Aggregate micronutrients from diary entries (only from days with micro data)
+    micro_totals = {
+        "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
+        "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+    }
+    days_with_micro_data = 0
+    micro_data_by_date = {}
+    
+    for entry in diary_entries:
+        date = entry.get("date")
+        micros = entry.get("micronutrients", {})
+        has_any_micro = entry.get("has_micro_data", False) or any(
+            micros.get(k) is not None and micros.get(k) > 0 
+            for k in micro_totals.keys()
+        )
+        
+        if has_any_micro:
+            if date not in micro_data_by_date:
+                micro_data_by_date[date] = {k: 0 for k in micro_totals}
+            
+            for key in micro_totals:
+                val = micros.get(key)
+                if val is not None:
+                    micro_data_by_date[date][key] += val
+    
+    days_with_micro_data = len(micro_data_by_date)
+    
+    # Sum up all days
+    for date_data in micro_data_by_date.values():
+        for key in micro_totals:
+            micro_totals[key] += date_data[key]
+    
+    # Calculate daily averages (only from days with data)
+    micronutrient_averages = {
+        "sodium": round(micro_totals["sodium"] / days_with_micro_data, 1) if days_with_micro_data > 0 else None,
+        "potassium": round(micro_totals["potassium"] / days_with_micro_data, 1) if days_with_micro_data > 0 else None,
+        "calcium": round(micro_totals["calcium"] / days_with_micro_data, 1) if days_with_micro_data > 0 else None,
+        "iron": round(micro_totals["iron"] / days_with_micro_data, 2) if days_with_micro_data > 0 else None,
+        "magnesium": round(micro_totals["magnesium"] / days_with_micro_data, 1) if days_with_micro_data > 0 else None,
+        "vitamin_c": round(micro_totals["vitamin_c"] / days_with_micro_data, 1) if days_with_micro_data > 0 else None,
+        "vitamin_d": round(micro_totals["vitamin_d"] / days_with_micro_data, 2) if days_with_micro_data > 0 else None,
+        "vitamin_b12": round(micro_totals["vitamin_b12"] / days_with_micro_data, 2) if days_with_micro_data > 0 else None,
+        "days_with_data": days_with_micro_data
+    }
+    
     # ========== BUILD SNAPSHOT ==========
     
     # Calculate BMI using latest week weight and profile height
