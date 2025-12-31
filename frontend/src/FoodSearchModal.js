@@ -186,7 +186,20 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
               <input
                 type="number"
                 value={amount}
-                onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
+                onChange={(e) => {
+                  let val = e.target.value;
+                  // Remove leading zeros (but keep single 0 or decimal like 0.5)
+                  if (val.length > 1 && val.startsWith('0') && val[1] !== '.') {
+                    val = val.replace(/^0+/, '');
+                  }
+                  setAmount(parseFloat(val) || 0);
+                }}
+                onFocus={() => {
+                  // Auto-clear if value is 0
+                  if (amount === 0) {
+                    setAmount('');
+                  }
+                }}
                 min="0.1"
                 step={unitsSystem === 'imperial' ? '0.1' : '1'}
                 className="grams-input"
