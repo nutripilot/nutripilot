@@ -6979,13 +6979,14 @@ async def export_pdf(
                 continue
             if day not in daily_data:
                 daily_data[day] = {
-                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
                     "has_macro_data": False
                 }
             daily_data[day]["calories"] += entry.get("calories", 0) or 0
             daily_data[day]["protein"] += entry.get("protein", 0) or 0
             daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
             daily_data[day]["fats"] += entry.get("fats", 0) or 0
+            daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
             if entry.get("calories") or entry.get("protein") or entry.get("carbs") or entry.get("fats"):
                 daily_data[day]["has_macro_data"] = True
         
@@ -7007,11 +7008,13 @@ async def export_pdf(
             total_protein = sum(d["protein"] for d in daily_data.values())
             total_carbs = sum(d["carbs"] for d in daily_data.values())
             total_fats = sum(d["fats"] for d in daily_data.values())
+            total_fiber = sum(d["fiber"] for d in daily_data.values())
             
             avg_cals = round(total_cals / days_with_data, 1)
             avg_protein = round(total_protein / days_with_data, 1)
             avg_carbs = round(total_carbs / days_with_data, 1)
             avg_fats = round(total_fats / days_with_data, 1)
+            avg_fiber = round(total_fiber / days_with_data, 1)
             
             # Calories section
             story.append(Paragraph("Calories (Daily Average)", section_style))
@@ -7030,6 +7033,7 @@ async def export_pdf(
             story.append(Paragraph(f"Protein: {avg_protein}g", body_style))
             story.append(Paragraph(f"Carbs: {avg_carbs}g", body_style))
             story.append(Paragraph(f"Fats: {avg_fats}g", body_style))
+            story.append(Paragraph(f"Fiber: {avg_fiber}g", body_style))
         else:
             # No macro data
             story.append(Paragraph("Calories & Macros", section_style))
