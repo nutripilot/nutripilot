@@ -8002,6 +8002,8 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
       if (meResponse.ok) {
         const meData = await meResponse.json();
         setBmi(meData.bmi);
+        // Load targets_enabled from user data
+        setTargetsEnabled(meData.targets_settings?.targets_enabled || false);
       }
       
       // Fetch Body Fat
