@@ -4890,6 +4890,16 @@ function MicronutrientsSection({ totals, targetsEnabled = false, microTargets = 
                 color: micro.hasData ? 'var(--text-primary, #1f2937)' : '#9ca3af'
               }}>
                 {micro.formattedValue}
+                {micro.status && (
+                  <span style={{ 
+                    marginLeft: '6px', 
+                    fontSize: '10px', 
+                    fontWeight: '500',
+                    color: micro.status.color
+                  }}>
+                    {micro.status.label}
+                  </span>
+                )}
               </div>
               <div style={{ 
                 fontSize: '10px', 
