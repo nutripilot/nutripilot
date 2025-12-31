@@ -5717,6 +5717,29 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const caloriesOver = Math.max(0, totalCalories - calorieTarget);
   const isOverTarget = calorieProgress > 100;
   
+  // Professional Targets - get effective targets
+  const targetsEnabled = user?.targets_settings?.targets_enabled || false;
+  const macroTargets = user?.targets_settings?.macro_targets || {};
+  const microTargets = user?.targets_settings?.micro_targets || {};
+  
+  // Effective macro targets (custom or profile defaults)
+  const effectiveTargets = {
+    calories: macroTargets.calories_kcal || user?.profile?.calorie_target,
+    protein: macroTargets.protein_g || user?.profile?.daily_protein_target,
+    carbs: macroTargets.carbs_g || user?.profile?.daily_carb_target,
+    fat: macroTargets.fat_g || user?.profile?.daily_fat_target,
+    fiber: macroTargets.fiber_g || user?.profile?.daily_fiber_target
+  };
+  
+  // Helper: Get target status text (Low/OK/High)
+  const getTargetStatus = (intake, target) => {
+    if (!target || target === 0) return null;
+    const percent = (intake / target) * 100;
+    if (percent < 80) return { label: 'Low', color: '#f59e0b' };
+    if (percent > 120) return { label: 'High', color: '#ef4444' };
+    return { label: 'OK', color: '#22c55e' };
+  };
+  
   // STRICT Color Logic for Daily Status
   // 0-49%: Light Blue "Early", 50-79%: Blue "In progress", 79-100%: Green "On track"
   // 100-110%: Orange "Slightly over", >110%: Red "Off track"
