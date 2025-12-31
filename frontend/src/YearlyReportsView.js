@@ -326,10 +326,22 @@ const MICRONUTRIENT_DV = {
 };
 
 // Yearly Micronutrients Section (collapsible, collapsed by default)
-const YearlyMicronutrientsSection = ({ micronutrientAverages }) => {
+const YearlyMicronutrientsSection = ({ micronutrientAverages, targetsEnabled = false, microTargets = {} }) => {
   const [expanded, setExpanded] = useState(false);
   
   const hasAnyData = micronutrientAverages && micronutrientAverages.days_with_data > 0;
+  
+  // Map micronutrient keys to target keys
+  const targetKeyMap = {
+    calcium: 'calcium_mg',
+    potassium: 'potassium_mg',
+    sodium: 'sodium_mg',
+    iron: 'iron_mg',
+    magnesium: 'magnesium_mg',
+    vitamin_c: 'vitamin_c_mg',
+    vitamin_d: 'vitamin_d_mcg',
+    vitamin_b12: 'vitamin_b12_mcg'
+  };
   
   const formatValue = (value, unit) => {
     if (value === null || value === undefined) return 'N/A';
@@ -342,16 +354,29 @@ const YearlyMicronutrientsSection = ({ micronutrientAverages }) => {
     return Math.round((value / dv) * 100);
   };
   
+  // Helper to get target status
+  const getTargetStatus = (intake, target) => {
+    if (!target || target === 0) return null;
+    const percent = (intake / target) * 100;
+    if (percent < 80) return { label: 'Low', color: '#f59e0b' };
+    if (percent > 120) return { label: 'High', color: '#ef4444' };
+    return { label: 'OK', color: '#22c55e' };
+  };
+  
   const micronutrients = Object.entries(MICRONUTRIENT_DV).map(([key, config]) => {
     const value = micronutrientAverages?.[key];
     const dvPercent = getDVPercent(value, config.dv);
+    const targetKey = targetKeyMap[key];
+    const target = microTargets[targetKey];
+    const status = targetsEnabled && target ? getTargetStatus(value || 0, target) : null;
     return {
       key,
       ...config,
       value,
       formattedValue: formatValue(value, config.unit),
       dvPercent,
-      hasData: value !== null && value !== undefined
+      hasData: value !== null && value !== undefined,
+      status
     };
   });
   
