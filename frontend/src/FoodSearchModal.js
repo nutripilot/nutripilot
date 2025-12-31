@@ -37,7 +37,8 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   const [searchQuery, setSearchQuery] = useState('');
   const [foods, setFoods] = useState([]);
   const [selectedFood, setSelectedFood] = useState(null);
-  const [amount, setAmount] = useState(unitsSystem === 'imperial' ? 3.5 : 100); // oz or grams
+  const [amount, setAmount] = useState(unitsSystem === 'imperial' ? 3.5 : 100); // oz or grams (numeric for calculations)
+  const [amountInput, setAmountInput] = useState(unitsSystem === 'imperial' ? '3.5' : '100'); // string for display
   const [loading, setLoading] = useState(false);
 
   // Helper to check allergen warnings
