@@ -6385,7 +6385,7 @@ async def export_csv(
         # Include micronutrients in food logs export
         writer.writerow([
             "datetime", "date", "food_name", "serving_qty", "serving_unit", "grams",
-            "calories", "protein_g", "carbs_g", "fat_g",
+            "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
             "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
             "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
         ])
@@ -6409,6 +6409,7 @@ async def export_csv(
                 round(entry.get("protein", 0) or 0, 1),
                 round(entry.get("carbs", 0) or 0, 1),
                 round(entry.get("fats", 0) or 0, 1),
+                round(entry.get("fiber", 0) or 0, 1),
                 round(entry.get("calcium") or nested.get("calcium") or 0, 1),
                 round(entry.get("potassium") or nested.get("potassium") or 0, 1),
                 round(entry.get("sodium") or nested.get("sodium") or 0, 1),
