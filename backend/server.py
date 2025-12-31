@@ -2053,25 +2053,102 @@ async def startup_event():
 
 # Food Search API
 @app.get("/api/foods")
-async def search_foods(query: str = "", limit: int = 20, current_user: dict = Depends(get_current_user)):
-    """Search for foods by name"""
+async def search_foods(query: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
+    """Search for foods by name with professional prioritization"""
     # Check if query contains pork keywords
     if query and contains_pork(query):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
     
     if not query:
-        # Return all foods if no query
-        foods = await db.foods.find().limit(limit).to_list(length=limit)
+        # Return common staple foods first when no query
+        all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
     else:
         # Case-insensitive partial match
-        foods = await db.foods.find({
+        all_foods = await db.foods.find({
             "name": {"$regex": query, "$options": "i"}
-        }).limit(limit).to_list(length=limit)
+        }, {"_id": 0}).to_list(length=500)
     
     # Filter out any pork products from results
-    filtered_foods = [food for food in foods if not contains_pork(food.get("name", ""))]
+    filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
     
-    return convert_objectid_to_str(filtered_foods)
+    # Apply professional search prioritization
+    query_lower = query.lower().strip()
+    
+    # Check if user specified a state
+    user_wants_raw = any(s in query_lower for s in ['raw', 'dry', 'uncooked'])
+    user_wants_cooked = any(s in query_lower for s in ['cooked', 'boiled', 'baked', 'grilled'])
+    
+    # Common/staple foods get priority boost
+    staple_keywords = ['rice', 'pasta', 'oat', 'potato', 'chicken', 'egg', 'milk', 'yogurt', 'bread', 'banana', 'apple']
+    
+    # Plain/basic variants get priority over flavored
+    plain_keywords = ['plain', 'white', 'whole', 'brown', 'raw', 'dry']
+    flavored_keywords = ['vanilla', 'strawberry', 'chocolate', 'flavored', 'sweetened']
+    
+    def calculate_priority(food):
+        name = food.get('name', '')
+        name_lower = name.lower()
+        score = 0
+        
+        # 1. Exact match gets highest priority
+        if query_lower and query_lower == name_lower:
+            score += 1000
+        
+        # 2. Starts with query (strong match)
+        if query_lower and name_lower.startswith(query_lower):
+            score += 500
+        
+        # 3. Word boundary match (e.g., "rice" in "White Rice")
+        if query_lower:
+            words = name_lower.replace('(', ' ').replace(')', ' ').replace(',', ' ').split()
+            if query_lower in words:
+                score += 300
+        
+        # 4. State preference based on user query
+        is_raw = any(s in name_lower for s in ['raw', 'dry'])
+        is_cooked = any(s in name_lower for s in ['cooked', 'boiled', 'baked', 'grilled'])
+        
+        if user_wants_raw and is_raw:
+            score += 200
+        elif user_wants_cooked and is_cooked:
+            score += 200
+        elif not user_wants_raw and not user_wants_cooked:
+            # Default: raw first (standard nutrition reference)
+            if is_raw:
+                score += 100
+            elif is_cooked:
+                score += 50
+        
+        # 5. Staple foods get priority
+        if any(kw in name_lower for kw in staple_keywords):
+            score += 80
+        
+        # 6. Plain/basic variants before flavored
+        if any(kw in name_lower for kw in plain_keywords):
+            score += 40
+        if any(kw in name_lower for kw in flavored_keywords):
+            score -= 30
+        
+        # 7. Complete nutrition data bonus
+        has_macros = all([
+            food.get('calories_per_100g') is not None,
+            food.get('protein_per_100g') is not None,
+            food.get('carbs_per_100g') is not None,
+            food.get('fats_per_100g') is not None
+        ])
+        if has_macros:
+            score += 20
+        
+        # 8. Shorter names (less specific) often more common
+        if len(name) < 25:
+            score += 10
+        
+        return score
+    
+    # Sort by priority score (descending), then alphabetically
+    sorted_foods = sorted(filtered_foods, key=lambda f: (-calculate_priority(f), f.get('name', '')))
+    
+    return sorted_foods[:limit]
 
 # Get single food
 @app.get("/api/foods/{food_id}")
