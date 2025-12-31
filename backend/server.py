@@ -2328,13 +2328,6 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
             "has_micro_data": False
         }
     
-    # DEBUG: Log week range and entry count
-    logger.info(f"[WEEKLY-MICROS] Week: {week_start} to {end_date}, entries found: {len(entries)}")
-    if entries:
-        first_date = min(e.get("date", "") for e in entries)
-        last_date = max(e.get("date", "") for e in entries)
-        logger.info(f"[WEEKLY-MICROS] Entry date range: {first_date} to {last_date}")
-    
     # Accumulate daily totals
     for entry in entries:
         day = entry.get("date")
