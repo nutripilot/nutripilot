@@ -436,6 +436,51 @@ function SharedNutritionistView({ shareToken }) {
               )}
             </div>
 
+            {/* Daily Micronutrients (read-only) */}
+            {data.totals?.micronutrients?.has_data && (
+              <div style={{
+                background: 'white',
+                borderRadius: '12px',
+                padding: '20px',
+                marginBottom: '16px'
+              }}>
+                <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Micronutrients</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+                  {[
+                    { key: 'calcium_mg', label: 'Calcium', unit: 'mg', icon: '🦴' },
+                    { key: 'potassium_mg', label: 'Potassium', unit: 'mg', icon: '⚡' },
+                    { key: 'sodium_mg', label: 'Sodium', unit: 'mg', icon: '🧂' },
+                    { key: 'iron_mg', label: 'Iron', unit: 'mg', icon: '🩸' },
+                    { key: 'magnesium_mg', label: 'Magnesium', unit: 'mg', icon: '💎' },
+                    { key: 'vitamin_c_mg', label: 'Vitamin C', unit: 'mg', icon: '🍊' },
+                    { key: 'vitamin_d_mcg', label: 'Vitamin D', unit: 'mcg', icon: '☀️' },
+                    { key: 'vitamin_b12_mcg', label: 'Vitamin B12', unit: 'mcg', icon: '🔋' }
+                  ].map(micro => {
+                    const val = data.totals?.micronutrients?.[micro.key];
+                    if (!val && val !== 0) return null;
+                    return (
+                      <div key={micro.key} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        background: '#f9fafb',
+                        borderRadius: '8px'
+                      }}>
+                        <span style={{ fontSize: '14px' }}>{micro.icon}</span>
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: '500' }}>
+                            {val} {micro.unit}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#6b7280' }}>{micro.label}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Timeline - Static text only, no inputs */}
             {data.entries && data.entries.length > 0 && (
               <div style={{
