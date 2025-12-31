@@ -323,6 +323,30 @@ class UserProfile(BaseModel):
     daily_fiber_target: Optional[float] = None  # grams
     units_system: str = "metric"  # "metric" | "imperial" - user display preference
 
+# Professional Targets Model
+class MicroTargets(BaseModel):
+    calcium_mg: Optional[float] = 1000  # RDA adult default
+    potassium_mg: Optional[float] = 4700
+    sodium_mg: Optional[float] = 2300
+    magnesium_mg: Optional[float] = 420
+    iron_mg: Optional[float] = 18
+    vitamin_c_mg: Optional[float] = 90
+    vitamin_d_mcg: Optional[float] = 20
+    vitamin_b12_mcg: Optional[float] = 2.4
+
+class MacroTargets(BaseModel):
+    calories_kcal: Optional[float] = None  # Uses profile calorie_target if null
+    protein_g: Optional[float] = None  # Uses profile daily_protein_target if null
+    carbs_g: Optional[float] = None  # Uses profile daily_carb_target if null
+    fat_g: Optional[float] = None  # Uses profile daily_fat_target if null
+    fiber_g: Optional[float] = None  # Uses profile daily_fiber_target if null
+
+class TargetsSettings(BaseModel):
+    targets_enabled: bool = False
+    macro_targets: MacroTargets = MacroTargets()
+    micro_targets_profile: str = "standard_adult"  # For future extension
+    micro_targets: MicroTargets = MicroTargets()
+
 class MealPlanRequest(BaseModel):
     date: str  # YYYY-MM-DD
 
