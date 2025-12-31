@@ -3496,6 +3496,48 @@ async def get_shared_data(token: str, date: Optional[str] = None):
     for key in ["calories", "protein", "carbs", "fats", "fiber"]:
         totals[key] = round(totals[key], 1)
     
+    # Compute daily micronutrient totals (same logic as Daily view)
+    micro_totals = {
+        "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+        "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
+        "has_data": False
+    }
+    for entry in entries:
+        nested = entry.get("micronutrients", {}) or {}
+        ca = entry.get("calcium") or nested.get("calcium") or 0
+        k = entry.get("potassium") or nested.get("potassium") or 0
+        na = entry.get("sodium") or nested.get("sodium") or 0
+        fe = entry.get("iron") or nested.get("iron") or 0
+        mg = entry.get("magnesium") or nested.get("magnesium") or 0
+        vc = entry.get("vitamin_c") or nested.get("vitamin_c") or 0
+        vd = entry.get("vitamin_d") or nested.get("vitamin_d") or 0
+        vb12 = entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0
+        
+        micro_totals["calcium"] += ca
+        micro_totals["potassium"] += k
+        micro_totals["sodium"] += na
+        micro_totals["iron"] += fe
+        micro_totals["magnesium"] += mg
+        micro_totals["vitamin_c"] += vc
+        micro_totals["vitamin_d"] += vd
+        micro_totals["vitamin_b12"] += vb12
+        
+        if any([ca, k, na, fe, mg, vc, vd, vb12]):
+            micro_totals["has_data"] = True
+    
+    # Round micronutrients
+    totals["micronutrients"] = {
+        "calcium_mg": round(micro_totals["calcium"], 1),
+        "potassium_mg": round(micro_totals["potassium"], 1),
+        "sodium_mg": round(micro_totals["sodium"], 1),
+        "iron_mg": round(micro_totals["iron"], 2),
+        "magnesium_mg": round(micro_totals["magnesium"], 1),
+        "vitamin_c_mg": round(micro_totals["vitamin_c"], 1),
+        "vitamin_d_mcg": round(micro_totals["vitamin_d"], 2),
+        "vitamin_b12_mcg": round(micro_totals["vitamin_b12"], 2),
+        "has_data": micro_totals["has_data"]
+    }
+    
     # Get daily note
     note = await db.daily_notes.find_one({"user_id": user_id, "date": date}, {"_id": 0, "user_id": 0})
     
