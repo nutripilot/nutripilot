@@ -3348,7 +3348,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
         {/* Reports dropdown - visible to ALL users */}
         <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
           <button 
-            className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' || currentView === 'yearly-reports' || currentView === 'export' ? 'active' : ''}`}
+            className={`nav-link ${currentView === 'reports' || currentView === 'weekly' || currentView === 'weekly-reports' || currentView === 'yearly-reports' || currentView === 'export' ? 'active' : ''}`}
             onClick={(e) => {
               const dropdown = e.currentTarget.nextElementSibling;
               dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
