@@ -102,6 +102,15 @@ Tracked micronutrients:
   - Synonyms working correctly: "boiled" → cooked, "uncooked" → dry/raw
   - Database verified clean: 92 foods, no duplicates, consistent naming convention
   - All staple foods have proper raw/cooked variants (pasta, rice, oats, chicken, lentils, beans, etc.)
+- ✅ **Professional Targets Feature** (completed Dec 31, 2025)
+  - Added user targets settings with toggle (targets_enabled)
+  - Macro targets: calories, protein, carbs, fat, fiber (uses profile defaults if not set)
+  - Micro targets: 8 micronutrients with standard adult RDA defaults
+  - Textual status: Low (<80%), OK (80-120%), High (>120%)
+  - Daily view shows targets and status for macros and micronutrients
+  - Weekly/Yearly reports show status in Macro Balance and Micronutrients sections
+  - Profile page has Enable Targets toggle with threshold explanation
+  - API endpoints: GET/PUT /api/targets, PATCH /api/targets/toggle
 
 ## Known Issues / Tech Debt
 
