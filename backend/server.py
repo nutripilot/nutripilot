@@ -3970,6 +3970,7 @@ async def get_shared_data(token: str, date: Optional[str] = None):
         "meals": convert_objectid_to_str(meals),
         "totals": totals,
         "daily_note": note,
+        "nutritionist_note": nutritionist_note,
         "week_consistency": {"days_logged": days_logged, "total_days": 7},
         "calorie_target": calorie_target,
         "user_allergies": user_allergies,
