@@ -7922,6 +7922,9 @@ function ProfileEdit({ token, setUser, setCurrentView }) {
   const SUPPORTED_ALLERGENS = ['gluten', 'lactose', 'nuts', 'eggs', 'soy', 'fish'];
   const [selectedAllergies, setSelectedAllergies] = useState([]);
   const [savingAllergies, setSavingAllergies] = useState(false);
+  
+  // Targets state
+  const [targetsEnabled, setTargetsEnabled] = useState(false);
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
