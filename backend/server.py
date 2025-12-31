@@ -4753,6 +4753,19 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         if latest_weight:
             bmi = calculate_bmi(latest_weight["weight_kg"], height_cm)
     
+    # Get targets settings with defaults
+    targets_settings = user.get("targets_settings", {})
+    default_micro_targets = {
+        "calcium_mg": 1000,
+        "potassium_mg": 4700,
+        "sodium_mg": 2300,
+        "magnesium_mg": 420,
+        "iron_mg": 18,
+        "vitamin_c_mg": 90,
+        "vitamin_d_mcg": 20,
+        "vitamin_b12_mcg": 2.4
+    }
+    
     return {
         "user_id": user.get("user_id"),
         "email": user.get("email"),
@@ -4767,7 +4780,13 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "profile_completed": user.get("profile_completed", False),
         "units_system": units_system,
         "profile": profile,
-        "bmi": bmi
+        "bmi": bmi,
+        "targets_settings": {
+            "targets_enabled": targets_settings.get("targets_enabled", False),
+            "macro_targets": targets_settings.get("macro_targets", {}),
+            "micro_targets_profile": targets_settings.get("micro_targets_profile", "standard_adult"),
+            "micro_targets": targets_settings.get("micro_targets", default_micro_targets)
+        }
     }
 
 @app.get("/api/user/subscription")
