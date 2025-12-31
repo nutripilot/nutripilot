@@ -2082,7 +2082,7 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
     staple_keywords = ['rice', 'pasta', 'oat', 'potato', 'chicken', 'egg', 'milk', 'yogurt', 'bread', 'banana', 'apple']
     
     # Plain/basic variants get priority over flavored
-    plain_keywords = ['plain', 'white', 'whole', 'brown', 'raw', 'dry']
+    plain_keywords = ['plain', '(raw)', '(dry)', 'non-fat', 'skim']
     flavored_keywords = ['vanilla', 'strawberry', 'chocolate', 'flavored', 'sweetened']
     
     def calculate_priority(food):
