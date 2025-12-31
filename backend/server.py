@@ -2063,10 +2063,17 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
         # Return common staple foods first when no query
         all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
     else:
-        # Case-insensitive partial match
-        all_foods = await db.foods.find({
-            "name": {"$regex": query, "$options": "i"}
-        }, {"_id": 0}).to_list(length=500)
+        # For multi-word queries, match any word
+        query_words = query.strip().split()
+        if len(query_words) > 1:
+            # Create OR regex for each word
+            regex_patterns = [{"name": {"$regex": word, "$options": "i"}} for word in query_words]
+            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+        else:
+            # Single word: case-insensitive partial match
+            all_foods = await db.foods.find({
+                "name": {"$regex": query, "$options": "i"}
+            }, {"_id": 0}).to_list(length=500)
     
     # Filter out any pork products from results
     filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
