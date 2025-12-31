@@ -6364,9 +6364,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                   }
                                   setEditGrams(val);
                                 }}
-                                onFocus={(e) => {
-                                  // Auto-clear if value is 0 or starts with 0
-                                  if (editGrams === '0' || editGrams === 0) {
+                                onFocus={() => {
+                                  // Auto-clear if value is "0"
+                                  if (editGrams === '0') {
                                     setEditGrams('');
                                   }
                                 }}
