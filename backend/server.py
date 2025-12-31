@@ -2171,8 +2171,11 @@ def normalize_search_query(query: str) -> list:
     return list(set(search_terms))  # Remove duplicates
 
 @app.get("/api/foods")
-async def search_foods(query: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
+async def search_foods(q: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
     """Search for foods by name with professional prioritization"""
+    query = q  # Map q parameter to query for consistency
+    logger.info(f"[FOOD_SEARCH] Query received: '{query}', limit: {limit}")
+    
     # Check if query contains pork keywords
     if query and contains_pork(query):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
@@ -2180,6 +2183,7 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
     if not query:
         # Return common staple foods first when no query
         all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
+        logger.info(f"[FOOD_SEARCH] No query - returning all {len(all_foods)} foods")
     else:
         # Normalize query: fix typos and get synonyms
         query_words = query.strip().split()
@@ -2189,9 +2193,12 @@ async def search_foods(query: str = "", limit: int = 50, current_user: dict = De
             normalized_terms = normalize_search_query(word)
             all_search_terms.extend(normalized_terms)
         
+        logger.info(f"[FOOD_SEARCH] Search terms: {all_search_terms}")
+        
         # Create OR regex for all terms (original + synonyms + typo-corrected)
         regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in all_search_terms]
         all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+        logger.info(f"[FOOD_SEARCH] Found {len(all_foods)} matches")
     
     # Filter out any pork products from results
     filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
