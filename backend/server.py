@@ -7105,11 +7105,12 @@ async def export_pdf(
     weekStart: str = None,
     month: str = None,
     year: int = None,
+    date: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     """
     Export report snapshot as PDF. Pro-only feature.
-    Types: weekly, monthly, yearly
+    Types: daily, weekly, monthly, yearly
     """
     # Pro-only check
     is_pro = await check_pro_status(current_user["user_id"])
@@ -7117,9 +7118,13 @@ async def export_pdf(
         raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
     
     # Validate type and get snapshot
-    valid_types = ["weekly", "monthly", "yearly"]
+    valid_types = ["daily", "weekly", "monthly", "yearly"]
     if type not in valid_types:
         raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+    
+    # Handle daily PDF export separately
+    if type == "daily":
+        return await generate_daily_pdf(date, current_user)
     
     snapshot = None
     period_label = ""
