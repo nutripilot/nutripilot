@@ -3494,7 +3494,6 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           );
           if (response.ok) {
             const data = await response.json();
-            console.log('[QuickLookup] query:', foodQuery.trim(), 'limit: 20, resultCount:', data.length);
             const suggestions = data.map(food => food.name);
             setAutocompleteSuggestions(suggestions);
             setShowAutocomplete(suggestions.length > 0);
