@@ -6324,7 +6324,7 @@ async def export_csv(
     if type == "dailyTotals":
         # Include micronutrients in daily totals export
         writer.writerow([
-            "date", "calories", "protein_g", "carbs_g", "fat_g",
+            "date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
             "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
             "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
         ])
@@ -6341,7 +6341,7 @@ async def export_csv(
             date = entry.get("date", "")
             if date not in daily_totals:
                 daily_totals[date] = {
-                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
                     "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
                     "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
                 }
@@ -6349,6 +6349,7 @@ async def export_csv(
             daily_totals[date]["protein"] += entry.get("protein", 0) or 0
             daily_totals[date]["carbs"] += entry.get("carbs", 0) or 0
             daily_totals[date]["fats"] += entry.get("fats", 0) or 0
+            daily_totals[date]["fiber"] += entry.get("fiber", 0) or 0
             
             # Micronutrients: check both top-level and nested (same as app views)
             nested = entry.get("micronutrients", {}) or {}
@@ -6369,6 +6370,7 @@ async def export_csv(
                 round(totals["protein"], 1),
                 round(totals["carbs"], 1),
                 round(totals["fats"], 1),
+                round(totals["fiber"], 1),
                 round(totals["calcium"], 1),
                 round(totals["potassium"], 1),
                 round(totals["sodium"], 1),
