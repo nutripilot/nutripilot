@@ -7060,29 +7060,84 @@ async def export_pdf(
                 story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
     
     elif type == "yearly":
-        # Overview
-        overview = snapshot.get("overview", {})
-        story.append(Paragraph("Overview", section_style))
-        story.append(Paragraph(f"Year: {snapshot.get('year', 'N/A')}", body_style))
-        story.append(Paragraph(f"Months Included: {overview.get('months_included', 0)}", body_style))
-        story.append(Paragraph(f"Total Days Tracked: {overview.get('total_days_tracked', 0)}", body_style))
+        # Compute all data from diary entries (single source of truth)
+        year_start = f"{year}-01-01"
+        year_end = f"{year}-12-31"
         
-        # Calorie Stats
-        cal_stats = snapshot.get("calorie_stats", {})
-        story.append(Paragraph("Calorie Statistics", section_style))
-        story.append(Paragraph(f"Yearly Average: {cal_stats.get('yearly_average', 0)} cal/day", body_style))
-        story.append(Paragraph(f"Best Month: {cal_stats.get('best_month', {}).get('month', 'N/A')} ({cal_stats.get('best_month', {}).get('avg_calories', 0)} cal)", body_style))
+        entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": year_start, "$lte": year_end}
+        }).to_list(length=50000)
         
-        # Macro Averages
-        macros = snapshot.get("macro_averages", {})
-        story.append(Paragraph("Yearly Macro Averages", section_style))
-        story.append(Paragraph(f"Protein: {macros.get('protein', 0)}g/day", body_style))
-        story.append(Paragraph(f"Carbs: {macros.get('carbs', 0)}g/day", body_style))
-        story.append(Paragraph(f"Fats: {macros.get('fats', 0)}g/day", body_style))
+        # Aggregate by day
+        daily_data = {}
+        months_with_data = set()
+        for entry in entries:
+            day = entry.get("date")
+            if not day:
+                continue
+            if day not in daily_data:
+                daily_data[day] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "has_macro_data": False
+                }
+            daily_data[day]["calories"] += entry.get("calories", 0) or 0
+            daily_data[day]["protein"] += entry.get("protein", 0) or 0
+            daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
+            daily_data[day]["fats"] += entry.get("fats", 0) or 0
+            if entry.get("calories") or entry.get("protein") or entry.get("carbs") or entry.get("fats"):
+                daily_data[day]["has_macro_data"] = True
+                months_with_data.add(day[:7])  # YYYY-MM
         
-        # Micronutrients (Average per day) - use same aggregation as app
+        days_with_data = len([d for d in daily_data.values() if d.get("has_macro_data")])
+        
+        # Compute micronutrients using same function as app
         micro_avg = await compute_yearly_micronutrients(current_user["user_id"], year)
-        if micro_avg.get("days_with_data", 0) > 0:
+        micro_days = micro_avg.get("days_with_data", 0)
+        
+        # Use the greater of the two for "days tracked"
+        total_days_tracked = max(days_with_data, micro_days)
+        
+        # Overview
+        story.append(Paragraph("Overview", section_style))
+        story.append(Paragraph(f"Year: {year}", body_style))
+        story.append(Paragraph(f"Months Included: {len(months_with_data)}", body_style))
+        story.append(Paragraph(f"Total Days Tracked: {total_days_tracked}", body_style))
+        
+        if days_with_data > 0:
+            # Calculate averages from actual data
+            total_cals = sum(d["calories"] for d in daily_data.values())
+            total_protein = sum(d["protein"] for d in daily_data.values())
+            total_carbs = sum(d["carbs"] for d in daily_data.values())
+            total_fats = sum(d["fats"] for d in daily_data.values())
+            
+            avg_cals = round(total_cals / days_with_data, 1)
+            avg_protein = round(total_protein / days_with_data, 1)
+            avg_carbs = round(total_carbs / days_with_data, 1)
+            avg_fats = round(total_fats / days_with_data, 1)
+            
+            # Calorie Stats section
+            story.append(Paragraph("Calories (Daily Average)", section_style))
+            story.append(Paragraph(f"Yearly Average: {avg_cals} cal/day", body_style))
+            
+            # Get user's calorie target
+            profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
+            calorie_target = profile.get("calorie_target") if profile else None
+            if calorie_target:
+                story.append(Paragraph(f"Target: {calorie_target} cal", body_style))
+            
+            # Macro Averages section
+            story.append(Paragraph("Macros (Daily Average)", section_style))
+            story.append(Paragraph(f"Protein: {avg_protein}g/day", body_style))
+            story.append(Paragraph(f"Carbs: {avg_carbs}g/day", body_style))
+            story.append(Paragraph(f"Fats: {avg_fats}g/day", body_style))
+        else:
+            # No macro data
+            story.append(Paragraph("Calories & Macros", section_style))
+            story.append(Paragraph("No sufficient data to calculate calorie and macro averages.", body_style))
+        
+        # Micronutrients (Average per day)
+        if micro_days > 0:
             story.append(Paragraph("Micronutrients (Average per day)", section_style))
             story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
             story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
@@ -7092,7 +7147,7 @@ async def export_pdf(
             story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
             story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
             story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
-            story.append(Paragraph(f"(Based on {micro_avg.get('days_with_data', 0)} logged day(s) with micronutrient data.)", body_style))
+            story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
         
         # Weight Journey
         weight = snapshot.get("weight_journey", {})
