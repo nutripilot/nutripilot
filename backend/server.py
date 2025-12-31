@@ -6904,6 +6904,8 @@ async def export_pdf(
             # Calories section
             story.append(Paragraph("Calories (Daily Average)", section_style))
             story.append(Paragraph(f"Average: {avg_cals} cal", body_style))
+            if avg_cals < 500 and days_with_data < 7:
+                story.append(Paragraph("(Low average due to limited logged days.)", body_style))
             
             # Get user's calorie target from profile
             profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
@@ -6924,14 +6926,14 @@ async def export_pdf(
         # Micronutrients (Average per day)
         if micro_days > 0:
             story.append(Paragraph("Micronutrients (Average per day)", section_style))
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
+            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style))
+            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
             story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
         
         # Weight section
@@ -7010,6 +7012,8 @@ async def export_pdf(
             # Calories section
             story.append(Paragraph("Calories (Daily Average)", section_style))
             story.append(Paragraph(f"Average: {avg_cals} cal", body_style))
+            if avg_cals < 500 and days_with_data < 7:
+                story.append(Paragraph("(Low average due to limited logged days.)", body_style))
             
             # Get user's calorie target
             profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
@@ -7030,14 +7034,14 @@ async def export_pdf(
         # Micronutrients (Average per day)
         if micro_days > 0:
             story.append(Paragraph("Micronutrients (Average per day)", section_style))
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
+            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style))
+            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
             story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
         
         # Weight Progress
@@ -7101,7 +7105,7 @@ async def export_pdf(
         # Overview
         story.append(Paragraph("Overview", section_style))
         story.append(Paragraph(f"Year: {year}", body_style))
-        story.append(Paragraph(f"Months Included: {len(months_with_data)}", body_style))
+        story.append(Paragraph(f"Months with data: {len(months_with_data)}", body_style))
         story.append(Paragraph(f"Total Days Tracked: {total_days_tracked}", body_style))
         
         if days_with_data > 0:
@@ -7119,6 +7123,8 @@ async def export_pdf(
             # Calorie Stats section
             story.append(Paragraph("Calories (Daily Average)", section_style))
             story.append(Paragraph(f"Yearly Average: {avg_cals} cal/day", body_style))
+            if avg_cals < 500 and days_with_data < 7:
+                story.append(Paragraph("(Low average due to limited logged days.)", body_style))
             
             # Get user's calorie target
             profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
@@ -7139,14 +7145,14 @@ async def export_pdf(
         # Micronutrients (Average per day)
         if micro_days > 0:
             story.append(Paragraph("Micronutrients (Average per day)", section_style))
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
+            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style))
+            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
             story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
         
         # Weight Journey
