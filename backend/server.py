@@ -6548,7 +6548,7 @@ async def export_csv(
         # Monthly averages export - same logic as Monthly view
         writer.writerow([
             "month", "days_logged",
-            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g",
+            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g", "fiber_avg_g",
             "calcium_avg_mg", "potassium_avg_mg", "sodium_avg_mg", "iron_avg_mg",
             "magnesium_avg_mg", "vitamin_c_avg_mg", "vitamin_d_avg_mcg", "vitamin_b12_avg_mcg",
             "days_with_micro_data"
@@ -6574,7 +6574,7 @@ async def export_csv(
             day = date_str
             if day not in months_data[month]["daily_data"]:
                 months_data[month]["daily_data"][day] = {
-                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
                     "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
                     "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0,
                     "has_micro_data": False
@@ -6585,6 +6585,7 @@ async def export_csv(
             dd["protein"] += entry.get("protein", 0) or 0
             dd["carbs"] += entry.get("carbs", 0) or 0
             dd["fats"] += entry.get("fats", 0) or 0
+            dd["fiber"] += entry.get("fiber", 0) or 0
             
             nested = entry.get("micronutrients", {}) or {}
             ca = entry.get("calcium") or nested.get("calcium") or 0
@@ -6614,7 +6615,7 @@ async def export_csv(
             days_with_micro = sum(1 for d in md["daily_data"].values() if d["has_micro_data"])
             
             if days_logged > 0:
-                totals = {k: sum(d[k] for d in md["daily_data"].values()) for k in ["calories", "protein", "carbs", "fats", "calcium", "potassium", "sodium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]}
+                totals = {k: sum(d[k] for d in md["daily_data"].values()) for k in ["calories", "protein", "carbs", "fats", "fiber", "calcium", "potassium", "sodium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]}
                 
                 writer.writerow([
                     month,
@@ -6623,6 +6624,7 @@ async def export_csv(
                     round(totals["protein"] / days_logged, 1),
                     round(totals["carbs"] / days_logged, 1),
                     round(totals["fats"] / days_logged, 1),
+                    round(totals["fiber"] / days_logged, 1),
                     round(totals["calcium"] / days_with_micro, 1) if days_with_micro > 0 else "",
                     round(totals["potassium"] / days_with_micro, 1) if days_with_micro > 0 else "",
                     round(totals["sodium"] / days_with_micro, 1) if days_with_micro > 0 else "",
@@ -6638,7 +6640,7 @@ async def export_csv(
         # Yearly averages export - same logic as Yearly view
         writer.writerow([
             "year", "days_logged",
-            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g",
+            "calories_avg", "protein_avg_g", "carbs_avg_g", "fat_avg_g", "fiber_avg_g",
             "calcium_avg_mg", "potassium_avg_mg", "sodium_avg_mg", "iron_avg_mg",
             "magnesium_avg_mg", "vitamin_c_avg_mg", "vitamin_d_avg_mcg", "vitamin_b12_avg_mcg",
             "days_with_micro_data"
