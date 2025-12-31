@@ -2328,6 +2328,13 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
             "has_micro_data": False
         }
     
+    # DEBUG: Log week range and entry count
+    logger.info(f"[WEEKLY-MICROS] Week: {week_start} to {end_date}, entries found: {len(entries)}")
+    if entries:
+        first_date = min(e.get("date", "") for e in entries)
+        last_date = max(e.get("date", "") for e in entries)
+        logger.info(f"[WEEKLY-MICROS] Entry date range: {first_date} to {last_date}")
+    
     # Accumulate daily totals
     for entry in entries:
         day = entry.get("date")
@@ -2337,17 +2344,34 @@ async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_cu
             daily_breakdown[day]["carbs"] += entry.get("carbs", 0)
             daily_breakdown[day]["fats"] += entry.get("fats", 0)
             daily_breakdown[day]["entry_count"] += 1
-            # Micronutrients
-            daily_breakdown[day]["sodium"] += entry.get("sodium", 0) or 0
-            daily_breakdown[day]["potassium"] += entry.get("potassium", 0) or 0
-            daily_breakdown[day]["calcium"] += entry.get("calcium", 0) or 0
-            daily_breakdown[day]["iron"] += entry.get("iron", 0) or 0
-            daily_breakdown[day]["magnesium"] += entry.get("magnesium", 0) or 0
-            daily_breakdown[day]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
-            daily_breakdown[day]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
-            daily_breakdown[day]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
-            # Check if entry has any micronutrient data
-            if any(entry.get(m, 0) for m in ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]):
+            
+            # Micronutrients: Check BOTH top-level AND nested 'micronutrients' object
+            # Some entries store micros at top level, others in nested object
+            nested_micros = entry.get("micronutrients", {}) or {}
+            
+            # Get value from top-level first, fall back to nested
+            sodium_val = entry.get("sodium") or nested_micros.get("sodium") or 0
+            potassium_val = entry.get("potassium") or nested_micros.get("potassium") or 0
+            calcium_val = entry.get("calcium") or nested_micros.get("calcium") or 0
+            iron_val = entry.get("iron") or nested_micros.get("iron") or 0
+            magnesium_val = entry.get("magnesium") or nested_micros.get("magnesium") or 0
+            vitamin_c_val = entry.get("vitamin_c") or nested_micros.get("vitamin_c") or 0
+            vitamin_d_val = entry.get("vitamin_d") or nested_micros.get("vitamin_d") or 0
+            vitamin_b12_val = entry.get("vitamin_b12") or nested_micros.get("vitamin_b12") or 0
+            
+            daily_breakdown[day]["sodium"] += sodium_val
+            daily_breakdown[day]["potassium"] += potassium_val
+            daily_breakdown[day]["calcium"] += calcium_val
+            daily_breakdown[day]["iron"] += iron_val
+            daily_breakdown[day]["magnesium"] += magnesium_val
+            daily_breakdown[day]["vitamin_c"] += vitamin_c_val
+            daily_breakdown[day]["vitamin_d"] += vitamin_d_val
+            daily_breakdown[day]["vitamin_b12"] += vitamin_b12_val
+            
+            # Check if entry has any micronutrient data (from either source)
+            has_any_micro = any([sodium_val, potassium_val, calcium_val, iron_val, 
+                                 magnesium_val, vitamin_c_val, vitamin_d_val, vitamin_b12_val])
+            if has_any_micro:
                 daily_breakdown[day]["has_micro_data"] = True
     
     # Apply rounding to daily totals
