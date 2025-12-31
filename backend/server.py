@@ -5480,6 +5480,11 @@ async def get_weekly_report_history(current_user: dict = Depends(get_current_use
     """
     Get list of generated weekly reports and available weeks.
     Pro feature only.
+    
+    Returns weeks that either:
+    1. Have been generated (from snapshots)
+    2. Have diary data (from diary_entries)
+    3. Are in the last 12 weeks (for navigation)
     """
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
@@ -5491,7 +5496,7 @@ async def get_weekly_report_history(current_user: dict = Depends(get_current_use
         {"_id": 0, "week_start": 1, "week_end": 1, "generated_at": 1, "overview.days_logged": 1, "overview.week_label": 1}
     ).sort("week_start", -1).to_list(length=100)
     
-    # Get weeks with diary data
+    # Get weeks with diary data by checking actual diary entries
     pipeline = [
         {"$match": {"user_id": current_user["user_id"]}},
         {"$project": {"date": 1}},
@@ -5501,24 +5506,39 @@ async def get_weekly_report_history(current_user: dict = Depends(get_current_use
     diary_dates_result = await db.diary_entries.aggregate(pipeline).to_list(length=1000)
     dates_with_data = {item["_id"] for item in diary_dates_result if item["_id"]}
     
-    # Group dates into weeks (Monday-Sunday)
-    weeks_with_data = set()
+    # Group dates into weeks (Monday-Sunday) and count days per week
+    weeks_with_data = {}  # week_start -> count of logged days
     for date_str in dates_with_data:
         week_start, _ = get_week_bounds(date_str)
-        weeks_with_data.add(week_start)
+        weeks_with_data[week_start] = weeks_with_data.get(week_start, 0) + 1
     
-    # Generate list of last 12 weeks
+    # Build set of all weeks to include
     now = datetime.now(timezone.utc)
     current_monday, _ = get_week_bounds(now.strftime("%Y-%m-%d"))
     
     generated_weeks = {s["week_start"] for s in snapshots}
-    available_weeks = []
     
+    # Collect all week_starts: last 12 weeks + any week with data + any generated week
+    all_week_starts = set()
+    
+    # Add last 12 weeks
     monday = datetime.strptime(current_monday, "%Y-%m-%d")
     for i in range(12):
-        week_start = monday.strftime("%Y-%m-%d")
-        week_end = (monday + timedelta(days=6)).strftime("%Y-%m-%d")
+        all_week_starts.add(monday.strftime("%Y-%m-%d"))
+        monday -= timedelta(days=7)
+    
+    # Add all weeks with diary data
+    all_week_starts.update(weeks_with_data.keys())
+    
+    # Add all generated weeks
+    all_week_starts.update(generated_weeks)
+    
+    # Build available_weeks list sorted by date descending
+    available_weeks = []
+    for week_start in sorted(all_week_starts, reverse=True):
+        week_end = (datetime.strptime(week_start, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
         has_data = week_start in weeks_with_data
+        days_logged = weeks_with_data.get(week_start, 0)
         
         available_weeks.append({
             "week_start": week_start,
@@ -5526,10 +5546,9 @@ async def get_weekly_report_history(current_user: dict = Depends(get_current_use
             "label": get_week_label(week_start),
             "generated": week_start in generated_weeks,
             "has_data": has_data,
+            "days_logged": days_logged,
             "disabled": not has_data
         })
-        
-        monday -= timedelta(days=7)
     
     return {
         "generated": snapshots,
