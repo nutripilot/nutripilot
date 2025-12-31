@@ -5477,7 +5477,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         "recommendations": recommendations,
         "bmi": bmi,
         "body_fat": body_fat,
-        "daily_notes": notes
+        "daily_notes": notes,
+        "micronutrient_averages": micronutrient_averages
     }
     
     return snapshot
