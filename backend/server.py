@@ -3727,6 +3727,65 @@ async def delete_daily_note(date: str, current_user: dict = Depends(get_current_
     return {"message": "Note deleted"}
 
 
+# ============== NUTRITIONIST NOTES ==============
+@app.get("/api/notes")
+async def get_nutritionist_note(date: str, current_user: dict = Depends(get_current_user)):
+    """Get nutritionist note for a specific date"""
+    note = await db.nutritionist_notes.find_one(
+        {"user_id": current_user["user_id"], "date": date},
+        {"_id": 0}
+    )
+    if not note:
+        return {"date": date, "note_text": None, "exists": False}
+    return {"date": date, "note_text": note.get("note_text"), "exists": True, "updated_at": note.get("updated_at")}
+
+@app.put("/api/notes")
+async def upsert_nutritionist_note(note: NutritionistNoteCreate, current_user: dict = Depends(get_current_user)):
+    """Create or update nutritionist note for a specific date (auth required)"""
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Validate date format
+    try:
+        datetime.strptime(note.date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+    
+    # Check if note exists
+    existing = await db.nutritionist_notes.find_one(
+        {"user_id": current_user["user_id"], "date": note.date}
+    )
+    
+    if existing:
+        # Update existing note
+        await db.nutritionist_notes.update_one(
+            {"user_id": current_user["user_id"], "date": note.date},
+            {"$set": {"note_text": note.note_text, "updated_at": now}}
+        )
+        return {"message": "Note updated", "date": note.date, "note_text": note.note_text}
+    else:
+        # Create new note
+        note_doc = {
+            "note_id": str(uuid.uuid4()),
+            "user_id": current_user["user_id"],
+            "date": note.date,
+            "note_text": note.note_text,
+            "created_at": now,
+            "updated_at": now
+        }
+        await db.nutritionist_notes.insert_one(note_doc)
+        return {"message": "Note created", "date": note.date, "note_text": note.note_text}
+
+@app.delete("/api/notes")
+async def delete_nutritionist_note(date: str, current_user: dict = Depends(get_current_user)):
+    """Delete nutritionist note for a specific date"""
+    result = await db.nutritionist_notes.delete_one(
+        {"user_id": current_user["user_id"], "date": date}
+    )
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"message": "Note deleted"}
+
+
 # ============== SHARE LINK (Nutritionist) ==============
 
 @app.get("/api/share/settings")
