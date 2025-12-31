@@ -1739,6 +1739,11 @@ body {
   color: var(--brand-hover);
 }
 
+.macro-icon-circle.fiber {
+  background: var(--brand-light);
+  color: #16a34a;
+}
+
 .macro-content {
   display: flex;
   flex-direction: column;
