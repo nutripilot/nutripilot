@@ -5818,22 +5818,6 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           
           {/* Secondary actions row */}
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px' }}>
-            {isPro ? (
-              <button 
-                className="btn-primary btn-small"
-                onClick={handleGenerateSmartMeal}
-                disabled={generatingSmartMeal}
-              >
-                {generatingSmartMeal ? '⏳ Generating...' : '✨ Auto-Generate Meal'}
-              </button>
-            ) : (
-              <button 
-                className="btn-secondary btn-small"
-                onClick={() => setCurrentView('pricing')}
-              >
-                ✨ Upgrade for Auto-Generate
-              </button>
-            )}
             <button 
               className="btn-secondary btn-small"
               onClick={() => setShowBarcodeScanner(true)}
