@@ -5507,10 +5507,15 @@ async def get_weekly_report(weekStart: str, current_user: dict = Depends(get_cur
     Get weekly report for a specific week (weekStart in YYYY-MM-DD format, must be Monday).
     Returns stored snapshot if exists, otherwise generates and stores it.
     Pro feature only.
+    
+    NOTE: micronutrient_averages are ALWAYS computed fresh from diary entries
+    to ensure consistency with the Weekly summary view.
     """
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Weekly Reports is a Pro feature. Please upgrade to access.")
+    
+    user_id = current_user["user_id"]
     
     # Validate date format
     try:
@@ -5520,23 +5525,93 @@ async def get_weekly_report(weekStart: str, current_user: dict = Depends(get_cur
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
     
+    week_end = (start_dt + timedelta(days=6)).strftime("%Y-%m-%d")
+    
     # Check for existing snapshot
     existing = await db.weekly_report_snapshots.find_one({
-        "user_id": current_user["user_id"],
+        "user_id": user_id,
         "week_start": weekStart
     }, {"_id": 0})
     
     if existing:
+        # ALWAYS compute fresh micronutrient_averages from diary entries
+        # This ensures Weekly Reports match Weekly Summary exactly
+        micronutrient_averages = await compute_weekly_micronutrients(user_id, weekStart, week_end)
+        existing["micronutrient_averages"] = micronutrient_averages
         return existing
     
     # Generate new snapshot
-    snapshot = await generate_weekly_report_snapshot(current_user["user_id"], weekStart)
+    snapshot = await generate_weekly_report_snapshot(user_id, weekStart)
     
     # Store permanently
     await db.weekly_report_snapshots.insert_one(snapshot)
     snapshot.pop("_id", None)
     
     return snapshot
+
+
+async def compute_weekly_micronutrients(user_id: str, week_start: str, week_end: str) -> dict:
+    """
+    Compute weekly micronutrient averages from diary entries.
+    This is the SINGLE source of truth used by both Weekly Summary and Weekly Reports.
+    """
+    # Get all entries for the week
+    entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }).to_list(length=1000)
+    
+    # Initialize daily tracking
+    micro_keys = ["sodium", "potassium", "calcium", "iron", "magnesium", "vitamin_c", "vitamin_d", "vitamin_b12"]
+    daily_micro_totals = {}  # date -> {micro_key: total}
+    
+    for entry in entries:
+        day = entry.get("date")
+        if not day:
+            continue
+            
+        if day not in daily_micro_totals:
+            daily_micro_totals[day] = {k: 0 for k in micro_keys}
+            daily_micro_totals[day]["has_data"] = False
+        
+        # Check BOTH top-level AND nested 'micronutrients' object
+        nested_micros = entry.get("micronutrients", {}) or {}
+        
+        for key in micro_keys:
+            val = entry.get(key) or nested_micros.get(key) or 0
+            if val > 0:
+                daily_micro_totals[day][key] += val
+                daily_micro_totals[day]["has_data"] = True
+    
+    # Count days with micronutrient data
+    days_with_data = sum(1 for d in daily_micro_totals.values() if d.get("has_data"))
+    
+    if days_with_data == 0:
+        return {
+            "sodium": None, "potassium": None, "calcium": None, "iron": None,
+            "magnesium": None, "vitamin_c": None, "vitamin_d": None, "vitamin_b12": None,
+            "days_with_data": 0
+        }
+    
+    # Calculate totals from days with data
+    totals = {k: 0 for k in micro_keys}
+    for day_data in daily_micro_totals.values():
+        if day_data.get("has_data"):
+            for key in micro_keys:
+                totals[key] += day_data[key]
+    
+    # Calculate daily averages
+    return {
+        "sodium": round(totals["sodium"] / days_with_data, 1),
+        "potassium": round(totals["potassium"] / days_with_data, 1),
+        "calcium": round(totals["calcium"] / days_with_data, 1),
+        "iron": round(totals["iron"] / days_with_data, 2),
+        "magnesium": round(totals["magnesium"] / days_with_data, 1),
+        "vitamin_c": round(totals["vitamin_c"] / days_with_data, 1),
+        "vitamin_d": round(totals["vitamin_d"] / days_with_data, 2),
+        "vitamin_b12": round(totals["vitamin_b12"] / days_with_data, 2),
+        "days_with_data": days_with_data
+    }
 
 
 @app.get("/api/reports/weekly/history")
