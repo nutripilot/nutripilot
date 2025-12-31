@@ -157,7 +157,13 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
                 <div
                   key={food.food_id}
                   className={`food-item ${selectedFood?.food_id === food.food_id ? 'selected' : ''}`}
-                  onClick={() => setSelectedFood(food)}
+                  onClick={() => {
+                    setSelectedFood(food);
+                    // Reset amount input to default when selecting new food
+                    const defaultVal = unitsSystem === 'imperial' ? '3.5' : '100';
+                    setAmountInput(defaultVal);
+                    setAmount(parseFloat(defaultVal));
+                  }}
                 >
                   <div className="food-item-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {food.name}
