@@ -3809,6 +3809,47 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
 
+  // Add single generated food to Today's diary
+  const addGeneratedFoodToToday = async (food, mealType = 'snack') => {
+    try {
+      const response = await fetch(`${API_URL}/api/diary/add`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          meal_type: mealType,
+          food_name: food.name,
+          grams: food.grams,
+          calories: food.calories,
+          protein: food.protein,
+          carbs: food.carbs,
+          fats: food.fats,
+          fiber: food.fiber || 0,
+          calcium: food.calcium || 0,
+          potassium: food.potassium || 0,
+          sodium: food.sodium || 0,
+          iron: food.iron || 0,
+          magnesium: food.magnesium || 0,
+          vitamin_c: food.vitamin_c || 0,
+          vitamin_d: food.vitamin_d || 0,
+          vitamin_b12: food.vitamin_b12 || 0
+        })
+      });
+
+      if (response.ok) {
+        toast.success(`Added ${food.name} to Today!`);
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to add food');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    }
+  };
+
   const calorieTarget = user?.profile?.calorie_target || 2000;
   const calorieProgress = mealPlan ? (mealPlan.totals.calories / calorieTarget) * 100 : 0;
 
