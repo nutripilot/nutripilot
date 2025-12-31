@@ -6356,7 +6356,20 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                 type="number"
                                 inputMode="decimal"
                                 value={editGrams}
-                                onChange={(e) => setEditGrams(e.target.value)}
+                                onChange={(e) => {
+                                  let val = e.target.value;
+                                  // Remove leading zeros (but keep single 0 or decimal like 0.5)
+                                  if (val.length > 1 && val.startsWith('0') && val[1] !== '.') {
+                                    val = val.replace(/^0+/, '');
+                                  }
+                                  setEditGrams(val);
+                                }}
+                                onFocus={(e) => {
+                                  // Auto-clear if value is 0 or starts with 0
+                                  if (editGrams === '0' || editGrams === 0) {
+                                    setEditGrams('');
+                                  }
+                                }}
                                 className="edit-grams-input"
                                 style={{ width: '60px', padding: '4px 8px', fontSize: '13px', borderRadius: '4px', border: '1px solid #d1d5db' }}
                                 onKeyDown={(e) => {
