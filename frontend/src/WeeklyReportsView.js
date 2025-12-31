@@ -43,13 +43,32 @@ const Insight = ({ text }) => (
   </div>
 );
 
-const ProgressBar = ({ value, max, color, label }) => {
+const ProgressBar = ({ value, max, color, label, targetsEnabled = false }) => {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
+  const realPct = max > 0 ? (value / max) * 100 : 0;
+  
+  // Calculate status
+  const getStatus = () => {
+    if (!targetsEnabled || !max) return null;
+    if (realPct < 80) return { label: 'Low', color: '#f59e0b' };
+    if (realPct > 120) return { label: 'High', color: '#ef4444' };
+    return { label: 'OK', color: '#22c55e' };
+  };
+  
+  const status = getStatus();
+  
   return (
     <div style={{ marginBottom: '10px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
         <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{label}</span>
-        <span style={{ fontSize: '12px', fontWeight: '500' }}>{Math.round(value)}g / {max}g</span>
+        <span style={{ fontSize: '12px', fontWeight: '500' }}>
+          {Math.round(value)}g / {max}g
+          {status && (
+            <span style={{ marginLeft: '6px', color: status.color, fontWeight: '500' }}>
+              {status.label}
+            </span>
+          )}
+        </span>
       </div>
       <div style={{ height: '6px', backgroundColor: '#e5e7eb', borderRadius: '3px', overflow: 'hidden' }}>
         <div style={{ 
