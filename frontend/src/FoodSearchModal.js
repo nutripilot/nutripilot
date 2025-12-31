@@ -70,6 +70,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       );
       if (response.ok) {
         const data = await response.json();
+        console.log('[AddFood] query:', query, 'limit: 50, resultCount:', data.length);
         setFoods(data);
       }
     } catch (err) {
