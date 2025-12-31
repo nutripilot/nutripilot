@@ -111,6 +111,13 @@ Tracked micronutrients:
   - Weekly/Yearly reports show status in Macro Balance and Micronutrients sections
   - Profile page has Enable Targets toggle with threshold explanation
   - API endpoints: GET/PUT /api/targets, PATCH /api/targets/toggle
+- ✅ **Daily PDF Export** (completed Dec 31, 2025)
+  - New endpoint: GET /api/export/pdf?type=daily&date=YYYY-MM-DD
+  - Pro-only feature with same auth as other exports
+  - 1-page clean PDF with: Overview (calories, items), Macros, Micronutrients (%DV), BMI, Notes
+  - Uses same data source as Today view (diary_entries aggregation)
+  - Returns 404 with "No daily data for selected date" if empty
+  - Filename: nutripilot_daily_YYYY-MM-DD.pdf
 
 ## Known Issues / Tech Debt
 
