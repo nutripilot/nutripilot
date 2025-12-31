@@ -911,8 +911,20 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
         <OverviewSection data={report.overview} />
         <ConsistencySection data={report.consistency} />
         <WeightTrendSection data={report.weight_trend} unitsSystem={unitsSystem} bmi={report.bmi} bodyFat={report.body_fat} />
-        <MacroBalanceSection data={report.macro_balance} />
-        <YearlyMicronutrientsSection micronutrientAverages={report.micronutrient_averages} />
+        <MacroBalanceSection 
+          data={report.macro_balance} 
+          targetsEnabled={user?.targets_settings?.targets_enabled}
+          effectiveTargets={{
+            protein: user?.targets_settings?.macro_targets?.protein_g || user?.profile?.daily_protein_target,
+            carbs: user?.targets_settings?.macro_targets?.carbs_g || user?.profile?.daily_carb_target,
+            fat: user?.targets_settings?.macro_targets?.fat_g || user?.profile?.daily_fat_target
+          }}
+        />
+        <YearlyMicronutrientsSection 
+          micronutrientAverages={report.micronutrient_averages} 
+          targetsEnabled={user?.targets_settings?.targets_enabled}
+          microTargets={user?.targets_settings?.micro_targets}
+        />
         <PatternsSection patterns={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
         
