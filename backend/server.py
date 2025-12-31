@@ -6989,6 +6989,20 @@ async def export_pdf(
         story.append(Paragraph(f"Carbs: {macros.get('carbs', 0)}g/day", body_style))
         story.append(Paragraph(f"Fats: {macros.get('fats', 0)}g/day", body_style))
         
+        # Micronutrients (Average per day) - use same aggregation as app
+        micro_avg = await compute_yearly_micronutrients(current_user["user_id"], year)
+        if micro_avg.get("days_with_data", 0) > 0:
+            story.append(Paragraph("Micronutrients (Average per day)", section_style))
+            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
+            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
+            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0)} mg", body_style))
+            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0)} mg", body_style))
+            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
+            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
+            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
+            story.append(Paragraph(f"(Based on {micro_avg.get('days_with_data', 0)} logged day(s) with micronutrient data.)", body_style))
+        
         # Weight Journey
         weight = snapshot.get("weight_journey", {})
         if weight:
@@ -7007,20 +7021,6 @@ async def export_pdf(
             if bmi_value:
                 bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
                 story.append(Paragraph(f"Current BMI: {bmi_value} ({bmi_category})", body_style))
-        
-        # Micronutrients (Average per day) - use same aggregation as app
-        micro_avg = await compute_yearly_micronutrients(current_user["user_id"], year)
-        if micro_avg.get("days_with_data", 0) > 0:
-            story.append(Paragraph("Micronutrients (Average per day)", section_style))
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0)} mcg", body_style))
-            story.append(Paragraph(f"(Based on {micro_avg.get('days_with_data', 0)} logged days)", body_style))
     
     # Footer
     story.append(Spacer(1, 30))
