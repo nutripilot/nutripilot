@@ -2845,12 +2845,19 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
     normalized_entries = [normalize_entry_timestamps(e) for e in entries]
     normalized_meals = {k: [normalize_entry_timestamps(e) for e in v] for k, v in meals.items()}
     
+    # Get nutritionist note for this date
+    nutritionist_note = await db.nutritionist_notes.find_one(
+        {"user_id": user_id, "date": date},
+        {"_id": 0, "user_id": 0, "note_id": 0}
+    )
+    
     return {
         "date": date,
         "entries": convert_objectid_to_str(normalized_entries),
         "meals": convert_objectid_to_str(normalized_meals),
         "meal_totals": meal_totals,
-        "totals": totals
+        "totals": totals,
+        "nutritionist_note": nutritionist_note
     }
 
 # Update Meal Entry
