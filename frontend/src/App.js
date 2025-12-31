@@ -3505,19 +3505,36 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
     loadMealPlan(selectedDate);
   }, [selectedDate]);
 
-  // Autocomplete filtering
+  // Autocomplete filtering - fetch from database API (same as Add Food modal)
   useEffect(() => {
-    if (foodQuery.trim().length > 0) {
-      const filtered = commonFoods.filter(food => 
-        food.toLowerCase().includes(foodQuery.toLowerCase())
-      ).slice(0, 8); // Limit to 8 suggestions
-      setAutocompleteSuggestions(filtered);
-      setShowAutocomplete(filtered.length > 0);
-    } else {
-      setShowAutocomplete(false);
-      setAutocompleteSuggestions([]);
-    }
-  }, [foodQuery]);
+    const fetchAutocomplete = async () => {
+      if (foodQuery.trim().length > 1) {
+        try {
+          const response = await fetch(
+            `${API_URL}/api/foods?query=${encodeURIComponent(foodQuery.trim())}&limit=8`,
+            { headers: { 'Authorization': `Bearer ${token}` } }
+          );
+          if (response.ok) {
+            const data = await response.json();
+            const suggestions = data.map(food => food.name);
+            setAutocompleteSuggestions(suggestions);
+            setShowAutocomplete(suggestions.length > 0);
+          }
+        } catch (err) {
+          console.error('Autocomplete fetch error:', err);
+          setShowAutocomplete(false);
+          setAutocompleteSuggestions([]);
+        }
+      } else {
+        setShowAutocomplete(false);
+        setAutocompleteSuggestions([]);
+      }
+    };
+    
+    // Debounce the API call
+    const timeoutId = setTimeout(fetchAutocomplete, 200);
+    return () => clearTimeout(timeoutId);
+  }, [foodQuery, token]);
 
   const loadMealPlan = async (date) => {
     try {
