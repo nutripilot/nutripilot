@@ -6154,7 +6154,12 @@ async def export_csv(
     writer = csv.writer(output)
     
     if type == "dailyTotals":
-        writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g"])
+        # Include micronutrients in daily totals export
+        writer.writerow([
+            "date", "calories", "protein_g", "carbs_g", "fat_g",
+            "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+            "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
+        ])
         
         # Get diary entries grouped by date
         entries = await db.diary_entries.find({
@@ -6162,16 +6167,31 @@ async def export_csv(
             "date": {"$gte": from_date, "$lte": to_date}
         }, {"_id": 0}).to_list(length=10000)
         
-        # Aggregate by date
+        # Aggregate by date (same logic as Daily view)
         daily_totals = {}
         for entry in entries:
             date = entry.get("date", "")
             if date not in daily_totals:
-                daily_totals[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0}
-            daily_totals[date]["calories"] += entry.get("calories", 0)
-            daily_totals[date]["protein"] += entry.get("protein", 0)
-            daily_totals[date]["carbs"] += entry.get("carbs", 0)
-            daily_totals[date]["fats"] += entry.get("fats", 0)
+                daily_totals[date] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0,
+                    "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+                }
+            daily_totals[date]["calories"] += entry.get("calories", 0) or 0
+            daily_totals[date]["protein"] += entry.get("protein", 0) or 0
+            daily_totals[date]["carbs"] += entry.get("carbs", 0) or 0
+            daily_totals[date]["fats"] += entry.get("fats", 0) or 0
+            
+            # Micronutrients: check both top-level and nested (same as app views)
+            nested = entry.get("micronutrients", {}) or {}
+            daily_totals[date]["calcium"] += entry.get("calcium") or nested.get("calcium") or 0
+            daily_totals[date]["potassium"] += entry.get("potassium") or nested.get("potassium") or 0
+            daily_totals[date]["sodium"] += entry.get("sodium") or nested.get("sodium") or 0
+            daily_totals[date]["iron"] += entry.get("iron") or nested.get("iron") or 0
+            daily_totals[date]["magnesium"] += entry.get("magnesium") or nested.get("magnesium") or 0
+            daily_totals[date]["vitamin_c"] += entry.get("vitamin_c") or nested.get("vitamin_c") or 0
+            daily_totals[date]["vitamin_d"] += entry.get("vitamin_d") or nested.get("vitamin_d") or 0
+            daily_totals[date]["vitamin_b12"] += entry.get("vitamin_b12") or nested.get("vitamin_b12") or 0
         
         for date in sorted(daily_totals.keys()):
             totals = daily_totals[date]
@@ -6180,7 +6200,15 @@ async def export_csv(
                 round(totals["calories"], 1),
                 round(totals["protein"], 1),
                 round(totals["carbs"], 1),
-                round(totals["fats"], 1)
+                round(totals["fats"], 1),
+                round(totals["calcium"], 1),
+                round(totals["potassium"], 1),
+                round(totals["sodium"], 1),
+                round(totals["iron"], 2),
+                round(totals["magnesium"], 1),
+                round(totals["vitamin_c"], 1),
+                round(totals["vitamin_d"], 2),
+                round(totals["vitamin_b12"], 2)
             ])
     
     elif type == "foodLogs":
