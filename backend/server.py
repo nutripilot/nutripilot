@@ -2185,19 +2185,41 @@ async def search_foods(q: str = "", limit: int = 50, current_user: dict = Depend
         all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
         logger.info(f"[FOOD_SEARCH] No query - returning all {len(all_foods)} foods")
     else:
-        # Normalize query: fix typos and get synonyms
-        query_words = query.strip().split()
-        all_search_terms = []
+        # State keywords that should filter, not expand the search
+        state_keywords = {'raw', 'dry', 'uncooked', 'cooked', 'boiled', 'baked', 'grilled'}
         
+        query_words = query.strip().lower().split()
+        
+        # Separate food terms from state terms
+        food_terms = []
+        state_terms = []
         for word in query_words:
-            normalized_terms = normalize_search_query(word)
-            all_search_terms.extend(normalized_terms)
+            # Check if it's a state keyword or synonym of one
+            normalized = normalize_search_query(word)
+            if word in state_keywords or any(t in state_keywords for t in normalized):
+                state_terms.extend(normalized)
+            else:
+                food_terms.extend(normalized)
         
-        logger.info(f"[FOOD_SEARCH] Search terms: {all_search_terms}")
+        logger.info(f"[FOOD_SEARCH] Food terms: {food_terms}, State terms: {state_terms}")
         
-        # Create OR regex for all terms (original + synonyms + typo-corrected)
-        regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in all_search_terms]
-        all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+        # Build the query: food terms are required, state terms filter
+        if food_terms:
+            # Search for foods matching ANY food term
+            regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in food_terms]
+            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+            
+            # If state terms specified, filter to only those states
+            if state_terms:
+                def matches_state(food_name: str) -> bool:
+                    name_lower = food_name.lower()
+                    return any(state in name_lower for state in state_terms)
+                all_foods = [f for f in all_foods if matches_state(f.get('name', ''))]
+        else:
+            # Only state terms - search by state
+            regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in state_terms]
+            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+        
         logger.info(f"[FOOD_SEARCH] Found {len(all_foods)} matches")
     
     # Filter out any pork products from results
