@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://micronutri-tracker.preview.emergentagent.com/api"
+BASE_URL = "https://nutripilot-dev.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 CURRENT_PASSWORD = "NewTestPass123"  # Updated after previous reset
 NEW_PASSWORD = "FinalTestPass456"
