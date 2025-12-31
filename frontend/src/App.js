@@ -3369,13 +3369,13 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             overflow: 'hidden'
           }}>
             <button
-              onClick={() => handleReportClick('weekly-reports')}
+              onClick={() => handleReportClick('weekly')}
               style={{
                 display: 'block',
                 width: '100%',
                 padding: '10px 16px',
                 border: 'none',
-                backgroundColor: currentView === 'weekly-reports' ? 'var(--bg-secondary)' : 'white',
+                backgroundColor: currentView === 'weekly' ? 'var(--bg-secondary)' : 'white',
                 textAlign: 'left',
                 cursor: 'pointer',
                 fontSize: '14px'
