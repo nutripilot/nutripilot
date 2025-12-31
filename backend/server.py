@@ -355,6 +355,10 @@ class DailyNoteCreate(BaseModel):
     note_text: str = Field(..., max_length=200, description="Daily note text (max 200 chars)")
     regenerate: bool = False
 
+class NutritionistNoteCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    note_text: str = Field(..., max_length=300, description="Nutritionist note text (max 300 chars)")
+
 class ShareLinkToggle(BaseModel):
     enabled: bool
 
