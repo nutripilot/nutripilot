@@ -3809,10 +3809,24 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
 
-  // Add single generated food to Today's diary
+  // Add single generated food to Today's diary (reuses handleAddFood logic)
   const addGeneratedFoodToToday = async (food, mealType = 'snack') => {
+    // Generate unique key for deduplication tracking
+    const itemKey = `food-${food.name}-${food.grams}`;
+    
+    // Synchronous check using ref (state updates are async)
+    if (submittingRef.current[itemKey]) return;
+    
+    // Immediately mark as submitting (synchronous)
+    submittingRef.current[itemKey] = true;
+    setSubmittingItems(prev => ({ ...prev, [itemKey]: true }));
+    
+    // Generate idempotency key
+    const clientRequestId = crypto.randomUUID();
+    const clientTs = new Date().toISOString();
+    
     try {
-      const response = await fetch(`${API_URL}/api/diary/add`, {
+      const response = await fetch(`${API_URL}/api/diary/entry`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -3821,21 +3835,24 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         body: JSON.stringify({
           date: selectedDate,
           meal_type: mealType,
-          food_name: food.name,
+          custom_food_name: food.name,
           grams: food.grams,
           calories: food.calories,
           protein: food.protein,
           carbs: food.carbs,
           fats: food.fats,
           fiber: food.fiber || 0,
-          calcium: food.calcium || 0,
-          potassium: food.potassium || 0,
           sodium: food.sodium || 0,
+          potassium: food.potassium || 0,
+          calcium: food.calcium || 0,
           iron: food.iron || 0,
           magnesium: food.magnesium || 0,
           vitamin_c: food.vitamin_c || 0,
           vitamin_d: food.vitamin_d || 0,
-          vitamin_b12: food.vitamin_b12 || 0
+          vitamin_b12: food.vitamin_b12 || 0,
+          source: 'ai_generated',
+          client_request_id: clientRequestId,
+          client_ts: clientTs
         })
       });
 
@@ -3847,6 +3864,9 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       }
     } catch (err) {
       toast.error('Network error');
+    } finally {
+      submittingRef.current[itemKey] = false;
+      setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
     }
   };
 
