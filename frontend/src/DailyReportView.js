@@ -177,36 +177,6 @@ export function DailyReportView({ token, user, setCurrentView }) {
     }
   }, [token, selectedDate]);
   
-  // Export PDF
-  const handleExportPDF = async () => {
-    setExporting(true);
-    try {
-      const response = await fetch(`${API_URL}/api/export/pdf?type=daily&date=${selectedDate}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `nutripilot_daily_${selectedDate}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        a.remove();
-        toast.success('PDF downloaded');
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Export failed');
-      }
-    } catch (err) {
-      toast.error('Export failed');
-    } finally {
-      setExporting(false);
-    }
-  };
-  
   // Format date for display
   const formatDate = (dateStr) => {
     const date = new Date(dateStr + 'T00:00:00');
