@@ -5280,8 +5280,6 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
             macro_balance["insights"].append("Consider increasing protein for better satiety.")
     
     # ========== SECTION 5: MICRONUTRIENT SUMMARY ==========
-    avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
-    
     # Count days with micronutrient data
     days_with_micro_data = sum(1 for d in daily_data.values() if d.get("has_micro_data", False))
     
