@@ -287,48 +287,6 @@ const MacroBalanceSection = ({ data, targetsEnabled = false }) => (
   </Card>
 );
 
-// Micronutrient item component (same as Daily)
-const MicroItem = ({ micro, value, config, status }) => {
-  if (!config) return null;
-  
-  const formatted = config.unit === 'mcg' ? (value || 0).toFixed(2) : Math.round(value || 0);
-  const dvPercent = config.dv ? Math.round((value / config.dv) * 100) : null;
-  
-  return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      padding: '8px 10px',
-      background: '#f9fafb',
-      borderRadius: '8px'
-    }}>
-      <span style={{ fontSize: '14px' }}>{config.icon}</span>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: '13px', fontWeight: '500' }}>
-          {formatted} {config.unit}
-          {status && (
-            <span style={{ marginLeft: '6px', fontSize: '10px', color: status.color, fontWeight: '500' }}>
-              {status.label}
-            </span>
-          )}
-        </div>
-        <div style={{ fontSize: '11px', color: '#6b7280' }}>
-          {config.name}
-          {dvPercent !== null && (
-            <span style={{ 
-              marginLeft: '4px',
-              color: dvPercent >= 100 ? '#059669' : dvPercent >= 50 ? '#0d9488' : '#9ca3af'
-            }}>
-              · {dvPercent}% DV
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // Daily Value (DV) references based on FDA guidelines
 const MICRONUTRIENT_DV = {
   calcium: { dv: 1300, unit: 'mg', name: 'Calcium', icon: '🦴' },
