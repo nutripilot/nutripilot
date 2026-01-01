@@ -3366,7 +3366,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
         {/* Reports dropdown - visible to ALL users */}
         <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
           <button 
-            className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' || currentView === 'yearly-reports' || currentView === 'export' ? 'active' : ''}`}
+            className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' || currentView === 'yearly-reports' || currentView === 'daily-reports' || currentView === 'export' ? 'active' : ''}`}
             onClick={(e) => {
               const dropdown = e.currentTarget.nextElementSibling;
               dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
@@ -3386,6 +3386,21 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             zIndex: 1000,
             overflow: 'hidden'
           }}>
+            <button
+              onClick={() => handleReportClick('daily-reports')}
+              style={{
+                display: 'block',
+                width: '100%',
+                padding: '10px 16px',
+                border: 'none',
+                backgroundColor: currentView === 'daily-reports' ? 'var(--bg-secondary)' : 'white',
+                textAlign: 'left',
+                cursor: 'pointer',
+                fontSize: '14px'
+              }}
+            >
+              Daily
+            </button>
             <button
               onClick={() => handleReportClick('weekly-reports')}
               style={{
