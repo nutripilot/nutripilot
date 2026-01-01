@@ -922,6 +922,7 @@ function App() {
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} user={user} />}
       {currentView === 'favorites' && <FavoritesView token={token} user={user} globalFavorites={globalFavorites} setGlobalFavorites={setGlobalFavorites} loadGlobalFavorites={loadGlobalFavorites} />}
+      {currentView === 'daily-reports' && <DailyReportView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'reports' && <ReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'weekly-reports' && <WeeklyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'yearly-reports' && <YearlyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
