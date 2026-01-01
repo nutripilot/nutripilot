@@ -1153,6 +1153,7 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
           marginBottom: '28px'
         }}>
           {[
+            'Daily Reports: single-day nutrition snapshots',
             'Weekly Reports: calories, macros & consistency (7 days)',
             'Monthly Reports: trends, patterns & micronutrients',
             'Yearly Reports: big-picture overview of your journey',
@@ -1164,7 +1165,7 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
               alignItems: 'flex-start',
               gap: '12px',
               padding: '8px 0',
-              borderBottom: i < 4 ? '1px solid var(--border-color, #f0f0f0)' : 'none'
+              borderBottom: i < 5 ? '1px solid var(--border-color, #f0f0f0)' : 'none'
             }}>
               <span style={{ color: '#22c55e', fontSize: '16px', marginTop: '2px', flexShrink: 0 }}>✓</span>
               <span style={{ fontSize: '14px', color: 'var(--text-primary)', lineHeight: '1.4' }}>{benefit}</span>
