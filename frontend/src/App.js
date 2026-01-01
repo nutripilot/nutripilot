@@ -7961,7 +7961,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       }}>
         <h2 className="heading-3" style={{ marginBottom: '8px' }}>📑 Export PDF (Reports)</h2>
         <p className="body-small" style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
-          PDF uses saved report snapshots — data won't change after generation.
+          Download professional PDF reports. Daily uses live data; others use saved snapshots.
         </p>
         
         <div style={{ marginBottom: '16px' }}>
@@ -7979,6 +7979,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
               fontSize: '14px'
             }}
           >
+            <option value="daily">Daily Report</option>
             <option value="weekly">Weekly Report</option>
             <option value="monthly">Monthly Report</option>
             <option value="yearly">Yearly Report</option>
@@ -7987,6 +7988,27 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         
         {/* Dynamic picker based on type */}
         <div style={{ marginBottom: '20px' }}>
+          {pdfType === 'daily' && (
+            <>
+              <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+                Select Date
+              </label>
+              <input
+                type="date"
+                value={pdfDate}
+                onChange={(e) => setPdfDate(e.target.value)}
+                max={new Date().toISOString().split('T')[0]}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-color)',
+                  fontSize: '14px'
+                }}
+              />
+            </>
+          )}
+          
           {pdfType === 'weekly' && (
             <>
               <label className="body-small" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
