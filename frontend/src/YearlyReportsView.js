@@ -904,7 +904,8 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
           effectiveTargets={{
             protein: user?.targets_settings?.macro_targets?.protein_g || user?.profile?.daily_protein_target,
             carbs: user?.targets_settings?.macro_targets?.carbs_g || user?.profile?.daily_carb_target,
-            fat: user?.targets_settings?.macro_targets?.fat_g || user?.profile?.daily_fat_target
+            fat: user?.targets_settings?.macro_targets?.fat_g || user?.profile?.daily_fat_target,
+            fiber: user?.targets_settings?.macro_targets?.fiber_g || user?.profile?.daily_fiber_target
           }}
         />
         <YearlyMicronutrientsSection 
