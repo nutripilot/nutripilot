@@ -5266,6 +5266,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         const data = await response.json();
         setDiaryData(data);
+        // Load nutritionist note from diary response
+        setNutritionistNote(data.nutritionist_note || null);
+        setNutritionistNoteText(data.nutritionist_note?.note_text || '');
       }
       
       // Load daily note for this date
