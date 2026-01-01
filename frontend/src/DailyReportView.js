@@ -246,26 +246,6 @@ export function DailyReportView({ token, user, setCurrentView }) {
             Single-day nutrition snapshot
           </p>
         </div>
-        
-        {hasData && (
-          <button
-            onClick={handleExportPDF}
-            disabled={exporting}
-            style={{
-              padding: '10px 20px',
-              background: '#0d9488',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: '500',
-              cursor: 'pointer',
-              opacity: exporting ? 0.7 : 1
-            }}
-          >
-            {exporting ? 'Exporting...' : 'Export PDF'}
-          </button>
-        )}
       </div>
       
       {/* Date Selector */}
