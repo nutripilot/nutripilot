@@ -5666,11 +5666,12 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     for entry in diary_entries:
         date = entry.get("date")
         if date not in daily_data:
-            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "entries": 0}
+            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0, "entries": 0}
         daily_data[date]["calories"] += entry.get("calories", 0)
         daily_data[date]["protein"] += entry.get("protein", 0)
         daily_data[date]["carbs"] += entry.get("carbs", 0)
         daily_data[date]["fats"] += entry.get("fats", 0)
+        daily_data[date]["fiber"] += entry.get("fiber", 0) or 0
         daily_data[date]["entries"] += 1
     
     days_logged = len(daily_data)
