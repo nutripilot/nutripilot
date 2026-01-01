@@ -5330,6 +5330,47 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       setSavingNote(false);
     }
   };
+  
+  const saveNutritionistNote = async () => {
+    setSavingNutritionistNote(true);
+    try {
+      if (nutritionistNoteText.trim()) {
+        const response = await fetch(`${API_URL}/api/notes`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            date: selectedDate,
+            note_text: nutritionistNoteText.trim()
+          })
+        });
+        
+        if (response.ok) {
+          setNutritionistNote({ note_text: nutritionistNoteText.trim() });
+          setShowNutritionistNoteModal(false);
+          toast.success('Nutritionist note saved');
+        }
+      } else if (nutritionistNote) {
+        // Delete note if cleared
+        await fetch(`${API_URL}/api/notes?date=${selectedDate}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        setNutritionistNote(null);
+        setShowNutritionistNoteModal(false);
+        toast.success('Nutritionist note removed');
+      }
+    } catch (err) {
+      console.error('Error saving nutritionist note:', err);
+      toast.error('Failed to save note');
+    } finally {
+      setSavingNutritionistNote(false);
+    }
+  };
+    }
+  };
 
   // Calculate week consistency (how many days have food logged this week)
   const loadWeekConsistency = async () => {
