@@ -562,6 +562,24 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
+            {/* Nutritionist Note - Read-only in share link */}
+            {data.nutritionist_note?.note_text && (
+              <div style={{
+                background: '#f0fdf4',
+                borderRadius: '12px',
+                padding: '20px',
+                marginBottom: '16px',
+                border: '1px solid #bbf7d0'
+              }}>
+                <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '600', color: '#166534' }}>
+                  📋 Nutritionist Note
+                </h3>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-primary)', lineHeight: '1.5' }}>
+                  {data.nutritionist_note.note_text}
+                </p>
+              </div>
+            )}
+
             {/* Empty State */}
             {(!data.entries || data.entries.length === 0) && (
               <div style={{
