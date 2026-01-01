@@ -1,175 +1,195 @@
-<analysis>**original_problem_statement:** The user's primary goal was to introduce an Allergies / Allergen Warnings feature into the Nutripilot application. This involved adding an allergy selection UI in the user's profile and displaying subtle warning icons (⚠️) next to food items across all views (Daily log, Timeline, Favorites, Search, etc.) if they contain a user-specified allergen.
+<analysis>**original_problem_statement:** The user's goal is to build and refine a professional, clinical-grade nutrition tracking application named NutriPilot. The session involved a wide range of tasks, from implementing core features like PDF reports and data exports to performing multiple UI/UX refinements, and conducting a deep overhaul of the food database and search functionality to ensure data quality, consistency, and a professional user experience.
 
-Additionally, the user reported several critical bugs and requested UI refinements, including:
-- A persistent iOS Safari bug where tapping on food rows unintentionally opened the keyboard.
-- A data bug where Favorite foods displayed 0 calories and macros.
-- A UI bug where the Read-only Share Link view contained interactive elements.
-- A request to make the Timeline view display-only.
-- A request to simplify the No foods logged today empty state.
+The most recent request is to unify the visual presentation of Macros and Micronutrients across all report views (Daily, Weekly, Monthly, Yearly) to match the layout and styling of the newly created Daily Report view.
 
 **PRODUCT REQUIREMENTS:**
-- **Feature: Allergies/Warnings:**
-    - Add a section in the user profile to select allergies from a fixed list (, , , , , ).
-    - Store these allergies in the backend.
-    - Implement a simple backend mapping to associate allergens with common foods.
-    - Display a  icon next to any food name (in Daily log, Timeline, Favorites, Search results, Auto-generated meals, and the read-only Share Link) if it contains a user-selected allergen. The warning must be subtle, non-blocking, and include a tooltip (e.g., Contains: Lactose).
-- **Bug Fix (iOS Keyboard):** In the normal logged-in mode, tapping a food row's background must NEVER open the keyboard. The keyboard should only appear after an explicit tap on an Edit button. This fix must not rely on CSS workarounds.
-- **Bug Fix (Favorites Macros):** Favorite food cards must display correctly calculated calories and macros based on their default serving size, not 0.
-- **Bug Fix (Read-Only View):** The shared nutritionist link must be strictly read-only, with ZERO interactive elements like inputs or textareas in the DOM.
-- **Task (Timeline Edit):** Remove all edit/delete functionality from the Timeline view, restricting those actions to the main meal cards.
-- **Task (Empty State):** Simplify the No foods logged today empty state to be minimal and remove redundant text/buttons.
+- All features must be consistent and use a single source of truth for data to avoid discrepancies.
+- The UI/UX must be professional, clean, and intuitive, with no confusing or duplicated actions.
+- The food database must be accurate, non-duplicated, and use standardized naming conventions.
+- Food search must be intelligent, prioritizing common and relevant results.
+- All report views (Daily, Weekly, Monthly, Yearly) should have a consistent and unified UI for displaying macro and micronutrient information.
+- PDF reports, data exports, and shareable links must be comprehensive and include all relevant nutritional data.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The Nutripilot application is a full-featured nutrition tracker. All user-requested features and bug fixes from this session have been successfully implemented and verified.
-- **Allergy Warnings:** The feature is fully integrated. Users can select allergies in their profile, and  warnings appear consistently next to relevant food items across all app views, including search results and the read-only share link.
-- **iOS Keyboard Bug:** The critical iOS Safari bug has been resolved. Food entry rows are no longer interactive, and the keyboard only appears after an explicit click on the Edit button. This was achieved by ensuring input elements are only mounted to the DOM when editing is active.
-- **Favorites Macros:** The bug is fixed. The backend now calculates macros for favorite foods based on their default serving size, and the frontend displays the correct, non-zero values.
-- **Read-Only View:** The share link is now strictly display-only, with all interactive input elements removed from the DOM to prevent any keyboard interactions.
-- **UI Refinements:** The Timeline is now display-only, and the main empty state has been simplified as requested.
+The application is a full-stack React and FastAPI platform with a MongoDB database. It is feature-rich, including:
+- **Core Functionality:** User authentication, food logging, and macro/micronutrient tracking.
+- **Reporting & Data:** Comprehensive reporting for Daily, Weekly, Monthly, and Yearly periods. PDF/CSV/JSON export capabilities and a read-only share link.
+- **Professional Features:** A nutrient targets system (macros & micros) with status display (Low/OK/High), and a Nutritionist Notes feature for daily entries.
+- **Database & Search:** A curated food database with a robust, unified search engine that handles synonyms, typos, and prioritization.
+- **UI:** A polished UI with a main dashboard ( view), dedicated report views, and a profile section. The monolithic  contains most of the components and logic.
 
 **Last working item**:
-- **Last item agent was working:** The agent was re-verifying the Favorites card macro calculation logic. The user had previously confirmed the fix but re-stated the requirement, prompting a final check. The agent confirmed both backend calculations and frontend display are correct.
-- **Status:** USER VERIFICATION PENDING
-- **Agent Testing Done:** Y
-- **Which testing method agent to use?** Manual testing by curl / screenshot tool. The next agent should check the  endpoint to see the calculated data and take a screenshot of the Favorites page in the UI to confirm the values are displayed correctly.
-- **User Testing Done:** Y
+- **Last item agent was working:** The agent was refactoring the report views to unify the UI for macro and micronutrient sections, as requested by the user. It was using the  as a template and applying the same structure and styling to , , and  (for Monthly reports). The agent had just performed an incomplete  operation on , which resulted in duplicated code.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** Frontend testing agent. After fixing the code, the agent needs to verify that all four report views (Daily, Weekly, Monthly, Yearly) render correctly and display the macro/micronutrient sections with a consistent layout.
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1:** Inefficient Consistency Summary calculation (P1)
-- **Issue 2:** Recurring CSS hot reload/caching problem (P2)
+- **Issue 1:** Finish UI unification for all report views (P0)
+- **Issue 2:** Inefficient Consistency Summary calculation on the Daily view (P1)
+- **Issue 3:** Recurring CSS hot reload/caching problem (P2)
 
 **Issues Detail:**
 - **Issue 1:**
-    - **Attempted fixes:** None.
+    - **Description:** The last edit to  was incomplete and introduced duplicated/broken code ( component). The UI unification work is unfinished across , , and .
+    - **Attempted fixes:** The agent started replacing the old macro/micronutrient display components in the report files but made an error during the  on .
     - **Next debug checklist:**
-        1. Refactor the  function in .
-        2. Create a new single backend endpoint (e.g., ) that takes a start date and returns the count of logged days for that week.
-        3. Update the frontend to call this new, efficient endpoint.
-    - **Why fix this issue and what will be achieved with the fix?** The current implementation makes 7 API calls on every Daily view load. Fixing this will reduce it to 1, significantly improving app performance and reducing backend load.
+        1.  View  to identify and remove the duplicated  component and fix any other syntax errors from the last incomplete edit.
+        2.  Systematically refactor ,  (Monthly), and  to use the same components and styling for Macro and Micronutrient sections as found in .
+        3.  Ensure data is passed correctly (e.g.,  vs ) and helper functions like  are available or ported.
+    - **Why fix this issue and what will be achieved with the fix?** To achieve a consistent, professional user experience across all report types, as requested by the user.
+    - **Status:** IN PROGRESS
+    - **Is recurring issue?** N
+    - **Should Test frontend/backend/both after fix?** Frontend
+    - **Blocked on other issue:** None
+- **Issue 2:**
+    - **Description:** The Consistency Summary on the Daily view makes 7 separate API calls, causing performance issues.
+    - **Next debug checklist:** Refactor  in  to call a new, single backend endpoint ().
+    - **Why fix this issue and what will be achieved with the fix?** To significantly improve app performance on the Daily view and reduce backend load.
     - **Status:** NOT STARTED
     - **Is recurring issue?** N
     - **Should Test frontend/backend/both after fix?** Both
-    - **Blocked on other issue:** None
-- **Issue 2:**
-    - **Attempted fixes:** A workaround using inline styles was previously implemented. The root cause has not been addressed.
-    - **Next debug checklist:** Investigate the frontend build configuration (, ) for caching or hot-reloading settings that prevent CSS file changes from being applied without a full service restart.
-    - **Why fix this issue and what will be achieved with the fix?** This is a developer experience issue that slows down UI development and leads to bad practices like inline styles.
+- **Issue 3:**
+    - **Description:** CSS changes do not apply reliably without a full service restart, indicating a caching or hot-reload configuration issue.
+    - **Next debug checklist:** Investigate the frontend build configuration ( if it exists) or other Webpack settings.
+    - **Why fix this issue and what will be achieved with the fix?** To improve developer experience and streamline frontend changes.
     - **Status:** NOT STARTED
     - **Is recurring issue?** Y
     - **Should Test frontend/backend/both after fix?** Frontend
-    - **Blocked on other issue:** None
 
 **In progress Task List**:
-- None.
+- **Task 1:** Unify Report UI Presentation
+    - **Where to resume:** The task was left in a broken state. Resume by fixing the file , which has duplicated code from the last  operation. After fixing it, continue applying the consistent UI components from  to  and .
+    - **What will be achieved with this?** A visually consistent and professional look across all report types (Daily, Weekly, Monthly, Yearly).
+    - **Status:** IN PROGRESS
+    - **Should Test frontend/backend/both after fix?** Frontend
+    - **Blocked on something:** None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - **P1:** Implement Forgot Password Backend Emailing: Replace the current  mock with a real email-sending implementation (Resend integration was mentioned).
+    - **P1:** Implement Forgot Password Backend Emailing: Replace the current  mock in  with a real email-sending integration (e.g., Resend).
 - **Future Tasks:**
-    - **P0:** Refactor Monolithic Frontend (): This file is critically bloated and fragile. It urgently needs to be broken down into smaller, manageable components, hooks, and views.
-    - **P1:** Refactor Monolithic Backend (): This file is similarly bloated and should be modularized into separate FastAPI routers for better maintainability and scalability.
-    - **P2:** Integrate AI Daily Analysis: The backend endpoint  is complete but is not yet used by the frontend.
-    - **P3:** Connect Real Stripe Keys: The Stripe integration is in demo mode and needs to be connected to live keys for production use.
-    - **P4:** End-to-End Google OAuth Verification: Conduct a full test of the Google sign-up and onboarding flow to ensure it's seamless.
+    - **P0:** Refactor Monolithic Frontend (): Break the critical  file into smaller, manageable components, hooks, and views.
+    - **P1:** Refactor Monolithic Backend (): Modularize the backend into separate FastAPI routers for better maintainability.
+    - **P2:** Integrate AI Daily Analysis: Connect the existing  backend endpoint to the frontend.
+    - **P3:** Connect Real Stripe Keys: Switch the Stripe integration from demo mode to production.
+    - **P4:** End-to-End Google OAuth Verification: Perform a full test of the Google sign-up and onboarding flow.
 
 **Completed work in this session**
-- **Feature: Allergies / Allergen Warnings:** Successfully implemented the end-to-end feature. This includes the profile UI for selecting allergies, backend storage, a food-allergen mapping, and displaying  warnings consistently across the Daily log, Timeline, Favorites, Search Results, and Share Link views.
-- **Bug Fix: iOS Safari Keyboard Focus:** Resolved a critical and persistent bug where tapping food rows would unintentionally open the keyboard. The fix ensures input elements are unmounted from the DOM until an explicit Edit action is taken.
-- **Bug Fix: Favorites Macros Display:** Fixed a data logic bug where Favorites cards showed 0 for macros. The backend now correctly calculates macros based on the default serving size.
-- **Bug Fix: Read-Only View Interactivity:** Ensured the read-only share link is strictly non-interactive by removing all input elements from its DOM.
-- **Task: Timeline Display-Only:** Removed edit/delete actions from the Timeline view to make it a pure display component.
-- **Task: Simplified Empty State:** Refined the No foods logged today UI to be more minimal and less redundant.
+- **Food Database & Search Overhaul (COMPLETED):**
+  - Investigated and fixed a major search bug where queries returned incorrect, unprioritized results.
+  - Corrected the search logic in  to use  instead of  for multiple keywords, and to handle state keywords (raw/cooked) correctly.
+  - Made the  endpoint robust by accepting both  and  parameters to resolve a frontend-backend mismatch.
+- **Professional Nutrient Targets (COMPLETED):**
+  - Implemented a new data model and API endpoints for setting and retrieving user-specific macro and micronutrient targets.
+  - Integrated target display and status (Low/OK/High) into the  view, all report views, and the Profile settings page.
+- **Daily PDF Export (COMPLETED):**
+  - Created a new  function in  and extended the  endpoint to support daily exports.
+- **Nutritionist Notes Feature (COMPLETED):**
+  - Added a new model and API endpoints for creating/editing daily Nutritionist Notes.
+  - Integrated a UI card for displaying and editing the note on the  view and a read-only version on the public share link page.
+- **Nutrient Classification Fix (COMPLETED):**
+  - Corrected the backend logic in  to prevent Fiber and Protein from being incorrectly included in the micronutrient summary for yearly reports.
+- **Daily Report View (COMPLETED):**
+  - Created a new  component and integrated it into the main  dropdown, providing a dedicated page for daily summaries.
+- **Centralized PDF Export UI (COMPLETED):**
+  - Removed the direct PDF export button from the  and added a Daily option to the main  page for a consistent user workflow.
 
 **Earlier issues found/mentioned but not fixed**
 - Covered in **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
-- None.
+- **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
+- **Recurrence count:** 3+
+- **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Conditional Mounting vs. Conditional Rendering:** The final, successful fix for the iOS keyboard bug relied on conditionally *mounting* the input component in the DOM (), rather than just hiding it with CSS. This is a critical pattern for avoiding unintended mobile browser behaviors.
-- **Defensive Event Handling:** Using React's  and  to intercept and stop unwanted bubbling events was key to preventing focus on non-interactive elements.
-- **Backend Data Hydration:** The fix for the Favorites bug involved moving logic to the backend. The API now hydrates the stored favorite items with calculated macros before sending the data to the client, ensuring the frontend has ready-to-display data.
-- **Propagating State for UI Warnings:** The allergy feature works by passing the  array as a prop down to any component that renders food items, allowing for a consistent, reusable check.
+- **Monolithic Architecture:** The project continues to rely on two massive monolithic files ( and ), which are the primary source of technical debt.
+- **Backend Search Logic:** The search functionality in  was significantly refactored to use  logic for multi-word queries and to correctly filter by food state (e.g., raw, cooked).
+- **Component-based UI Refactoring:** The current task involves creating consistent, reusable UI patterns for report sections, starting with the macro and micronutrient displays.
+- **Dynamic PDF Generation:** The backend uses the  library to generate different types of PDF reports on the fly based on user data.
 
 **key DB schema**
-- **:** (Updated) The  object within the user document now contains an  field.
-- **:** (Updated) Documents now include an  field, populated when the food is logged.
-- **:** The schema is unchanged, but the  endpoint now returns fully calculated macro data.
+- ****: 
+- ****: 
+- ****: Extended with 
+- ****:  (New Collection)
+- ****: Stores pre-calculated data for reports.
 
 **changes in tech stack**
 - None.
 
 **All files of reference**
-- : **Critically Modified.** Added allergen mapping, updated endpoints for favorites () and diary entries () to include allergen data, added a new endpoint for updating allergies (), and updated the public share endpoint to include user allergy info.
-- : **Critically Modified.** Implemented the robust iOS keyboard bug fix, added the Allergies UI to the profile, integrated allergen warnings into the Daily log, Timeline, and Favorites views, and fixed the Favorites macro display logic.
-- : Modified to accept a  prop and display allergen warnings in search results.
-- : Minor additions to support the iOS tap-highlight fix.
+- : All backend logic; updated for targets, notes, daily PDFs, and search fixes.
+- : Main frontend file; updated for new report routing and the export data page.
+- : The new daily report component and the template for the current refactoring task.
+- : Target file for UI refactoring.
+- : Target file for UI refactoring.
+- : Target file for UI refactoring (monthly reports); currently in a broken state.
+- : Tracks high-level requirements and completed tasks.
 
 **Areas that need refactoring**:
-- **CRITICAL: Monolithic Frontend ():** The file's technical debt is at an extreme level and it is a major liability for future development. It must be broken down.
-- **CRITICAL: Monolithic Backend ():** Also critically bloated and needs to be modularized into FastAPI routers.
-- **INEFFICIENT:  in :** This function still makes 7 API calls and should be refactored into a single backend endpoint.
+- **CRITICAL:**  and  remain the top refactoring priorities due to their monolithic nature.
+- **Reports Views:** The current task is to refactor , , and  to share common components with  for UI consistency.
 
 **key api endpoints**
-- **PUT **: (New) Updates the user's list of selected allergies.
-- **GET **: **Updated.** Now returns fully calculated macros and the food's  array.
-- **POST **: **Updated.** The created document now includes the food's .
-- **GET **: **Updated.** The response now includes  to enable warnings in the read-only view.
+- : Unified food search endpoint (accepts  or ).
+- : Endpoint for all PDF reports.
+- : Endpoints for managing nutrient targets.
+- : Endpoints for managing nutritionist notes.
+- : Returns daily diary data, including nutritionist notes.
 
 **Critical Info for New Agent**
-- **iOS Bug Fix Pattern:** The most critical bug (iOS keyboard focus) was solved by ensuring input elements are completely **unmounted** from the DOM, not just hidden with CSS, until an explicit Edit click. This pattern must be followed for any similar UI interactivity issues on mobile.
-- **Allergy Feature Pattern:** The allergy warning system provides a good example of how to propagate user-specific settings () as props to conditionally render UI elements across multiple, disparate components.
-- **Monoliths are at Breaking Point:** Be extremely cautious when editing  and . They are critically oversized and fragile. The highest priority after stabilizing current features should be to plan and execute their refactoring.
+- **Your immediate priority is to fix the broken state of the code.** The last operation on  was an incomplete  that duplicated code. You must fix this file first before continuing the UI unification task.
+- The user has a very high standard for UI consistency. The goal of the current task is to make all four report views look identical in their macro/micro sections. Use  as the source of truth for styling and structure.
+- The P0 task from the initial handoff summary (database cleanup) was a false lead. The database was already clean. The agent correctly pivoted to fixing a critical search bug it discovered during testing. This highlights the importance of verification before acting.
 
 **documents and test reports created in this job**
-- None.
+-  (updated multiple times)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (LATEST):** Re-iterated requirements for the Favorites card macro calculation fix. (Status: Fix is implemented and confirmed, user is likely doing a final check).
-2.  **User:** Confirmed the allergen warning on Favorites cards is correct.
-3.  **User:** Requested allergen warnings on Favorites cards.
-4.  **User:** Confirmed the empty state simplification is correct.
-5.  **User:** Requested simplification of the No foods logged today empty state.
-6.  **User:** Confirmed the bug fix for Favorites macros is correct.
-7.  **User:** Reported a bug where Favorites cards show 0 macros.
-8.  **User:** Confirmed the Allergies feature is working as intended.
-9.  **User:** Requested the Allergies / Allergen Warnings feature.
-10. **User:** Confirmed the Timeline Display-Only change is correct.
+1. **User (LATEST):** Unify the UI of all report views (Daily, Weekly, etc.). (Status: In Progress)
+2. **User:** Move the Daily PDF export option to the main Export Data page. (Status: Completed)
+3. **User:** Create a dedicated Daily Report page. (Status: Completed)
+4. **User:** Fix nutrient classification globally (don't show Protein/Fiber as micros). (Status: Completed)
+5. **User:** Add a Nutritionist Notes feature. (Status: Completed)
+6. **User:** Add a Daily PDF Export feature. (Status: Completed)
+7. **User:** Add a Professional Targets feature (macros/micros with status). (Status: Completed)
+8. **User:** *Implicit task from agent's discovery*: Fix major search prioritization bug. (Status: Completed)
+9. **User:** *Implicit task from agent's discovery*: Fix frontend/backend search parameter mismatch. (Status: Completed)
+10. **User:** Proceed with the top priority task (database cleanup). (Status: Completed - found to be unnecessary, pivoted to search fix)
 
 **Project Health Check:**
-- **Broken:** None.
+- **Broken:**
+    -  contains syntax errors/duplicated code from an incomplete refactoring attempt.
 - **Mocked:**
-    - Reset Password Email (logs to console).
+    - Reset Password Emailing (logs to console).
     - Stripe Payments (uses demo mode).
 - **At-Risk:**
-    - : **CRITICAL**. Technical debt is at an unsustainable level.
-    - : **CRITICAL**. Technical debt is at an unsustainable level.
+    - : **CRITICAL**. High technical debt, difficult to maintain.
+    - : **CRITICAL**. High technical debt, difficult to maintain.
 
 **3rd Party Integrations**
-- **OpenAI:** Powers the AI food analysis feature. Uses **Emergent LLM Key**.
-- **Open Food Facts API:** Used for barcode lookup. No key required.
-- **Stripe:** For Pro subscriptions. Requires user-provided API keys.
-- **Resend:** Intended for sending reset emails (not yet implemented). Requires a user-provided API key.
+- **OpenAI:** Used for AI meal generation. Uses **Emergent LLM Key**.
+- **Stripe:** For subscriptions (currently in demo mode). Requires User API Key.
 - **Emergent-managed Google Auth:** For social login.
-- **@zxing/browser:** Frontend library for the barcode scanner.
-- **slowapi:** Backend library for API rate limiting.
-- **reportlab:** Backend library for PDF generation.
+- **reportlab:** Python library for backend PDF generation.
 
 **Testing status**
 - **Testing agent used after significant changes:** NO
 - **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None.
-- **Known regressions:** None.
+- **Test files created:** None
+- **Known regressions:** None in this session.
 
 **Credentials to test flow:**
 - **Pro User:**  / 
 - **Non-Pro User:**  / 
 
 **What agent forgot to execute**
-- The agent successfully implemented all direct user requests from this session. The long-term technical debt items (refactoring monoliths, fixing inefficient API calls) remain pending, which is expected as they were not the immediate priority.</analysis>
+The agent did not forget to execute a task, but it left the last task () in an incomplete and broken state. The file  needs immediate repair before proceeding.</analysis>
