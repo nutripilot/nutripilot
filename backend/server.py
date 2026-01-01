@@ -5294,32 +5294,22 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         "days_with_data": days_with_micro_data
     }
     
-    # Simplified micro assessment (fiber-focused since we track it)
+    # Simplified micro assessment - ONLY true micronutrients (no fiber/protein)
     micro_summary = {
-        "avg_fiber_g": avg_fiber,
-        "fiber_target_g": fiber_target,
-        "fiber_status": "good" if avg_fiber >= fiber_target * 0.8 else "low",
         "micronutrient_averages": micronutrient_averages,
         "top_low": [],
         "top_good": [],
         "insights": []
     }
     
-    # Determine micro status based on available data
-    if avg_fiber < fiber_target * 0.6:
-        micro_summary["top_low"].append({"nutrient": "Fiber", "avg": avg_fiber, "target": fiber_target, "pct": round(avg_fiber/fiber_target*100)})
-    if avg_protein < protein_target * 0.8:
-        micro_summary["top_low"].append({"nutrient": "Protein", "avg": avg_protein, "target": protein_target, "pct": round(avg_protein/protein_target*100)})
+    # Note: Fiber and Protein are macros, handled separately in macro_balance section
+    # This section is for true micronutrients only
     
-    if avg_fiber >= fiber_target * 0.9:
-        micro_summary["top_good"].append({"nutrient": "Fiber", "avg": avg_fiber, "target": fiber_target, "pct": round(avg_fiber/fiber_target*100)})
-    if avg_protein >= protein_target * 0.9:
-        micro_summary["top_good"].append({"nutrient": "Protein", "avg": avg_protein, "target": protein_target, "pct": round(avg_protein/protein_target*100)})
-    
+    # Add fiber insight to macro section instead (not micro)
     if avg_fiber < fiber_target * 0.7 and days_logged > 5:
-        micro_summary["insights"].append(f"Fiber intake at {avg_fiber}g is below target. Add more vegetables and whole grains.")
+        micro_summary["insights"].append(f"Note: Fiber intake at {avg_fiber}g is below target. Add more vegetables and whole grains.")
     elif avg_fiber >= fiber_target:
-        micro_summary["insights"].append("Fiber intake on target. Good for digestion!")
+        micro_summary["insights"].append("Note: Fiber intake on target. Good for digestion!")
     
     # ========== SECTION 6: PATTERN DETECTION (Deterministic) ==========
     patterns = {
