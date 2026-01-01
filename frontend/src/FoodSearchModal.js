@@ -98,6 +98,8 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       protein: selectedFood.protein_per_100g * ratio,
       carbs: selectedFood.carbs_per_100g * ratio,
       fats: selectedFood.fats_per_100g * ratio,
+      // Fiber (calculated from per_100g value if available)
+      fiber: selectedFood.fiber_per_100g ? selectedFood.fiber_per_100g * ratio : 0,
       // Micronutrients (calculated from per_100g values if available)
       sodium: selectedFood.sodium_per_100g ? selectedFood.sodium_per_100g * ratio : null,
       potassium: selectedFood.potassium_per_100g ? selectedFood.potassium_per_100g * ratio : null,
