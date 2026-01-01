@@ -6423,17 +6423,19 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
     total_protein = 0
     total_carbs = 0
     total_fats = 0
+    total_fiber = 0
     protein_targets = []
     
     for snap in monthly_snapshots:
         macro = snap.get("macro_balance", {})
-        total_protein += macro.get("avg_protein_g", 0)
-        total_carbs += macro.get("avg_carbs_g", 0)
-        total_fats += macro.get("avg_fats_g", 0)
+        total_protein += macro.get("avg_protein_g", macro.get("avg_protein", 0))
+        total_carbs += macro.get("avg_carbs_g", macro.get("avg_carbs", 0))
+        total_fats += macro.get("avg_fats_g", macro.get("avg_fats", 0))
+        total_fiber += macro.get("avg_fiber_g", 0)
         
-        protein_target = macro.get("protein_target_g", 150)
-        avg_protein = macro.get("avg_protein_g", 0)
-        if avg_protein < protein_target * 0.8:
+        protein_target = macro.get("protein_target_g", macro.get("protein_target", 150))
+        avg_protein_snap = macro.get("avg_protein_g", macro.get("avg_protein", 0))
+        if avg_protein_snap < protein_target * 0.8:
             protein_targets.append("low")
         else:
             protein_targets.append("ok")
@@ -6441,6 +6443,7 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
     avg_protein = round(total_protein / months_count, 1) if months_count else 0
     avg_carbs = round(total_carbs / months_count, 1) if months_count else 0
     avg_fats = round(total_fats / months_count, 1) if months_count else 0
+    avg_fiber = round(total_fiber / months_count, 1) if months_count else 0
     
     # Calculate percentages
     total_cal = (avg_protein * 4) + (avg_carbs * 4) + (avg_fats * 9)
