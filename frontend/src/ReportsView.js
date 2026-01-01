@@ -52,61 +52,40 @@ const InsightList = ({ insights }) => {
   );
 };
 
-const ProgressBar = ({ value, max, color, label }) => {
-  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-  return (
-    <div style={{ marginBottom: '12px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{label}</span>
-        <span style={{ fontSize: '13px', fontWeight: '500' }}>{value}g / {max}g</span>
-      </div>
-      <div style={{ height: '8px', backgroundColor: '#e5e7eb', borderRadius: '4px', overflow: 'hidden' }}>
-        <div style={{ 
-          width: `${pct}%`, 
-          height: '100%', 
-          backgroundColor: color,
-          borderRadius: '4px',
-          transition: 'width 0.3s ease'
-        }} />
-      </div>
-    </div>
-  );
+// Helper: Get target status (same as Daily)
+const getTargetStatus = (intake, target) => {
+  if (!target || target === 0) return null;
+  const percent = (intake / target) * 100;
+  if (percent < 80) return { label: 'Low', color: '#f59e0b' };
+  if (percent > 120) return { label: 'High', color: '#ef4444' };
+  return { label: 'OK', color: '#22c55e' };
 };
 
-const MacroPieChart = ({ protein, carbs, fats }) => {
-  const total = protein + carbs + fats;
-  if (total === 0) return null;
-  
-  const proteinPct = (protein / total) * 100;
-  const carbsPct = (carbs / total) * 100;
-  const fatsPct = (fats / total) * 100;
-  
+// Macro row component (same as Daily)
+const MacroRow = ({ label, value, unit, target, icon }) => {
+  const status = getTargetStatus(value, target);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-      <div style={{
-        width: '80px',
-        height: '80px',
-        borderRadius: '50%',
-        background: `conic-gradient(
-          #3b82f6 0% ${proteinPct}%,
-          #22c55e ${proteinPct}% ${proteinPct + carbsPct}%,
-          #f59e0b ${proteinPct + carbsPct}% 100%
-        )`
-      }} />
-      <div style={{ fontSize: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-          <div style={{ width: '10px', height: '10px', backgroundColor: '#3b82f6', borderRadius: '2px' }} />
-          <span>Protein {Math.round(proteinPct)}%</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-          <div style={{ width: '10px', height: '10px', backgroundColor: '#22c55e', borderRadius: '2px' }} />
-          <span>Carbs {Math.round(carbsPct)}%</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ width: '10px', height: '10px', backgroundColor: '#f59e0b', borderRadius: '2px' }} />
-          <span>Fats {Math.round(fatsPct)}%</span>
-        </div>
-      </div>
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 0',
+      borderBottom: '1px solid #f3f4f6'
+    }}>
+      <span style={{ fontSize: '14px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <span>{icon}</span> {label}
+      </span>
+      <span style={{ fontSize: '14px', fontWeight: '500' }}>
+        {Math.round(value)}{unit}
+        {target && (
+          <span style={{ color: 'var(--text-muted)', fontWeight: '400' }}> / {Math.round(target)}{unit}</span>
+        )}
+        {status && (
+          <span style={{ marginLeft: '8px', color: status.color, fontWeight: '500', fontSize: '12px' }}>
+            {status.label}
+          </span>
+        )}
+      </span>
     </div>
   );
 };
