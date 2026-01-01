@@ -6463,6 +6463,7 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "avg_protein_g": avg_protein,
         "avg_carbs_g": avg_carbs,
         "avg_fats_g": avg_fats,
+        "avg_fiber_g": avg_fiber,
         "protein_pct": protein_pct,
         "carbs_pct": carbs_pct,
         "fats_pct": fats_pct,
