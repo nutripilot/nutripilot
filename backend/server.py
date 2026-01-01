@@ -5059,8 +5059,9 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
         avg_protein = round(sum(d["protein"] for d in daily_data.values()) / days_logged, 1)
         avg_carbs = round(sum(d["carbs"] for d in daily_data.values()) / days_logged, 1)
         avg_fats = round(sum(d["fats"] for d in daily_data.values()) / days_logged, 1)
+        avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1)
     else:
-        avg_calories = avg_protein = avg_carbs = avg_fats = 0
+        avg_calories = avg_protein = avg_carbs = avg_fats = avg_fiber = 0
     
     calorie_diff = avg_calories - calorie_target
     calorie_diff_pct = round((calorie_diff / calorie_target) * 100, 1) if calorie_target else 0
@@ -5683,8 +5684,9 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         avg_protein = round(sum(d["protein"] for d in daily_data.values()) / days_logged, 1)
         avg_carbs = round(sum(d["carbs"] for d in daily_data.values()) / days_logged, 1)
         avg_fats = round(sum(d["fats"] for d in daily_data.values()) / days_logged, 1)
+        avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1)
     else:
-        avg_calories = avg_protein = avg_carbs = avg_fats = 0
+        avg_calories = avg_protein = avg_carbs = avg_fats = avg_fiber = 0
     
     overview = {
         "week_label": week_label,
