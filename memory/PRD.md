@@ -136,6 +136,12 @@ Tracked micronutrients:
   - Date picker to select any day
   - PDF export via existing /api/export/pdf?type=daily endpoint
   - Clean, clinical, single-day snapshot format
+- ✅ **Unified Reports UI** (completed Jan 1, 2026)
+  - All report views (Daily, Weekly, Monthly, Yearly) now use consistent MacroRow component for Macros section
+  - Unified styling: icon + label + value + target + status (Low/OK/High)
+  - Micronutrients sections use consistent collapsible grid layout with icons, values, %DV, and status indicators
+  - Monthly MacroBalanceSection refactored from ProgressBar to MacroRow components
+  - Added fiber target to Yearly report effectiveTargets
 
 ## Known Issues / Tech Debt
 
