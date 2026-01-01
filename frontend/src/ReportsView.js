@@ -277,95 +277,57 @@ const WeightProgressSection = ({ data, unitsSystem, bmi, bodyFat }) => {
   );
 };
 
-const MacroBalanceSection = ({ data }) => (
-  <Card title="🥗 Macro Balance">
-    <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
-      <div style={{ flex: 1, minWidth: '200px' }}>
-        <ProgressBar 
-          value={Math.round(data.avg_protein_g)} 
-          max={data.protein_target_g} 
-          color="#3b82f6" 
-          label="Protein"
-        />
-        <ProgressBar 
-          value={Math.round(data.avg_carbs_g)} 
-          max={data.carbs_target_g} 
-          color="#22c55e" 
-          label="Carbs"
-        />
-        <ProgressBar 
-          value={Math.round(data.avg_fats_g)} 
-          max={data.fats_target_g} 
-          color="#f59e0b" 
-          label="Fats"
-        />
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <MacroPieChart 
-          protein={data.avg_protein_g * 4}
-          carbs={data.avg_carbs_g * 4}
-          fats={data.avg_fats_g * 9}
-        />
-      </div>
-    </div>
+const MacroBalanceSection = ({ data, targetsEnabled = false }) => (
+  <Card title="🥗 Macros (Daily Average)">
+    <MacroRow label="Protein" value={data.avg_protein_g} unit="g" target={targetsEnabled ? data.protein_target_g : null} icon="💪" />
+    <MacroRow label="Carbohydrates" value={data.avg_carbs_g} unit="g" target={targetsEnabled ? data.carbs_target_g : null} icon="🌾" />
+    <MacroRow label="Fats" value={data.avg_fats_g} unit="g" target={targetsEnabled ? data.fats_target_g : null} icon="🥑" />
+    <MacroRow label="Fiber" value={data.avg_fiber_g || 0} unit="g" target={targetsEnabled ? data.fiber_target_g : null} icon="🌿" />
     <InsightList insights={data.insights} />
   </Card>
 );
 
-const MicroSummarySection = ({ data }) => (
-  <Card title="🧪 Micronutrient Summary">
-    <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-      {data.top_low && data.top_low.length > 0 && (
-        <div style={{ flex: 1, minWidth: '200px' }}>
-          <div style={{ fontSize: '13px', fontWeight: '500', color: '#ef4444', marginBottom: '8px' }}>
-            ⚠️ Below Target
-          </div>
-          {data.top_low.map((item, i) => (
-            <div key={i} style={{ 
-              padding: '8px 12px', 
-              backgroundColor: '#fef2f2', 
-              borderRadius: '6px',
-              marginBottom: '6px',
-              fontSize: '13px'
-            }}>
-              <span style={{ fontWeight: '500' }}>{item.nutrient}</span>
-              <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
-                {item.avg}g ({item.pct}% of target)
-              </span>
-            </div>
-          ))}
+// Micronutrient item component (same as Daily)
+const MicroItem = ({ micro, value, config, status }) => {
+  if (!config) return null;
+  
+  const formatted = config.unit === 'mcg' ? (value || 0).toFixed(2) : Math.round(value || 0);
+  const dvPercent = config.dv ? Math.round((value / config.dv) * 100) : null;
+  
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      padding: '8px 10px',
+      background: '#f9fafb',
+      borderRadius: '8px'
+    }}>
+      <span style={{ fontSize: '14px' }}>{config.icon}</span>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: '13px', fontWeight: '500' }}>
+          {formatted} {config.unit}
+          {status && (
+            <span style={{ marginLeft: '6px', fontSize: '10px', color: status.color, fontWeight: '500' }}>
+              {status.label}
+            </span>
+          )}
         </div>
-      )}
-      {data.top_good && data.top_good.length > 0 && (
-        <div style={{ flex: 1, minWidth: '200px' }}>
-          <div style={{ fontSize: '13px', fontWeight: '500', color: '#22c55e', marginBottom: '8px' }}>
-            ✓ On Target
-          </div>
-          {data.top_good.map((item, i) => (
-            <div key={i} style={{ 
-              padding: '8px 12px', 
-              backgroundColor: '#f0fdf4', 
-              borderRadius: '6px',
-              marginBottom: '6px',
-              fontSize: '13px'
+        <div style={{ fontSize: '11px', color: '#6b7280' }}>
+          {config.name}
+          {dvPercent !== null && (
+            <span style={{ 
+              marginLeft: '4px',
+              color: dvPercent >= 100 ? '#059669' : dvPercent >= 50 ? '#0d9488' : '#9ca3af'
             }}>
-              <span style={{ fontWeight: '500' }}>{item.nutrient}</span>
-              <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
-                {item.avg}g ({item.pct}% of target)
-              </span>
-            </div>
-          ))}
+              · {dvPercent}% DV
+            </span>
+          )}
         </div>
-      )}
-    </div>
-    {(!data.top_low || data.top_low.length === 0) && (!data.top_good || data.top_good.length === 0) && (
-      <div style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
-        Not enough data to assess micronutrients.
       </div>
-    )}
-    <InsightList insights={data.insights} />
-  </Card>
-);
+    </div>
+  );
+};
 
 // Daily Value (DV) references based on FDA guidelines
 const MICRONUTRIENT_DV = {
@@ -379,8 +341,20 @@ const MICRONUTRIENT_DV = {
   vitamin_b12: { dv: 2.4, unit: 'mcg', name: 'Vitamin B12', icon: '🔋' }
 };
 
-// Monthly Micronutrients Section (collapsible)
-const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
+// Map micronutrient keys to target keys
+const targetKeyMap = {
+  calcium: 'calcium_mg',
+  potassium: 'potassium_mg',
+  sodium: 'sodium_mg',
+  iron: 'iron_mg',
+  magnesium: 'magnesium_mg',
+  vitamin_c: 'vitamin_c_mg',
+  vitamin_d: 'vitamin_d_mcg',
+  vitamin_b12: 'vitamin_b12_mcg'
+};
+
+// Monthly Micronutrients Section (collapsible, collapsed by default - same as Weekly/Yearly)
+const MonthlyMicronutrientsSection = ({ micronutrientAverages, targetsEnabled = false, microTargets = {} }) => {
   const [expanded, setExpanded] = React.useState(false);
   
   const hasAnyData = micronutrientAverages && micronutrientAverages.days_with_data > 0;
@@ -399,13 +373,17 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
   const micronutrients = Object.entries(MICRONUTRIENT_DV).map(([key, config]) => {
     const value = micronutrientAverages?.[key];
     const dvPercent = getDVPercent(value, config.dv);
+    const targetKey = targetKeyMap[key];
+    const target = microTargets[targetKey];
+    const status = targetsEnabled && target ? getTargetStatus(value || 0, target) : null;
     return {
       key,
       ...config,
       value,
       formattedValue: formatValue(value, config.unit),
       dvPercent,
-      hasData: value !== null && value !== undefined
+      hasData: value !== null && value !== undefined,
+      status
     };
   });
   
@@ -416,11 +394,11 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
     return 0;
   });
   
-  const visibleMicros = expanded ? sortedMicros : sortedMicros.slice(0, 4);
-  const hasMore = sortedMicros.length > 4;
+  const visibleMicros = expanded ? sortedMicros : sortedMicros.slice(0, 8);
+  const hasMore = sortedMicros.length > 8;
   
   return (
-    <div style={{
+    <div data-testid="monthly-report-micronutrients-section" style={{
       background: 'white',
       borderRadius: '12px',
       padding: '16px 20px',
@@ -433,10 +411,11 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          marginBottom: expanded || hasAnyData ? '12px' : '0',
+          marginBottom: expanded ? '12px' : '0',
           cursor: 'pointer'
         }}
         onClick={() => setExpanded(!expanded)}
+        data-testid="monthly-report-micronutrients-toggle"
       >
         <h3 style={{ 
           margin: 0, 
@@ -495,7 +474,7 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
               </p>
               <div style={{ 
                 display: 'grid', 
-                gridTemplateColumns: 'repeat(2, 1fr)', 
+                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', 
                 gap: '8px' 
               }}>
                 {visibleMicros.map(micro => (
@@ -518,6 +497,16 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
                         color: micro.hasData ? 'var(--text-primary, #1f2937)' : '#9ca3af'
                       }}>
                         {micro.formattedValue}
+                        {micro.status && (
+                          <span style={{ 
+                            marginLeft: '6px', 
+                            fontSize: '10px', 
+                            fontWeight: '500',
+                            color: micro.status.color
+                          }}>
+                            {micro.status.label}
+                          </span>
+                        )}
                       </div>
                       <div style={{ 
                         fontSize: '11px', 
@@ -543,7 +532,7 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
               
               {hasMore && (
                 <button
-                  onClick={(e) => { e.stopPropagation(); setExpanded(true); }}
+                  onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -553,11 +542,11 @@ const MonthlyMicronutrientsSection = ({ micronutrientAverages }) => {
                     cursor: 'pointer',
                     padding: '8px 0 0 0',
                     width: '100%',
-                    textAlign: 'center',
-                    display: visibleMicros.length < sortedMicros.length ? 'block' : 'none'
+                    textAlign: 'center'
                   }}
+                  data-testid="monthly-report-micronutrients-show-toggle"
                 >
-                  Show all
+                  {visibleMicros.length < sortedMicros.length ? 'Show more' : 'Show less'}
                 </button>
               )}
               
