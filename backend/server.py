@@ -5246,13 +5246,18 @@ async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict
     carbs_pct = round((avg_carbs * 4 / avg_calories) * 100, 1) if avg_calories else 0
     fats_pct = round((avg_fats * 9 / avg_calories) * 100, 1) if avg_calories else 0
     
+    # Calculate average fiber
+    avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
+    
     macro_balance = {
         "avg_protein_g": avg_protein,
         "avg_carbs_g": avg_carbs,
         "avg_fats_g": avg_fats,
+        "avg_fiber_g": avg_fiber,
         "protein_target_g": protein_target,
         "carbs_target_g": carb_target,
         "fats_target_g": fat_target,
+        "fiber_target_g": fiber_target,
         "protein_pct": protein_pct,
         "carbs_pct": carbs_pct,
         "fats_pct": fats_pct,
