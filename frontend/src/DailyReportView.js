@@ -388,7 +388,7 @@ export function DailyReportView({ token, user, setCurrentView }) {
           </Card>
           
           {/* BMI */}
-          {reportData.bmi && (
+          {reportData.bmi && typeof reportData.bmi === 'number' && (
             <Card title="📏 Body Metrics">
               <div style={{ fontSize: '14px' }}>
                 <strong>BMI:</strong> {reportData.bmi.toFixed(1)} ({getBmiCategory(reportData.bmi)})
