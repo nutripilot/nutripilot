@@ -7651,7 +7651,8 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   const [csvLoading, setCsvLoading] = useState(false);
   
   // PDF Export state
-  const [pdfType, setPdfType] = useState('monthly');
+  const [pdfType, setPdfType] = useState('daily');
+  const [pdfDate, setPdfDate] = useState(new Date().toISOString().split('T')[0]);
   const [pdfWeekStart, setPdfWeekStart] = useState('');
   const [pdfMonth, setPdfMonth] = useState('');
   const [pdfYear, setPdfYear] = useState(new Date().getFullYear());
