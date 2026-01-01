@@ -725,11 +725,24 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
             fiber: user?.targets_settings?.macro_targets?.fiber_g || user?.profile?.daily_fiber_target
           }}
         />
-        <YearlyMicronutrientsSection 
-          micronutrientAverages={report.micronutrient_averages} 
-          targetsEnabled={user?.targets_settings?.targets_enabled}
-          microTargets={user?.targets_settings?.micro_targets}
-        />
+        
+        {/* Micronutrients - same layout as Daily */}
+        <Card title="💊 Micronutrients">
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', 
+            gap: '8px' 
+          }}>
+            {Object.keys(MICRONUTRIENT_DV).map(key => (
+              <MicroItem 
+                key={key} 
+                micro={key} 
+                value={report.micronutrient_averages?.[key] || 0} 
+              />
+            ))}
+          </div>
+        </Card>
+        
         <PatternsSection patterns={report.patterns} />
         <RecommendationsSection recommendations={report.recommendations} />
         
