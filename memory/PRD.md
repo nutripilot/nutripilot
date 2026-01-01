@@ -130,6 +130,12 @@ Tracked micronutrients:
   - Fiber treated as macro, shown only in Macro Summary and Daily Targets
   - Fixed yearly report micro_summary to not include Fiber/Protein in top_low/top_good lists
   - Applied consistently across Daily, Weekly, Monthly, Yearly views and PDF exports
+- ✅ **Daily Report View** (completed Jan 1, 2026)
+  - Added "Daily" option to Reports dropdown menu
+  - Daily Report shows: Overview (calories/target, foods logged), Macros with targets/status, Micronutrients with %DV, BMI, Nutritionist Note
+  - Date picker to select any day
+  - PDF export via existing /api/export/pdf?type=daily endpoint
+  - Clean, clinical, single-day snapshot format
 
 ## Known Issues / Tech Debt
 
