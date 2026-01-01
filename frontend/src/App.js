@@ -7767,7 +7767,14 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     try {
       let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
       
-      if (pdfType === 'weekly') {
+      if (pdfType === 'daily') {
+        if (!pdfDate) {
+          toast.error('Please select a date');
+          setPdfLoading(false);
+          return;
+        }
+        url += `&date=${pdfDate}`;
+      } else if (pdfType === 'weekly') {
         if (!pdfWeekStart) {
           toast.error('Please select a week');
           setPdfLoading(false);
@@ -7801,7 +7808,8 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         a.href = downloadUrl;
         
         let filename = 'nutripilot_report.pdf';
-        if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
+        if (pdfType === 'daily') filename = `nutripilot_daily_${pdfDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
         else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
         else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
         
@@ -7812,7 +7820,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         document.body.removeChild(a);
         toast.success('PDF downloaded successfully!');
       } else if (response.status === 404) {
-        toast.error('Report not generated yet. Please generate the report first.');
+        toast.error(pdfType === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
       } else {
         const data = await response.json();
         toast.error(data.detail || 'Failed to download PDF');
