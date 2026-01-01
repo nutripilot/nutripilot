@@ -6219,6 +6219,68 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
+            
+            {/* Nutritionist Note Card */}
+            <div style={{
+              background: 'var(--bg-secondary, #f0fdf4)',
+              borderRadius: '10px',
+              padding: '14px 16px',
+              marginTop: '16px',
+              border: '1px solid #bbf7d0'
+            }}>
+              <div style={{ 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center',
+                marginBottom: nutritionistNote?.note_text ? '8px' : '0'
+              }}>
+                <span style={{ 
+                  fontSize: '13px', 
+                  fontWeight: '600', 
+                  color: '#166534',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}>
+                  📋 Nutritionist Note
+                </span>
+                <button
+                  onClick={() => {
+                    setNutritionistNoteText(nutritionistNote?.note_text || '');
+                    setShowNutritionistNoteModal(true);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#15803d',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    padding: '2px 6px'
+                  }}
+                >
+                  {nutritionistNote?.note_text ? 'Edit' : 'Add'}
+                </button>
+              </div>
+              {nutritionistNote?.note_text ? (
+                <p style={{ 
+                  margin: 0, 
+                  fontSize: '13px', 
+                  color: 'var(--text-primary)',
+                  lineHeight: '1.5'
+                }}>
+                  {nutritionistNote.note_text}
+                </p>
+              ) : (
+                <p style={{ 
+                  margin: 0, 
+                  fontSize: '12px', 
+                  color: '#6b7280',
+                  fontStyle: 'italic'
+                }}>
+                  No note for today
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
