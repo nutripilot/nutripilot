@@ -5387,8 +5387,6 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       setSavingNutritionistNote(false);
     }
   };
-    }
-  };
 
   // Calculate week consistency (how many days have food logged this week)
   const loadWeekConsistency = async () => {
