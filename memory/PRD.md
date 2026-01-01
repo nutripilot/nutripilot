@@ -118,6 +118,12 @@ Tracked micronutrients:
   - Uses same data source as Today view (diary_entries aggregation)
   - Returns 404 with "No daily data for selected date" if empty
   - Filename: nutripilot_daily_YYYY-MM-DD.pdf
+- ✅ **Nutritionist Notes Feature** (completed Jan 1, 2026)
+  - New data model: nutritionist_notes collection with userId, date, noteText (max 300 chars)
+  - API endpoints: GET/PUT/DELETE /api/notes?date=YYYY-MM-DD (auth required)
+  - Today view shows "Nutritionist Note" card with edit capability
+  - Share link displays notes read-only (no public write endpoints)
+  - Notes distinct from existing Daily Notes feature
 
 ## Known Issues / Tech Debt
 
