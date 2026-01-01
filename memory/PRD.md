@@ -124,6 +124,12 @@ Tracked micronutrients:
   - Today view shows "Nutritionist Note" card with edit capability
   - Share link displays notes read-only (no public write endpoints)
   - Notes distinct from existing Daily Notes feature
+- ✅ **Nutrient Classification Cleanup** (completed Jan 1, 2026)
+  - Verified Micronutrient sections contain ONLY true micronutrients (Ca, K, Na, Mg, Fe, Vit C/D/B12)
+  - Macros (Protein, Carbs, Fats) are in macro sections only
+  - Fiber treated as macro, shown only in Macro Summary and Daily Targets
+  - Fixed yearly report micro_summary to not include Fiber/Protein in top_low/top_good lists
+  - Applied consistently across Daily, Weekly, Monthly, Yearly views and PDF exports
 
 ## Known Issues / Tech Debt
 
