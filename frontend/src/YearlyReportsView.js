@@ -312,238 +312,55 @@ const MICRONUTRIENT_DV = {
   vitamin_b12: { dv: 2.4, unit: 'mcg', name: 'Vitamin B12', icon: '🔋' }
 };
 
-// Yearly Micronutrients Section (collapsible, collapsed by default)
-const YearlyMicronutrientsSection = ({ micronutrientAverages, targetsEnabled = false, microTargets = {} }) => {
-  const [expanded, setExpanded] = useState(false);
+// Helper: Get target status (same as Daily)
+const getTargetStatus = (intake, target) => {
+  if (!target || target === 0) return null;
+  const percent = (intake / target) * 100;
+  if (percent < 80) return { label: 'Low', color: '#f59e0b' };
+  if (percent > 120) return { label: 'High', color: '#ef4444' };
+  return { label: 'OK', color: '#22c55e' };
+};
+
+// Micronutrient item component (same as Daily)
+const MicroItem = ({ micro, value }) => {
+  const config = MICRONUTRIENT_DV[micro];
+  if (!config) return null;
   
-  const hasAnyData = micronutrientAverages && micronutrientAverages.days_with_data > 0;
-  
-  // Map micronutrient keys to target keys
-  const targetKeyMap = {
-    calcium: 'calcium_mg',
-    potassium: 'potassium_mg',
-    sodium: 'sodium_mg',
-    iron: 'iron_mg',
-    magnesium: 'magnesium_mg',
-    vitamin_c: 'vitamin_c_mg',
-    vitamin_d: 'vitamin_d_mcg',
-    vitamin_b12: 'vitamin_b12_mcg'
-  };
-  
-  const formatValue = (value, unit) => {
-    if (value === null || value === undefined) return 'N/A';
-    const rounded = unit === 'mcg' ? Math.round(value * 100) / 100 : Math.round(value * 10) / 10;
-    return `${rounded} ${unit}`;
-  };
-  
-  const getDVPercent = (value, dv) => {
-    if (value === null || value === undefined || !dv) return null;
-    return Math.round((value / dv) * 100);
-  };
-  
-  // Helper to get target status
-  const getTargetStatus = (intake, target) => {
-    if (!target || target === 0) return null;
-    const percent = (intake / target) * 100;
-    if (percent < 80) return { label: 'Low', color: '#f59e0b' };
-    if (percent > 120) return { label: 'High', color: '#ef4444' };
-    return { label: 'OK', color: '#22c55e' };
-  };
-  
-  const micronutrients = Object.entries(MICRONUTRIENT_DV).map(([key, config]) => {
-    const value = micronutrientAverages?.[key];
-    const dvPercent = getDVPercent(value, config.dv);
-    const targetKey = targetKeyMap[key];
-    const target = microTargets[targetKey];
-    const status = targetsEnabled && target ? getTargetStatus(value || 0, target) : null;
-    return {
-      key,
-      ...config,
-      value,
-      formattedValue: formatValue(value, config.unit),
-      dvPercent,
-      hasData: value !== null && value !== undefined,
-      status
-    };
-  });
-  
-  // Sort: items with data first, then by %DV descending
-  const sortedMicros = [...micronutrients].sort((a, b) => {
-    if (a.hasData && !b.hasData) return -1;
-    if (!a.hasData && b.hasData) return 1;
-    if (a.dvPercent && b.dvPercent) return b.dvPercent - a.dvPercent;
-    return 0;
-  });
-  
-  // Show top 8 by default, all when expanded
-  const visibleMicros = expanded ? sortedMicros : sortedMicros.slice(0, 8);
-  const hasMore = sortedMicros.length > 8;
+  const formatted = config.unit === 'mcg' ? (value || 0).toFixed(2) : Math.round(value || 0);
+  const dvPercent = config.dv ? Math.round((value / config.dv) * 100) : null;
+  const status = getTargetStatus(value, config.dv);
   
   return (
-    <div data-testid="yearly-micronutrients-section" style={{
-      background: 'white',
-      borderRadius: '12px',
-      padding: '16px 20px',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-      marginBottom: '16px',
-      border: '1px solid var(--border-light, #e5e7eb)'
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      padding: '8px 10px',
+      background: '#f9fafb',
+      borderRadius: '8px'
     }}>
-      <div 
-        style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center',
-          marginBottom: expanded ? '12px' : '0',
-          cursor: 'pointer'
-        }}
-        onClick={() => setExpanded(!expanded)}
-        data-testid="yearly-micronutrients-toggle"
-      >
-        <h3 style={{ 
-          margin: 0, 
-          fontSize: '16px', 
-          fontWeight: '600', 
-          color: 'var(--text-primary, #1f2937)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <span>💊 Micronutrients</span>
-          <span style={{ 
-            fontSize: '12px', 
-            color: '#6b7280',
-            fontWeight: '400'
-          }}>
-            (Yearly Avg)
-          </span>
-        </h3>
-        <button
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#6b7280',
-            fontSize: '16px',
-            cursor: 'pointer',
-            padding: '4px',
-            display: 'flex',
-            alignItems: 'center'
-          }}
-        >
-          {expanded ? '▲' : '▼'}
-        </button>
-      </div>
-      
-      {expanded && (
-        <>
-          {!hasAnyData ? (
-            <div style={{ 
-              textAlign: 'center', 
-              padding: '16px',
-              color: '#9ca3af',
-              fontSize: '13px'
-            }}>
-              No micronutrient data logged this year
-            </div>
-          ) : (
-            <>
-              <p style={{ 
-                margin: '0 0 12px 0', 
-                fontSize: '12px', 
-                color: '#6b7280',
-                fontWeight: '500'
-              }}>
-                Average per day
-              </p>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(2, 1fr)', 
-                gap: '8px' 
-              }}>
-                {visibleMicros.map(micro => (
-                  <div 
-                    key={micro.key}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 10px',
-                      background: 'var(--bg-secondary, #f9fafb)',
-                      borderRadius: '8px'
-                    }}
-                  >
-                    <span style={{ fontSize: '14px' }}>{micro.icon}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ 
-                        fontSize: '13px', 
-                        fontWeight: '500', 
-                        color: micro.hasData ? 'var(--text-primary, #1f2937)' : '#9ca3af'
-                      }}>
-                        {micro.formattedValue}
-                        {micro.status && (
-                          <span style={{ 
-                            marginLeft: '6px', 
-                            fontSize: '10px', 
-                            fontWeight: '500',
-                            color: micro.status.color
-                          }}>
-                            {micro.status.label}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ 
-                        fontSize: '11px', 
-                        color: '#6b7280',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}>
-                        <span>{micro.name}</span>
-                        {micro.dvPercent !== null && micro.hasData && (
-                          <span style={{ 
-                            color: micro.dvPercent >= 100 ? '#059669' : micro.dvPercent >= 50 ? '#0d9488' : '#9ca3af',
-                            fontWeight: micro.dvPercent >= 50 ? '500' : '400'
-                          }}>
-                            · {micro.dvPercent}% DV
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              {hasMore && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#0d9488',
-                    fontSize: '12px',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    padding: '8px 0 0 0',
-                    width: '100%',
-                    textAlign: 'center'
-                  }}
-                  data-testid="yearly-micronutrients-show-toggle"
-                >
-                  {visibleMicros.length < sortedMicros.length ? 'Show more' : 'Show less'}
-                </button>
-              )}
-              
-              <p style={{ 
-                margin: '12px 0 0 0', 
-                fontSize: '11px', 
-                color: '#9ca3af',
-                textAlign: 'center'
-              }}>
-                Based on daily averages from {micronutrientAverages?.days_with_data || 0} logged day{(micronutrientAverages?.days_with_data || 0) !== 1 ? 's' : ''} this year.
-              </p>
-            </>
+      <span style={{ fontSize: '14px' }}>{config.icon}</span>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: '13px', fontWeight: '500' }}>
+          {formatted} {config.unit}
+          {status && (
+            <span style={{ marginLeft: '6px', fontSize: '10px', color: status.color, fontWeight: '500' }}>
+              {status.label}
+            </span>
           )}
-        </>
-      )}
+        </div>
+        <div style={{ fontSize: '11px', color: '#6b7280' }}>
+          {config.name}
+          {dvPercent !== null && (
+            <span style={{ 
+              marginLeft: '4px',
+              color: dvPercent >= 100 ? '#059669' : dvPercent >= 50 ? '#0d9488' : '#9ca3af'
+            }}>
+              · {dvPercent}% DV
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
