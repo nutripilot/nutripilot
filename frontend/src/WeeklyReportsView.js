@@ -235,7 +235,7 @@ const MacroBalanceSection = ({ data, targetsEnabled = false }) => (
     <MacroRow label="Protein" value={data.avg_protein} unit="g" target={targetsEnabled ? data.protein_target : null} icon="💪" />
     <MacroRow label="Carbohydrates" value={data.avg_carbs} unit="g" target={targetsEnabled ? data.carbs_target : null} icon="🌾" />
     <MacroRow label="Fats" value={data.avg_fats} unit="g" target={targetsEnabled ? data.fats_target : null} icon="🥑" />
-    <MacroRow label="Fiber" value={data.avg_fiber || 0} unit="g" target={targetsEnabled ? data.fiber_target : null} icon="🌿" />
+    <MacroRow label="Fiber" value={data.avg_fiber_g || data.avg_fiber || 0} unit="g" target={targetsEnabled ? (data.fiber_target_g || data.fiber_target) : null} icon="🌿" />
     {data.protein_below_target && (
       <div style={{ 
         marginTop: '10px', padding: '8px 12px', backgroundColor: '#fef3c7', 
