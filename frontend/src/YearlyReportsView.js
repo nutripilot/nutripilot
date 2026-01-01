@@ -192,62 +192,49 @@ const WeightTrendSection = ({ data, unitsSystem, bmi, bodyFat }) => {
   );
 };
 
-const MacroBalanceSection = ({ data, targetsEnabled = false, effectiveTargets = {} }) => {
-  // Helper to get target status
-  const getTargetStatus = (intake, target) => {
-    if (!target || target === 0) return null;
-    const percent = (intake / target) * 100;
+// Macro row component (same as Daily)
+const MacroRow = ({ label, value, unit, target, icon }) => {
+  const getStatus = (intake, tgt) => {
+    if (!tgt || tgt === 0) return null;
+    const percent = (intake / tgt) * 100;
     if (percent < 80) return { label: 'Low', color: '#f59e0b' };
     if (percent > 120) return { label: 'High', color: '#ef4444' };
     return { label: 'OK', color: '#22c55e' };
   };
-  
-  const proteinStatus = targetsEnabled ? getTargetStatus(data.avg_protein_g, effectiveTargets.protein) : null;
-  const carbsStatus = targetsEnabled ? getTargetStatus(data.avg_carbs_g, effectiveTargets.carbs) : null;
-  const fatsStatus = targetsEnabled ? getTargetStatus(data.avg_fats_g, effectiveTargets.fat) : null;
-  
+  const status = getStatus(value, target);
   return (
-    <Card title="🥗 Macro Balance">
-      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Protein</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#3b82f6' }}>{Math.round(data.avg_protein_g)}g</div>
-          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {data.protein_pct}%
-            {proteinStatus && <span style={{ marginLeft: '4px', color: proteinStatus.color, fontWeight: '500' }}>{proteinStatus.label}</span>}
-          </div>
-        </div>
-        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Carbs</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#22c55e' }}>{Math.round(data.avg_carbs_g)}g</div>
-          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {data.carbs_pct}%
-            {carbsStatus && <span style={{ marginLeft: '4px', color: carbsStatus.color, fontWeight: '500' }}>{carbsStatus.label}</span>}
-          </div>
-        </div>
-        <div style={{ textAlign: 'center', flex: 1, minWidth: '80px' }}>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Fats</div>
-          <div style={{ fontSize: '24px', fontWeight: '700', color: '#f59e0b' }}>{Math.round(data.avg_fats_g)}g</div>
-          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {data.fats_pct}%
-            {fatsStatus && <span style={{ marginLeft: '4px', color: fatsStatus.color, fontWeight: '500' }}>{fatsStatus.label}</span>}
-          </div>
-        </div>
-      </div>
-      
-      {/* Simple pie visual */}
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
-        <div style={{
-          width: '80px',
-          height: '80px',
-          borderRadius: '50%',
-          background: `conic-gradient(
-            #3b82f6 0% ${data.protein_pct}%,
-            #22c55e ${data.protein_pct}% ${data.protein_pct + data.carbs_pct}%,
-            #f59e0b ${data.protein_pct + data.carbs_pct}% 100%
-          )`
-        }} />
-      </div>
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 0',
+      borderBottom: '1px solid #f3f4f6'
+    }}>
+      <span style={{ fontSize: '14px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <span>{icon}</span> {label}
+      </span>
+      <span style={{ fontSize: '14px', fontWeight: '500' }}>
+        {Math.round(value)}{unit}
+        {target && (
+          <span style={{ color: 'var(--text-muted)', fontWeight: '400' }}> / {Math.round(target)}{unit}</span>
+        )}
+        {status && (
+          <span style={{ marginLeft: '8px', color: status.color, fontWeight: '500', fontSize: '12px' }}>
+            {status.label}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+};
+
+const MacroBalanceSection = ({ data, targetsEnabled = false, effectiveTargets = {} }) => {
+  return (
+    <Card title="🥗 Macros (Daily Average)">
+      <MacroRow label="Protein" value={data.avg_protein_g} unit="g" target={targetsEnabled ? effectiveTargets.protein : null} icon="💪" />
+      <MacroRow label="Carbohydrates" value={data.avg_carbs_g} unit="g" target={targetsEnabled ? effectiveTargets.carbs : null} icon="🌾" />
+      <MacroRow label="Fats" value={data.avg_fats_g} unit="g" target={targetsEnabled ? effectiveTargets.fat : null} icon="🥑" />
+      <MacroRow label="Fiber" value={data.avg_fiber_g || 0} unit="g" target={targetsEnabled ? effectiveTargets.fiber : null} icon="🌿" />
       
       {data.insights && data.insights.length > 0 && (
         <div style={{ marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
