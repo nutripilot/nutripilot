@@ -274,10 +274,11 @@ const CaloriesSection = ({ data }) => (
 );
 
 const MacroBalanceSection = ({ data, targetsEnabled = false }) => (
-  <Card title="🥗 Macro Balance">
-    <ProgressBar value={data.avg_protein} max={data.protein_target} color="#3b82f6" label="Protein" targetsEnabled={targetsEnabled} />
-    <ProgressBar value={data.avg_carbs} max={data.carbs_target} color="#22c55e" label="Carbs" targetsEnabled={targetsEnabled} />
-    <ProgressBar value={data.avg_fats} max={data.fats_target} color="#f59e0b" label="Fats" targetsEnabled={targetsEnabled} />
+  <Card title="🥗 Macros (Daily Average)">
+    <MacroRow label="Protein" value={data.avg_protein} unit="g" target={targetsEnabled ? data.protein_target : null} icon="💪" />
+    <MacroRow label="Carbohydrates" value={data.avg_carbs} unit="g" target={targetsEnabled ? data.carbs_target : null} icon="🌾" />
+    <MacroRow label="Fats" value={data.avg_fats} unit="g" target={targetsEnabled ? data.fats_target : null} icon="🥑" />
+    <MacroRow label="Fiber" value={data.avg_fiber || 0} unit="g" target={targetsEnabled ? data.fiber_target : null} icon="🌿" />
     {data.protein_below_target && (
       <div style={{ 
         marginTop: '10px', padding: '8px 12px', backgroundColor: '#fef3c7', 
