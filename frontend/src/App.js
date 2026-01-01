@@ -7168,6 +7168,71 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           </div>
         </div>
       )}
+
+      {/* Nutritionist Note Edit Modal */}
+      {showNutritionistNoteModal && (
+        <div className="modal-overlay" onClick={() => setShowNutritionistNoteModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">Nutritionist Note</h2>
+              <button className="modal-close" onClick={() => setShowNutritionistNoteModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                Add a brief note for this day (max 300 characters). This will be visible in your share link.
+              </p>
+              <textarea
+                value={nutritionistNoteText}
+                onChange={(e) => setNutritionistNoteText(e.target.value.slice(0, 300))}
+                placeholder="e.g., Good protein intake today. Consider adding more fiber."
+                style={{
+                  width: '100%',
+                  minHeight: '80px',
+                  padding: '10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-color)',
+                  fontSize: '14px',
+                  resize: 'vertical'
+                }}
+              />
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right', marginTop: '4px' }}>
+                {nutritionistNoteText.length}/300
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                <button
+                  onClick={() => setShowNutritionistNoteModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#f3f4f6',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={saveNutritionistNote}
+                  disabled={savingNutritionistNote}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#16a34a',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    opacity: savingNutritionistNote ? 0.7 : 1
+                  }}
+                >
+                  {savingNutritionistNote ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
