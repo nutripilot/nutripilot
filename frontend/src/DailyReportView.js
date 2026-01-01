@@ -124,7 +124,6 @@ export function DailyReportView({ token, user, setCurrentView }) {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState(null);
-  const [exporting, setExporting] = useState(false);
   
   // Get effective targets from user
   const targetsEnabled = user?.targets_settings?.targets_enabled || false;
