@@ -5646,6 +5646,7 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     protein_target = user.get("daily_protein_target", 150)
     carb_target = user.get("daily_carb_target", 250)
     fat_target = user.get("daily_fat_target", 65)
+    fiber_target = profile.get("daily_fiber_target") or 30
     goal = user.get("goal", "maintain")
     
     # Fetch diary entries for the week
