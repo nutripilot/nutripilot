@@ -6974,11 +6974,17 @@ async def export_csv(
             "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
         ])
         
-        # Get diary entries grouped by date
-        entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
-            "date": {"$gte": from_date, "$lte": to_date}
-        }, {"_id": 0}).to_list(length=10000)
+        # Get diary entries grouped by date (use client entries if client_id provided)
+        if use_client_entries:
+            entries = await db.client_diary_entries.find({
+                "client_id": client_id,
+                "date": {"$gte": from_date, "$lte": to_date}
+            }, {"_id": 0}).to_list(length=10000)
+        else:
+            entries = await db.diary_entries.find({
+                "user_id": current_user["user_id"],
+                "date": {"$gte": from_date, "$lte": to_date}
+            }, {"_id": 0}).to_list(length=10000)
         
         # Aggregate by date (same logic as Daily view)
         daily_totals = {}
