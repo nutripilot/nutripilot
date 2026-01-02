@@ -4883,18 +4883,22 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/user/subscription")
 async def get_user_subscription(current_user: dict = Depends(get_current_user)):
-    """Get user's subscription status (legacy endpoint)"""
+    """Get user's subscription status including plan"""
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get plan using the helper function
+    plan = await get_user_plan(current_user["user_id"])
     
     return {
         "subscription_status": user.get("subscription_status", "free"),
         "subscription_plan": user.get("subscription_plan"),
         "subscription_started_at": user.get("subscription_started_at"),
         "stripe_customer_id": user.get("stripe_customer_id"),
-        "isPro": user.get("isPro", False)
+        "isPro": plan in ("pro", "professional"),
+        "plan": plan  # "free", "pro", or "professional"
     }
 
 @app.post("/api/payments/demo-activate-pro")
