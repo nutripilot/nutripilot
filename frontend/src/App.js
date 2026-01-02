@@ -7821,6 +7821,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   };
   
   const handlePdfDownload = async () => {
+    // If clients exist and none selected, show error
+    if (clients.length > 0 && !selectedClientId) {
+      toast.error('Please select a client to export');
+      return;
+    }
+    
     setPdfLoading(true);
     try {
       let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
@@ -7855,6 +7861,11 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         url += `&year=${pdfYear}`;
       }
       
+      // Add client_id if selected
+      if (selectedClientId) {
+        url += `&client_id=${selectedClientId}`;
+      }
+      
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -7865,11 +7876,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         const a = document.createElement('a');
         a.href = downloadUrl;
         
+        const clientSuffix = selectedClientId ? `_${clients.find(c => c.client_id === selectedClientId)?.name?.replace(/\s+/g, '_') || 'client'}` : '';
         let filename = 'nutripilot_report.pdf';
-        if (pdfType === 'daily') filename = `nutripilot_daily_${pdfDate}.pdf`;
-        else if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
-        else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
-        else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
+        if (pdfType === 'daily') filename = `nutripilot_daily${clientSuffix}_${pdfDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `nutripilot_weekly${clientSuffix}_${pdfWeekStart}.pdf`;
+        else if (pdfType === 'monthly') filename = `nutripilot_monthly${clientSuffix}_${pdfMonth}.pdf`;
+        else if (pdfType === 'yearly') filename = `nutripilot_yearly${clientSuffix}_${pdfYear}.pdf`;
         
         a.download = filename;
         document.body.appendChild(a);
