@@ -6718,33 +6718,16 @@ async def export_csv(
     type: str,
     from_date: str = None,
     to_date: str = None,
-    client_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     """
     Export user data as CSV. Pro-only feature.
     Types: dailyTotals, foodLogs, weight
-    Optional: client_id for professional users exporting client data
     """
     # Pro-only check
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
-    
-    # If client_id provided, verify ownership and get client data
-    target_user_id = current_user["user_id"]
-    client_name = None
-    use_client_entries = False
-    
-    if client_id:
-        client = await db.professional_clients.find_one({
-            "client_id": client_id,
-            "professional_id": current_user["user_id"]
-        })
-        if not client:
-            raise HTTPException(status_code=404, detail="Client not found")
-        client_name = client["name"]
-        use_client_entries = True
     
     # Validate type
     valid_types = ["dailyTotals", "foodLogs", "weight", "weeklyAvg", "monthlyAvg", "yearlyAvg"]
