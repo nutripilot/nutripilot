@@ -5204,6 +5204,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [weekConsistency, setWeekConsistency] = useState({ daysLogged: 0, totalDays: 7 });
   
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [showBarcodePaywall, setShowBarcodePaywall] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
