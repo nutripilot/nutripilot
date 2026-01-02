@@ -7405,131 +7405,7 @@ async def generate_daily_pdf(date: str, current_user: dict, client_id: str = Non
     doc.build(story)
     buffer.seek(0)
     
-    if client_name:
-        safe_name = "".join(c for c in client_name if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
-        filename = f"nutripilot_daily_{safe_name}_{date}.pdf"
-    else:
-        filename = f"nutripilot_daily_{date}.pdf"
-    
-    return StreamingResponse(
-        buffer,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Access-Control-Expose-Headers": "Content-Disposition"
-        }
-    )
-
-
-# Client PDF Generation Helper (for weekly/monthly/yearly)
-async def generate_client_pdf(report_type: str, client_id: str, client_name: str, weekStart: str = None, month: str = None, year: int = None, current_user: dict = None):
-    """Generate PDF report for a client based on their diary entries"""
-    from reportlab.lib.pagesizes import letter
-    from reportlab.lib import colors
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.enums import TA_CENTER
-    from reportlab.lib.units import inch
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-    
-    # Determine date range based on report type
-    if report_type == "weekly":
-        if not weekStart:
-            raise HTTPException(status_code=400, detail="weekStart required for weekly export")
-        start_date = datetime.strptime(weekStart, "%Y-%m-%d")
-        end_date = start_date + timedelta(days=6)
-        period_label = f"Week of {weekStart}"
-        safe_name = "".join(c for c in client_name if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
-        filename = f"nutripilot_weekly_{safe_name}_{weekStart}.pdf"
-    elif report_type == "monthly":
-        if not month:
-            raise HTTPException(status_code=400, detail="month required for monthly export")
-        year_num, month_num = map(int, month.split("-"))
-        start_date = datetime(year_num, month_num, 1)
-        if month_num == 12:
-            end_date = datetime(year_num + 1, 1, 1) - timedelta(days=1)
-        else:
-            end_date = datetime(year_num, month_num + 1, 1) - timedelta(days=1)
-        period_label = start_date.strftime("%B %Y")
-        safe_name = "".join(c for c in client_name if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
-        filename = f"nutripilot_monthly_{safe_name}_{month}.pdf"
-    elif report_type == "yearly":
-        if not year:
-            raise HTTPException(status_code=400, detail="year required for yearly export")
-        start_date = datetime(year, 1, 1)
-        end_date = datetime(year, 12, 31)
-        period_label = str(year)
-        safe_name = "".join(c for c in client_name if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
-        filename = f"nutripilot_yearly_{safe_name}_{year}.pdf"
-    else:
-        raise HTTPException(status_code=400, detail="Invalid report type")
-    
-    # Get client entries in date range
-    entries = await db.client_diary_entries.find({
-        "client_id": client_id,
-        "date": {"$gte": start_date.strftime("%Y-%m-%d"), "$lte": end_date.strftime("%Y-%m-%d")}
-    }).to_list(length=10000)
-    
-    if not entries:
-        raise HTTPException(status_code=404, detail=f"No data for {client_name} in selected period")
-    
-    # Aggregate data by date
-    daily_data = {}
-    for entry in entries:
-        date = entry.get("date")
-        if date not in daily_data:
-            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0}
-        daily_data[date]["calories"] += entry.get("calories", 0) or 0
-        daily_data[date]["protein"] += entry.get("protein", 0) or 0
-        daily_data[date]["carbs"] += entry.get("carbs", 0) or 0
-        daily_data[date]["fats"] += entry.get("fats", 0) or 0
-        daily_data[date]["fiber"] += entry.get("fiber", 0) or 0
-    
-    days_logged = len(daily_data)
-    avg_calories = round(sum(d["calories"] for d in daily_data.values()) / days_logged) if days_logged else 0
-    avg_protein = round(sum(d["protein"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
-    avg_carbs = round(sum(d["carbs"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
-    avg_fats = round(sum(d["fats"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
-    avg_fiber = round(sum(d["fiber"] for d in daily_data.values()) / days_logged, 1) if days_logged else 0
-    
-    # Generate PDF
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5*inch, bottomMargin=0.5*inch)
-    styles = getSampleStyleSheet()
-    
-    title_style = ParagraphStyle('CustomTitle', parent=styles['Title'], fontSize=24, spaceAfter=10, textColor=colors.HexColor('#1a1a1a'), alignment=TA_CENTER)
-    subtitle_style = ParagraphStyle('CustomSubtitle', parent=styles['Normal'], fontSize=14, spaceAfter=25, textColor=colors.HexColor('#666666'), alignment=TA_CENTER)
-    section_style = ParagraphStyle('SectionHeader', parent=styles['Heading2'], fontSize=14, spaceBefore=15, spaceAfter=8, textColor=colors.HexColor('#0d9488'))
-    body_style = ParagraphStyle('BodyText', parent=styles['Normal'], fontSize=11, spaceAfter=4, textColor=colors.HexColor('#333333'))
-    footer_style = ParagraphStyle('Footer', parent=styles['Normal'], fontSize=9, textColor=colors.HexColor('#999999'), alignment=TA_CENTER)
-    
-    story = []
-    
-    # Header
-    story.append(Paragraph("NutriPilot", title_style))
-    story.append(Paragraph(f"{report_type.capitalize()} Report - {client_name}", subtitle_style))
-    story.append(Paragraph(f"<b>Period:</b> {period_label}", body_style))
-    story.append(Spacer(1, 10))
-    
-    # Overview
-    story.append(Paragraph("Overview", section_style))
-    story.append(Paragraph(f"Days Logged: {days_logged}", body_style))
-    story.append(Paragraph(f"Average Calories: {avg_calories} cal/day", body_style))
-    
-    # Macros
-    story.append(Paragraph("Macros (Daily Average)", section_style))
-    story.append(Paragraph(f"Protein: {avg_protein}g", body_style))
-    story.append(Paragraph(f"Carbs: {avg_carbs}g", body_style))
-    story.append(Paragraph(f"Fats: {avg_fats}g", body_style))
-    story.append(Paragraph(f"Fiber: {avg_fiber}g", body_style))
-    
-    # Footer
-    story.append(Spacer(1, 30))
-    now = datetime.now()
-    story.append(Paragraph(f"Generated: {now.strftime('%Y-%m-%d %H:%M:%S')} (UTC)", footer_style))
-    story.append(Paragraph(f"Report for: {client_name}", footer_style))
-    
-    doc.build(story)
-    buffer.seek(0)
+    filename = f"nutripilot_daily_{date}.pdf"
     
     return StreamingResponse(
         buffer,
@@ -7550,32 +7426,16 @@ async def export_pdf(
     month: str = None,
     year: int = None,
     date: str = None,
-    client_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     """
     Export report snapshot as PDF. Pro-only feature.
     Types: daily, weekly, monthly, yearly
-    Optional: client_id for professional users exporting client data
     """
     # Pro-only check
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
-    
-    # If client_id provided, verify ownership
-    client_name = None
-    use_client_data = False
-    
-    if client_id:
-        client = await db.professional_clients.find_one({
-            "client_id": client_id,
-            "professional_id": current_user["user_id"]
-        })
-        if not client:
-            raise HTTPException(status_code=404, detail="Client not found")
-        client_name = client["name"]
-        use_client_data = True
     
     # Validate type and get snapshot
     valid_types = ["daily", "weekly", "monthly", "yearly"]
@@ -7584,15 +7444,11 @@ async def export_pdf(
     
     # Handle daily PDF export separately
     if type == "daily":
-        return await generate_daily_pdf(date, current_user, client_id=client_id, client_name=client_name)
+        return await generate_daily_pdf(date, current_user)
     
     snapshot = None
     period_label = ""
     filename = ""
-    
-    # For client exports, generate from client diary entries (no snapshots for clients)
-    if use_client_data:
-        return await generate_client_pdf(type, client_id, client_name, weekStart, month, year, current_user)
     
     if type == "weekly":
         if not weekStart:
