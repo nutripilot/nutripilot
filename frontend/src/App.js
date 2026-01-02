@@ -3329,11 +3329,17 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
-    // Export page has its own Professional check, so always navigate to it
+    // Export requires Professional plan
     if (reportView === 'export') {
-      setCurrentView(reportView);
+      if (isProfessional) {
+        setCurrentView(reportView);
+      } else {
+        setPendingReportView(reportView);
+        setShowReportsPaywall(true);
+      }
       return;
     }
+    // Other reports require Pro or Professional
     if (isPro) {
       setCurrentView(reportView);
     } else {
