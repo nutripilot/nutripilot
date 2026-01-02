@@ -916,6 +916,7 @@ function App() {
         user={user} 
         subscription={subscription}
         setShowReportsPaywall={setShowReportsPaywall}
+        setShowExportPaywall={setShowExportPaywall}
         setPendingReportView={setPendingReportView}
       />
       
@@ -933,7 +934,7 @@ function App() {
       {currentView === 'pricing' && <PricingView token={token} subscription={subscription} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} setCurrentView={setCurrentView} />}
       {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} />}
       
-      {/* Reports Paywall Modal */}
+      {/* Reports Paywall Modal (PRO) */}
       <ReportsPaywallModal 
         isOpen={showReportsPaywall}
         onClose={() => {
@@ -942,6 +943,19 @@ function App() {
         }}
         onUpgrade={() => {
           setShowReportsPaywall(false);
+          setCurrentView('pricing');
+        }}
+      />
+      
+      {/* Export Paywall Modal (PROFESSIONAL) */}
+      <ProfessionalPaywallModal 
+        isOpen={showExportPaywall}
+        onClose={() => {
+          setShowExportPaywall(false);
+          setPendingReportView(null);
+        }}
+        onUpgrade={() => {
+          setShowExportPaywall(false);
           setCurrentView('pricing');
         }}
       />
