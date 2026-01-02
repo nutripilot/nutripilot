@@ -9193,7 +9193,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           )}
         </div>
 
-        {/* Body Fat Section - Secondary Health Metric */}
+        {/* Body Fat Section - PRO/PROFESSIONAL only */}
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
@@ -9204,12 +9204,24 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: 'center',
-            marginBottom: bodyFat ? '12px' : '0'
+            marginBottom: (isPro && bodyFat) ? '12px' : '0'
           }}>
-            <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
-              Body Fat %
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
+                Body Fat %
+              </span>
+              {!isPro && (
+                <span style={{
+                  fontSize: '10px',
+                  fontWeight: '600',
+                  padding: '2px 6px',
+                  background: 'var(--brand-primary)',
+                  color: 'white',
+                  borderRadius: '4px'
+                }}>PRO</span>
+              )}
             </div>
-            {bodyFat && (
+            {isPro && bodyFat && (
               <button
                 type="button"
                 onClick={() => {
@@ -9235,50 +9247,101 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             )}
           </div>
           
-          {bodyFat ? (
-            <>
-              <div style={{ 
-                fontSize: '28px', 
-                fontWeight: '700', 
-                color: 'var(--text-primary)',
-                marginBottom: '8px'
-              }}>
-                {bodyFat.value_percent} %
+          {isPro ? (
+            // PRO/PROFESSIONAL users see body fat value
+            bodyFat ? (
+              <>
+                <div style={{ 
+                  fontSize: '28px', 
+                  fontWeight: '700', 
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px'
+                }}>
+                  {bodyFat.value_percent} %
+                </div>
+                <div style={{ 
+                  fontSize: '12px', 
+                  color: 'var(--text-muted)',
+                  marginBottom: '4px'
+                }}>
+                  Measured on: {new Date(bodyFat.measured_at).toLocaleDateString()}
+                </div>
+                <div style={{ 
+                  fontSize: '12px', 
+                  color: 'var(--text-muted)',
+                  marginBottom: '12px'
+                }}>
+                  Source: {bodyFat.source}
+                </div>
+                {/* Disclaimer for Pro users */}
+                <div style={{ 
+                  fontSize: '11px', 
+                  color: 'var(--text-muted)',
+                  fontStyle: 'italic',
+                  marginTop: '8px',
+                  padding: '8px 10px',
+                  background: 'rgba(0,0,0,0.02)',
+                  borderRadius: '6px'
+                }}>
+                  Estimated value. For accuracy use DEXA / InBody.
+                </div>
+              </>
+            ) : (
+              <div style={{ marginTop: '8px' }}>
+                <div style={{ 
+                  fontSize: '13px', 
+                  color: 'var(--text-secondary)',
+                  marginBottom: '12px'
+                }}>
+                  Not added
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBodyFatForm({
+                      value_percent: '',
+                      source: 'Estimate',
+                      measured_at: new Date().toISOString().split('T')[0]
+                    });
+                    setShowBodyFatModal(true);
+                  }}
+                  style={{
+                    background: 'var(--brand-primary)',
+                    color: 'white',
+                    border: 'none',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Add body fat
+                </button>
+                {/* Disclaimer */}
+                <div style={{ 
+                  fontSize: '11px', 
+                  color: 'var(--text-muted)',
+                  fontStyle: 'italic',
+                  marginTop: '12px'
+                }}>
+                  Estimated value. For accuracy use DEXA / InBody.
+                </div>
               </div>
-              <div style={{ 
-                fontSize: '12px', 
-                color: 'var(--text-muted)',
-                marginBottom: '4px'
-              }}>
-                Measured on: {new Date(bodyFat.measured_at).toLocaleDateString()}
-              </div>
-              <div style={{ 
-                fontSize: '12px', 
-                color: 'var(--text-muted)',
-                marginBottom: '12px'
-              }}>
-                Source: {bodyFat.source}
-              </div>
-            </>
+            )
           ) : (
+            // FREE users see paywall prompt
             <div style={{ marginTop: '8px' }}>
               <div style={{ 
                 fontSize: '13px', 
                 color: 'var(--text-secondary)',
                 marginBottom: '12px'
               }}>
-                Not added
+                Track your body composition with Pro
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setBodyFatForm({
-                    value_percent: '',
-                    source: 'Estimate',
-                    measured_at: new Date().toISOString().split('T')[0]
-                  });
-                  setShowBodyFatModal(true);
-                }}
+                onClick={() => setShowBodyFatPaywall(true)}
                 style={{
                   background: 'var(--brand-primary)',
                   color: 'white',
@@ -9290,23 +9353,10 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
                   cursor: 'pointer'
                 }}
               >
-                Add body fat
+                Unlock Body Fat %
               </button>
             </div>
           )}
-          
-          {/* Accuracy note */}
-          <div style={{ 
-            fontSize: '11px', 
-            color: 'var(--text-muted)',
-            fontStyle: 'italic',
-            marginTop: '12px',
-            padding: '10px 12px',
-            background: 'rgba(0,0,0,0.02)',
-            borderRadius: '8px'
-          }}>
-            <strong>Accuracy note:</strong> For highest accuracy, DEXA is recommended. Other methods are estimates and depend on testing conditions.
-          </div>
         </div>
 
         {/* Allergies Section */}
