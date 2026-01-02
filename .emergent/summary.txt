@@ -1,195 +1,185 @@
-<analysis>**original_problem_statement:** The user's goal is to build and refine a professional, clinical-grade nutrition tracking application named NutriPilot. The session involved a wide range of tasks, from implementing core features like PDF reports and data exports to performing multiple UI/UX refinements, and conducting a deep overhaul of the food database and search functionality to ensure data quality, consistency, and a professional user experience.
+<analysis>**original_problem_statement:** The user's goal is to build and refine a professional, clinical-grade nutrition tracking application named NutriPilot. The session involved a wide range of tasks, including unifying the UI for all report views, fixing a fundamental data tracking issue with fiber, implementing and then rolling back a client selection feature for professional accounts, and finally, enforcing strict plan-based access control (Free, Pro, Professional) for key features.
 
-The most recent request is to unify the visual presentation of Macros and Micronutrients across all report views (Daily, Weekly, Monthly, Yearly) to match the layout and styling of the newly created Daily Report view.
+The most recent request is to make the Professional plan a selectable option within the application's UI, as it currently only exists in the backend access rules.
 
 **PRODUCT REQUIREMENTS:**
-- All features must be consistent and use a single source of truth for data to avoid discrepancies.
-- The UI/UX must be professional, clean, and intuitive, with no confusing or duplicated actions.
-- The food database must be accurate, non-duplicated, and use standardized naming conventions.
-- Food search must be intelligent, prioritizing common and relevant results.
-- All report views (Daily, Weekly, Monthly, Yearly) should have a consistent and unified UI for displaying macro and micronutrient information.
-- PDF reports, data exports, and shareable links must be comprehensive and include all relevant nutritional data.
+-   The application must support three tiers: Free, Pro, and Professional.
+-   **Free:** Basic tracking features. No access to Share Link or Data Exports.
+-   **Pro:** All Free features, plus a read-only Share Link. No access to Data Exports.
+-   **Professional:** All Pro features, plus access to Data Exports (PDF/CSV).
+-   The UI must clearly reflect the user's current plan and available features, hiding or disabling functionality they do not have access to.
+-   Fiber must be tracked, aggregated, and displayed consistently across all parts of the application, including daily logging, all report views, and data exports.
+-   All report views (Daily, Weekly, Monthly, Yearly) must have a consistent and unified UI.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack React and FastAPI platform with a MongoDB database. It is feature-rich, including:
-- **Core Functionality:** User authentication, food logging, and macro/micronutrient tracking.
-- **Reporting & Data:** Comprehensive reporting for Daily, Weekly, Monthly, and Yearly periods. PDF/CSV/JSON export capabilities and a read-only share link.
-- **Professional Features:** A nutrient targets system (macros & micros) with status display (Low/OK/High), and a Nutritionist Notes feature for daily entries.
-- **Database & Search:** A curated food database with a robust, unified search engine that handles synonyms, typos, and prioritization.
-- **UI:** A polished UI with a main dashboard ( view), dedicated report views, and a profile section. The monolithic  contains most of the components and logic.
+The application is a full-stack React and FastAPI platform with a MongoDB database.
+-   **UI & Features:** It features user authentication, food logging, and macro/micronutrient tracking. All report views (Daily, Weekly, Monthly, Yearly) now share a unified and consistent UI for displaying macro and micronutrient data.
+-   **Data Integrity:** Fiber intake is now correctly tracked from the moment a food is logged, aggregated in all reports (daily, weekly, monthly, yearly), and included in all data exports (CSV).
+-   **Access Control:** Strict, plan-based access control is fully implemented. The backend guards endpoints for Export (Professional only) and Share Link (Pro & Professional). The frontend UI dynamically shows or hides these features based on the user's plan (               total        used        free      shared  buff/cache   available
+Mem:        16359156     8181136      424808       46096     8052380     8178020
+Swap:              0           0           0, , ), which is fetched from the  endpoint.
+-   **Code State:** The Select Client feature for exports was fully implemented and then completely rolled back, leaving no trace of the client management code. The monolithic  and  files remain.
 
 **Last working item**:
-- **Last item agent was working:** The agent was refactoring the report views to unify the UI for macro and micronutrient sections, as requested by the user. It was using the  as a template and applying the same structure and styling to , , and  (for Monthly reports). The agent had just performed an incomplete  operation on , which resulted in duplicated code.
-- **Status:** IN PROGRESS
-- **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. After fixing the code, the agent needs to verify that all four report views (Daily, Weekly, Monthly, Yearly) render correctly and display the macro/micronutrient sections with a consistent layout.
-- **User Testing Done:** N
+-   **Last item agent was working:** The agent was tasked with making Professional a real, selectable plan in the UI. It began by investigating the existing  in  and confirmed that it only displays options for Free and Pro, without any mention of a Professional tier. The agent's work was purely exploratory.
+-   **Status:** NOT STARTED
+-   **Agent Testing Done:** N
+-   **Which testing method agent to use?** Frontend testing agent. After implementation, the agent must verify that the Professional plan appears correctly on the pricing/upgrade page and that the UI properly reflects the user's plan after a change.
+-   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1:** Finish UI unification for all report views (P0)
-- **Issue 2:** Inefficient Consistency Summary calculation on the Daily view (P1)
-- **Issue 3:** Recurring CSS hot reload/caching problem (P2)
+-   **Issue 1:** Make Professional a selectable plan in the UI (P0)
+-   **Issue 2:** Inefficient Consistency Summary calculation on the Daily view (P1)
+-   **Issue 3:** Recurring CSS hot reload/caching problem (P2)
 
 **Issues Detail:**
-- **Issue 1:**
-    - **Description:** The last edit to  was incomplete and introduced duplicated/broken code ( component). The UI unification work is unfinished across , , and .
-    - **Attempted fixes:** The agent started replacing the old macro/micronutrient display components in the report files but made an error during the  on .
-    - **Next debug checklist:**
-        1.  View  to identify and remove the duplicated  component and fix any other syntax errors from the last incomplete edit.
-        2.  Systematically refactor ,  (Monthly), and  to use the same components and styling for Macro and Micronutrient sections as found in .
-        3.  Ensure data is passed correctly (e.g.,  vs ) and helper functions like  are available or ported.
-    - **Why fix this issue and what will be achieved with the fix?** To achieve a consistent, professional user experience across all report types, as requested by the user.
-    - **Status:** IN PROGRESS
-    - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Frontend
-    - **Blocked on other issue:** None
-- **Issue 2:**
-    - **Description:** The Consistency Summary on the Daily view makes 7 separate API calls, causing performance issues.
-    - **Next debug checklist:** Refactor  in  to call a new, single backend endpoint ().
-    - **Why fix this issue and what will be achieved with the fix?** To significantly improve app performance on the Daily view and reduce backend load.
-    - **Status:** NOT STARTED
-    - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Both
-- **Issue 3:**
-    - **Description:** CSS changes do not apply reliably without a full service restart, indicating a caching or hot-reload configuration issue.
-    - **Next debug checklist:** Investigate the frontend build configuration ( if it exists) or other Webpack settings.
-    - **Why fix this issue and what will be achieved with the fix?** To improve developer experience and streamline frontend changes.
-    - **Status:** NOT STARTED
-    - **Is recurring issue?** Y
-    - **Should Test frontend/backend/both after fix?** Frontend
+-   **Issue 1:**
+    -   **Description:** The backend enforces rules for a Professional plan, but the frontend UI (e.g., pricing/upgrade page) does not provide a way for users to select or upgrade to this plan. It only shows Free and Pro.
+    -   **Attempted fixes:** None. The agent only viewed relevant files ().
+    -   **Next debug checklist:**
+        1.  Modify the  component in  to include Professional as a third option alongside Free and Pro.
+        2.  Wire the Professional plan to the existing subscription/checkout flow. If a real payment flow is not ready, use the  endpoint for testing.
+        3.  Ensure that once a user is on the Professional plan, the UI correctly displays their plan status (e.g., in badges, profile section).
+    -   **Why fix this issue and what will be achieved with the fix?** To align the frontend with the backend's access control rules and allow users to actually subscribe to the Professional tier to access its exclusive features (Data Export).
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Frontend
+    -   **Blocked on other issue:** None
+-   **Issue 2:**
+    -   **Description:** The Consistency Summary on the Daily view makes 7 separate API calls, causing performance issues.
+    -   **Next debug checklist:** Refactor  in  to call a new, single backend endpoint ().
+    -   **Why fix this issue and what will be achieved with the fix?** To significantly improve app performance on the Daily view and reduce backend load.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Both
+-   **Issue 3:**
+    -   **Description:** CSS changes do not apply reliably without a full service restart, indicating a caching or hot-reload configuration issue.
+    -   **Next debug checklist:** Investigate the frontend build configuration ( if it exists) or other Webpack settings.
+    -   **Why fix this issue and what will be achieved with the fix?** To improve developer experience and streamline frontend changes.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Frontend
 
 **In progress Task List**:
-- **Task 1:** Unify Report UI Presentation
-    - **Where to resume:** The task was left in a broken state. Resume by fixing the file , which has duplicated code from the last  operation. After fixing it, continue applying the consistent UI components from  to  and .
-    - **What will be achieved with this?** A visually consistent and professional look across all report types (Daily, Weekly, Monthly, Yearly).
-    - **Status:** IN PROGRESS
-    - **Should Test frontend/backend/both after fix?** Frontend
-    - **Blocked on something:** None
+-   **Task 1:** Make Professional a real selectable plan in the UI
+    -   **Where to resume:** Start by editing the  component within  to add the Professional plan option.
+    -   **What will be achieved with this?** Users will be able to see and select the Professional plan, aligning the UI with the already-implemented backend feature gating.
+    -   **Status:** NOT STARTED
+    -   **Should Test frontend/backend/both after fix?** Frontend
+    -   **Blocked on something:** None
 
 **Upcoming and Future Tasks**
-- **Upcoming Tasks:**
-    - **P1:** Implement Forgot Password Backend Emailing: Replace the current  mock in  with a real email-sending integration (e.g., Resend).
-- **Future Tasks:**
-    - **P0:** Refactor Monolithic Frontend (): Break the critical  file into smaller, manageable components, hooks, and views.
-    - **P1:** Refactor Monolithic Backend (): Modularize the backend into separate FastAPI routers for better maintainability.
-    - **P2:** Integrate AI Daily Analysis: Connect the existing  backend endpoint to the frontend.
-    - **P3:** Connect Real Stripe Keys: Switch the Stripe integration from demo mode to production.
-    - **P4:** End-to-End Google OAuth Verification: Perform a full test of the Google sign-up and onboarding flow.
+-   **Upcoming Tasks:**
+    -   **P1:** Implement Forgot Password Backend Emailing: Replace the current  mock in  with a real email-sending integration.
+-   **Future Tasks:**
+    -   **P0:** Refactor Monolithic Frontend (): Break the critical  file into smaller, manageable components, hooks, and views.
+    -   **P1:** Refactor Monolithic Backend (): Modularize the backend into separate FastAPI routers.
+    -   **P2:** Integrate AI Daily Analysis: Connect the existing  backend endpoint to the frontend.
+    -   **P3:** Connect Real Stripe Keys: Switch the Stripe integration from demo mode to production.
+    -   **P4:** End-to-End Google OAuth Verification: Perform a full test of the Google sign-up and onboarding flow.
 
 **Completed work in this session**
-- **Food Database & Search Overhaul (COMPLETED):**
-  - Investigated and fixed a major search bug where queries returned incorrect, unprioritized results.
-  - Corrected the search logic in  to use  instead of  for multiple keywords, and to handle state keywords (raw/cooked) correctly.
-  - Made the  endpoint robust by accepting both  and  parameters to resolve a frontend-backend mismatch.
-- **Professional Nutrient Targets (COMPLETED):**
-  - Implemented a new data model and API endpoints for setting and retrieving user-specific macro and micronutrient targets.
-  - Integrated target display and status (Low/OK/High) into the  view, all report views, and the Profile settings page.
-- **Daily PDF Export (COMPLETED):**
-  - Created a new  function in  and extended the  endpoint to support daily exports.
-- **Nutritionist Notes Feature (COMPLETED):**
-  - Added a new model and API endpoints for creating/editing daily Nutritionist Notes.
-  - Integrated a UI card for displaying and editing the note on the  view and a read-only version on the public share link page.
-- **Nutrient Classification Fix (COMPLETED):**
-  - Corrected the backend logic in  to prevent Fiber and Protein from being incorrectly included in the micronutrient summary for yearly reports.
-- **Daily Report View (COMPLETED):**
-  - Created a new  component and integrated it into the main  dropdown, providing a dedicated page for daily summaries.
-- **Centralized PDF Export UI (COMPLETED):**
-  - Removed the direct PDF export button from the  and added a Daily option to the main  page for a consistent user workflow.
+-   **Strict Plan-Based Access Control (COMPLETED):**
+    -   Implemented backend guards on export ( only) and share link ( & ) endpoints.
+    -   Updated frontend UI in  to dynamically show/hide Export Data and Share with Nutritionist sections based on the user's plan.
+-   **Select Client Feature Rollback (COMPLETED):**
+    -   Completely removed all code related to the Select Client feature from both the frontend () and backend (), including UI elements, API endpoints, database models, and logic in export functions.
+-   **Fiber Tracking System-Wide Fix (COMPLETED):**
+    -   Fixed  and  to include fiber data when logging a new food.
+    -   Updated backend aggregation logic in  to correctly calculate and store  in weekly, monthly, and yearly report snapshots.
+    -   Ensured the  column is present and populated in CSV exports.
+-   **Reports UI Unification (COMPLETED):**
+    -   Refactored ,  (Monthly), and  to use the exact same layout and components as  for macros and micronutrients, removing all conditional rendering and collapsible sections for a fully consistent look.
 
 **Earlier issues found/mentioned but not fixed**
-- Covered in **All Pending/In progress Issue list**.
+-   Covered in **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
-- **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
-- **Recurrence count:** 3+
-- **Status:** NOT STARTED
+-   **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
+-   **Recurrence count:** 3+
+-   **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Monolithic Architecture:** The project continues to rely on two massive monolithic files ( and ), which are the primary source of technical debt.
-- **Backend Search Logic:** The search functionality in  was significantly refactored to use  logic for multi-word queries and to correctly filter by food state (e.g., raw, cooked).
-- **Component-based UI Refactoring:** The current task involves creating consistent, reusable UI patterns for report sections, starting with the macro and micronutrient displays.
-- **Dynamic PDF Generation:** The backend uses the  library to generate different types of PDF reports on the fly based on user data.
+-   **Monolithic Architecture:** The project's technical debt is concentrated in the  and  files.
+-   **Feature Gating / Access Control:** The application now uses a  field (free, pro, professional) on the user object to control access to features. This is a central concept for all new development.
+-   **Data Normalization & Aggregation:** The fiber fix required tracing the data from initial capture (), through storage (), to aggregation (report generation in ), and finally to display/export.
+-   **Full Code Rollback:** The agent demonstrated the ability to completely remove a complex feature () from the codebase by systematically reverting changes across the stack.
 
 **key DB schema**
-- ****: 
-- ****: 
-- ****: Extended with 
-- ****:  (New Collection)
-- ****: Stores pre-calculated data for reports.
+-   ****: Now contains a  field with values free, pro, or professional. The  boolean is being phased out in favor of the  field.
+-   ****: Correctly stores  for all new entries.
+-   **, , **: Now include  in their data structure.
 
 **changes in tech stack**
-- None.
+-   None.
 
 **All files of reference**
-- : All backend logic; updated for targets, notes, daily PDFs, and search fixes.
-- : Main frontend file; updated for new report routing and the export data page.
-- : The new daily report component and the template for the current refactoring task.
-- : Target file for UI refactoring.
-- : Target file for UI refactoring.
-- : Target file for UI refactoring (monthly reports); currently in a broken state.
-- : Tracks high-level requirements and completed tasks.
+-   : Heavily modified for fiber tracking, plan-based access control, and the client feature rollback.
+-   : Heavily modified for UI unification, UI-based feature gating, fiber data handling, and the client feature rollback.
+-   , , : Refactored for UI consistency.
+-   : Modified to correctly handle fiber when adding food.
+-   : Contains high-level requirements.
 
 **Areas that need refactoring**:
-- **CRITICAL:**  and  remain the top refactoring priorities due to their monolithic nature.
-- **Reports Views:** The current task is to refactor , , and  to share common components with  for UI consistency.
+-   **CRITICAL:**  and  are monolithic and should be broken down into smaller, more manageable modules (e.g., separate files for API routes, React components/hooks).
 
 **key api endpoints**
-- : Unified food search endpoint (accepts  or ).
-- : Endpoint for all PDF reports.
-- : Endpoints for managing nutrient targets.
-- : Endpoints for managing nutritionist notes.
-- : Returns daily diary data, including nutritionist notes.
+-   : Now returns the user's  (free, pro, professional).
+-   , : Now protected, accessible only by users with the  plan. Returns 403 otherwise.
+-   : Now protected, accessible only by users with  or  plans. Returns 403 otherwise.
+-   : A test endpoint to switch a user's plan.
 
 **Critical Info for New Agent**
-- **Your immediate priority is to fix the broken state of the code.** The last operation on  was an incomplete  that duplicated code. You must fix this file first before continuing the UI unification task.
-- The user has a very high standard for UI consistency. The goal of the current task is to make all four report views look identical in their macro/micro sections. Use  as the source of truth for styling and structure.
-- The P0 task from the initial handoff summary (database cleanup) was a false lead. The database was already clean. The agent correctly pivoted to fixing a critical search bug it discovered during testing. This highlights the importance of verification before acting.
+-   **Your immediate priority is to implement the UI for the Professional plan.** The backend logic and access rules are already complete and tested. You need to focus on modifying the frontend, specifically the  in , to display Professional as an option and connect it to the subscription flow.
+-   **Access control is now based on the  field, not .** When implementing any new feature, use  to check for free, pro, or professional status.
+-   The user has previously requested a full rollback of a major feature. Be prepared for potential changes in direction and maintain clean, reversible commits where possible.
 
 **documents and test reports created in this job**
--  (updated multiple times)
+-   
+-   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1. **User (LATEST):** Unify the UI of all report views (Daily, Weekly, etc.). (Status: In Progress)
-2. **User:** Move the Daily PDF export option to the main Export Data page. (Status: Completed)
-3. **User:** Create a dedicated Daily Report page. (Status: Completed)
-4. **User:** Fix nutrient classification globally (don't show Protein/Fiber as micros). (Status: Completed)
-5. **User:** Add a Nutritionist Notes feature. (Status: Completed)
-6. **User:** Add a Daily PDF Export feature. (Status: Completed)
-7. **User:** Add a Professional Targets feature (macros/micros with status). (Status: Completed)
-8. **User:** *Implicit task from agent's discovery*: Fix major search prioritization bug. (Status: Completed)
-9. **User:** *Implicit task from agent's discovery*: Fix frontend/backend search parameter mismatch. (Status: Completed)
-10. **User:** Proceed with the top priority task (database cleanup). (Status: Completed - found to be unnecessary, pivoted to search fix)
+1.  **User (LATEST):** Make Professional a real selectable plan in the UI. (Status: Not Started)
+2.  **User:** Enforce strict plan-based access rules (Free/Pro/Professional). (Status: Completed)
+3.  **User:** *Same as #2, re-iterated.* (Status: Completed)
+4.  **User:** Rollback the last changes related to Professional / Select Client. (Status: Completed)
+5.  **User:** Add Select Client scoping for Professional exports. (Status: Rolled Back)
+6.  **User:** Fix Fiber not being tracked/displayed across the app. (Status: Completed)
+7.  **User:** Make all report views use the *exact* same layout as the Daily Report, with no collapsible sections. (Status: Completed)
+8.  **User:** *Initial attempt at UI unification was inconsistent.* (Status: Superseded by #7)
+9.  **User:** Unify the UI of all report views. (Status: Superseded by #7)
+10. **User:** *Approval to proceed with UI changes.*
 
 **Project Health Check:**
-- **Broken:**
-    -  contains syntax errors/duplicated code from an incomplete refactoring attempt.
-- **Mocked:**
-    - Reset Password Emailing (logs to console).
-    - Stripe Payments (uses demo mode).
-- **At-Risk:**
-    - : **CRITICAL**. High technical debt, difficult to maintain.
-    - : **CRITICAL**. High technical debt, difficult to maintain.
+-   **Broken:**
+    -   None. The application is in a stable state.
+-   **Mocked:**
+    -   Reset Password Emailing (logs to console).
+    -   Stripe Payments (uses demo mode and a test endpoint  to switch plans).
+-   **At-Risk:**
+    -   : **CRITICAL**. High technical debt, difficult to maintain.
+    -   : **CRITICAL**. High technical debt, difficult to maintain.
 
 **3rd Party Integrations**
-- **OpenAI:** Used for AI meal generation. Uses **Emergent LLM Key**.
-- **Stripe:** For subscriptions (currently in demo mode). Requires User API Key.
-- **Emergent-managed Google Auth:** For social login.
-- **reportlab:** Python library for backend PDF generation.
+-   **OpenAI:** Used for AI meal generation. Uses **Emergent LLM Key**.
+-   **Stripe:** For subscriptions (currently in demo mode). Requires User API Key for production.
+-   **Emergent-managed Google Auth:** For social login.
+-   **reportlab:** Python library for backend PDF generation.
 
 **Testing status**
-- **Testing agent used after significant changes:** NO
-- **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None
-- **Known regressions:** None in this session.
+-   **Testing agent used after significant changes:** YES, for the initial report UI unification task.
+-   **Troubleshoot agent used after agent stuck in loop:** NO
+-   **Test files created:** None
+-   **Known regressions:** None. The client feature was fully rolled back.
 
 **Credentials to test flow:**
-- **Pro User:**  / 
-- **Non-Pro User:**  / 
+-   **Pro User:**  /  (Can be upgraded/downgraded using the  endpoint).
+-   **Non-Pro User:**  /  (Defaults to 'free' plan).
 
 **What agent forgot to execute**
-The agent did not forget to execute a task, but it left the last task () in an incomplete and broken state. The file  needs immediate repair before proceeding.</analysis>
+The agent did not forget any tasks. It was at the very beginning of the latest user request (making Professional selectable in the UI) and had only performed initial investigation before the session ended. The implementation for this task is the next logical step.</analysis>

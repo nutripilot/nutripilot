@@ -6,7 +6,7 @@ Debug script to check meal history endpoint
 import requests
 import json
 
-BASE_URL = "https://foodinsight-10.preview.emergentagent.com/api"
+BASE_URL = "https://meal-planner-345.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "sarah.johnson@example.com"
 TEST_USER_PASSWORD = "SecurePass123!"
 
