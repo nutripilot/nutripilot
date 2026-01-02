@@ -7645,13 +7645,6 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
 function ExportView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
   
-  // Client selection state (for professional exports)
-  const [clients, setClients] = useState([]);
-  const [selectedClientId, setSelectedClientId] = useState(() => {
-    return localStorage.getItem('nutripilot_export_client_id') || '';
-  });
-  const [clientsLoading, setClientsLoading] = useState(false);
-  
   // CSV Export state
   const [csvType, setCsvType] = useState('dailyTotals');
   const [csvFromDate, setCsvFromDate] = useState('');
@@ -7683,47 +7676,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     // Set current month as default
     setPdfMonth(today.toISOString().slice(0, 7));
   }, []);
-  
-  // Load clients for Pro users
-  useEffect(() => {
-    if (isPro) {
-      loadClients();
-    }
-  }, [isPro]);
-  
-  const loadClients = async () => {
-    setClientsLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/api/clients`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setClients(data.clients || []);
-        // Validate saved client_id still exists
-        if (selectedClientId && data.clients) {
-          const clientExists = data.clients.some(c => c.client_id === selectedClientId);
-          if (!clientExists) {
-            setSelectedClientId('');
-            localStorage.removeItem('nutripilot_export_client_id');
-          }
-        }
-      }
-    } catch (err) {
-      console.error('Error loading clients:', err);
-    } finally {
-      setClientsLoading(false);
-    }
-  };
-  
-  const handleClientChange = (clientId) => {
-    setSelectedClientId(clientId);
-    if (clientId) {
-      localStorage.setItem('nutripilot_export_client_id', clientId);
-    } else {
-      localStorage.removeItem('nutripilot_export_client_id');
-    }
-  };
   
   // Load available snapshots for Pro users
   useEffect(() => {
