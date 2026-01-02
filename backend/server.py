@@ -6732,7 +6732,7 @@ async def get_yearly_report_history(current_user: dict = Depends(get_current_use
     }
 
 
-# ==================== DATA EXPORT (PRO-ONLY) ====================
+# ==================== DATA EXPORT (PROFESSIONAL-ONLY) ====================
 
 @app.get("/api/export/csv")
 @limiter.limit("10/minute")
@@ -6744,13 +6744,13 @@ async def export_csv(
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Export user data as CSV. Pro-only feature.
+    Export user data as CSV. Professional-only feature.
     Types: dailyTotals, foodLogs, weight
     """
-    # Pro-only check
-    is_pro = await check_pro_status(current_user["user_id"])
-    if not is_pro:
-        raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
+    # Professional-only check
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Upgrade to Professional")
     
     # Validate type
     valid_types = ["dailyTotals", "foodLogs", "weight", "weeklyAvg", "monthlyAvg", "yearlyAvg"]
