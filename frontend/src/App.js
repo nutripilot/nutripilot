@@ -8581,6 +8581,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
   const plan = subscription?.plan || 'free';
   const isPro = plan === 'pro' || plan === 'professional';
+  const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
   
   const [formData, setFormData] = useState({
     weight: '',        // Displayed value (kg or lb based on units)
