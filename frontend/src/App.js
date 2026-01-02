@@ -7798,11 +7798,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         url += `&year=${pdfYear}`;
       }
       
-      // Add client_id if selected
-      if (selectedClientId) {
-        url += `&client_id=${selectedClientId}`;
-      }
-      
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -7813,12 +7808,11 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         const a = document.createElement('a');
         a.href = downloadUrl;
         
-        const clientSuffix = selectedClientId ? `_${clients.find(c => c.client_id === selectedClientId)?.name?.replace(/\s+/g, '_') || 'client'}` : '';
         let filename = 'nutripilot_report.pdf';
-        if (pdfType === 'daily') filename = `nutripilot_daily${clientSuffix}_${pdfDate}.pdf`;
-        else if (pdfType === 'weekly') filename = `nutripilot_weekly${clientSuffix}_${pdfWeekStart}.pdf`;
-        else if (pdfType === 'monthly') filename = `nutripilot_monthly${clientSuffix}_${pdfMonth}.pdf`;
-        else if (pdfType === 'yearly') filename = `nutripilot_yearly${clientSuffix}_${pdfYear}.pdf`;
+        if (pdfType === 'daily') filename = `nutripilot_daily_${pdfDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
+        else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
+        else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
         
         a.download = filename;
         document.body.appendChild(a);
@@ -7847,7 +7841,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         <p className="body-large" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
           Export your nutrition data to CSV or PDF for sharing with nutritionists or doctors.
         </p>
-        
         <div style={{
           backgroundColor: 'var(--bg-secondary)',
           borderRadius: '12px',
