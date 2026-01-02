@@ -7732,33 +7732,24 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       return;
     }
     
-    // If clients exist and none selected, show error
-    if (clients.length > 0 && !selectedClientId) {
-      toast.error('Please select a client to export');
-      return;
-    }
-    
     setCsvLoading(true);
     try {
-      let url = `${API_URL}/api/export/csv?type=${csvType}&from_date=${csvFromDate}&to_date=${csvToDate}`;
-      if (selectedClientId) {
-        url += `&client_id=${selectedClientId}`;
-      }
-      
-      const response = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await fetch(
+        `${API_URL}/api/export/csv?type=${csvType}&from_date=${csvFromDate}&to_date=${csvToDate}`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
       
       if (response.ok) {
         const blob = await response.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = downloadUrl;
-        const clientSuffix = selectedClientId ? `_${clients.find(c => c.client_id === selectedClientId)?.name?.replace(/\s+/g, '_') || 'client'}` : '';
-        a.download = `nutripilot_${csvType}${clientSuffix}_${csvFromDate}_${csvToDate}.csv`;
+        a.href = url;
+        a.download = `nutripilot_${csvType}_${csvFromDate}_${csvToDate}.csv`;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(downloadUrl);
+        window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
         toast.success('CSV downloaded successfully!');
       } else {
@@ -7773,12 +7764,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   };
   
   const handlePdfDownload = async () => {
-    // If clients exist and none selected, show error
-    if (clients.length > 0 && !selectedClientId) {
-      toast.error('Please select a client to export');
-      return;
-    }
-    
     setPdfLoading(true);
     try {
       let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
