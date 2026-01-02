@@ -8226,11 +8226,13 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         
         <button
           className="btn-primary"
+          data-testid="pdf-download-btn"
           onClick={handlePdfDownload}
           disabled={pdfLoading || 
-            (pdfType === 'weekly' && weeklySnapshots.length === 0) ||
-            (pdfType === 'monthly' && monthlySnapshots.length === 0) ||
-            (pdfType === 'yearly' && yearlySnapshots.length === 0)
+            (clients.length > 0 && !selectedClientId) ||
+            (pdfType === 'weekly' && weeklySnapshots.length === 0 && !selectedClientId) ||
+            (pdfType === 'monthly' && monthlySnapshots.length === 0 && !selectedClientId) ||
+            (pdfType === 'yearly' && yearlySnapshots.length === 0 && !selectedClientId)
           }
           style={{ width: '100%', padding: '12px' }}
         >
