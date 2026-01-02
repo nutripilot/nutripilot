@@ -1106,13 +1106,14 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
 
   return (
     <div 
+      className="modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0,0,0,0.5)',
+        background: 'rgba(0,0,0,0.4)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -1124,12 +1125,12 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
       <div 
         style={{
           background: 'white',
-          borderRadius: '20px',
-          padding: '40px 32px',
-          maxWidth: '420px',
+          borderRadius: '16px',
+          padding: '32px 28px',
+          maxWidth: '400px',
           width: '100%',
           textAlign: 'center',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
+          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1138,74 +1139,87 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
-          background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+          background: 'var(--brand-primary, #4db6ac)',
           color: 'white',
-          padding: '8px 16px',
-          borderRadius: '20px',
-          fontSize: '13px',
+          padding: '6px 14px',
+          borderRadius: '100px',
+          fontSize: '12px',
           fontWeight: '600',
-          marginBottom: '24px'
+          marginBottom: '20px',
+          letterSpacing: '0.5px'
         }}>
-          <span>PRO</span>
+          PRO
         </div>
 
         {/* Title */}
         <h2 style={{
-          fontSize: '24px',
+          fontSize: '22px',
           fontWeight: '700',
           color: 'var(--text-primary)',
-          marginBottom: '12px',
+          marginBottom: '8px',
           lineHeight: '1.3'
         }}>
-          Unlock Weekly, Monthly & Yearly Reports
+          Unlock Reports & Insights
         </h2>
 
         {/* Subtitle */}
         <p style={{
-          fontSize: '15px',
+          fontSize: '14px',
           color: 'var(--text-secondary)',
           marginBottom: '24px',
           lineHeight: '1.5'
         }}>
-          See your real progress with saved snapshots that never change.
+          Track your progress with detailed nutrition reports
         </p>
 
         {/* Benefits */}
         <div style={{
           textAlign: 'left',
-          marginBottom: '28px'
+          marginBottom: '24px',
+          background: 'var(--bg-secondary, #f8faf9)',
+          borderRadius: '12px',
+          padding: '16px'
         }}>
           {[
-            'Daily Reports: single-day nutrition snapshots',
-            'Weekly Reports: calories, macros & consistency (7 days)',
-            'Monthly Reports: trends, patterns & micronutrients',
-            'Yearly Reports: big-picture overview of your journey',
-            'Saved snapshots: reports stay identical over time',
-            'Clean, professional experience'
+            'Daily nutrition snapshots',
+            'Weekly calories, macros & consistency',
+            'Monthly trends & patterns',
+            'Yearly overview of your journey',
+            'Saved reports that never change'
           ].map((benefit, i) => (
             <div key={i} style={{
               display: 'flex',
-              alignItems: 'flex-start',
-              gap: '12px',
+              alignItems: 'center',
+              gap: '10px',
               padding: '8px 0',
-              borderBottom: i < 5 ? '1px solid var(--border-color, #f0f0f0)' : 'none'
+              borderBottom: i < 4 ? '1px solid rgba(0,0,0,0.05)' : 'none'
             }}>
-              <span style={{ color: '#22c55e', fontSize: '16px', marginTop: '2px', flexShrink: 0 }}>✓</span>
-              <span style={{ fontSize: '14px', color: 'var(--text-primary)', lineHeight: '1.4' }}>{benefit}</span>
+              <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>✓</span>
+              <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
             </div>
           ))}
         </div>
 
+        {/* Price hint */}
+        <div style={{
+          fontSize: '13px',
+          color: 'var(--text-secondary)',
+          marginBottom: '16px'
+        }}>
+          Starting at <strong style={{color: 'var(--text-primary)'}}>$9.99/month</strong>
+        </div>
+
         {/* CTA Button */}
         <button
+          className="btn-primary"
           style={{
             width: '100%',
-            padding: '16px 24px',
-            borderRadius: '12px',
+            padding: '14px 24px',
+            borderRadius: '10px',
             border: 'none',
-            background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+            background: 'var(--brand-primary, #4db6ac)',
             color: 'white',
-            fontSize: '16px',
+            fontSize: '15px',
             fontWeight: '600',
             cursor: 'pointer',
             marginBottom: '12px'
@@ -1220,24 +1234,164 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
           style={{
             background: 'none',
             border: 'none',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-muted)',
             fontSize: '14px',
             cursor: 'pointer',
             padding: '8px'
           }}
           onClick={onClose}
         >
-          Not now
+          Maybe later
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== PROFESSIONAL PAYWALL MODAL (Export Data) ====================
+function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
+  if (!isOpen) return null;
+
+  return (
+    <div 
+      className="modal-overlay"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0,0,0,0.4)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+        padding: '20px'
+      }}
+      onClick={onClose}
+    >
+      <div 
+        style={{
+          background: 'white',
+          borderRadius: '16px',
+          padding: '32px 28px',
+          maxWidth: '400px',
+          width: '100%',
+          textAlign: 'center',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Professional Badge */}
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
+          color: 'white',
+          padding: '6px 14px',
+          borderRadius: '100px',
+          fontSize: '12px',
+          fontWeight: '600',
+          marginBottom: '20px',
+          letterSpacing: '0.5px'
+        }}>
+          PROFESSIONAL
+        </div>
+
+        {/* Title */}
+        <h2 style={{
+          fontSize: '22px',
+          fontWeight: '700',
+          color: 'var(--text-primary)',
+          marginBottom: '8px',
+          lineHeight: '1.3'
+        }}>
+          Export Your Data
+        </h2>
+
+        {/* Subtitle */}
+        <p style={{
+          fontSize: '14px',
+          color: 'var(--text-secondary)',
+          marginBottom: '24px',
+          lineHeight: '1.5'
+        }}>
+          Download your nutrition data for analysis or sharing with healthcare providers
+        </p>
+
+        {/* Benefits */}
+        <div style={{
+          textAlign: 'left',
+          marginBottom: '24px',
+          background: 'linear-gradient(135deg, #f5f5ff 0%, #fff 100%)',
+          borderRadius: '12px',
+          padding: '16px',
+          border: '1px solid rgba(99, 102, 241, 0.1)'
+        }}>
+          {[
+            'Export to PDF reports',
+            'Export to CSV spreadsheets',
+            'Share with your nutritionist or dietitian',
+            'Keep personal records',
+            'All Pro features included'
+          ].map((benefit, i) => (
+            <div key={i} style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '8px 0',
+              borderBottom: i < 4 ? '1px solid rgba(99, 102, 241, 0.08)' : 'none'
+            }}>
+              <span style={{ color: '#6366f1', fontSize: '16px' }}>✓</span>
+              <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Price hint */}
+        <div style={{
+          fontSize: '13px',
+          color: 'var(--text-secondary)',
+          marginBottom: '16px'
+        }}>
+          <strong style={{color: '#4338ca'}}>$19.99/month</strong> · For professionals & power users
+        </div>
+
+        {/* CTA Button */}
+        <button
+          className="btn-primary"
+          style={{
+            width: '100%',
+            padding: '14px 24px',
+            borderRadius: '10px',
+            border: 'none',
+            background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
+            color: 'white',
+            fontSize: '15px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            marginBottom: '12px'
+          }}
+          onClick={onUpgrade}
+        >
+          Upgrade to Professional
         </button>
 
-        {/* Footer micro-copy */}
-        <div style={{
-          marginTop: '16px',
-          fontSize: '12px',
-          color: 'var(--text-muted, #9ca3af)'
-        }}>
-          Cancel anytime • Secure payment
-        </div>
+        {/* Secondary Action */}
+        <button
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--text-muted)',
+            fontSize: '14px',
+            cursor: 'pointer',
+            padding: '8px'
+          }}
+          onClick={onClose}
+        >
+          Maybe later
+        </button>
       </div>
     </div>
   );
