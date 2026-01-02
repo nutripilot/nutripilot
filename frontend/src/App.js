@@ -8866,32 +8866,22 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
     setSelectedAllergies(newAllergies);
     setSavingAllergies(true);
     
-    const requestUrl = `${API_URL}/api/profile/allergies`;
-    const payload = { allergens: newAllergies };
-    console.log('[ALLERGY DEBUG] Request:', requestUrl, 'Payload:', JSON.stringify(payload));
-    
     try {
-      const response = await fetch(requestUrl, {
+      const response = await fetch(`${API_URL}/api/profile/allergies`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ allergens: newAllergies })
       });
       
-      const responseBody = await response.text();
-      console.log('[ALLERGY DEBUG] Status:', response.status, 'Response:', responseBody);
-      
-      if (response.ok) {
-        // Silent save - no toast for each toggle
-      } else {
+      if (!response.ok) {
         // Revert on error
         setSelectedAllergies(selectedAllergies);
         toast.error('Failed to save allergies');
       }
     } catch (err) {
-      console.log('[ALLERGY DEBUG] Error:', err);
       setSelectedAllergies(selectedAllergies);
       toast.error('Failed to save allergies');
     } finally {
