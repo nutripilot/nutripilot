@@ -451,6 +451,20 @@ class CreateCheckoutRequest(BaseModel):
 class CheckoutStatusRequest(BaseModel):
     session_id: str
 
+# ==================== PROFESSIONAL CLIENT MANAGEMENT ====================
+
+class ClientCreate(BaseModel):
+    """Model for adding a client to a professional's roster"""
+    name: str = Field(..., min_length=1, max_length=100, description="Client's display name")
+    email: Optional[str] = Field(None, description="Client's email (optional)")
+    notes: Optional[str] = Field(None, max_length=500, description="Notes about the client")
+
+class ClientUpdate(BaseModel):
+    """Model for updating a client"""
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    email: Optional[str] = None
+    notes: Optional[str] = Field(None, max_length=500)
+
 
 # ==================== UTILITIES ====================
 
