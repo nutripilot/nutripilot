@@ -7835,8 +7835,8 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     }
   };
   
-  // Non-Pro: Show upgrade prompt
-  if (!isPro) {
+  // Non-Professional: Show upgrade prompt
+  if (!isProfessional) {
     return (
       <div className="reports-container" style={{ maxWidth: '600px', margin: '0 auto', padding: '40px 20px', textAlign: 'center' }}>
         <h1 className="heading-1" style={{ marginBottom: '16px' }}>Export Data</h1>
@@ -7850,16 +7850,16 @@ function ExportView({ token, user, subscription, setCurrentView }) {
           marginBottom: '24px'
         }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
-          <h2 className="heading-3" style={{ marginBottom: '12px' }}>Pro Feature</h2>
+          <h2 className="heading-3" style={{ marginBottom: '12px' }}>Professional Feature</h2>
           <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-            Data export is available to Pro subscribers. Upgrade to download your data as CSV or PDF reports.
+            Data export is available to Professional subscribers. Upgrade to download your data as CSV or PDF reports.
           </p>
           <button 
             className="btn-primary"
             onClick={() => setCurrentView('pricing')}
             style={{ padding: '12px 32px' }}
           >
-            Upgrade to Pro
+            Upgrade to Professional
           </button>
         </div>
       </div>
