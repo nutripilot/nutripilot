@@ -7567,7 +7567,10 @@ async def generate_daily_pdf(date: str, current_user: dict, client_id: str = Non
     
     # Header
     story.append(Paragraph("NutriPilot", title_style))
-    story.append(Paragraph("Daily Report", subtitle_style))
+    if client_name:
+        story.append(Paragraph(f"Daily Report - {client_name}", subtitle_style))
+    else:
+        story.append(Paragraph("Daily Report", subtitle_style))
     
     # Date
     formatted_date = target_date.strftime("%B %d, %Y")
