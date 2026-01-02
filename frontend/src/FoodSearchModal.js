@@ -44,6 +44,11 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   // Helper to check allergen warnings
   const getAllergenWarnings = (food) => {
     if (!userAllergies.length) return [];
+    // First check if food has allergens field from database
+    if (food.allergens && food.allergens.length > 0) {
+      return userAllergies.filter(a => food.allergens.includes(a));
+    }
+    // Fallback to name-based lookup
     const foodAllergens = getFoodAllergens(food.name);
     return userAllergies.filter(a => foodAllergens.includes(a));
   };
