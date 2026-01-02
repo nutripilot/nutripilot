@@ -1725,8 +1725,8 @@ class AllergiesUpdate(BaseModel):
 @app.patch("/api/profile/allergies")
 async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
     """Update user's allergen selections"""
-    # Validate allergens - only allow supported values
-    supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish"}
+    # Validate allergens - only allow supported values (base + extended)
+    supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish", "shellfish", "peanuts", "sesame", "sulfites", "mustard", "celery"}
     invalid = set(data.allergens) - supported_allergens
     if invalid:
         raise HTTPException(status_code=400, detail=f"Invalid allergens: {invalid}. Supported: {supported_allergens}")
