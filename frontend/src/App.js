@@ -7644,6 +7644,8 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
 // ==================== EXPORT VIEW (PRO-ONLY) ====================
 function ExportView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
+  const plan = subscription?.plan || 'free';
+  const isProfessional = plan === 'professional';
   
   // CSV Export state
   const [csvType, setCsvType] = useState('dailyTotals');
@@ -7677,12 +7679,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     setPdfMonth(today.toISOString().slice(0, 7));
   }, []);
   
-  // Load available snapshots for Pro users
+  // Load available snapshots for Professional users
   useEffect(() => {
-    if (isPro) {
+    if (isProfessional) {
       loadSnapshots();
     }
-  }, [isPro]);
+  }, [isProfessional]);
   
   const loadSnapshots = async () => {
     try {
