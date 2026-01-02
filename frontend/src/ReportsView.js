@@ -221,6 +221,9 @@ const WeightProgressSection = ({ data, unitsSystem, bmi, bodyFat }) => {
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Body Fat</div>
             <div style={{ fontSize: '20px', fontWeight: '700' }}>{bodyFat.value_percent}%</div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{bodyFat.source}</div>
+            <div style={{ fontSize: '9px', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '4px' }}>
+              Estimated. For accuracy use DEXA / InBody.
+            </div>
           </div>
         )}
       </div>
