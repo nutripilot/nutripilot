@@ -4964,9 +4964,32 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
 # Micronutrient Summary, Pattern Detection, Actionable Recommendations
 
 async def check_pro_status(user_id: str) -> bool:
-    """Check if user has Pro subscription"""
+    """Check if user has Pro subscription (pro or professional plan)"""
     user = await db.users.find_one({"user_id": user_id})
-    return user.get("isPro", False) if user else False
+    if not user:
+        return False
+    # Support both old isPro boolean and new plan field
+    plan = user.get("plan", "free")
+    if plan in ("pro", "professional"):
+        return True
+    return user.get("isPro", False)
+
+async def get_user_plan(user_id: str) -> str:
+    """Get user's plan: 'free', 'pro', or 'professional'"""
+    user = await db.users.find_one({"user_id": user_id})
+    if not user:
+        return "free"
+    # Support both old isPro boolean and new plan field
+    plan = user.get("plan")
+    if plan in ("free", "pro", "professional"):
+        return plan
+    # Fallback to isPro boolean for backwards compatibility
+    return "pro" if user.get("isPro", False) else "free"
+
+async def check_professional_status(user_id: str) -> bool:
+    """Check if user has Professional subscription (export access)"""
+    plan = await get_user_plan(user_id)
+    return plan == "professional"
 
 
 async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict:
