@@ -8623,8 +8623,11 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
   
   // Allergies state
   const SUPPORTED_ALLERGENS = ['gluten', 'lactose', 'nuts', 'eggs', 'soy', 'fish'];
+  const EXTENDED_ALLERGENS = ['shellfish', 'peanuts', 'sesame', 'sulfites', 'mustard', 'celery'];
   const [selectedAllergies, setSelectedAllergies] = useState([]);
   const [savingAllergies, setSavingAllergies] = useState(false);
+  const [showMoreAllergies, setShowMoreAllergies] = useState(false);
+  const isProfessional = plan === 'professional';
   
   // Targets state
   const [targetsEnabled, setTargetsEnabled] = useState(false);
