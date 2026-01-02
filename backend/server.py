@@ -7630,7 +7630,11 @@ async def generate_daily_pdf(date: str, current_user: dict, client_id: str = Non
     doc.build(story)
     buffer.seek(0)
     
-    filename = f"nutripilot_daily_{date}.pdf"
+    if client_name:
+        safe_name = "".join(c for c in client_name if c.isalnum() or c in (' ', '-', '_')).replace(' ', '_')
+        filename = f"nutripilot_daily_{safe_name}_{date}.pdf"
+    else:
+        filename = f"nutripilot_daily_{date}.pdf"
     
     return StreamingResponse(
         buffer,
