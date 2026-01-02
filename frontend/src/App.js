@@ -8064,8 +8064,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         
         <button
           className="btn-primary"
+          data-testid="csv-download-btn"
           onClick={handleCsvDownload}
-          disabled={csvLoading || !csvFromDate || !csvToDate}
+          disabled={csvLoading || !csvFromDate || !csvToDate || (clients.length > 0 && !selectedClientId)}
           style={{ width: '100%', padding: '12px' }}
         >
           {csvLoading ? 'Downloading...' : 'Download CSV'}
