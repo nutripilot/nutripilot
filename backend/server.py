@@ -4400,11 +4400,21 @@ async def lookup_barcode_product(barcode: str, db):
 @app.post("/api/barcode/scan")
 async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
     """Look up product by barcode using Open Food Facts API (legacy endpoint)"""
+    # Check if user has Pro or Professional plan
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user_plan = user.get("plan", "free") if user else "free"
+    if user_plan not in ("pro", "professional"):
+        raise HTTPException(status_code=403, detail="Barcode scanner requires Pro or Professional plan")
     return await lookup_barcode_product(request.barcode, db)
 
 @app.post("/api/barcode/lookup")
 async def lookup_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
     """Look up product by barcode using Open Food Facts API"""
+    # Check if user has Pro or Professional plan
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user_plan = user.get("plan", "free") if user else "free"
+    if user_plan not in ("pro", "professional"):
+        raise HTTPException(status_code=403, detail="Barcode scanner requires Pro or Professional plan")
     return await lookup_barcode_product(request.barcode, db)
 
 
