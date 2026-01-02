@@ -3797,7 +3797,12 @@ async def delete_nutritionist_note(date: str, current_user: dict = Depends(get_c
 
 @app.get("/api/share/settings")
 async def get_share_settings(current_user: dict = Depends(get_current_user)):
-    """Get current share link settings"""
+    """Get current share link settings. Requires Pro or Professional plan."""
+    # Check if user has pro or professional plan
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Share link is a Pro feature. Please upgrade to access.")
+    
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     
     share_enabled = user.get("share_enabled", False)
@@ -3811,7 +3816,12 @@ async def get_share_settings(current_user: dict = Depends(get_current_user)):
 
 @app.post("/api/share/toggle")
 async def toggle_share_link(data: ShareLinkToggle, current_user: dict = Depends(get_current_user)):
-    """Enable or disable share link"""
+    """Enable or disable share link. Requires Pro or Professional plan."""
+    # Check if user has pro or professional plan
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Share link is a Pro feature. Please upgrade to access.")
+    
     user_id = current_user["user_id"]
     
     if data.enabled:
@@ -3841,7 +3851,12 @@ async def toggle_share_link(data: ShareLinkToggle, current_user: dict = Depends(
 
 @app.post("/api/share/regenerate")
 async def regenerate_share_link(current_user: dict = Depends(get_current_user)):
-    """Regenerate share token (invalidates old links)"""
+    """Regenerate share token (invalidates old links). Requires Pro or Professional plan."""
+    # Check if user has pro or professional plan
+    is_pro = await check_pro_status(current_user["user_id"])
+    if not is_pro:
+        raise HTTPException(status_code=403, detail="Share link is a Pro feature. Please upgrade to access.")
+    
     user_id = current_user["user_id"]
     
     new_token = str(uuid.uuid4()).replace("-", "")[:24]
@@ -3857,7 +3872,7 @@ async def regenerate_share_link(current_user: dict = Depends(get_current_user)):
         "share_url": f"{APP_URL}/shared/{new_token}"
     }
 
-# Public endpoint - NO AUTH REQUIRED
+# Public endpoint - NO AUTH REQUIRED (always read-only)
 @app.get("/api/public/shared/{token}")
 async def get_shared_data(token: str, date: Optional[str] = None):
     """Public read-only endpoint for nutritionist access"""
