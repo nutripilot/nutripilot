@@ -9417,63 +9417,61 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             ))}
           </div>
           
-          {/* Extended allergens - Professional only */}
-          {isProfessional && (
-            <div style={{ marginBottom: '12px' }}>
-              <button
-                type="button"
-                onClick={() => setShowMoreAllergies(!showMoreAllergies)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: '6px 0',
-                  fontSize: '13px',
-                  color: 'var(--brand-primary)',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                {showMoreAllergies ? '− Less allergies' : '+ More allergies'}
-              </button>
-              
-              {showMoreAllergies && (
-                <div style={{ 
-                  display: 'flex', 
-                  flexWrap: 'wrap', 
-                  gap: '8px',
-                  marginTop: '8px',
-                  paddingTop: '8px',
-                  borderTop: '1px solid rgba(0,0,0,0.05)'
-                }}>
-                  {EXTENDED_ALLERGENS.map(allergen => (
-                    <button
-                      key={allergen}
-                      type="button"
-                      onClick={() => toggleAllergy(allergen)}
-                      disabled={savingAllergies}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: '20px',
-                        border: selectedAllergies.includes(allergen) ? '2px solid var(--brand-primary)' : '1px solid #e5e7eb',
-                        background: selectedAllergies.includes(allergen) ? 'rgba(59, 130, 246, 0.1)' : 'white',
-                        color: selectedAllergies.includes(allergen) ? 'var(--brand-primary)' : 'var(--text-secondary)',
-                        fontSize: '13px',
-                        fontWeight: selectedAllergies.includes(allergen) ? '600' : '400',
-                        cursor: savingAllergies ? 'wait' : 'pointer',
-                        transition: 'all 0.15s ease',
-                        textTransform: 'capitalize'
-                      }}
-                    >
-                      {selectedAllergies.includes(allergen) && '✓ '}{allergen}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {/* Extended allergens - Pro/Professional */}
+          <div style={{ marginBottom: '12px' }}>
+            <button
+              type="button"
+              onClick={() => setShowMoreAllergies(!showMoreAllergies)}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '6px 0',
+                fontSize: '13px',
+                color: 'var(--brand-primary)',
+                cursor: 'pointer',
+                fontWeight: '500',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              {showMoreAllergies ? '− Less allergies' : '+ More allergies'}
+            </button>
+            
+            {showMoreAllergies && (
+              <div style={{ 
+                display: 'flex', 
+                flexWrap: 'wrap', 
+                gap: '8px',
+                marginTop: '8px',
+                paddingTop: '8px',
+                borderTop: '1px solid rgba(0,0,0,0.05)'
+              }}>
+                {EXTENDED_ALLERGENS.map(allergen => (
+                  <button
+                    key={allergen}
+                    type="button"
+                    onClick={() => toggleAllergy(allergen)}
+                    disabled={savingAllergies}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '20px',
+                      border: selectedAllergies.includes(allergen) ? '2px solid var(--brand-primary)' : '1px solid #e5e7eb',
+                      background: selectedAllergies.includes(allergen) ? 'rgba(59, 130, 246, 0.1)' : 'white',
+                      color: selectedAllergies.includes(allergen) ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                      fontSize: '13px',
+                      fontWeight: selectedAllergies.includes(allergen) ? '600' : '400',
+                      cursor: savingAllergies ? 'wait' : 'pointer',
+                      transition: 'all 0.15s ease',
+                      textTransform: 'capitalize'
+                    }}
+                  >
+                    {selectedAllergies.includes(allergen) && '✓ '}{allergen}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           
           <div style={{ 
             fontSize: '11px', 
