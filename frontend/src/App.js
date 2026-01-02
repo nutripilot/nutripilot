@@ -9362,7 +9362,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           )}
         </div>
 
-        {/* Allergies Section */}
+        {/* Allergies Section - Pro/Professional only */}
+        {isPro && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
@@ -9385,7 +9386,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             </div>
           </div>
           
-          {/* Base allergens - available to all */}
+          {/* Base allergens */}
           <div style={{ 
             display: 'flex', 
             flexWrap: 'wrap', 
@@ -9416,8 +9417,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             ))}
           </div>
           
-          {/* More allergies - Professional only */}
-          {isProfessional ? (
+          {/* Extended allergens - Professional only */}
+          {isProfessional && (
             <div style={{ marginBottom: '12px' }}>
               <button
                 type="button"
@@ -9472,27 +9473,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
                 </div>
               )}
             </div>
-          ) : !isPro ? (
-            /* Free users see locked text */
-            <div style={{ 
-              fontSize: '12px', 
-              color: 'var(--text-muted)',
-              marginBottom: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}>
-              <span style={{
-                fontSize: '10px',
-                fontWeight: '600',
-                padding: '2px 6px',
-                background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
-                color: 'white',
-                borderRadius: '4px'
-              }}>PRO</span>
-              <span>More allergens available with Professional plan</span>
-            </div>
-          ) : null}
+          )}
           
           <div style={{ 
             fontSize: '11px', 
@@ -9502,6 +9483,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             Warnings are based on ingredient data when available. Not all foods have allergen information.
           </div>
         </div>
+        )}
 
         {/* Share with Nutritionist Section - only for Pro/Professional */}
         {isPro && (
