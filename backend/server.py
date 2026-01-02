@@ -7178,7 +7178,7 @@ async def export_csv(
 
 
 # Daily PDF Generation Helper
-async def generate_daily_pdf(date: str, current_user: dict, client_id: str = None, client_name: str = None):
+async def generate_daily_pdf(date: str, current_user: dict):
     """Generate a 1-page daily PDF report using same data as Today view"""
     from reportlab.lib.pagesizes import letter
     from reportlab.lib import colors
@@ -7196,17 +7196,11 @@ async def generate_daily_pdf(date: str, current_user: dict, client_id: str = Non
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
     
-    # Get diary entries for that day (use client entries if client_id provided)
-    if client_id:
-        entries = await db.client_diary_entries.find({
-            "client_id": client_id,
-            "date": date
-        }).to_list(length=500)
-    else:
-        entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
-            "date": date
-        }).to_list(length=500)
+    # Get diary entries for that day (same source as Today view)
+    entries = await db.diary_entries.find({
+        "user_id": current_user["user_id"],
+        "date": date
+    }).to_list(length=500)
     
     if not entries:
         raise HTTPException(status_code=404, detail="No daily data for selected date")
