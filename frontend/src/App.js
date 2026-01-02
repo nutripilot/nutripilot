@@ -949,7 +949,7 @@ function App() {
 }
 
 // ==================== SOFT PAYWALL MODAL ====================
-function ProPaywallModal({ isOpen, onClose, featureName }) {
+function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
   if (!isOpen) return null;
 
   // Track paywall shown event
@@ -961,13 +961,14 @@ function ProPaywallModal({ isOpen, onClose, featureName }) {
 
   return (
     <div 
+      className="modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0,0,0,0.5)',
+        background: 'rgba(0,0,0,0.4)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -979,12 +980,12 @@ function ProPaywallModal({ isOpen, onClose, featureName }) {
       <div 
         style={{
           background: 'white',
-          borderRadius: '20px',
-          padding: '40px 32px',
+          borderRadius: '16px',
+          padding: '32px 28px',
           maxWidth: '380px',
           width: '100%',
           textAlign: 'center',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
+          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -993,69 +994,91 @@ function ProPaywallModal({ isOpen, onClose, featureName }) {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
-          background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+          background: 'var(--brand-primary, #4db6ac)',
           color: 'white',
-          padding: '8px 16px',
-          borderRadius: '20px',
-          fontSize: '13px',
+          padding: '6px 14px',
+          borderRadius: '100px',
+          fontSize: '12px',
           fontWeight: '600',
-          marginBottom: '24px'
+          marginBottom: '20px',
+          letterSpacing: '0.5px'
         }}>
-          <span>PRO</span>
+          PRO
         </div>
 
         <h2 style={{
-          fontSize: '24px',
+          fontSize: '22px',
           fontWeight: '700',
           color: 'var(--text-primary)',
-          marginBottom: '20px'
+          marginBottom: '8px'
         }}>
-          Upgrade to Pro
+          Unlock Pro Features
         </h2>
+        
+        <p style={{
+          fontSize: '14px',
+          color: 'var(--text-secondary)',
+          marginBottom: '24px',
+          lineHeight: '1.5'
+        }}>
+          Take your nutrition tracking to the next level
+        </p>
 
         {/* Benefits */}
         <div style={{
           textAlign: 'left',
-          marginBottom: '28px'
+          marginBottom: '24px',
+          background: 'var(--bg-secondary, #f8faf9)',
+          borderRadius: '12px',
+          padding: '16px'
         }}>
           {[
-            'Unlock deeper insights',
-            'Track trends over time',
-            'Get smarter nutrition guidance'
+            'AI-powered meal plans',
+            'Barcode scanner for quick logging',
+            'Weekly, Monthly & Yearly reports',
+            'Share progress with nutritionist',
+            'Smart meal suggestions'
           ].map((benefit, i) => (
             <div key={i} style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
-              padding: '10px 0',
-              borderBottom: i < 2 ? '1px solid var(--border-color, #f0f0f0)' : 'none'
+              gap: '10px',
+              padding: '8px 0',
+              borderBottom: i < 4 ? '1px solid rgba(0,0,0,0.05)' : 'none'
             }}>
-              <span style={{ color: '#22c55e', fontSize: '18px' }}>✓</span>
-              <span style={{ fontSize: '15px', color: 'var(--text-primary)' }}>{benefit}</span>
+              <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>✓</span>
+              <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
             </div>
           ))}
         </div>
 
+        {/* Price hint */}
+        <div style={{
+          fontSize: '13px',
+          color: 'var(--text-secondary)',
+          marginBottom: '16px'
+        }}>
+          Starting at <strong style={{color: 'var(--text-primary)'}}>$9.99/month</strong>
+        </div>
+
         {/* CTA Button */}
         <button
+          className="btn-primary"
           style={{
             width: '100%',
-            padding: '16px 24px',
-            borderRadius: '12px',
+            padding: '14px 24px',
+            borderRadius: '10px',
             border: 'none',
-            background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+            background: 'var(--brand-primary, #4db6ac)',
             color: 'white',
-            fontSize: '16px',
+            fontSize: '15px',
             fontWeight: '600',
             cursor: 'pointer',
             marginBottom: '12px'
           }}
-          onClick={() => {
-            toast.info('Pro upgrade coming soon!');
-            onClose();
-          }}
+          onClick={onUpgrade}
         >
-          Upgrade to Pro (coming soon)
+          Upgrade to Pro
         </button>
 
         {/* Secondary Action */}
@@ -1063,14 +1086,14 @@ function ProPaywallModal({ isOpen, onClose, featureName }) {
           style={{
             background: 'none',
             border: 'none',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-muted)',
             fontSize: '14px',
             cursor: 'pointer',
             padding: '8px'
           }}
           onClick={onClose}
         >
-          Not now
+          Maybe later
         </button>
       </div>
     </div>
