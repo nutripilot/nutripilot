@@ -5176,6 +5176,7 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
 // ==================== DIARY VIEW ====================
 function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
+  const plan = subscription?.plan || 'free';
   const unitsSystem = user?.units_system || 'metric';
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
