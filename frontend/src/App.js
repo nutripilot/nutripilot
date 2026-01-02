@@ -7941,6 +7941,56 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         Download your nutrition data for sharing with healthcare providers or personal records.
       </p>
       
+      {/* Client Selection (only shown if clients exist) */}
+      {clients.length > 0 && (
+        <div style={{
+          backgroundColor: 'var(--bg-secondary)',
+          borderRadius: '12px',
+          padding: '20px',
+          marginBottom: '24px',
+          border: '1px solid var(--border-color)'
+        }}>
+          <h2 className="heading-3" style={{ marginBottom: '8px' }}>👤 Select Client</h2>
+          <p className="body-small" style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+            Export data for a specific client.
+          </p>
+          <select
+            data-testid="client-select-dropdown"
+            value={selectedClientId}
+            onChange={(e) => handleClientChange(e.target.value)}
+            disabled={clientsLoading}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: '8px',
+              border: selectedClientId ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
+              fontSize: '14px',
+              fontWeight: selectedClientId ? '500' : '400',
+              backgroundColor: 'white'
+            }}
+          >
+            <option value="">-- Select a client to export --</option>
+            {clients.map(client => (
+              <option key={client.client_id} value={client.client_id}>
+                {client.name} {client.email ? `(${client.email})` : ''}
+              </option>
+            ))}
+          </select>
+          {!selectedClientId && (
+            <p style={{ 
+              marginTop: '8px', 
+              fontSize: '12px', 
+              color: '#f59e0b',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}>
+              ⚠️ Select a client to enable export buttons
+            </p>
+          )}
+        </div>
+      )}
+      
       {/* CSV Export Card */}
       <div style={{
         backgroundColor: 'white',
