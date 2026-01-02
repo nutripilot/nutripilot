@@ -7126,6 +7126,62 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         token={token}
       />
 
+      {/* Barcode Scanner Paywall for Free users */}
+      {showBarcodePaywall && (
+        <div className="modal-overlay" onClick={() => setShowBarcodePaywall(false)}>
+          <div 
+            className="modal-content" 
+            style={{maxWidth: '420px', textAlign: 'center', padding: '32px'}}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{
+              width: '60px',
+              height: '60px',
+              background: 'var(--brand-light)',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 20px',
+              fontSize: '28px'
+            }}>
+              📷
+            </div>
+            <span style={{
+              display: 'inline-block',
+              padding: '4px 12px',
+              background: 'var(--brand-primary)',
+              color: 'white',
+              borderRadius: '100px',
+              fontSize: '12px',
+              fontWeight: '600',
+              marginBottom: '16px'
+            }}>PRO</span>
+            <h2 className="heading-3" style={{marginBottom: '12px'}}>Barcode Scanner</h2>
+            <p style={{color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '14px'}}>
+              Scan barcodes to instantly log food with accurate nutrition data. Upgrade to Pro to unlock this feature.
+            </p>
+            <button 
+              className="btn-primary" 
+              style={{width: '100%', marginBottom: '12px'}}
+              onClick={() => {
+                setShowBarcodePaywall(false);
+                setCurrentView('pricing');
+              }}
+            >
+              Upgrade to Pro
+            </button>
+            <button 
+              className="btn-secondary" 
+              style={{width: '100%'}}
+              onClick={() => setShowBarcodePaywall(false)}
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Product Result Modal */}
       {showProductResult && scannedProduct && (
         <ProductResult
