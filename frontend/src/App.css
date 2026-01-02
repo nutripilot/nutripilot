@@ -2417,3 +2417,12 @@ body {
     margin-right: 0;
   }
 }
+
+
+/* Pricing grid responsive */
+@media (max-width: 900px) {
+  .pricing-grid-3col {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+}
