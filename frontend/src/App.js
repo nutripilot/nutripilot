@@ -10155,50 +10155,36 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
               color: 'var(--text-primary)',
               marginBottom: '8px'
             }}>
-              Track Body Fat %
+              Body Fat % (Estimated)
             </h2>
             
             <p style={{
               fontSize: '14px',
               color: 'var(--text-secondary)',
-              marginBottom: '24px',
+              marginBottom: '20px',
               lineHeight: '1.5'
             }}>
-              Monitor your body composition alongside your nutrition tracking
+              Unlock body fat estimation to better understand your body composition.
             </p>
 
+            {/* Single bullet */}
             <div style={{
               textAlign: 'left',
               marginBottom: '24px',
               background: 'var(--bg-secondary, #f8faf9)',
-              borderRadius: '12px',
-              padding: '16px'
+              borderRadius: '10px',
+              padding: '14px 16px'
             }}>
-              {[
-                'Log and track body fat %',
-                'Multiple measurement sources',
-                'Historical tracking',
-                'Included in reports & exports'
-              ].map((benefit, i) => (
-                <div key={i} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '8px 0',
-                  borderBottom: i < 3 ? '1px solid rgba(0,0,0,0.05)' : 'none'
-                }}>
-                  <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>✓</span>
-                  <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
-                </div>
-              ))}
-            </div>
-
-            <div style={{
-              fontSize: '13px',
-              color: 'var(--text-secondary)',
-              marginBottom: '16px'
-            }}>
-              Starting at <strong style={{color: 'var(--text-primary)'}}>$9.99/month</strong>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}>
+                <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>•</span>
+                <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                  Estimated value — for clinical accuracy use DEXA or InBody
+                </span>
+              </div>
             </div>
 
             <button
@@ -10231,12 +10217,21 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
                 fontSize: '14px',
                 cursor: 'pointer',
                 padding: '8px',
-                width: '100%'
+                width: '100%',
+                marginBottom: '8px'
               }}
               onClick={() => setShowBodyFatPaywall(false)}
             >
               Maybe later
             </button>
+            
+            {/* Footnote */}
+            <div style={{
+              fontSize: '11px',
+              color: 'var(--text-muted)'
+            }}>
+              Available in Pro & Professional plans
+            </div>
           </div>
         </div>
       )}
