@@ -8131,7 +8131,10 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 }
 
 // ==================== PROFILE EDIT ====================
-function ProfileEdit({ token, setUser, setCurrentView }) {
+function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
+  const plan = subscription?.plan || 'free';
+  const isPro = plan === 'pro' || plan === 'professional';
+  
   const [formData, setFormData] = useState({
     weight: '',        // Displayed value (kg or lb based on units)
     height: '',        // Displayed value (cm for metric)
