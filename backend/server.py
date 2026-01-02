@@ -4902,10 +4902,14 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
     }
 
 @app.post("/api/payments/demo-activate-pro")
-async def demo_activate_pro(current_user: dict = Depends(get_current_user)):
-    """Demo mode: Activate Pro without payment (for development only)"""
+async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan: str = "pro"):
+    """Demo mode: Activate Pro/Professional without payment (for development only)"""
     try:
-        logger.warning(f"DEMO MODE: Activating Pro for user {current_user['user_id']}")
+        # Validate plan
+        if plan not in ("pro", "professional"):
+            plan = "pro"
+        
+        logger.warning(f"DEMO MODE: Activating {plan} for user {current_user['user_id']}")
         
         # Check if Stripe is configured
         if STRIPE_API_KEY and STRIPE_API_KEY != "sk_test_emergent":
@@ -4914,12 +4918,13 @@ async def demo_activate_pro(current_user: dict = Depends(get_current_user)):
                 detail="Demo mode disabled - Stripe is configured. Use real payment flow."
             )
         
-        # Activate Pro for demo
+        # Activate plan for demo
         result = await db.users.update_one(
             {"user_id": current_user["user_id"]},
             {
                 "$set": {
                     "isPro": True,
+                    "plan": plan,
                     "subscription_status": "active",
                     "stripeCustomerId": "demo_customer",
                     "subscriptionId": "demo_subscription",
