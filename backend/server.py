@@ -7642,16 +7642,32 @@ async def export_pdf(
     month: str = None,
     year: int = None,
     date: str = None,
+    client_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     """
     Export report snapshot as PDF. Pro-only feature.
     Types: daily, weekly, monthly, yearly
+    Optional: client_id for professional users exporting client data
     """
     # Pro-only check
     is_pro = await check_pro_status(current_user["user_id"])
     if not is_pro:
         raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
+    
+    # If client_id provided, verify ownership
+    client_name = None
+    use_client_data = False
+    
+    if client_id:
+        client = await db.professional_clients.find_one({
+            "client_id": client_id,
+            "professional_id": current_user["user_id"]
+        })
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        client_name = client["name"]
+        use_client_data = True
     
     # Validate type and get snapshot
     valid_types = ["daily", "weekly", "monthly", "yearly"]
@@ -7660,11 +7676,15 @@ async def export_pdf(
     
     # Handle daily PDF export separately
     if type == "daily":
-        return await generate_daily_pdf(date, current_user)
+        return await generate_daily_pdf(date, current_user, client_id=client_id, client_name=client_name)
     
     snapshot = None
     period_label = ""
     filename = ""
+    
+    # For client exports, generate from client diary entries (no snapshots for clients)
+    if use_client_data:
+        return await generate_client_pdf(type, client_id, client_name, weekStart, month, year, current_user)
     
     if type == "weekly":
         if not weekStart:
