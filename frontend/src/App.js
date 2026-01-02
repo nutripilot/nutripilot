@@ -3323,11 +3323,13 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 // ==================== NAVIGATION ====================
 function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
+  const plan = subscription?.plan || 'free';
+  const isProfessional = plan === 'professional';
   
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
-    // Export page has its own Pro check, so always navigate to it
+    // Export page has its own Professional check, so always navigate to it
     if (reportView === 'export') {
       setCurrentView(reportView);
       return;
@@ -3449,22 +3451,27 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             >
               Yearly
             </button>
-            <div style={{ borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
-            <button
-              onClick={() => handleReportClick('export')}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '10px 16px',
-                border: 'none',
-                backgroundColor: currentView === 'export' ? 'var(--bg-secondary)' : 'white',
-                textAlign: 'left',
-                cursor: 'pointer',
-                fontSize: '14px'
-              }}
-            >
-              Export Data
-            </button>
+            {/* Export Data - only visible for Professional users */}
+            {isProfessional && (
+              <>
+                <div style={{ borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
+                <button
+                  onClick={() => handleReportClick('export')}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: '10px 16px',
+                    border: 'none',
+                    backgroundColor: currentView === 'export' ? 'var(--bg-secondary)' : 'white',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                >
+                  Export Data
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
