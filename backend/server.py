@@ -7443,13 +7443,13 @@ async def export_pdf(
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Export report snapshot as PDF. Pro-only feature.
+    Export report snapshot as PDF. Professional-only feature.
     Types: daily, weekly, monthly, yearly
     """
-    # Pro-only check
-    is_pro = await check_pro_status(current_user["user_id"])
-    if not is_pro:
-        raise HTTPException(status_code=403, detail="Export is a Pro feature. Please upgrade to access.")
+    # Professional-only check
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Upgrade to Professional")
     
     # Validate type and get snapshot
     valid_types = ["daily", "weekly", "monthly", "yearly"]
