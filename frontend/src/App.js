@@ -838,7 +838,7 @@ function App() {
         // Set subscription from /api/me response
         setSubscription({
           status: data.isPro ? 'active' : 'free',
-          plan: data.subscription_plan,
+          plan: data.plan || 'free',  // "free", "pro", or "professional"
           isPro: data.isPro
         });
         
