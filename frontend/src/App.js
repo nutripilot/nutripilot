@@ -6040,7 +6040,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '10px' }}>
             <button 
               className="btn-secondary btn-small"
-              onClick={() => setShowBarcodeScanner(true)}
+              onClick={() => {
+                if (isPro) {
+                  setShowBarcodeScanner(true);
+                } else {
+                  setShowBarcodePaywall(true);
+                }
+              }}
             >
               📷 Scan Barcode
             </button>
