@@ -10101,6 +10101,145 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           </div>
         </div>
       )}
+      
+      {/* Body Fat Paywall Modal for Free users */}
+      {showBodyFatPaywall && (
+        <div 
+          className="modal-overlay"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px'
+          }}
+          onClick={() => setShowBodyFatPaywall(false)}
+        >
+          <div 
+            style={{
+              background: 'white',
+              borderRadius: '16px',
+              padding: '32px 28px',
+              maxWidth: '380px',
+              width: '100%',
+              textAlign: 'center',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: 'var(--brand-primary, #4db6ac)',
+              color: 'white',
+              padding: '6px 14px',
+              borderRadius: '100px',
+              fontSize: '12px',
+              fontWeight: '600',
+              marginBottom: '20px',
+              letterSpacing: '0.5px'
+            }}>
+              PRO
+            </div>
+
+            <h2 style={{
+              fontSize: '22px',
+              fontWeight: '700',
+              color: 'var(--text-primary)',
+              marginBottom: '8px'
+            }}>
+              Track Body Fat %
+            </h2>
+            
+            <p style={{
+              fontSize: '14px',
+              color: 'var(--text-secondary)',
+              marginBottom: '24px',
+              lineHeight: '1.5'
+            }}>
+              Monitor your body composition alongside your nutrition tracking
+            </p>
+
+            <div style={{
+              textAlign: 'left',
+              marginBottom: '24px',
+              background: 'var(--bg-secondary, #f8faf9)',
+              borderRadius: '12px',
+              padding: '16px'
+            }}>
+              {[
+                'Log and track body fat %',
+                'Multiple measurement sources',
+                'Historical tracking',
+                'Included in reports & exports'
+              ].map((benefit, i) => (
+                <div key={i} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '8px 0',
+                  borderBottom: i < 3 ? '1px solid rgba(0,0,0,0.05)' : 'none'
+                }}>
+                  <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>✓</span>
+                  <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{
+              fontSize: '13px',
+              color: 'var(--text-secondary)',
+              marginBottom: '16px'
+            }}>
+              Starting at <strong style={{color: 'var(--text-primary)'}}>$9.99/month</strong>
+            </div>
+
+            <button
+              className="btn-primary"
+              style={{
+                width: '100%',
+                padding: '14px 24px',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'var(--brand-primary, #4db6ac)',
+                color: 'white',
+                fontSize: '15px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                marginBottom: '12px'
+              }}
+              onClick={() => {
+                setShowBodyFatPaywall(false);
+                setCurrentView('pricing');
+              }}
+            >
+              Upgrade to Pro
+            </button>
+
+            <button
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                fontSize: '14px',
+                cursor: 'pointer',
+                padding: '8px',
+                width: '100%'
+              }}
+              onClick={() => setShowBodyFatPaywall(false)}
+            >
+              Maybe later
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
