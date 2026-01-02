@@ -3513,7 +3513,7 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 }
 
 // ==================== NAVIGATION ====================
-function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setPendingReportView }) {
+function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   const isProfessional = plan === 'professional';
@@ -3521,17 +3521,17 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
-    // Export requires Professional plan
+    // Export requires Professional plan - show Professional paywall
     if (reportView === 'export') {
       if (isProfessional) {
         setCurrentView(reportView);
       } else {
         setPendingReportView(reportView);
-        setShowReportsPaywall(true);
+        setShowExportPaywall(true);
       }
       return;
     }
-    // Other reports require Pro or Professional
+    // Other reports require Pro or Professional - show Pro paywall
     if (isPro) {
       setCurrentView(reportView);
     } else {
