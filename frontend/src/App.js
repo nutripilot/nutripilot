@@ -9035,6 +9035,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             </div>
           )}
         </div>
+        )}
 
         <form onSubmit={handleSubmit} className="profile-form">
           {/* Units System Toggle - Premium Segmented Control */}
