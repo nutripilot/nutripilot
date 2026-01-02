@@ -693,6 +693,7 @@ function App() {
   
   // Reports paywall state
   const [showReportsPaywall, setShowReportsPaywall] = useState(false);
+  const [showExportPaywall, setShowExportPaywall] = useState(false);
   const [pendingReportView, setPendingReportView] = useState(null);
 
   // Check URL for shared view on mount
