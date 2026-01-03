@@ -269,10 +269,46 @@ ALLERGEN_MAPPING = {
     "trout": ["fish"],
     "halibut": ["fish"],
     "fish": ["fish"],
-    "shrimp": ["fish"],
-    "crab": ["fish"],
-    "lobster": ["fish"],
-    "shellfish": ["fish"],
+    
+    # Shellfish (separate from fish)
+    "shrimp": ["shellfish"],
+    "crab": ["shellfish"],
+    "lobster": ["shellfish"],
+    "shellfish": ["shellfish"],
+    "prawns": ["shellfish"],
+    "oysters": ["shellfish"],
+    "mussels": ["shellfish"],
+    "clams": ["shellfish"],
+    "scallops": ["shellfish"],
+    
+    # Sesame
+    "tahini": ["sesame"],
+    "sesame seeds": ["sesame"],
+    "sesame oil": ["sesame"],
+    "sesame": ["sesame"],
+    "hummus": ["sesame"],
+    
+    # Mustard
+    "mustard": ["mustard"],
+    "mustard (prepared)": ["mustard"],
+    "dijon mustard": ["mustard"],
+    "dijon": ["mustard"],
+    "honey mustard": ["mustard"],
+    
+    # Celery
+    "celery": ["celery"],
+    "celery (raw)": ["celery"],
+    "celery salt": ["celery"],
+    "celery seed": ["celery"],
+    
+    # Sulfites
+    "wine": ["sulfites"],
+    "wine red": ["sulfites"],
+    "wine white": ["sulfites"],
+    "raisins": ["sulfites"],
+    "dried apricots": ["sulfites"],
+    "dried fruit": ["sulfites"],
+    "vinegar": ["sulfites"],
 }
 
 def get_food_allergens(food_name: str) -> List[str]:
