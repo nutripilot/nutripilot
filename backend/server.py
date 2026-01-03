@@ -2588,12 +2588,21 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
         "vitamin_d": round(entry.vitamin_d, 1) if entry.vitamin_d else 0,
         "vitamin_b12": round(entry.vitamin_b12, 2) if entry.vitamin_b12 else 0,
         "source": entry.source,
-        "allergens": get_food_allergens(entry.custom_food_name or entry.food_id or ""),
         "client_request_id": request_id,
         "idempotency_key": request_id,
         "client_ts": entry.client_ts,
         "created_at": now.isoformat()
     }
+    
+    # Get allergens: first try database lookup, then name-based mapping
+    food_allergens = []
+    if entry.food_id:
+        food_doc = await db.foods.find_one({"food_id": entry.food_id}, {"allergens": 1})
+        if food_doc and food_doc.get("allergens"):
+            food_allergens = [a.lower().strip() for a in food_doc["allergens"]]
+    if not food_allergens:
+        food_allergens = get_food_allergens(entry.custom_food_name or entry.food_id or "")
+    meal_entry["allergens"] = food_allergens
     
     await db.diary_entries.insert_one(meal_entry)
     logger.info(f"[DIARY:CREATE] New entry: {food_name} ({entry.grams}g) | cal:{meal_entry['calories']} p:{meal_entry['protein']} c:{meal_entry['carbs']} f:{meal_entry['fats']} | request_id: {request_id}")
