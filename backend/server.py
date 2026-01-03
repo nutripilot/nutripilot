@@ -7364,12 +7364,24 @@ async def generate_daily_pdf(date: str, current_user: dict):
         "date": date
     }, {"_id": 0, "note_text": 1})
     
+    # Get Professional Note (formerly Nutritionist Note) if exists
+    professional_note = await db.nutritionist_notes.find_one({
+        "user_id": current_user["user_id"],
+        "date": date
+    }, {"_id": 0, "note_text": 1})
+    
     # Get BMI (same logic as Today view - latest BMI)
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     profile = user.get("profile", {}) if user else {}
     height_cm = profile.get("height")
     bmi_value = None
     bmi_category = None
+    
+    # Get Body Fat % from profile
+    body_fat_percent = profile.get("body_fat_percent")
+    
+    # Get Allergies from profile
+    allergies = profile.get("allergens", [])
     
     if height_cm:
         latest_weight = await db.weight_entries.find_one(
