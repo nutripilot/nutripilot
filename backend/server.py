@@ -1725,20 +1725,31 @@ class AllergiesUpdate(BaseModel):
 @app.patch("/api/profile/allergies")
 async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
     """Update user's allergen selections"""
+    logger.info(f"[ALLERGY_DEBUG] ===== ENDPOINT HIT =====")
+    logger.info(f"[ALLERGY_DEBUG] User ID: {current_user.get('user_id')}")
+    logger.info(f"[ALLERGY_DEBUG] Received allergens: {data.allergens}")
+    
     # Validate allergens - only allow supported values (base + extended)
     supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish", "shellfish", "peanuts", "sesame", "sulfites", "mustard", "celery"}
     invalid = set(data.allergens) - supported_allergens
     if invalid:
+        logger.error(f"[ALLERGY_DEBUG] VALIDATION FAILED - Invalid: {invalid}")
         raise HTTPException(status_code=400, detail=f"Invalid allergens: {invalid}. Supported: {supported_allergens}")
     
-    # Update only the allergens field in profile
-    await db.users.update_one(
-        {"user_id": current_user["user_id"]},
-        {"$set": {"profile.allergens": data.allergens}}
-    )
+    logger.info(f"[ALLERGY_DEBUG] Validation passed")
     
-    logger.info(f"[ALLERGIES] User {current_user['user_id']} updated allergens: {data.allergens}")
+    try:
+        # Update only the allergens field in profile
+        result = await db.users.update_one(
+            {"user_id": current_user["user_id"]},
+            {"$set": {"profile.allergens": data.allergens}}
+        )
+        logger.info(f"[ALLERGY_DEBUG] DB update result - matched: {result.matched_count}, modified: {result.modified_count}")
+    except Exception as e:
+        logger.error(f"[ALLERGY_DEBUG] DB ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     
+    logger.info(f"[ALLERGY_DEBUG] SUCCESS - returning 200")
     return {"message": "Allergies updated", "allergens": data.allergens}
 
 
