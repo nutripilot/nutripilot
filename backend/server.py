@@ -8015,6 +8015,31 @@ async def export_pdf(
                 bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
                 story.append(Paragraph(f"Current BMI: {bmi_value} ({bmi_category})", body_style))
     
+    # Add Profile-based sections for all report types (Body Fat, Allergies)
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    profile = user.get("profile", {}) if user else {}
+    
+    # Body Fat % (if present)
+    body_fat_percent = profile.get("body_fat_percent")
+    if body_fat_percent:
+        story.append(Paragraph("Body Fat %", section_style))
+        story.append(Paragraph(f"Body Fat: {body_fat_percent}%", body_style))
+        disclaimer_style = ParagraphStyle(
+            'Disclaimer',
+            parent=styles['Normal'],
+            fontSize=9,
+            textColor=colors.HexColor('#999999'),
+            fontName='Helvetica-Oblique'
+        )
+        story.append(Paragraph("Estimated value. For accuracy use DEXA / InBody.", disclaimer_style))
+    
+    # Allergies (if present)
+    allergies = profile.get("allergens", [])
+    if allergies and len(allergies) > 0:
+        story.append(Paragraph("Allergies", section_style))
+        allergies_text = ", ".join([a.capitalize() for a in allergies])
+        story.append(Paragraph(allergies_text, body_style))
+    
     # Footer
     story.append(Spacer(1, 30))
     footer_style = ParagraphStyle(
