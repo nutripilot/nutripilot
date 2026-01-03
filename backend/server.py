@@ -1720,26 +1720,40 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
 
 
 class AllergiesUpdate(BaseModel):
-    allergens: List[str] = []
+    allergens: Optional[List[str]] = None
+    allergies: Optional[List[str]] = None  # Accept both field names
 
 @app.patch("/api/profile/allergies")
 @app.put("/api/profile/allergies")
 @app.post("/api/profile/allergies")
 async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
-    """Update user's allergen selections"""
+    """Update user's allergen selections - Pro/Professional only"""
+    # Check plan - Free users get 403
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    # Accept both 'allergens' and 'allergies' field names, normalize to lowercase
+    raw_allergens = data.allergens if data.allergens is not None else data.allergies
+    if raw_allergens is None:
+        raw_allergens = []
+    
+    # Normalize: ensure strings, lowercase
+    allergens = [str(a).lower().strip() for a in raw_allergens if isinstance(a, str) or a]
+    
     # Validate allergens - only allow supported values (base + extended)
     supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish", "shellfish", "peanuts", "sesame", "sulfites", "mustard", "celery"}
-    invalid = set(data.allergens) - supported_allergens
+    invalid = set(allergens) - supported_allergens
     if invalid:
         raise HTTPException(status_code=400, detail=f"Invalid allergens: {invalid}. Supported: {supported_allergens}")
     
     # Update only the allergens field in profile
     await db.users.update_one(
         {"user_id": current_user["user_id"]},
-        {"$set": {"profile.allergens": data.allergens}}
+        {"$set": {"profile.allergens": allergens}}
     )
     
-    return {"message": "Allergies updated", "allergens": data.allergens}
+    return {"message": "Allergies updated", "allergens": allergens}
 
 
 class UnitsPreferenceUpdate(BaseModel):
