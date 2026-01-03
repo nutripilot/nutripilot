@@ -159,12 +159,14 @@ function SharedNutritionistView({ shareToken }) {
   const [activeTab, setActiveTab] = useState('daily'); // daily, weekly, monthly
   const [userName, setUserName] = useState('');
 
-  // Helper to check for allergen matches (read-only)
+  // Helper to check for allergen matches (read-only, normalized)
   const getAllergenWarnings = (entry) => {
     const userAllergies = data?.user_allergies || [];
     if (!userAllergies.length) return [];
+    const normalizedUserAllergies = userAllergies.map(a => (a || '').toLowerCase().trim());
     const foodAllergens = entry.allergens || [];
-    return userAllergies.filter(a => foodAllergens.includes(a));
+    const normalizedFoodAllergens = foodAllergens.map(a => (a || '').toLowerCase().trim());
+    return normalizedUserAllergies.filter(a => normalizedFoodAllergens.includes(a));
   };
 
   // Load daily data
