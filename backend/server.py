@@ -7512,9 +7512,28 @@ async def generate_daily_pdf(date: str, current_user: dict):
         story.append(Paragraph("Body Metrics", section_style))
         story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
     
-    # Notes Section (if exists)
+    # Body Fat % Section (if present)
+    if body_fat_percent:
+        if not bmi_value:
+            story.append(Paragraph("Body Metrics", section_style))
+        story.append(Paragraph(f"Body Fat: {body_fat_percent}%", body_style))
+        story.append(Paragraph("<i>Estimated value. For accuracy use DEXA / InBody.</i>", footer_style))
+    
+    # Allergies Section (if present)
+    if allergies and len(allergies) > 0:
+        story.append(Paragraph("Allergies", section_style))
+        allergies_text = ", ".join([a.capitalize() for a in allergies])
+        story.append(Paragraph(allergies_text, body_style))
+    
+    # Professional Notes Section (if present)
+    if professional_note and professional_note.get("note_text"):
+        story.append(Paragraph("Professional Note", section_style))
+        pro_note_text = professional_note.get("note_text", "").replace("\n", "<br/>")
+        story.append(Paragraph(pro_note_text, body_style))
+    
+    # Daily Notes Section (if exists)
     if daily_note and daily_note.get("note_text"):
-        story.append(Paragraph("Notes", section_style))
+        story.append(Paragraph("Daily Notes", section_style))
         note_text = daily_note.get("note_text", "").replace("\n", "<br/>")
         story.append(Paragraph(note_text, body_style))
     
