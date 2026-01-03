@@ -7554,12 +7554,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
-      {/* Nutritionist Note Edit Modal */}
+      {/* Professional Note Edit Modal */}
       {showNutritionistNoteModal && (
         <div className="modal-overlay" onClick={() => setShowNutritionistNoteModal(false)}>
           <div className="modal-content" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 className="heading-3">Nutritionist Note</h2>
+              <h2 className="heading-3">Professional Note</h2>
               <button className="modal-close" onClick={() => setShowNutritionistNoteModal(false)}>×</button>
             </div>
             <div className="modal-body">
