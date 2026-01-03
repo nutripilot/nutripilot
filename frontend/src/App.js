@@ -9484,7 +9484,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
         </div>
         )}
 
-        {/* Share with Nutritionist Section - Professional only */}
+        {/* Share with Professional Section - Professional only */}
         {isProfessional && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
@@ -9500,10 +9500,10 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           }}>
             <div>
               <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                Share with Nutritionist
+                Share with Professional
               </div>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Read-only access to your nutrition data
+                Read-only access to your nutrition data for your selected professional
               </div>
             </div>
             <button
