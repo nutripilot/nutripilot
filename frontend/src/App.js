@@ -4895,11 +4895,13 @@ function FavoritesView({ token, user, globalFavorites, setGlobalFavorites, loadG
   // Get user's allergies from profile
   const userAllergies = user?.profile?.allergens || [];
   
-  // Helper to check for allergen matches
+  // Helper to check for allergen matches (normalized)
   const getAllergenWarnings = (favorite) => {
     if (!userAllergies.length) return [];
+    const normalizedUserAllergies = userAllergies.map(a => (a || '').toLowerCase().trim());
     const foodAllergens = favorite.allergens || [];
-    return userAllergies.filter(a => foodAllergens.includes(a));
+    const normalizedFoodAllergens = foodAllergens.map(a => (a || '').toLowerCase().trim());
+    return normalizedUserAllergies.filter(a => normalizedFoodAllergens.includes(a));
   };
 
   useEffect(() => {
