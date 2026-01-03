@@ -6462,7 +6462,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
-            {/* Nutritionist Note Card */}
+            {/* Professional Note Card - Professional only */}
+            {isProfessional && (
             <div style={{
               background: 'var(--bg-secondary, #f0fdf4)',
               borderRadius: '10px',
@@ -6484,7 +6485,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   alignItems: 'center',
                   gap: '6px'
                 }}>
-                  📋 Nutritionist Note
+                  📋 Professional Note
                 </span>
                 <button
                   onClick={() => {
@@ -6523,6 +6524,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 </p>
               )}
             </div>
+            )}
           </div>
         </div>
       </div>
