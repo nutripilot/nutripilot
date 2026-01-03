@@ -8876,13 +8876,21 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
         body: JSON.stringify({ allergens: newAllergies })
       });
       
-      if (!response.ok) {
+      if (response.status === 403) {
+        // Free user - show paywall, revert selection
         setSelectedAllergies(selectedAllergies);
-        toast.error('Failed to save allergies');
+        setShowBodyFatPaywall(true); // Reuse Pro paywall
+        return;
+      }
+      
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        setSelectedAllergies(selectedAllergies);
+        toast.error(`Failed to save allergies: ${response.status} ${errData.detail || ''}`);
       }
     } catch (err) {
       setSelectedAllergies(selectedAllergies);
-      toast.error('Failed to save allergies');
+      toast.error('Failed to save allergies: Network error');
     } finally {
       setSavingAllergies(false);
     }
