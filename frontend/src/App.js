@@ -8866,22 +8866,46 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
     setSelectedAllergies(newAllergies);
     setSavingAllergies(true);
     
+    const endpoint = `${API_URL}/api/profile/allergies`;
+    const payload = { allergens: newAllergies };
+    
+    console.log('[ALLERGY_DEBUG] ===== SAVE REQUEST =====');
+    console.log('[ALLERGY_DEBUG] Endpoint:', endpoint);
+    console.log('[ALLERGY_DEBUG] Method: PATCH');
+    console.log('[ALLERGY_DEBUG] Payload:', JSON.stringify(payload));
+    console.log('[ALLERGY_DEBUG] Token present:', !!token);
+    
     try {
-      const response = await fetch(`${API_URL}/api/profile/allergies`, {
+      const response = await fetch(endpoint, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ allergens: newAllergies })
+        body: JSON.stringify(payload)
       });
       
+      console.log('[ALLERGY_DEBUG] Response status:', response.status);
+      console.log('[ALLERGY_DEBUG] Response ok:', response.ok);
+      
+      let responseBody;
+      try {
+        responseBody = await response.text();
+        console.log('[ALLERGY_DEBUG] Response body:', responseBody);
+      } catch (parseErr) {
+        console.log('[ALLERGY_DEBUG] Could not read response body:', parseErr);
+      }
+      
       if (!response.ok) {
-        // Revert on error
+        console.log('[ALLERGY_DEBUG] FAILED - reverting selection');
         setSelectedAllergies(selectedAllergies);
         toast.error('Failed to save allergies');
+      } else {
+        console.log('[ALLERGY_DEBUG] SUCCESS');
       }
     } catch (err) {
+      console.log('[ALLERGY_DEBUG] FETCH ERROR:', err.message);
+      console.log('[ALLERGY_DEBUG] Error stack:', err.stack);
       setSelectedAllergies(selectedAllergies);
       toast.error('Failed to save allergies');
     } finally {
