@@ -5414,11 +5414,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   // Get user's allergies from profile
   const userAllergies = user?.profile?.allergens || [];
   
-  // Helper to check for allergen matches
+  // Helper to check for allergen matches (normalized to lowercase)
   const getAllergenWarnings = (entry) => {
     if (!userAllergies.length) return [];
+    const normalizedUserAllergies = userAllergies.map(a => (a || '').toLowerCase().trim());
     const foodAllergens = entry.allergens || [];
-    return userAllergies.filter(a => foodAllergens.includes(a));
+    const normalizedFoodAllergens = foodAllergens.map(a => (a || '').toLowerCase().trim());
+    return normalizedUserAllergies.filter(a => normalizedFoodAllergens.includes(a));
   };
   
   // Auto-assign meal based on current time
