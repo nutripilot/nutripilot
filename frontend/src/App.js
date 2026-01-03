@@ -9484,8 +9484,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
         </div>
         )}
 
-        {/* Share with Nutritionist Section - only for Pro/Professional */}
-        {isPro && (
+        {/* Share with Nutritionist Section - Professional only */}
+        {isProfessional && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
