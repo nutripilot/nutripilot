@@ -44,13 +44,21 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   // Helper to check allergen warnings
   const getAllergenWarnings = (food) => {
     if (!userAllergies.length) return [];
+    // Normalize user allergies to lowercase
+    const normalizedUserAllergies = userAllergies.map(a => a.toLowerCase().trim());
+    
     // First check if food has allergens field from database
     if (food.allergens && food.allergens.length > 0) {
-      return userAllergies.filter(a => food.allergens.includes(a));
+      const normalizedFoodAllergens = food.allergens.map(a => a.toLowerCase().trim());
+      const matches = normalizedUserAllergies.filter(a => normalizedFoodAllergens.includes(a));
+      // DEV LOG - remove after fix
+      if (matches.length > 0) console.log('[ALLERGEN_WARNING]', { food: food.name, userAllergies: normalizedUserAllergies, foodAllergens: normalizedFoodAllergens, matches });
+      return matches;
     }
     // Fallback to name-based lookup
     const foodAllergens = getFoodAllergens(food.name);
-    return userAllergies.filter(a => foodAllergens.includes(a));
+    const normalizedFoodAllergens = foodAllergens.map(a => a.toLowerCase().trim());
+    return normalizedUserAllergies.filter(a => normalizedFoodAllergens.includes(a));
   };
 
   // Get grams for calculation (always convert to grams)
