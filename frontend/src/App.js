@@ -565,7 +565,7 @@ function SharedNutritionistView({ shareToken }) {
               </div>
             )}
 
-            {/* Nutritionist Note - Read-only in share link */}
+            {/* Professional Note - Read-only in share link */}
             {data.nutritionist_note?.note_text && (
               <div style={{
                 background: '#f0fdf4',
@@ -575,7 +575,7 @@ function SharedNutritionistView({ shareToken }) {
                 border: '1px solid #bbf7d0'
               }}>
                 <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '600', color: '#166534' }}>
-                  📋 Nutritionist Note
+                  📋 Professional Note
                 </h3>
                 <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-primary)', lineHeight: '1.5' }}>
                   {data.nutritionist_note.note_text}
