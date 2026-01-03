@@ -9819,16 +9819,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           </div>
 
           <div className="form-group">
-            <label>Allergens (comma-separated)</label>
-            <input
-              type="text"
-              value={formData.allergens}
-              onChange={(e) => setFormData({...formData, allergens: e.target.value})}
-              placeholder="e.g., nuts, dairy, gluten"
-            />
-          </div>
-
-          <div className="form-group">
             <label>Cuisine Preferences (comma-separated, optional)</label>
             <input
               type="text"
