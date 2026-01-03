@@ -1723,19 +1723,26 @@ class AllergiesUpdate(BaseModel):
     allergens: List[str] = []
 
 @app.patch("/api/profile/allergies")
+@app.put("/api/profile/allergies")
+@app.post("/api/profile/allergies")
 async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
     """Update user's allergen selections"""
+    logger.info(f"[ALLERGIES] Received request for user {current_user['user_id']}, allergens: {data.allergens}")
+    
     # Validate allergens - only allow supported values (base + extended)
     supported_allergens = {"gluten", "lactose", "nuts", "eggs", "soy", "fish", "shellfish", "peanuts", "sesame", "sulfites", "mustard", "celery"}
     invalid = set(data.allergens) - supported_allergens
     if invalid:
+        logger.warning(f"[ALLERGIES] Invalid allergens rejected: {invalid}")
         raise HTTPException(status_code=400, detail=f"Invalid allergens: {invalid}. Supported: {supported_allergens}")
     
     # Update only the allergens field in profile
-    await db.users.update_one(
+    result = await db.users.update_one(
         {"user_id": current_user["user_id"]},
         {"$set": {"profile.allergens": data.allergens}}
     )
+    
+    logger.info(f"[ALLERGIES] Updated for user {current_user['user_id']}: matched={result.matched_count}, modified={result.modified_count}")
     
     return {"message": "Allergies updated", "allergens": data.allergens}
 
