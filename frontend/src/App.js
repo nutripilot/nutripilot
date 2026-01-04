@@ -6498,6 +6498,60 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
+            {/* Water Intake Card - Pro/Professional only */}
+            {isPro && (
+            <div style={{
+              background: 'var(--bg-secondary, #f0f9ff)',
+              borderRadius: '10px',
+              padding: '14px 16px',
+              marginTop: '16px',
+              border: '1px solid #bae6fd'
+            }}>
+              <div style={{ 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center',
+                marginBottom: '10px'
+              }}>
+                <span style={{ 
+                  fontSize: '13px', 
+                  fontWeight: '600', 
+                  color: '#0369a1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}>
+                  💧 Water Intake
+                </span>
+                <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
+                  {waterMl >= 1000 ? `${(waterMl / 1000).toFixed(1)} L` : `${waterMl} ml`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {[250, 500, 1000].map(amt => (
+                  <button
+                    key={amt}
+                    onClick={() => saveWater(amt)}
+                    disabled={savingWater}
+                    style={{
+                      flex: 1,
+                      padding: '8px 4px',
+                      background: 'white',
+                      border: '1px solid #bae6fd',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: '500',
+                      color: '#0369a1',
+                      cursor: savingWater ? 'wait' : 'pointer'
+                    }}
+                  >
+                    +{amt} ml
+                  </button>
+                ))}
+              </div>
+            </div>
+            )}
+            
             {/* Professional Note Card - Professional only */}
             {isProfessional && (
             <div style={{
