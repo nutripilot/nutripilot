@@ -401,6 +401,126 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
   if (!isOpen) return null;
 
+  // ==================== PRODUCT NOT FOUND VIEW ====================
+  if (notFoundBarcode && !showAddFromLabel) {
+    return (
+      <div className="barcode-modal-overlay" onClick={handleClose}>
+        <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="barcode-modal-header">
+            <h2 className="heading-3">Product Not Found</h2>
+            <button className="modal-close" onClick={handleClose}>×</button>
+          </div>
+          
+          <div className="barcode-modal-body" style={{ textAlign: 'center', padding: '24px' }}>
+            <div style={{ 
+              fontSize: '48px', 
+              marginBottom: '16px' 
+            }}>📦</div>
+            
+            <p style={{ 
+              fontSize: '16px', 
+              color: 'var(--text-primary)', 
+              marginBottom: '8px',
+              fontWeight: '500'
+            }}>
+              Barcode not found
+            </p>
+            
+            <p style={{ 
+              fontSize: '13px', 
+              color: 'var(--text-muted)', 
+              marginBottom: '24px' 
+            }}>
+              {notFoundBarcode}
+            </p>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Option A: Search by name */}
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  if (onOpenFoodSearch) {
+                    onOpenFoodSearch();
+                  }
+                  onClose();
+                }}
+                style={{ width: '100%', padding: '14px' }}
+                data-testid="search-by-name-btn"
+              >
+                🔍 Search by name
+              </button>
+              
+              {/* Option B: Add from nutrition label */}
+              <button
+                className="btn-primary"
+                onClick={() => setShowAddFromLabel(true)}
+                style={{ width: '100%', padding: '14px' }}
+                data-testid="add-from-label-btn"
+              >
+                📋 Add from nutrition label
+              </button>
+              
+              {/* Option C: Cancel */}
+              <button
+                onClick={handleClose}
+                style={{ 
+                  width: '100%', 
+                  padding: '12px',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== ADD FROM NUTRITION LABEL FORM ====================
+  if (showAddFromLabel) {
+    return (
+      <div className="barcode-modal-overlay" onClick={handleClose}>
+        <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+          <div className="barcode-modal-header">
+            <h2 className="heading-3">Add from Nutrition Label</h2>
+            <button className="modal-close" onClick={handleClose}>×</button>
+          </div>
+          
+          <div className="barcode-modal-body">
+            {error && (
+              <div style={{ 
+                padding: '12px', 
+                background: '#fef2f2', 
+                borderRadius: '8px', 
+                marginBottom: '16px',
+                color: '#dc2626',
+                fontSize: '13px'
+              }}>
+                {error}
+              </div>
+            )}
+            
+            <NutritionLabelForm 
+              barcode={notFoundBarcode}
+              onSave={handleSaveCustomFood}
+              onCancel={() => {
+                setShowAddFromLabel(false);
+                setNotFoundBarcode(null);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DEFAULT SCANNER VIEW ====================
   return (
     <div className="barcode-modal-overlay" onClick={handleClose}>
       <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()}>
