@@ -5510,6 +5510,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         // Load nutritionist note from diary response
         setNutritionistNote(data.nutritionist_note || null);
         setNutritionistNoteText(data.nutritionist_note?.note_text || '');
+        // Load water intake from diary response
+        setWaterMl(data.water_ml || 0);
       }
       
       // Load daily note for this date
