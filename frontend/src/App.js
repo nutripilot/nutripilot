@@ -5576,11 +5576,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
-  // Save water intake (Pro/Professional only)
-  const saveWater = async (amount) => {
+  // Save water intake (Pro/Professional only) - supports increment or direct set
+  const saveWater = async (amount, isDirect = false) => {
     if (!isPro) return;
     setSavingWater(true);
-    const newAmount = waterMl + amount;
+    const newAmount = isDirect ? amount : Math.max(0, waterMl + amount);
+    const oldAmount = waterMl;
     setWaterMl(newAmount);
     try {
       const response = await fetch(`${API_URL}/api/water`, {
@@ -5595,15 +5596,30 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         })
       });
       if (!response.ok) {
-        setWaterMl(waterMl); // Revert on error
+        setWaterMl(oldAmount); // Revert on error
         toast.error('Failed to save water');
       }
     } catch (err) {
-      setWaterMl(waterMl); // Revert on error
+      setWaterMl(oldAmount); // Revert on error
       console.error('Error saving water:', err);
     } finally {
       setSavingWater(false);
     }
+  };
+  
+  // Handle water modal save
+  const handleWaterModalSave = () => {
+    const value = parseInt(waterModalInput) || 0;
+    if (value < 0) {
+      toast.error('Water intake cannot be negative');
+      return;
+    }
+    if (value > 15000) {
+      toast.error('Value seems too high. Max 15L allowed.');
+      return;
+    }
+    saveWater(value, true);
+    setShowWaterModal(false);
   };
   
   const saveNutritionistNote = async () => {
