@@ -7702,6 +7702,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         isOpen={showBarcodeScanner}
         onClose={() => setShowBarcodeScanner(false)}
         onProductFound={handleProductFound}
+        onOpenFoodSearch={() => {
+          setShowBarcodeScanner(false);
+          setShowFoodSearch(true);
+        }}
         token={token}
       />
 
