@@ -4706,15 +4706,16 @@ async def fetch_from_open_food_facts(barcode: str) -> dict:
         return None
 
 
-async def lookup_barcode_product(barcode: str, db):
+async def lookup_barcode_product(barcode: str, db, user_id: str = None):
     """
     Shared barcode lookup logic.
     
     FLOW (STRICT ORDER):
     1. Check NutriPilot internal foods DB first (by barcode)
-    2. Check barcode_products cache (previously fetched OFF products)
-    3. IF not found → fetch from Open Food Facts API
-    4. Cache OFF result in internal DB with source="open_food_facts"
+    2. Check user's custom foods (user-only, by owner_user_id + barcode)
+    3. Check barcode_products cache (previously fetched OFF products)
+    4. IF not found → fetch from Open Food Facts API
+    5. Cache OFF result in internal DB with source="open_food_facts"
     """
     barcode = barcode.strip()
     
@@ -4746,7 +4747,38 @@ async def lookup_barcode_product(barcode: str, db):
                 "allergens": internal_food.get("allergens", []),
             }
         
-        # ========== STEP 2: Check barcode_products cache ==========
+        # ========== STEP 2: Check user's custom foods (user-only) ==========
+        if user_id:
+            user_custom_food = await db.user_custom_foods.find_one({
+                "owner_user_id": user_id,
+                "barcode": barcode
+            })
+            
+            if user_custom_food:
+                product_name = user_custom_food.get("name", "")
+                if contains_pork(product_name):
+                    raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+                
+                return {
+                    "barcode": barcode,
+                    "product_name": user_custom_food.get("name", "Unknown Product"),
+                    "brands": "",
+                    "calories_per_100g": user_custom_food.get("calories_per_100g", 0),
+                    "protein_per_100g": user_custom_food.get("protein_per_100g", 0),
+                    "carbs_per_100g": user_custom_food.get("carbs_per_100g", 0),
+                    "fats_per_100g": user_custom_food.get("fats_per_100g", 0),
+                    "fiber_per_100g": user_custom_food.get("fiber_per_100g", 0),
+                    "sugar_per_100g": user_custom_food.get("sugar_per_100g", 0),
+                    "sodium_per_100g": user_custom_food.get("sodium_per_100g", 0),
+                    "serving_size": user_custom_food.get("serving_unit", "g"),
+                    "source": "user_custom",
+                    "food_id": user_custom_food.get("food_id"),
+                    "allergens": user_custom_food.get("allergens", []),
+                    "is_user_custom": True,
+                    "custom_label": "Custom (you)"
+                }
+        
+        # ========== STEP 3: Check barcode_products cache ==========
         cached_product = await db.barcode_products.find_one({"barcode": barcode})
         
         if cached_product:
@@ -4757,7 +4789,7 @@ async def lookup_barcode_product(barcode: str, db):
                 raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
             return convert_objectid_to_str(cached_product)
         
-        # ========== STEP 3: Fallback to Open Food Facts API ==========
+        # ========== STEP 4: Fallback to Open Food Facts API ==========
         off_data = await fetch_from_open_food_facts(barcode)
         
         if not off_data:
