@@ -7700,6 +7700,93 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Water Intake Edit Modal */}
+      {showWaterModal && (
+        <div className="modal-overlay" onClick={() => setShowWaterModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '320px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">💧 Adjust Water Intake</h2>
+              <button className="modal-close" onClick={() => setShowWaterModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                Set the total water intake for today (in ml).
+              </p>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="number"
+                  value={waterModalInput}
+                  onChange={(e) => setWaterModalInput(e.target.value)}
+                  min="0"
+                  max="15000"
+                  step="50"
+                  placeholder="e.g., 2000"
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    paddingRight: '40px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '16px'
+                  }}
+                  autoFocus
+                />
+                <span style={{ 
+                  position: 'absolute', 
+                  right: '12px', 
+                  top: '50%', 
+                  transform: 'translateY(-50%)',
+                  color: 'var(--text-muted)',
+                  fontSize: '14px'
+                }}>
+                  ml
+                </span>
+              </div>
+              {parseInt(waterModalInput) > 10000 && (
+                <div style={{ fontSize: '11px', color: '#d97706', marginTop: '8px' }}>
+                  ⚠️ This is above 10L. Please verify.
+                </div>
+              )}
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
+                {parseInt(waterModalInput) >= 1000 
+                  ? `= ${(parseInt(waterModalInput) / 1000).toFixed(2)} L`
+                  : ''}
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                <button
+                  onClick={() => setShowWaterModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#f3f4f6',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleWaterModalSave}
+                  disabled={savingWater}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#0ea5e9',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: savingWater ? 'wait' : 'pointer'
+                  }}
+                >
+                  {savingWater ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Professional Note Edit Modal */}
       {showNutritionistNoteModal && (
         <div className="modal-overlay" onClick={() => setShowNutritionistNoteModal(false)}>
