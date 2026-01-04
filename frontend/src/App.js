@@ -6517,7 +6517,24 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
             {/* Water Intake Card - Pro/Professional only */}
-            {isPro && (
+            {isPro && (() => {
+              // Conversion: 1 ml = 0.033814 fl oz
+              const mlToFlOz = (ml) => (ml * 0.033814).toFixed(1);
+              const isImperial = unitsSystem === 'imperial';
+              const waterPresets = [
+                { ml: 250, label: isImperial ? '8 oz' : '250 ml' },
+                { ml: 500, label: isImperial ? '17 oz' : '500 ml' },
+                { ml: 1000, label: isImperial ? '34 oz' : '1 L' }
+              ];
+              const formatWater = (ml) => {
+                if (isImperial) {
+                  const flOz = ml * 0.033814;
+                  return `${flOz.toFixed(1)} fl oz`;
+                }
+                return ml >= 1000 ? `${(ml / 1000).toFixed(1)} L` : `${ml} ml`;
+              };
+              
+              return (
             <div style={{
               background: 'var(--bg-secondary, #f0f9ff)',
               borderRadius: '10px',
@@ -6543,7 +6560,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 </span>
                 <button
                   onClick={() => {
-                    setWaterModalInput(String(waterMl));
+                    setWaterModalInput(isImperial ? mlToFlOz(waterMl) : String(waterMl));
                     setShowWaterModal(true);
                   }}
                   style={{ 
@@ -6559,7 +6576,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   }}
                   title="Click to edit"
                 >
-                  {waterMl >= 1000 ? `${(waterMl / 1000).toFixed(1)} L` : `${waterMl} ml`} ✏️
+                  {formatWater(waterMl)} ✏️
                 </button>
               </div>
               {waterMl > 10000 && (
@@ -6582,12 +6599,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     cursor: savingWater || waterMl < 250 ? 'not-allowed' : 'pointer'
                   }}
                 >
-                  −250
+                  −{isImperial ? '8 oz' : '250'}
                 </button>
-                {[250, 500, 1000].map(amt => (
+                {waterPresets.map(preset => (
                   <button
-                    key={amt}
-                    onClick={() => saveWater(amt)}
+                    key={preset.ml}
+                    onClick={() => saveWater(preset.ml)}
                     disabled={savingWater}
                     style={{
                       flex: 1,
@@ -6601,12 +6618,14 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       cursor: savingWater ? 'wait' : 'pointer'
                     }}
                   >
-                    +{amt}
+                    +{preset.label}
                   </button>
                 ))}
               </div>
             </div>
-            )}
+              );
+            })()}
+            
             
             {/* Professional Note Card - Professional only */}
             {isProfessional && (
