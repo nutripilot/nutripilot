@@ -7567,12 +7567,26 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph("Overview", section_style))
     story.append(Paragraph(f"Calories: {round(totals['calories'])} cal", body_style))
     story.append(Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style))
-    # Water Intake - always show for daily PDF
-    if water_ml > 0:
-        water_L = round(water_ml / 1000, 2)
-        story.append(Paragraph(f"Water Intake: {water_ml} ml ({water_L} L)", body_style))
-    else:
-        story.append(Paragraph("Water Intake: 0 ml", body_style))
+    
+    # Hydration Section (3 lines for Professional)
+    # Get estimated water from foods for this day
+    estimated_water_from_foods = sum(e.get("water_g", 0) or 0 for e in entries)
+    total_hydration = water_ml + round(estimated_water_from_foods)
+    
+    story.append(Paragraph("Hydration", section_style))
+    story.append(Paragraph(f"Water (logged): {water_ml} ml", body_style))
+    story.append(Paragraph(f"Estimated water from foods: {round(estimated_water_from_foods)} ml", body_style))
+    story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
+    
+    # Disclaimer
+    disclaimer_style = ParagraphStyle(
+        'Disclaimer',
+        parent=styles['Normal'],
+        fontSize=8,
+        textColor=colors.HexColor('#888888'),
+        fontName='Helvetica-Oblique'
+    )
+    story.append(Paragraph("Estimated from food water content; may be incomplete if some foods lack water data.", disclaimer_style))
     
     # Macros Section
     story.append(Paragraph("Macros", section_style))
