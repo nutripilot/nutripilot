@@ -679,6 +679,153 @@ function SharedNutritionistView({ shareToken }) {
   );
 }
 
+// Manual Nutrition Input Form Component - for products with missing nutrition data
+function ManualNutritionForm({ onSave, onCancel }) {
+  const [calories, setCalories] = useState('');
+  const [protein, setProtein] = useState('');
+  const [carbs, setCarbs] = useState('');
+  const [fats, setFats] = useState('');
+  const [saving, setSaving] = useState(false);
+  
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!calories || parseFloat(calories) < 0) {
+      return;
+    }
+    
+    setSaving(true);
+    try {
+      await onSave({
+        calories: parseFloat(calories) || 0,
+        protein: parseFloat(protein) || 0,
+        carbs: parseFloat(carbs) || 0,
+        fats: parseFloat(fats) || 0
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    border: '1px solid var(--border-color)',
+    borderRadius: '8px',
+    fontSize: '15px'
+  };
+  
+  const labelStyle = {
+    display: 'block',
+    marginBottom: '6px',
+    fontWeight: '500',
+    fontSize: '14px',
+    color: 'var(--text-secondary)'
+  };
+  
+  return (
+    <form onSubmit={handleSubmit}>
+      <div style={{display: 'grid', gap: '16px'}}>
+        {/* Calories - Required */}
+        <div>
+          <label style={labelStyle}>
+            Calories (per 100g) <span style={{color: '#ef4444'}}>*</span>
+          </label>
+          <input
+            type="number"
+            value={calories}
+            onChange={(e) => setCalories(e.target.value)}
+            placeholder="e.g., 250"
+            required
+            min="0"
+            step="1"
+            style={inputStyle}
+            data-testid="manual-nutrition-calories"
+          />
+        </div>
+        
+        {/* Macros - Optional */}
+        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px'}}>
+          <div>
+            <label style={labelStyle}>Protein (g)</label>
+            <input
+              type="number"
+              value={protein}
+              onChange={(e) => setProtein(e.target.value)}
+              placeholder="0"
+              min="0"
+              step="0.1"
+              style={inputStyle}
+              data-testid="manual-nutrition-protein"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Carbs (g)</label>
+            <input
+              type="number"
+              value={carbs}
+              onChange={(e) => setCarbs(e.target.value)}
+              placeholder="0"
+              min="0"
+              step="0.1"
+              style={inputStyle}
+              data-testid="manual-nutrition-carbs"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Fats (g)</label>
+            <input
+              type="number"
+              value={fats}
+              onChange={(e) => setFats(e.target.value)}
+              placeholder="0"
+              min="0"
+              step="0.1"
+              style={inputStyle}
+              data-testid="manual-nutrition-fats"
+            />
+          </div>
+        </div>
+      </div>
+      
+      <div style={{
+        display: 'flex',
+        gap: '12px',
+        marginTop: '24px',
+        justifyContent: 'flex-end'
+      }}>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn-secondary"
+          disabled={saving}
+          style={{minWidth: '100px'}}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={saving || !calories}
+          style={{minWidth: '140px'}}
+          data-testid="manual-nutrition-save"
+        >
+          {saving ? 'Saving...' : 'Save & Continue'}
+        </button>
+      </div>
+      
+      <div style={{
+        fontSize: '12px',
+        color: 'var(--text-muted)',
+        marginTop: '16px',
+        textAlign: 'center'
+      }}>
+        This data will be saved and used for future scans of this product.
+      </div>
+    </form>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
