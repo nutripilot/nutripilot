@@ -8004,6 +8004,21 @@ async def export_pdf(
             if bmi_value:
                 bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
                 story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
+        
+        # Water Intake for this month
+        month_end = (datetime.strptime(month + "-01", "%Y-%m-%d").replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        water_entries = await db.water_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$regex": f"^{month}"}
+        }, {"_id": 0}).to_list(length=31)
+        water_total = sum(e.get("amount_ml", 0) for e in water_entries)
+        water_days = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
+        if water_days > 0:
+            water_avg = round(water_total / water_days)
+            water_avg_L = round(water_avg / 1000, 2)
+            story.append(Paragraph("Water Intake", section_style))
+            story.append(Paragraph(f"Average per day: {water_avg} ml ({water_avg_L} L)", body_style))
+            story.append(Paragraph(f"Days with water logged: {water_days}", body_style))
     
     elif type == "yearly":
         # Compute all data from diary entries (single source of truth)
