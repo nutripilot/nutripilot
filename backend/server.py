@@ -4853,6 +4853,11 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     """
     Save custom nutrition data for a barcode with missing nutrition.
     This creates/updates a cached product that will be used for future scans.
+    
+    BARCODE POLICY:
+    - Does NOT overwrite existing verified internal foods (db.foods)
+    - Only updates barcode_products cache
+    - Tags with source="user_custom"
     """
     # Check if user has Pro or Professional plan
     user = await db.users.find_one({"user_id": current_user["user_id"]})
@@ -4867,6 +4872,14 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     
     if request.calories_per_100g < 0:
         raise HTTPException(status_code=400, detail="Calories cannot be negative")
+    
+    # BARCODE POLICY: Check if barcode exists in internal verified foods - do NOT overwrite
+    internal_food = await db.foods.find_one({"barcode": barcode})
+    if internal_food:
+        raise HTTPException(
+            status_code=409, 
+            detail="Cannot overwrite verified food. This barcode is already in the internal database."
+        )
     
     # Prepare the product data
     product_data = {
@@ -4886,7 +4899,7 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
-    # Update or insert in barcode_products collection
+    # Update or insert in barcode_products collection (NOT internal foods)
     result = await db.barcode_products.update_one(
         {"barcode": barcode},
         {"$set": product_data, "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}},
