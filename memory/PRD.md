@@ -158,6 +158,15 @@ Tracked micronutrients:
   - Includes disclaimer footnote: "*Estimated from food water content. Approximations."
   - PDF exports include total hydration data for Professional users
   - Professional plan feature only
+- ✅ **Open Food Facts Integration** (completed Jan 4, 2026)
+  - Safe fallback for barcode scanning - internal DB checked first
+  - OFF used only when barcode not found in internal database
+  - Results cached in `barcode_products` with `source = "open_food_facts"`
+  - Nutrition data normalized per 100g, matches NutriPilot schema
+  - Allergens from OFF mapped to NutriPilot allergen names
+  - Incomplete data shows warning: "Some nutrition data may be missing"
+  - No modification to existing food search, reports, exports, or calculations
+  - Pro/Professional plan feature only
 
 ## Known Issues / Tech Debt
 
