@@ -115,6 +115,38 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
                 F: {per100g.fats}g
               </div>
             )}
+
+            {/* Warning for incomplete nutrition data from Open Food Facts */}
+            {(product.warning || product.nutrition_data_incomplete) && (
+              <div style={{ 
+                marginTop: '12px', 
+                padding: '10px 12px', 
+                background: '#fef3c7', 
+                borderRadius: '8px',
+                fontSize: '12px',
+                color: '#92400e',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <span>⚠️</span>
+                <span>Some nutrition data may be missing</span>
+              </div>
+            )}
+
+            {/* Show source indicator */}
+            {product.source && (
+              <div style={{ 
+                marginTop: '8px', 
+                fontSize: '11px',
+                color: 'var(--text-muted)',
+                textAlign: 'right'
+              }}>
+                Source: {product.source === 'open_food_facts' ? 'Open Food Facts' : 
+                         product.source === 'internal' ? 'NutriPilot Database' : 
+                         product.source}
+              </div>
+            )}
           </div>
         </div>
 
