@@ -5574,6 +5574,36 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
+  // Save water intake (Pro/Professional only)
+  const saveWater = async (amount) => {
+    if (!isPro) return;
+    setSavingWater(true);
+    const newAmount = waterMl + amount;
+    setWaterMl(newAmount);
+    try {
+      const response = await fetch(`${API_URL}/api/water`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          amount_ml: newAmount
+        })
+      });
+      if (!response.ok) {
+        setWaterMl(waterMl); // Revert on error
+        toast.error('Failed to save water');
+      }
+    } catch (err) {
+      setWaterMl(waterMl); // Revert on error
+      console.error('Error saving water:', err);
+    } finally {
+      setSavingWater(false);
+    }
+  };
+  
   const saveNutritionistNote = async () => {
     setSavingNutritionistNote(true);
     try {
