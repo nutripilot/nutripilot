@@ -315,28 +315,84 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         
         onProductFound(productData);
         onClose();
+      } else if (response.status === 404) {
+        // Product not found - show options screen
+        console.log('[BARCODE] Product not found, showing options');
+        setNotFoundBarcode(barcodeText);
+        setError('');
       } else {
-        // Try to parse error response
-        let errorMsg = 'Product not found in database';
+        // Other error
+        let errorMsg = 'Error looking up product';
         try {
           const errorData = await response.json();
           errorMsg = errorData.detail || errorMsg;
         } catch (parseError) {
-          // If JSON parsing fails, use status-based message
-          if (response.status === 404) {
-            errorMsg = 'Product not found in database';
-          } else if (response.status === 403) {
+          if (response.status === 403) {
             errorMsg = 'Barcode scanner requires Pro plan';
           }
         }
-        console.warn('[BARCODE] Not found:', errorMsg);
-        setError(errorMsg + '. Try another barcode or enter manually.');
+        console.warn('[BARCODE] Error:', errorMsg);
+        setError(errorMsg);
       }
     } catch (err) {
       console.error('[BARCODE] Lookup error:', err);
       setError('Failed to connect to server. Please check your connection and try again.');
     }
   };
+
+  // Handle creating custom food from nutrition label
+  const handleSaveCustomFood = async (customFoodData) => {
+    try {
+      const response = await fetch(`${API_URL}/api/user-custom-foods`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          barcode: notFoundBarcode || '',
+          name: customFoodData.name,
+          serving_unit: customFoodData.serving_unit || 'g',
+          calories_per_100g: customFoodData.calories,
+          protein_per_100g: customFoodData.protein,
+          carbs_per_100g: customFoodData.carbs,
+          fats_per_100g: customFoodData.fats,
+          fiber_per_100g: customFoodData.fiber || 0,
+          sodium_per_100g: customFoodData.sodium || 0,
+          allergens: customFoodData.allergens || []
+        })
+      });
+
+      if (response.ok) {
+        const savedFood = await response.json();
+        console.log('[BARCODE] Custom food saved:', savedFood);
+        
+        // Convert to product format and pass to parent
+        onProductFound({
+          barcode: notFoundBarcode,
+          product_name: savedFood.name,
+          calories_per_100g: savedFood.calories_per_100g,
+          protein_per_100g: savedFood.protein_per_100g,
+          carbs_per_100g: savedFood.carbs_per_100g,
+          fats_per_100g: savedFood.fats_per_100g,
+          fiber_per_100g: savedFood.fiber_per_100g,
+          sodium_per_100g: savedFood.sodium_per_100g,
+          allergens: savedFood.allergens,
+          source: 'user_custom',
+          is_user_custom: true,
+          custom_label: 'Custom (you)'
+        });
+        onClose();
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Failed to save custom food');
+      }
+    } catch (err) {
+      console.error('[BARCODE] Error saving custom food:', err);
+      setError('Failed to save custom food. Please try again.');
+    }
+  };
+
 
   const handleClose = () => {
     stopCamera();
