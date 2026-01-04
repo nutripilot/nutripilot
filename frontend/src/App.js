@@ -7720,7 +7720,19 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       )}
 
       {/* Water Intake Edit Modal */}
-      {showWaterModal && (
+      {showWaterModal && (() => {
+        const isImperial = unitsSystem === 'imperial';
+        const unitLabel = isImperial ? 'fl oz' : 'ml';
+        const maxValue = isImperial ? 500 : 15000; // ~500 fl oz ≈ 15L
+        const stepValue = isImperial ? 1 : 50;
+        const placeholder = isImperial ? 'e.g., 68' : 'e.g., 2000';
+        const highThreshold = isImperial ? 338 : 10000; // ~10L
+        
+        // Convert input to ml for display/validation
+        const inputValue = parseFloat(waterModalInput) || 0;
+        const inputMl = isImperial ? inputValue * 29.5735 : inputValue;
+        
+        return (
         <div className="modal-overlay" onClick={() => setShowWaterModal(false)}>
           <div className="modal-content" style={{ maxWidth: '320px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
@@ -7729,7 +7741,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             </div>
             <div className="modal-body">
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                Set the total water intake for today (in ml).
+                Set the total water intake for today (in {unitLabel}).
               </p>
               <div style={{ position: 'relative' }}>
                 <input
@@ -7737,13 +7749,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   value={waterModalInput}
                   onChange={(e) => setWaterModalInput(e.target.value)}
                   min="0"
-                  max="15000"
-                  step="50"
-                  placeholder="e.g., 2000"
+                  max={maxValue}
+                  step={stepValue}
+                  placeholder={placeholder}
                   style={{
                     width: '100%',
                     padding: '12px',
-                    paddingRight: '40px',
+                    paddingRight: '50px',
                     borderRadius: '8px',
                     border: '1px solid var(--border-color)',
                     fontSize: '16px'
@@ -7758,18 +7770,20 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   color: 'var(--text-muted)',
                   fontSize: '14px'
                 }}>
-                  ml
+                  {unitLabel}
                 </span>
               </div>
-              {parseInt(waterModalInput) > 10000 && (
+              {inputValue > highThreshold && (
                 <div style={{ fontSize: '11px', color: '#d97706', marginTop: '8px' }}>
-                  ⚠️ This is above 10L. Please verify.
+                  ⚠️ This is above {isImperial ? '338 fl oz (~10L)' : '10L'}. Please verify.
                 </div>
               )}
               <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-                {parseInt(waterModalInput) >= 1000 
-                  ? `= ${(parseInt(waterModalInput) / 1000).toFixed(2)} L`
-                  : ''}
+                {inputValue > 0 && (
+                  isImperial 
+                    ? `= ${(inputMl / 1000).toFixed(2)} L (${Math.round(inputMl)} ml)`
+                    : inputMl >= 1000 ? `= ${(inputMl / 1000).toFixed(2)} L` : ''
+                )}
               </div>
               <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                 <button
