@@ -4839,6 +4839,74 @@ async def lookup_barcode(request: BarcodeRequest, current_user: dict = Depends(g
     return await lookup_barcode_product(request.barcode, db)
 
 
+class CustomNutritionRequest(BaseModel):
+    barcode: str
+    product_name: str
+    calories_per_100g: float
+    protein_per_100g: float = 0
+    carbs_per_100g: float = 0
+    fats_per_100g: float = 0
+
+
+@app.post("/api/barcode/custom-nutrition")
+async def save_custom_nutrition(request: CustomNutritionRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Save custom nutrition data for a barcode with missing nutrition.
+    This creates/updates a cached product that will be used for future scans.
+    """
+    # Check if user has Pro or Professional plan
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user_plan = user.get("plan", "free") if user else "free"
+    if user_plan not in ("pro", "professional"):
+        raise HTTPException(status_code=403, detail="Custom nutrition requires Pro or Professional plan")
+    
+    barcode = request.barcode.strip()
+    
+    if not barcode:
+        raise HTTPException(status_code=400, detail="Barcode is required")
+    
+    if request.calories_per_100g < 0:
+        raise HTTPException(status_code=400, detail="Calories cannot be negative")
+    
+    # Prepare the product data
+    product_data = {
+        "barcode": barcode,
+        "product_name": request.product_name,
+        "calories_per_100g": round(request.calories_per_100g, 1),
+        "protein_per_100g": round(request.protein_per_100g, 1),
+        "carbs_per_100g": round(request.carbs_per_100g, 1),
+        "fats_per_100g": round(request.fats_per_100g, 1),
+        "fiber_per_100g": 0,
+        "sugar_per_100g": 0,
+        "sodium_per_100g": 0,
+        "serving_size": "100g",
+        "source": "user_custom",
+        "created_by": current_user["user_id"],
+        "nutrition_data_incomplete": False,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Update or insert in barcode_products collection
+    result = await db.barcode_products.update_one(
+        {"barcode": barcode},
+        {"$set": product_data, "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    logger.info(f"Saved custom nutrition for barcode {barcode} by user {current_user['user_id']}")
+    
+    return {
+        "success": True,
+        "barcode": barcode,
+        "product_name": request.product_name,
+        "calories_per_100g": product_data["calories_per_100g"],
+        "protein_per_100g": product_data["protein_per_100g"],
+        "carbs_per_100g": product_data["carbs_per_100g"],
+        "fats_per_100g": product_data["fats_per_100g"],
+        "source": "user_custom"
+    }
+
+
 # ==================== PAYMENT ENDPOINTS ====================
 
 @app.post("/api/payments/create-checkout")
