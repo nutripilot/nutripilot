@@ -3730,6 +3730,75 @@ async def delete_body_fat(entry_id: str, current_user: dict = Depends(get_curren
     return {"message": "Entry deleted"}
 
 
+# ============== WATER INTAKE ==============
+
+@app.post("/api/water")
+async def save_water_intake(entry: WaterIntakeCreate, current_user: dict = Depends(get_current_user)):
+    """Save or update water intake for a specific date (Pro/Professional only)"""
+    # Check plan
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    user_id = current_user["user_id"]
+    
+    # Upsert water entry for the date
+    result = await db.water_entries.update_one(
+        {"user_id": user_id, "date": entry.date},
+        {"$set": {
+            "user_id": user_id,
+            "date": entry.date,
+            "amount_ml": entry.amount_ml,
+            "updated_at": datetime.now(timezone.utc).isoformat() + 'Z'
+        }},
+        upsert=True
+    )
+    
+    return {"message": "Water intake saved", "date": entry.date, "amount_ml": entry.amount_ml}
+
+
+@app.get("/api/water/{date}")
+async def get_water_intake(date: str, current_user: dict = Depends(get_current_user)):
+    """Get water intake for a specific date (Pro/Professional only)"""
+    # Check plan
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    entry = await db.water_entries.find_one(
+        {"user_id": current_user["user_id"], "date": date},
+        {"_id": 0}
+    )
+    
+    return {"date": date, "amount_ml": entry.get("amount_ml", 0) if entry else 0}
+
+
+@app.get("/api/water/range/{start_date}/{end_date}")
+async def get_water_range(start_date: str, end_date: str, current_user: dict = Depends(get_current_user)):
+    """Get water intake for a date range (Pro/Professional only)"""
+    # Check plan
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    entries = await db.water_entries.find({
+        "user_id": current_user["user_id"],
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).to_list(length=366)
+    
+    # Calculate stats
+    total_ml = sum(e.get("amount_ml", 0) for e in entries)
+    days_with_data = len([e for e in entries if e.get("amount_ml", 0) > 0])
+    avg_ml = round(total_ml / days_with_data) if days_with_data > 0 else 0
+    
+    return {
+        "entries": entries,
+        "total_ml": total_ml,
+        "days_with_data": days_with_data,
+        "avg_ml_per_day": avg_ml
+    }
+
+
 # ============== DAILY NOTES ==============
 
 @app.post("/api/daily-notes")
