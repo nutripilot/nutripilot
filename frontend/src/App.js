@@ -6179,21 +6179,27 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   };
 
   const handleProductFound = (product) => {
-    // Check if nutrition data is missing (calories=0 AND all macros=0)
-    const hasNutrition = (
+    // Barcode Policy: Always show ProductResult
+    // ProductResult now handles incomplete data inline with warning + action buttons
+    // No blocking modal, no extra screens - just inline helper text
+    console.log('[BARCODE] Product found:', product.product_name || product.name);
+    console.log('[BARCODE] Source:', product.source);
+    
+    // Check if completely missing nutrition (all zeros) - direct to manual input
+    const hasAnyNutrition = (
       (product.calories_per_100g && product.calories_per_100g > 0) ||
       (product.protein_per_100g && product.protein_per_100g > 0) ||
       (product.carbs_per_100g && product.carbs_per_100g > 0) ||
       (product.fats_per_100g && product.fats_per_100g > 0)
     );
     
-    if (!hasNutrition) {
-      // Missing nutrition - show manual input
-      console.log('[BARCODE] Missing nutrition data, showing manual input');
+    if (!hasAnyNutrition) {
+      // Completely missing nutrition - go directly to manual input
+      console.log('[BARCODE] No nutrition data at all, showing manual input');
       setProductMissingNutrition(product);
       setShowManualNutritionInput(true);
     } else {
-      // Has nutrition - show normal product result
+      // Has some nutrition - show ProductResult (which handles incomplete cases inline)
       setScannedProduct(product);
       setShowProductResult(true);
     }
