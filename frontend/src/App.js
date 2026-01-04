@@ -7818,7 +7818,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Professional Note Edit Modal */}
       {showNutritionistNoteModal && (
