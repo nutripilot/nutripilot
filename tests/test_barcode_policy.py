@@ -52,9 +52,10 @@ class TestBarcodeLookup:
     
     def test_coca_cola_barcode_returns_valid_data(self, auth_headers):
         """Coca-Cola barcode should return valid nutrition data"""
-        response = requests.get(
-            f"{BASE_URL}/api/barcode/lookup/{COCA_COLA_BARCODE}",
-            headers=auth_headers
+        response = requests.post(
+            f"{BASE_URL}/api/barcode/lookup",
+            headers=auth_headers,
+            json={"barcode": COCA_COLA_BARCODE}
         )
         
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
@@ -83,9 +84,10 @@ class TestBarcodeLookup:
     
     def test_nutella_barcode_returns_valid_data(self, auth_headers):
         """Nutella barcode should return valid nutrition data"""
-        response = requests.get(
-            f"{BASE_URL}/api/barcode/lookup/{NUTELLA_BARCODE}",
-            headers=auth_headers
+        response = requests.post(
+            f"{BASE_URL}/api/barcode/lookup",
+            headers=auth_headers,
+            json={"barcode": NUTELLA_BARCODE}
         )
         
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
@@ -304,9 +306,10 @@ class TestSourceFieldTagging:
     
     def test_open_food_facts_source(self, auth_headers):
         """Test that Open Food Facts products have correct source"""
-        response = requests.get(
-            f"{BASE_URL}/api/barcode/lookup/{COCA_COLA_BARCODE}",
-            headers=auth_headers
+        response = requests.post(
+            f"{BASE_URL}/api/barcode/lookup",
+            headers=auth_headers,
+            json={"barcode": COCA_COLA_BARCODE}
         )
         
         if response.status_code == 200:
@@ -340,9 +343,10 @@ class TestSourceFieldTagging:
         assert save_response.status_code == 200, f"Failed to save: {save_response.text}"
         
         # Lookup the saved product
-        lookup_response = requests.get(
-            f"{BASE_URL}/api/barcode/lookup/{test_barcode}",
-            headers=auth_headers
+        lookup_response = requests.post(
+            f"{BASE_URL}/api/barcode/lookup",
+            headers=auth_headers,
+            json={"barcode": test_barcode}
         )
         
         assert lookup_response.status_code == 200, f"Failed to lookup: {lookup_response.text}"
@@ -358,9 +362,10 @@ class TestNoRegressionExistingFunctionality:
     
     def test_barcode_lookup_endpoint_works(self, auth_headers):
         """Test that barcode lookup endpoint still works"""
-        response = requests.get(
-            f"{BASE_URL}/api/barcode/lookup/{COCA_COLA_BARCODE}",
-            headers=auth_headers
+        response = requests.post(
+            f"{BASE_URL}/api/barcode/lookup",
+            headers=auth_headers,
+            json={"barcode": COCA_COLA_BARCODE}
         )
         
         assert response.status_code == 200, f"Barcode lookup should work: {response.status_code}"
