@@ -4952,6 +4952,139 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     }
 
 
+# ==================== USER CUSTOM FOODS (Barcode Not Found Flow) ====================
+
+class UserCustomFoodRequest(BaseModel):
+    barcode: str
+    name: str
+    serving_unit: str = "g"  # g or ml
+    calories_per_100g: float
+    protein_per_100g: float
+    carbs_per_100g: float
+    fats_per_100g: float
+    fiber_per_100g: float = 0
+    sodium_per_100g: float = 0
+    allergens: List[str] = []
+
+
+@app.post("/api/user-custom-foods")
+async def create_user_custom_food(request: UserCustomFoodRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Create a user-only custom food from barcode not found flow.
+    
+    This food is ONLY visible to the creating user and does NOT pollute the global database.
+    Next time the same user scans the same barcode, this custom food will be returned.
+    """
+    # Check if user has Pro or Professional plan
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user_plan = user.get("plan", "free") if user else "free"
+    if user_plan not in ("pro", "professional"):
+        raise HTTPException(status_code=403, detail="Custom foods require Pro or Professional plan")
+    
+    barcode = request.barcode.strip()
+    name = request.name.strip()
+    
+    if not name:
+        raise HTTPException(status_code=400, detail="Product name is required")
+    
+    if request.calories_per_100g < 0:
+        raise HTTPException(status_code=400, detail="Calories cannot be negative")
+    
+    # Check if product contains pork
+    if contains_pork(name):
+        raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+    
+    # Generate unique food ID
+    food_id = str(uuid.uuid4())
+    
+    # Prepare the custom food data
+    custom_food_data = {
+        "food_id": food_id,
+        "owner_user_id": current_user["user_id"],
+        "barcode": barcode if barcode else None,
+        "name": name,
+        "serving_unit": request.serving_unit,
+        "calories_per_100g": round(request.calories_per_100g, 1),
+        "protein_per_100g": round(request.protein_per_100g, 1),
+        "carbs_per_100g": round(request.carbs_per_100g, 1),
+        "fats_per_100g": round(request.fats_per_100g, 1),
+        "fiber_per_100g": round(request.fiber_per_100g, 1),
+        "sodium_per_100g": round(request.sodium_per_100g, 1),
+        "allergens": request.allergens,
+        "source": "user_custom",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Check if user already has a custom food with this barcode
+    if barcode:
+        existing = await db.user_custom_foods.find_one({
+            "owner_user_id": current_user["user_id"],
+            "barcode": barcode
+        })
+        
+        if existing:
+            # Update existing custom food
+            await db.user_custom_foods.update_one(
+                {"_id": existing["_id"]},
+                {"$set": {
+                    "name": name,
+                    "serving_unit": request.serving_unit,
+                    "calories_per_100g": custom_food_data["calories_per_100g"],
+                    "protein_per_100g": custom_food_data["protein_per_100g"],
+                    "carbs_per_100g": custom_food_data["carbs_per_100g"],
+                    "fats_per_100g": custom_food_data["fats_per_100g"],
+                    "fiber_per_100g": custom_food_data["fiber_per_100g"],
+                    "sodium_per_100g": custom_food_data["sodium_per_100g"],
+                    "allergens": request.allergens,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            logger.info(f"Updated user custom food for barcode {barcode} by user {current_user['user_id']}")
+            custom_food_data["food_id"] = existing.get("food_id", food_id)
+        else:
+            # Insert new custom food
+            await db.user_custom_foods.insert_one(custom_food_data.copy())
+            logger.info(f"Created user custom food '{name}' for barcode {barcode} by user {current_user['user_id']}")
+    else:
+        # No barcode - just insert new custom food
+        await db.user_custom_foods.insert_one(custom_food_data.copy())
+        logger.info(f"Created user custom food '{name}' (no barcode) by user {current_user['user_id']}")
+    
+    return {
+        "success": True,
+        "food_id": custom_food_data["food_id"],
+        "barcode": barcode,
+        "name": name,
+        "calories_per_100g": custom_food_data["calories_per_100g"],
+        "protein_per_100g": custom_food_data["protein_per_100g"],
+        "carbs_per_100g": custom_food_data["carbs_per_100g"],
+        "fats_per_100g": custom_food_data["fats_per_100g"],
+        "fiber_per_100g": custom_food_data["fiber_per_100g"],
+        "sodium_per_100g": custom_food_data["sodium_per_100g"],
+        "allergens": custom_food_data["allergens"],
+        "source": "user_custom",
+        "is_user_custom": True,
+        "custom_label": "Custom (you)"
+    }
+
+
+@app.get("/api/user-custom-foods")
+async def get_user_custom_foods(current_user: dict = Depends(get_current_user)):
+    """Get all custom foods created by the current user."""
+    foods = await db.user_custom_foods.find(
+        {"owner_user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).to_list(length=500)
+    
+    # Add custom label to each food
+    for food in foods:
+        food["is_user_custom"] = True
+        food["custom_label"] = "Custom (you)"
+    
+    return {"foods": foods, "count": len(foods)}
+
+
 # ==================== PAYMENT ENDPOINTS ====================
 
 @app.post("/api/payments/create-checkout")
