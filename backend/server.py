@@ -4530,87 +4530,292 @@ Return ONLY the JSON, no other text."""
 
 # ==================== BARCODE SCANNER ====================
 
-async def lookup_barcode_product(barcode: str, db):
-    """Shared barcode lookup logic"""
-    barcode = barcode.strip()
+def map_off_allergens_to_nutripilot(off_allergens_tags: list) -> list:
+    """
+    Map Open Food Facts allergen tags to NutriPilot allergen names.
+    OFF uses tags like 'en:gluten', 'en:milk', etc.
+    """
+    allergen_mapping = {
+        "en:gluten": "gluten",
+        "en:milk": "dairy",
+        "en:eggs": "eggs",
+        "en:nuts": "tree_nuts",
+        "en:peanuts": "peanuts",
+        "en:soybeans": "soy",
+        "en:fish": "fish",
+        "en:crustaceans": "shellfish",
+        "en:celery": "celery",
+        "en:mustard": "mustard",
+        "en:sesame-seeds": "sesame",
+        "en:sulphur-dioxide-and-sulphites": "sulfites",
+        "en:lupin": "lupin",
+        "en:molluscs": "mollusks",
+    }
     
+    nutripilot_allergens = []
+    for tag in (off_allergens_tags or []):
+        tag_lower = tag.lower()
+        if tag_lower in allergen_mapping:
+            nutripilot_allergens.append(allergen_mapping[tag_lower])
+        else:
+            # Extract allergen name from tag (e.g., "en:wheat" -> "wheat")
+            if ":" in tag_lower:
+                allergen_name = tag_lower.split(":")[-1].replace("-", "_")
+                nutripilot_allergens.append(allergen_name)
+    
+    return list(set(nutripilot_allergens))  # Remove duplicates
+
+
+async def fetch_from_open_food_facts(barcode: str) -> dict:
+    """
+    Fetch product data from Open Food Facts API and map to NutriPilot schema.
+    Returns None if product not found or data is incomplete.
+    """
     try:
-        # First check if we have it cached in our database
-        cached_product = await db.barcode_products.find_one({"barcode": barcode})
-        
-        if cached_product:
-            # Check if cached product contains pork
-            product_name = cached_product.get("product_name", "")
-            categories = cached_product.get("categories", "")
-            if contains_pork(product_name) or contains_pork(categories):
-                raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
-            return convert_objectid_to_str(cached_product)
-        
-        # Query Open Food Facts API
-        import httpx
         async with httpx.AsyncClient() as client:
             url = f"https://world.openfoodfacts.org/api/v0/product/{barcode}.json"
             response = await client.get(url, timeout=10.0)
             
             if response.status_code != 200:
-                raise HTTPException(status_code=404, detail="Product not found")
+                return None
             
             data = response.json()
             
             if data.get("status") != 1:
-                raise HTTPException(status_code=404, detail="Product not found in database")
+                return None
             
             product = data.get("product", {})
-            
-            # Extract and normalize nutrition data
             nutriments = product.get("nutriments", {})
             
-            # Get per 100g values (Open Food Facts standard)
-            product_data = {
+            # Get product name - required field
+            product_name = product.get("product_name") or product.get("product_name_en") or ""
+            if not product_name:
+                product_name = "Unknown Product"
+            
+            # Add brand to name if available
+            brands = product.get("brands", "")
+            if brands and brands.lower() not in product_name.lower():
+                product_name = f"{brands} - {product_name}" if product_name != "Unknown Product" else brands
+            
+            # Extract nutrition per 100g (OFF standard)
+            calories = nutriments.get("energy-kcal_100g") or nutriments.get("energy_100g", 0)
+            # If energy is in kJ, convert to kcal
+            if nutriments.get("energy_unit") == "kJ" and not nutriments.get("energy-kcal_100g"):
+                calories = (nutriments.get("energy_100g", 0) or 0) / 4.184
+            
+            protein = nutriments.get("proteins_100g", 0) or 0
+            carbs = nutriments.get("carbohydrates_100g", 0) or 0
+            fats = nutriments.get("fat_100g", 0) or 0
+            fiber = nutriments.get("fiber_100g", 0) or 0
+            sugar = nutriments.get("sugars_100g", 0) or 0
+            
+            # Micronutrients (convert sodium from g to mg if needed)
+            sodium_100g = nutriments.get("sodium_100g", 0) or 0
+            if sodium_100g > 0 and sodium_100g < 10:
+                # Likely in grams, convert to mg
+                sodium_100g = sodium_100g * 1000
+            
+            # Additional micronutrients from OFF
+            calcium = nutriments.get("calcium_100g", 0) or 0
+            if calcium > 0 and calcium < 10:
+                calcium = calcium * 1000  # Convert g to mg
+            
+            potassium = nutriments.get("potassium_100g", 0) or 0
+            if potassium > 0 and potassium < 10:
+                potassium = potassium * 1000  # Convert g to mg
+            
+            iron = nutriments.get("iron_100g", 0) or 0
+            if iron > 0 and iron < 1:
+                iron = iron * 1000  # Convert g to mg
+            
+            magnesium = nutriments.get("magnesium_100g", 0) or 0
+            if magnesium > 0 and magnesium < 10:
+                magnesium = magnesium * 1000  # Convert g to mg
+            
+            vitamin_c = nutriments.get("vitamin-c_100g", 0) or 0
+            if vitamin_c > 0 and vitamin_c < 1:
+                vitamin_c = vitamin_c * 1000  # Convert g to mg
+            
+            vitamin_d = nutriments.get("vitamin-d_100g", 0) or 0  # Usually in mcg
+            vitamin_b12 = nutriments.get("vitamin-b12_100g", 0) or 0  # Usually in mcg
+            
+            # Water content (if available)
+            water = nutriments.get("water_100g", 0) or 0
+            
+            # Extract allergens
+            allergen_tags = product.get("allergens_tags", [])
+            allergens = map_off_allergens_to_nutripilot(allergen_tags)
+            
+            # Track if nutrition data is incomplete
+            has_basic_nutrition = calories > 0 or protein > 0 or carbs > 0 or fats > 0
+            
+            # Build NutriPilot-compatible food item
+            food_data = {
+                "food_id": str(uuid.uuid4()),
                 "barcode": barcode,
-                "product_name": product.get("product_name", "Unknown Product"),
-                "brands": product.get("brands", ""),
-                "quantity": product.get("quantity", ""),
+                "name": product_name,
+                "brand": brands,
+                "source": "open_food_facts",
+                
+                # Nutrition per 100g (NutriPilot schema)
+                "calories_per_100g": round(calories, 1),
+                "protein_per_100g": round(protein, 1),
+                "carbs_per_100g": round(carbs, 1),
+                "fats_per_100g": round(fats, 1),
+                "fiber_per_100g": round(fiber, 1),
+                "sugar_per_100g": round(sugar, 1),
+                
+                # Micronutrients per 100g
+                "sodium_per_100g": round(sodium_100g, 1),
+                "calcium_per_100g": round(calcium, 1),
+                "potassium_per_100g": round(potassium, 1),
+                "iron_per_100g": round(iron, 2),
+                "magnesium_per_100g": round(magnesium, 1),
+                "vitamin_c_per_100g": round(vitamin_c, 1),
+                "vitamin_d_per_100g": round(vitamin_d, 2),
+                "vitamin_b12_per_100g": round(vitamin_b12, 2),
+                
+                # Water content
+                "water_per_100g": round(water, 1),
+                
+                # Allergens
+                "allergens": allergens,
+                
+                # Additional OFF metadata
                 "image_url": product.get("image_url", ""),
                 "categories": product.get("categories", ""),
-                
-                # Nutrition per 100g
-                "calories_per_100g": nutriments.get("energy-kcal_100g", 0),
-                "protein_per_100g": nutriments.get("proteins_100g", 0),
-                "carbs_per_100g": nutriments.get("carbohydrates_100g", 0),
-                "fats_per_100g": nutriments.get("fat_100g", 0),
-                "fiber_per_100g": nutriments.get("fiber_100g", 0),
-                "sugar_per_100g": nutriments.get("sugars_100g", 0),
-                "sodium_per_100g": nutriments.get("sodium_100g", 0),
-                
-                # Serving size info
+                "quantity": product.get("quantity", ""),
                 "serving_size": product.get("serving_size", "100g"),
                 
-                "created_at": datetime.utcnow().isoformat(),
-                "source": "Open Food Facts"
+                # Data quality flag
+                "nutrition_data_incomplete": not has_basic_nutrition,
+                
+                "created_at": datetime.now(timezone.utc).isoformat(),
             }
             
-            # Check if product contains pork
-            product_name = product_data["product_name"]
-            categories = product_data["categories"]
-            if contains_pork(product_name) or contains_pork(categories):
+            return food_data
+            
+    except httpx.TimeoutException:
+        logger.warning(f"OFF API timeout for barcode {barcode}")
+        return None
+    except httpx.RequestError as e:
+        logger.warning(f"OFF API request error for barcode {barcode}: {e}")
+        return None
+    except Exception as e:
+        logger.error(f"OFF API error for barcode {barcode}: {e}")
+        return None
+
+
+async def lookup_barcode_product(barcode: str, db):
+    """
+    Shared barcode lookup logic.
+    
+    FLOW (STRICT ORDER):
+    1. Check NutriPilot internal foods DB first (by barcode)
+    2. Check barcode_products cache (previously fetched OFF products)
+    3. IF not found → fetch from Open Food Facts API
+    4. Cache OFF result in internal DB with source="open_food_facts"
+    """
+    barcode = barcode.strip()
+    
+    try:
+        # ========== STEP 1: Check internal foods database first ==========
+        internal_food = await db.foods.find_one({"barcode": barcode})
+        
+        if internal_food:
+            # Found in internal database - use this (ignore OFF completely)
+            product_name = internal_food.get("name", "")
+            if contains_pork(product_name):
                 raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
             
-            # Cache the product in our database for future lookups
-            await db.barcode_products.insert_one(product_data.copy())
-            
-            return product_data
+            # Return in expected format for barcode scanner
+            return {
+                "barcode": barcode,
+                "product_name": internal_food.get("name", "Unknown Product"),
+                "brands": internal_food.get("brand", ""),
+                "calories_per_100g": internal_food.get("calories_per_100g", 0),
+                "protein_per_100g": internal_food.get("protein_per_100g", 0),
+                "carbs_per_100g": internal_food.get("carbs_per_100g", 0),
+                "fats_per_100g": internal_food.get("fats_per_100g", 0),
+                "fiber_per_100g": internal_food.get("fiber_per_100g", 0),
+                "sugar_per_100g": internal_food.get("sugar_per_100g", 0),
+                "sodium_per_100g": internal_food.get("sodium_per_100g", 0),
+                "serving_size": "100g",
+                "source": "internal",
+                "food_id": internal_food.get("food_id"),
+                "allergens": internal_food.get("allergens", []),
+            }
+        
+        # ========== STEP 2: Check barcode_products cache ==========
+        cached_product = await db.barcode_products.find_one({"barcode": barcode})
+        
+        if cached_product:
+            # Check if cached product contains pork
+            product_name = cached_product.get("product_name", cached_product.get("name", ""))
+            categories = cached_product.get("categories", "")
+            if contains_pork(product_name) or contains_pork(categories):
+                raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+            return convert_objectid_to_str(cached_product)
+        
+        # ========== STEP 3: Fallback to Open Food Facts API ==========
+        off_data = await fetch_from_open_food_facts(barcode)
+        
+        if not off_data:
+            raise HTTPException(status_code=404, detail="Product not found")
+        
+        # Check if product contains pork
+        product_name = off_data.get("name", "")
+        categories = off_data.get("categories", "")
+        if contains_pork(product_name) or contains_pork(categories):
+            raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+        
+        # ========== STEP 4: Cache OFF result in barcode_products ==========
+        # Prepare data for cache (use barcode_products format for consistency)
+        cache_data = {
+            "barcode": barcode,
+            "product_name": off_data.get("name", "Unknown Product"),
+            "brands": off_data.get("brand", ""),
+            "quantity": off_data.get("quantity", ""),
+            "image_url": off_data.get("image_url", ""),
+            "categories": off_data.get("categories", ""),
+            "calories_per_100g": off_data.get("calories_per_100g", 0),
+            "protein_per_100g": off_data.get("protein_per_100g", 0),
+            "carbs_per_100g": off_data.get("carbs_per_100g", 0),
+            "fats_per_100g": off_data.get("fats_per_100g", 0),
+            "fiber_per_100g": off_data.get("fiber_per_100g", 0),
+            "sugar_per_100g": off_data.get("sugar_per_100g", 0),
+            "sodium_per_100g": off_data.get("sodium_per_100g", 0),
+            "calcium_per_100g": off_data.get("calcium_per_100g", 0),
+            "potassium_per_100g": off_data.get("potassium_per_100g", 0),
+            "iron_per_100g": off_data.get("iron_per_100g", 0),
+            "magnesium_per_100g": off_data.get("magnesium_per_100g", 0),
+            "vitamin_c_per_100g": off_data.get("vitamin_c_per_100g", 0),
+            "vitamin_d_per_100g": off_data.get("vitamin_d_per_100g", 0),
+            "vitamin_b12_per_100g": off_data.get("vitamin_b12_per_100g", 0),
+            "water_per_100g": off_data.get("water_per_100g", 0),
+            "allergens": off_data.get("allergens", []),
+            "serving_size": off_data.get("serving_size", "100g"),
+            "food_id": off_data.get("food_id"),
+            "source": "open_food_facts",
+            "nutrition_data_incomplete": off_data.get("nutrition_data_incomplete", False),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        
+        # Cache the product for future lookups
+        await db.barcode_products.insert_one(cache_data.copy())
+        
+        # Return response with warning if data is incomplete
+        response_data = cache_data.copy()
+        if cache_data.get("nutrition_data_incomplete"):
+            response_data["warning"] = "Some nutrition data may be missing"
+        
+        return response_data
             
     except HTTPException:
         # Re-raise HTTPExceptions (like 404) without modification
         raise
-    except httpx.TimeoutException:
-        raise HTTPException(status_code=408, detail="Request timeout - please try again")
-    except httpx.RequestError as e:
-        print(f"Barcode lookup error: {str(e)}")
-        raise HTTPException(status_code=503, detail="Unable to connect to product database")
     except Exception as e:
-        print(f"Error scanning barcode: {str(e)}")
+        logger.error(f"Error scanning barcode {barcode}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to scan barcode: {str(e)}")
 
 @app.post("/api/barcode/scan")
