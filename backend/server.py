@@ -8186,17 +8186,17 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph(f"Calories: {round(totals['calories'])} cal", body_style))
     story.append(Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style))
     
-    # Hydration Section (3 lines for Professional)
-    # Get estimated water from foods for this day
-    estimated_water_from_foods = sum(e.get("water_g", 0) or 0 for e in entries)
-    total_hydration = water_ml + round(estimated_water_from_foods)
+    # Hydration Section (same format as Weekly/Monthly/Yearly PDFs)
+    # Use the same heuristic function for estimated water from foods
+    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
+    total_hydration = water_ml + estimated_water_from_foods
     
     story.append(Paragraph("Hydration", section_style))
     story.append(Paragraph(f"Water (logged): {water_ml} ml", body_style))
-    story.append(Paragraph(f"Estimated water from foods: {round(estimated_water_from_foods)} ml", body_style))
+    story.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
     story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
     
-    # Disclaimer
+    # Disclaimer (same as Weekly/Monthly/Yearly PDFs)
     disclaimer_style = ParagraphStyle(
         'Disclaimer',
         parent=styles['Normal'],
@@ -8204,7 +8204,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
         textColor=colors.HexColor('#888888'),
         fontName='Helvetica-Oblique'
     )
-    story.append(Paragraph("Estimated from food water content; may be incomplete if some foods lack water data.", disclaimer_style))
+    story.append(Paragraph("Estimated from food water content. Approximations.", disclaimer_style))
     
     # Macros Section
     story.append(Paragraph("Macros", section_style))
