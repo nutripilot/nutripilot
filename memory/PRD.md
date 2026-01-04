@@ -174,6 +174,14 @@ Tracked micronutrients:
   - Cached with `source = "user_custom"` for future scans
   - ManualNutritionForm component with data-testid attributes
   - Pro/Professional plan feature only
+- ✅ **Barcode Policy Implementation** (completed Jan 4, 2026)
+  - Valid barcode = name + calories > 0 + at least one macro > 0 + no extreme values
+  - Incomplete data shows inline warning: "Incomplete data — please verify"
+  - Two action buttons: "Add manually" and "Save as custom food"
+  - Extreme macros (protein/carbs/fats > 100g) treated as suspicious/incomplete
+  - Database safety: custom nutrition does NOT overwrite internal verified foods (409 error)
+  - Source tagging: internal, open_food_facts, user_custom, barcode
+  - Non-blocking UX: no modal spam, no extra screens
 
 ## Known Issues / Tech Debt
 
