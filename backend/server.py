@@ -464,6 +464,10 @@ class BodyFatCreate(BaseModel):
     source: str = Field(..., description="DEXA, InBody, Caliper, or Estimate")
     measured_at: str  # YYYY-MM-DD
 
+class WaterIntakeCreate(BaseModel):
+    amount_ml: int = Field(..., ge=0, le=10000, description="Water intake in ml")
+    date: str  # YYYY-MM-DD
+
 class AddAIMealToDiary(BaseModel):
     meal_plan_id: str
     meal_type: str
