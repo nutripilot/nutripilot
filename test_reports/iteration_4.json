@@ -1,0 +1,114 @@
+{
+  "summary": "Completed comprehensive testing of barcode custom nutrition feature. Backend API tests: 13/13 passed. Frontend UI tests: All critical flows working. Manual nutrition input modal triggers correctly for products with missing nutrition, saves data via POST /api/barcode/custom-nutrition, and re-scans use cached custom data with source='user_custom'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/tests/test_custom_nutrition.py",
+    "/app/test_reports/pytest/custom_nutrition_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Custom nutrition endpoint correctly validates: barcode required, calories required, negative calories rejected",
+    "Optional macros (protein/carbs/fats) default to 0 when not provided",
+    "Frontend detection logic correctly identifies missing nutrition: calories=0 AND protein=0 AND carbs=0 AND fats=0",
+    "ManualNutritionForm component has proper data-testid attributes for testing",
+    "Custom nutrition is saved with source='user_custom' and nutrition_data_incomplete=false",
+    "Re-scan of barcode correctly uses cached custom nutrition data",
+    "Products with valid nutrition (any macro > 0) bypass manual input and show normal product result"
+  ],
+  "updated_files": [
+    "/app/tests/test_custom_nutrition.py"
+  ],
+  "success_rate": {
+    "backend": "100% (13/13 tests passed)",
+    "frontend": "100% (all flows working)"
+  },
+  "test_credentials": "logotest@test.com / Test123456",
+  "seed_data_creation": "Created custom nutrition for test barcodes: 4006381333627 (stabilo highlighter), TEST_CUSTOM_*, TEST_CACHE_*, TEST_UPDATE_*",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Custom nutrition feature is fully functional. Test barcodes with missing nutrition: 4006381333627 (stabilo - Boss gelb, now has custom nutrition). Barcode 9999999999999 (Edeka Salatgurke) also has custom nutrition saved. To test manual input modal, use a new barcode from Open Food Facts that has 0 calories and 0 macros.",
+  "test_results": {
+    "backend_api_tests": {
+      "custom_nutrition_endpoint_exists": {
+        "status": "PASS",
+        "details": "POST /api/barcode/custom-nutrition exists and requires authentication"
+      },
+      "custom_nutrition_requires_pro_plan": {
+        "status": "PASS",
+        "details": "Endpoint requires Pro or Professional plan"
+      },
+      "save_custom_nutrition_success": {
+        "status": "PASS",
+        "details": "Successfully saves custom nutrition with all fields"
+      },
+      "calories_required_validation": {
+        "status": "PASS",
+        "details": "Returns 422 when calories_per_100g is missing"
+      },
+      "negative_calories_rejected": {
+        "status": "PASS",
+        "details": "Returns 400 for negative calories"
+      },
+      "empty_barcode_rejected": {
+        "status": "PASS",
+        "details": "Returns 400 for whitespace-only barcode"
+      },
+      "optional_macros_default_to_zero": {
+        "status": "PASS",
+        "details": "Protein/carbs/fats default to 0 when not provided"
+      },
+      "caching_works": {
+        "status": "PASS",
+        "details": "Re-scan returns cached custom nutrition with source='user_custom'"
+      },
+      "update_overwrites_previous": {
+        "status": "PASS",
+        "details": "Saving custom nutrition again updates existing record"
+      },
+      "no_regression_barcode_lookup": {
+        "status": "PASS",
+        "details": "Regular barcode lookup still works"
+      },
+      "no_regression_legacy_scan": {
+        "status": "PASS",
+        "details": "Legacy /api/barcode/scan endpoint still works"
+      }
+    },
+    "frontend_ui_tests": {
+      "manual_nutrition_modal_triggers": {
+        "status": "PASS",
+        "details": "Modal appears when barcode has calories=0 AND all macros=0"
+      },
+      "manual_nutrition_form_fields": {
+        "status": "PASS",
+        "details": "Form has Calories (required), Protein/Carbs/Fats (optional) fields with data-testid attributes"
+      },
+      "save_custom_nutrition_ui": {
+        "status": "PASS",
+        "details": "Save button works, shows success toast, transitions to product result"
+      },
+      "product_result_shows_user_custom": {
+        "status": "PASS",
+        "details": "After saving, product result shows source='user_custom'"
+      },
+      "valid_nutrition_bypasses_manual_input": {
+        "status": "PASS",
+        "details": "Products with valid nutrition (Coca-Cola) show normal product result directly"
+      }
+    }
+  },
+  "screenshots": [
+    ".screenshots/10_missing_nutrition_result.png - Manual nutrition input modal for product with 0 nutrition",
+    ".screenshots/11_manual_form_visible.png - Form with calories field filled",
+    ".screenshots/12_after_save.png - Success toast and product result with source='user_custom'",
+    ".screenshots/13_valid_nutrition_product.png - Coca-Cola shows normal product result (no manual input)"
+  ]
+}
