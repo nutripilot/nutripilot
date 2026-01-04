@@ -402,14 +402,15 @@ class TestBarcodeNotFoundFlow:
     
     def test_404_triggers_not_found_flow(self, user1_token):
         """404 response should trigger 'Product not found' screen in frontend"""
-        # This test verifies the backend returns proper 404 for unknown barcodes
+        # Use the specified unknown barcode from test requirements
+        # This barcode should not exist in any database
         response = requests.post(
             f"{BASE_URL}/api/barcode/lookup",
             headers={"Authorization": f"Bearer {user1_token}"},
-            json={"barcode": "DEFINITELY_NOT_A_REAL_BARCODE_12345"}
+            json={"barcode": UNKNOWN_BARCODE}  # 99999888877776666
         )
         
-        assert response.status_code == 404
+        assert response.status_code == 404, f"Expected 404 for unknown barcode {UNKNOWN_BARCODE}, got {response.status_code}: {response.text}"
         data = response.json()
         assert "detail" in data
         assert "not found" in data["detail"].lower()
