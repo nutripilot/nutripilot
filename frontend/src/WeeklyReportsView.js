@@ -810,6 +810,10 @@ export function WeeklyReportsView({ token, user, setCurrentView }) {
         </Card>
         
         <WeightChangeSection data={report.weight_change} unitsSystem={unitsSystem} bmi={report.bmi} bodyFat={report.body_fat} />
+        
+        {/* Hydration Section - Professional feature */}
+        <HydrationSection data={report.hydration} unitsSystem={unitsSystem} />
+        
         <RecommendationsSection recommendations={report.recommendations} />
         
         {/* Daily Notes Section - only show if notes exist */}
