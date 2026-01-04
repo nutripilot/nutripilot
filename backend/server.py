@@ -333,6 +333,82 @@ def get_food_allergens(food_name: str) -> List[str]:
     # No match - return empty (no guessing)
     return []
 
+
+# ============== WATER ESTIMATION FROM FOODS ==============
+# Coefficients for estimating water content from food categories
+WATER_COEFFICIENTS = {
+    "fruits": 0.86,
+    "vegetables": 0.92,
+    "dairy": 0.88,
+    "meat_fish": 0.65,
+    "grains": 0.35,
+    "nuts_seeds": 0.05,
+    "oils": 0.00,
+    "unknown": 0.50
+}
+
+# Keywords for food category detection (case-insensitive)
+WATER_CATEGORY_KEYWORDS = {
+    "fruits": ["apple", "banana", "orange", "berries", "berry", "grape", "pear", "peach", "kiwi", "mango", "pineapple", "watermelon", "melon", "strawberry", "blueberry", "raspberry", "cherry", "plum", "apricot", "papaya", "cantaloupe"],
+    "vegetables": ["lettuce", "tomato", "cucumber", "carrot", "broccoli", "spinach", "pepper", "onion", "celery", "zucchini", "squash", "cabbage", "kale", "asparagus", "cauliflower", "eggplant", "mushroom", "radish", "corn", "peas", "beans", "potato", "sweet potato"],
+    "dairy": ["milk", "yogurt", "yoghurt", "kefir", "cream", "cottage cheese"],
+    "meat_fish": ["chicken", "beef", "pork", "turkey", "lamb", "tuna", "salmon", "fish", "shrimp", "cod", "tilapia", "steak", "bacon", "ham", "sausage"],
+    "grains": ["rice", "pasta", "bread", "oats", "oatmeal", "cereal", "quinoa", "barley", "wheat", "tortilla", "bagel", "muffin", "cracker", "noodle"],
+    "nuts_seeds": ["nuts", "almond", "walnut", "peanut", "sesame", "seeds", "cashew", "pistachio", "pecan", "hazelnut", "sunflower", "chia", "flax"],
+    "oils": ["oil", "olive oil", "butter", "margarine", "lard", "shortening"]
+}
+
+def get_food_water_category(food_name: str) -> str:
+    """Determine food category for water estimation based on name keywords."""
+    if not food_name:
+        return "unknown"
+    
+    normalized = food_name.lower().strip()
+    
+    for category, keywords in WATER_CATEGORY_KEYWORDS.items():
+        for keyword in keywords:
+            if keyword in normalized:
+                return category
+    
+    return "unknown"
+
+def compute_estimated_food_water_ml(entries: list) -> int:
+    """
+    Compute estimated water content from food entries.
+    
+    Args:
+        entries: List of diary entries with 'grams' and 'food_name'/'custom_food_name' fields
+    
+    Returns:
+        Integer ml of estimated water from foods (rounded)
+    """
+    total_water_ml = 0.0
+    
+    for entry in entries:
+        try:
+            # Get grams - skip if not available
+            grams = entry.get("grams")
+            if not grams or grams <= 0:
+                continue
+            
+            # Get food name
+            food_name = entry.get("custom_food_name") or entry.get("food_name") or entry.get("name") or ""
+            
+            # Determine category and coefficient
+            category = get_food_water_category(food_name)
+            coefficient = WATER_COEFFICIENTS.get(category, 0.50)
+            
+            # Calculate water content (grams of water ≈ ml)
+            water_ml = grams * coefficient
+            total_water_ml += water_ml
+            
+        except (TypeError, ValueError):
+            # Skip problematic entries
+            continue
+    
+    return round(total_water_ml)
+
+
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
