@@ -8121,7 +8121,7 @@ async def export_pdf(
                 bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
                 story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
         
-        # Hydration Section for this month (Professional only - includes estimated from foods)
+        # Hydration Section for this month
         water_entries = await db.water_entries.find({
             "user_id": current_user["user_id"],
             "date": {"$regex": f"^{month}"}
@@ -8129,9 +8129,9 @@ async def export_pdf(
         water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
         water_days = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
         
-        # Estimated water from foods (entries already fetched above)
-        estimated_water_from_foods = sum(e.get("water_g", 0) or 0 for e in entries)
-        total_hydration = water_total_logged + round(estimated_water_from_foods)
+        # Use utility function to compute estimated water from foods (entries already fetched above)
+        estimated_water_from_foods = compute_estimated_food_water_ml(entries)
+        total_hydration = water_total_logged + estimated_water_from_foods
         
         story.append(Paragraph("Hydration", section_style))
         if water_days > 0:
@@ -8139,7 +8139,7 @@ async def export_pdf(
             story.append(Paragraph(f"Water (logged): {water_total_logged} ml (avg {water_avg_logged} ml/day)", body_style))
         else:
             story.append(Paragraph(f"Water (logged): {water_total_logged} ml", body_style))
-        story.append(Paragraph(f"Estimated water from foods: {round(estimated_water_from_foods)} ml", body_style))
+        story.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
         story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
         
         # Disclaimer
