@@ -833,6 +833,10 @@ export function YearlyReportsView({ token, user, setCurrentView }) {
         </Card>
         
         <PatternsSection patterns={report.patterns} />
+        
+        {/* Hydration Section - Professional feature */}
+        <HydrationSection data={report.hydration} unitsSystem={unitsSystem} />
+        
         <RecommendationsSection recommendations={report.recommendations} />
         
         {/* Daily Notes Summary - only show if notes exist */}
