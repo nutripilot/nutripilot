@@ -839,6 +839,10 @@ export function ReportsView({ token, user, setCurrentView }) {
         </Card>
         
         <PatternsSection data={report.patterns} />
+        
+        {/* Hydration Section - Professional feature */}
+        <HydrationSection data={report.hydration} unitsSystem={unitsSystem} />
+        
         <RecommendationsSection recommendations={report.recommendations} />
         
         {/* Daily Notes Section - only show if notes exist */}
