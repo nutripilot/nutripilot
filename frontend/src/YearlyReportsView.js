@@ -303,6 +303,92 @@ const RecommendationsSection = ({ recommendations }) => (
   </Card>
 );
 
+// ==================== HYDRATION SECTION ====================
+const HydrationSection = ({ data, unitsSystem }) => {
+  if (!data) return null;
+  
+  const formatWater = (ml) => {
+    if (!ml || ml <= 0) return '0';
+    if (unitsSystem === 'imperial') {
+      const flOz = ml / 29.5735295625;
+      if (flOz >= 1000) {
+        return `${(flOz / 128).toFixed(1)} gal`; // Convert to gallons for large amounts
+      }
+      return `${Math.round(flOz)} fl oz`;
+    }
+    if (ml >= 1000) {
+      return `${(ml / 1000).toFixed(1)} L`;
+    }
+    return `${Math.round(ml)} ml`;
+  };
+  
+  const hasData = data.logged_water_total_ml > 0 || data.estimated_food_water_ml > 0;
+  
+  if (!hasData) {
+    return (
+      <Card title="💧 Hydration">
+        <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)' }}>
+          No hydration data available for this year.
+        </div>
+      </Card>
+    );
+  }
+  
+  return (
+    <Card title="💧 Total Hydration">
+      <div style={{ display: 'flex', gap: '16px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '12px' }}>
+        <StatBox 
+          label="Logged Water" 
+          value={formatWater(data.logged_water_total_ml)} 
+          subtext={data.days_with_water_logged > 0 ? `${data.days_with_water_logged} days` : null}
+          color="#3b82f6"
+        />
+        <div style={{ fontSize: '16px', color: 'var(--text-muted)' }}>+</div>
+        <StatBox 
+          label="From Food*" 
+          value={formatWater(data.estimated_food_water_ml)} 
+          color="#06b6d4"
+        />
+        <div style={{ fontSize: '16px', color: 'var(--text-muted)' }}>=</div>
+        <StatBox 
+          label="Total" 
+          value={formatWater(data.total_hydration_ml)} 
+          color="#22c55e"
+        />
+      </div>
+      
+      {data.avg_logged_water_ml > 0 && (
+        <div style={{ 
+          textAlign: 'center',
+          padding: '8px 12px',
+          backgroundColor: '#f0f9ff',
+          borderRadius: '8px',
+          marginBottom: '8px'
+        }}>
+          <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Avg. logged: <strong>{formatWater(data.avg_logged_water_ml)}</strong>/day
+            {data.months_with_data > 0 && (
+              <span style={{ marginLeft: '8px', color: 'var(--text-muted)' }}>
+                ({data.months_with_data} months tracked)
+              </span>
+            )}
+          </span>
+        </div>
+      )}
+      
+      <div style={{ 
+        fontSize: '11px', 
+        color: 'var(--text-muted)', 
+        textAlign: 'center',
+        marginTop: '8px',
+        fontStyle: 'italic'
+      }}>
+        *Estimated from food water content. Approximations.
+      </div>
+    </Card>
+  );
+};
+
 // Daily Value (DV) references based on FDA guidelines
 const MICRONUTRIENT_DV = {
   calcium: { dv: 1300, unit: 'mg', name: 'Calcium', icon: '🦴' },
