@@ -716,8 +716,9 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
                 onClick={() => {
                   if (onOpenFoodSearch) {
                     onOpenFoodSearch();
+                  } else {
+                    onClose();
                   }
-                  onClose();
                 }}
                 style={{ width: '100%', padding: '14px' }}
                 data-testid="search-by-name-btn"
