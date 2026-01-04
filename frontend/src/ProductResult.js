@@ -1,21 +1,62 @@
 import React, { useState } from 'react';
 import './BarcodeScanner.css';
 
-export function ProductResult({ product, onAddToDiary, onClose }) {
+// Barcode Policy: Check if product data is valid/complete
+function validateBarcodeData(product) {
+  const calories = product.calories_per_100g || 0;
+  const protein = product.protein_per_100g || 0;
+  const carbs = product.carbs_per_100g || 0;
+  const fats = product.fats_per_100g || 0;
+  const name = product.product_name || product.name || '';
+  
+  // Check for suspicious/invalid values
+  const hasExtremeMacros = protein > 100 || carbs > 100 || fats > 100;
+  const hasAtLeastOneMacro = protein > 0 || carbs > 0 || fats > 0;
+  const hasValidCalories = calories > 0;
+  const hasName = name.trim().length > 0;
+  
+  // VALID: has name, calories > 0, at least one macro
+  const isValid = hasName && hasValidCalories && hasAtLeastOneMacro && !hasExtremeMacros;
+  
+  // Determine reason for being incomplete
+  let incompleteReason = null;
+  if (!hasValidCalories) {
+    incompleteReason = 'Missing calories';
+  } else if (!hasAtLeastOneMacro) {
+    incompleteReason = 'Missing macros';
+  } else if (hasExtremeMacros) {
+    incompleteReason = 'Suspicious values';
+  } else if (!hasName) {
+    incompleteReason = 'Missing product name';
+  }
+  
+  return {
+    isValid,
+    isIncomplete: !isValid,
+    incompleteReason,
+    hasValidCalories,
+    hasAtLeastOneMacro,
+    hasExtremeMacros
+  };
+}
+
+export function ProductResult({ product, onAddToDiary, onClose, onAddManually, onSaveAsCustom }) {
   const [grams, setGrams] = useState(100);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Validate barcode data according to policy
+  const validation = validateBarcodeData(product);
 
   // Calculate macros for current serving size
   const ratio = grams / 100;
   const macros = {
-    calories: Math.round(product.calories_per_100g * ratio),
-    protein: Math.round(product.protein_per_100g * ratio * 10) / 10,
-    carbs: Math.round(product.carbs_per_100g * ratio * 10) / 10,
-    fats: Math.round(product.fats_per_100g * ratio * 10) / 10
+    calories: Math.round((product.calories_per_100g || 0) * ratio),
+    protein: Math.round((product.protein_per_100g || 0) * ratio * 10) / 10,
+    carbs: Math.round((product.carbs_per_100g || 0) * ratio * 10) / 10,
+    fats: Math.round((product.fats_per_100g || 0) * ratio * 10) / 10
   };
 
-  // Calculate Per 100g values from current totals (per100 = total / grams * 100)
-  // Hide when grams is missing or <= 0
+  // Calculate Per 100g values
   const per100g = (grams && grams > 0) ? {
     calories: Math.round((macros.calories / grams) * 100),
     protein: Math.round((macros.protein / grams) * 100 * 10) / 10,
@@ -24,24 +65,36 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
   } : null;
 
   const handleAdd = async () => {
-    // Prevent double-submit
     if (isSubmitting) return;
-    
     setIsSubmitting(true);
     
     try {
       await onAddToDiary({
-        name: product.product_name,
+        name: product.product_name || product.name || 'Unknown Product',
         grams: grams,
         calories: macros.calories,
         protein: macros.protein,
         carbs: macros.carbs,
         fats: macros.fats,
-        barcode: product.barcode
+        barcode: product.barcode,
+        source: 'barcode'
       });
       onClose();
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleAddManually = () => {
+    if (onAddManually) {
+      onAddManually(product);
+    }
+    onClose();
+  };
+
+  const handleSaveAsCustom = () => {
+    if (onSaveAsCustom) {
+      onSaveAsCustom(product);
     }
   };
 
@@ -59,16 +112,84 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
               {product.image_url && (
                 <img 
                   src={product.image_url} 
-                  alt={product.product_name}
+                  alt={product.product_name || 'Product'}
                   className="product-image"
                 />
               )}
               <div className="product-info">
-                <h3>{product.product_name}</h3>
+                <h3>{product.product_name || product.name || 'Unknown Product'}</h3>
                 {product.brands && <p>{product.brands}</p>}
                 {product.quantity && <p>{product.quantity}</p>}
               </div>
             </div>
+
+            {/* Incomplete data warning - Barcode Policy */}
+            {validation.isIncomplete && (
+              <div 
+                style={{ 
+                  margin: '16px 0',
+                  padding: '12px 14px', 
+                  background: '#fef3c7', 
+                  borderRadius: '8px',
+                  border: '1px solid #fcd34d'
+                }}
+                data-testid="incomplete-data-warning"
+              >
+                <div style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '8px',
+                  marginBottom: '10px'
+                }}>
+                  <span style={{ fontSize: '16px' }}>⚠️</span>
+                  <span style={{ 
+                    fontSize: '14px', 
+                    fontWeight: '600', 
+                    color: '#92400e' 
+                  }}>
+                    Incomplete data — please verify
+                  </span>
+                </div>
+                <div style={{ 
+                  display: 'flex', 
+                  gap: '8px',
+                  flexWrap: 'wrap'
+                }}>
+                  <button
+                    onClick={handleAddManually}
+                    style={{
+                      padding: '8px 14px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      background: 'white',
+                      border: '1px solid #d97706',
+                      borderRadius: '6px',
+                      color: '#92400e',
+                      cursor: 'pointer'
+                    }}
+                    data-testid="add-manually-btn"
+                  >
+                    Add manually
+                  </button>
+                  <button
+                    onClick={handleSaveAsCustom}
+                    style={{
+                      padding: '8px 14px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      background: 'white',
+                      border: '1px solid #d97706',
+                      borderRadius: '6px',
+                      color: '#92400e',
+                      cursor: 'pointer'
+                    }}
+                    data-testid="save-custom-btn"
+                  >
+                    Save as custom food
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="serving-size-input">
               <label>Amount (grams)</label>
@@ -116,25 +237,7 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
               </div>
             )}
 
-            {/* Warning for incomplete nutrition data from Open Food Facts */}
-            {(product.warning || product.nutrition_data_incomplete) && (
-              <div style={{ 
-                marginTop: '12px', 
-                padding: '10px 12px', 
-                background: '#fef3c7', 
-                borderRadius: '8px',
-                fontSize: '12px',
-                color: '#92400e',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                <span>⚠️</span>
-                <span>Some nutrition data may be missing</span>
-              </div>
-            )}
-
-            {/* Show source indicator */}
+            {/* Source indicator */}
             {product.source && (
               <div style={{ 
                 marginTop: '8px', 
@@ -143,7 +246,9 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
                 textAlign: 'right'
               }}>
                 Source: {product.source === 'open_food_facts' ? 'Open Food Facts' : 
-                         product.source === 'internal' ? 'NutriPilot Database' : 
+                         product.source === 'internal' ? 'NutriPilot Database' :
+                         product.source === 'user_custom' ? 'Custom' :
+                         product.source === 'barcode' ? 'Barcode' :
                          product.source}
               </div>
             )}
@@ -154,9 +259,28 @@ export function ProductResult({ product, onAddToDiary, onClose }) {
           <button className="btn-secondary" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={handleAdd} disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : 'Add to Daily'}
-          </button>
+          {/* Only show "Add to Daily" if data is valid */}
+          {validation.isValid ? (
+            <button 
+              className="btn-primary" 
+              onClick={handleAdd} 
+              disabled={isSubmitting}
+              data-testid="add-to-daily-btn"
+            >
+              {isSubmitting ? 'Adding...' : 'Add to Daily'}
+            </button>
+          ) : (
+            <button 
+              className="btn-primary" 
+              onClick={handleAdd} 
+              disabled={isSubmitting}
+              style={{ opacity: 0.7 }}
+              title="Data may be incomplete"
+              data-testid="add-to-daily-btn"
+            >
+              {isSubmitting ? 'Adding...' : 'Add Anyway'}
+            </button>
+          )}
         </div>
       </div>
     </div>
