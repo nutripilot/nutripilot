@@ -293,6 +293,15 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
       if (response.ok) {
         const productData = await response.json();
         console.log('[BARCODE] Product found:', productData.product_name);
+        
+        // Check for data quality warning from OFF
+        if (productData.warning || productData.nutrition_data_incomplete) {
+          console.log('[BARCODE] Warning: Some nutrition data may be missing');
+        }
+        
+        // Log source for debugging
+        console.log('[BARCODE] Source:', productData.source || 'unknown');
+        
         onProductFound(productData);
         onClose();
       } else {
