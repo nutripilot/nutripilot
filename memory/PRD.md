@@ -143,6 +143,22 @@ Tracked micronutrients:
   - Monthly MacroBalanceSection refactored from ProgressBar to MacroRow components
   - Added fiber target to Yearly report effectiveTargets
 
+### January 2026
+- ✅ **Water Intake Tracking** (completed Jan 4, 2026)
+  - New collection: `daily_water` with user_id, date, amount_ml
+  - API endpoints: POST/GET /api/water-intake, GET /api/water-intake/range
+  - Today view shows water intake card with logging and edit capability
+  - Supports both metric (ml/L) and imperial (fl oz) units
+  - Professional plan feature only
+- ✅ **Total Hydration Feature** (completed Jan 4, 2026)
+  - Combines logged water + estimated water from food using heuristics
+  - `compute_estimated_food_water_ml()` function estimates hydration from food entries
+  - HydrationSection added to Weekly, Monthly, and Yearly report views
+  - Shows: Logged Water + From Food* = Total Hydration
+  - Includes disclaimer footnote: "*Estimated from food water content. Approximations."
+  - PDF exports include total hydration data for Professional users
+  - Professional plan feature only
+
 ## Known Issues / Tech Debt
 
 ### P0 - Critical
