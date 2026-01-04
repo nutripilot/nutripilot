@@ -63,10 +63,12 @@ function ManualBarcodeInput({ onSubmit }) {
   );
 }
 
-export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
+export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [cameraStarted, setCameraStarted] = useState(false);
+  const [notFoundBarcode, setNotFoundBarcode] = useState(null); // Barcode that wasn't found
+  const [showAddFromLabel, setShowAddFromLabel] = useState(false); // Show nutrition form
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
@@ -82,6 +84,15 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
   useEffect(() => {
     if (isOpen && videoRef.current) {
       console.log('[VIDEO] Video element is ready in DOM');
+    }
+  }, [isOpen]);
+
+  // Reset state when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setNotFoundBarcode(null);
+      setShowAddFromLabel(false);
+      setError('');
     }
   }, [isOpen]);
 
