@@ -7849,6 +7849,18 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             setShowProductResult(false);
             setScannedProduct(null);
           }}
+          onAddManually={(product) => {
+            // Close product result and open manual nutrition input
+            setShowProductResult(false);
+            setProductMissingNutrition(product);
+            setShowManualNutritionInput(true);
+          }}
+          onSaveAsCustom={(product) => {
+            // Close product result and open manual nutrition input for saving as custom
+            setShowProductResult(false);
+            setProductMissingNutrition(product);
+            setShowManualNutritionInput(true);
+          }}
         />
       )}
 
