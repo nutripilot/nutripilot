@@ -6541,11 +6541,49 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 }}>
                   💧 Water Intake
                 </span>
-                <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                  {waterMl >= 1000 ? `${(waterMl / 1000).toFixed(1)} L` : `${waterMl} ml`}
-                </span>
+                <button
+                  onClick={() => {
+                    setWaterModalInput(String(waterMl));
+                    setShowWaterModal(true);
+                  }}
+                  style={{ 
+                    fontSize: '14px', 
+                    fontWeight: '600', 
+                    color: 'var(--text-primary)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    transition: 'background 0.2s'
+                  }}
+                  title="Click to edit"
+                >
+                  {waterMl >= 1000 ? `${(waterMl / 1000).toFixed(1)} L` : `${waterMl} ml`} ✏️
+                </button>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              {waterMl > 10000 && (
+                <div style={{ fontSize: '11px', color: '#d97706', marginBottom: '8px' }}>
+                  ⚠️ High intake - verify this is correct
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  onClick={() => saveWater(-250)}
+                  disabled={savingWater || waterMl < 250}
+                  style={{
+                    padding: '8px 10px',
+                    background: waterMl >= 250 ? '#fee2e2' : '#f3f4f6',
+                    border: '1px solid #fecaca',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: '500',
+                    color: waterMl >= 250 ? '#dc2626' : '#9ca3af',
+                    cursor: savingWater || waterMl < 250 ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  −250
+                </button>
                 {[250, 500, 1000].map(amt => (
                   <button
                     key={amt}
@@ -6563,7 +6601,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       cursor: savingWater ? 'wait' : 'pointer'
                     }}
                   >
-                    +{amt} ml
+                    +{amt}
                   </button>
                 ))}
               </div>
