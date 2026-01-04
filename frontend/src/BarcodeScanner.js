@@ -63,6 +63,281 @@ function ManualBarcodeInput({ onSubmit }) {
   );
 }
 
+// ==================== NUTRITION LABEL FORM ====================
+function NutritionLabelForm({ barcode, onSave, onCancel }) {
+  const [name, setName] = useState('');
+  const [servingUnit, setServingUnit] = useState('g');
+  const [calories, setCalories] = useState('');
+  const [protein, setProtein] = useState('');
+  const [carbs, setCarbs] = useState('');
+  const [fats, setFats] = useState('');
+  const [fiber, setFiber] = useState('');
+  const [sodium, setSodium] = useState('');
+  const [saving, setSaving] = useState(false);
+  
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    border: '1px solid var(--border-color, #ddd)',
+    borderRadius: '8px',
+    fontSize: '15px'
+  };
+  
+  const labelStyle = {
+    display: 'block',
+    marginBottom: '6px',
+    fontWeight: '500',
+    fontSize: '13px',
+    color: 'var(--text-secondary)'
+  };
+  
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!name.trim()) return;
+    if (!calories || parseFloat(calories) < 0) return;
+    
+    setSaving(true);
+    try {
+      await onSave({
+        name: name.trim(),
+        serving_unit: servingUnit,
+        calories: parseFloat(calories) || 0,
+        protein: parseFloat(protein) || 0,
+        carbs: parseFloat(carbs) || 0,
+        fats: parseFloat(fats) || 0,
+        fiber: parseFloat(fiber) || 0,
+        sodium: parseFloat(sodium) || 0,
+        allergens: []
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  return (
+    <form onSubmit={handleSubmit}>
+      {/* Barcode display */}
+      {barcode && (
+        <div style={{ 
+          padding: '10px 14px', 
+          background: 'var(--bg-secondary, #f8fafc)', 
+          borderRadius: '8px',
+          marginBottom: '16px',
+          fontSize: '13px',
+          color: 'var(--text-muted)'
+        }}>
+          Barcode: <strong>{barcode}</strong>
+        </div>
+      )}
+      
+      {/* Product Name - Required */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={labelStyle}>
+          Product Name <span style={{ color: '#ef4444' }}>*</span>
+        </label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g., Chocolate Protein Bar"
+          required
+          style={inputStyle}
+          data-testid="custom-food-name"
+        />
+      </div>
+      
+      {/* Serving Unit */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={labelStyle}>Serving Unit</label>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setServingUnit('g')}
+            style={{
+              flex: 1,
+              padding: '10px',
+              border: '1px solid var(--border-color, #ddd)',
+              borderRadius: '8px',
+              background: servingUnit === 'g' ? 'var(--brand-primary, #4CAF50)' : 'white',
+              color: servingUnit === 'g' ? 'white' : 'var(--text-primary)',
+              cursor: 'pointer',
+              fontWeight: '500'
+            }}
+          >
+            Grams (g)
+          </button>
+          <button
+            type="button"
+            onClick={() => setServingUnit('ml')}
+            style={{
+              flex: 1,
+              padding: '10px',
+              border: '1px solid var(--border-color, #ddd)',
+              borderRadius: '8px',
+              background: servingUnit === 'ml' ? 'var(--brand-primary, #4CAF50)' : 'white',
+              color: servingUnit === 'ml' ? 'white' : 'var(--text-primary)',
+              cursor: 'pointer',
+              fontWeight: '500'
+            }}
+          >
+            Milliliters (ml)
+          </button>
+        </div>
+      </div>
+      
+      <div style={{ 
+        padding: '12px', 
+        background: '#f0fdf4', 
+        borderRadius: '8px',
+        marginBottom: '16px',
+        fontSize: '12px',
+        color: '#166534'
+      }}>
+        Enter values per 100{servingUnit}
+      </div>
+      
+      {/* Required: Calories and Macros */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+        <div>
+          <label style={labelStyle}>
+            Calories <span style={{ color: '#ef4444' }}>*</span>
+          </label>
+          <input
+            type="number"
+            value={calories}
+            onChange={(e) => setCalories(e.target.value)}
+            placeholder="0"
+            required
+            min="0"
+            step="1"
+            style={inputStyle}
+            data-testid="custom-food-calories"
+          />
+        </div>
+        <div>
+          <label style={labelStyle}>
+            Protein (g) <span style={{ color: '#ef4444' }}>*</span>
+          </label>
+          <input
+            type="number"
+            value={protein}
+            onChange={(e) => setProtein(e.target.value)}
+            placeholder="0"
+            required
+            min="0"
+            step="0.1"
+            style={inputStyle}
+            data-testid="custom-food-protein"
+          />
+        </div>
+        <div>
+          <label style={labelStyle}>
+            Carbs (g) <span style={{ color: '#ef4444' }}>*</span>
+          </label>
+          <input
+            type="number"
+            value={carbs}
+            onChange={(e) => setCarbs(e.target.value)}
+            placeholder="0"
+            required
+            min="0"
+            step="0.1"
+            style={inputStyle}
+            data-testid="custom-food-carbs"
+          />
+        </div>
+        <div>
+          <label style={labelStyle}>
+            Fat (g) <span style={{ color: '#ef4444' }}>*</span>
+          </label>
+          <input
+            type="number"
+            value={fats}
+            onChange={(e) => setFats(e.target.value)}
+            placeholder="0"
+            required
+            min="0"
+            step="0.1"
+            style={inputStyle}
+            data-testid="custom-food-fats"
+          />
+        </div>
+      </div>
+      
+      {/* Optional: Fiber and Sodium */}
+      <div style={{ 
+        borderTop: '1px solid var(--border-color, #eee)', 
+        paddingTop: '16px',
+        marginBottom: '16px'
+      }}>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
+          Optional
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div>
+            <label style={labelStyle}>Fiber (g)</label>
+            <input
+              type="number"
+              value={fiber}
+              onChange={(e) => setFiber(e.target.value)}
+              placeholder="0"
+              min="0"
+              step="0.1"
+              style={inputStyle}
+              data-testid="custom-food-fiber"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Sodium (mg)</label>
+            <input
+              type="number"
+              value={sodium}
+              onChange={(e) => setSodium(e.target.value)}
+              placeholder="0"
+              min="0"
+              step="1"
+              style={inputStyle}
+              data-testid="custom-food-sodium"
+            />
+          </div>
+        </div>
+      </div>
+      
+      {/* Buttons */}
+      <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn-secondary"
+          disabled={saving}
+          style={{ flex: 1 }}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={saving || !name.trim() || !calories}
+          style={{ flex: 1 }}
+          data-testid="save-custom-food-btn"
+        >
+          {saving ? 'Saving...' : 'Save & Add'}
+        </button>
+      </div>
+      
+      <div style={{ 
+        fontSize: '11px', 
+        color: 'var(--text-muted)', 
+        marginTop: '16px',
+        textAlign: 'center'
+      }}>
+        This will be saved as your custom food and linked to this barcode.
+      </div>
+    </form>
+  );
+}
+
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
