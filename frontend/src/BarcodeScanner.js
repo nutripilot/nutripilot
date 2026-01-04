@@ -305,8 +305,19 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, token }) {
         onProductFound(productData);
         onClose();
       } else {
-        const errorData = await response.json();
-        const errorMsg = errorData.detail || 'Product not found in database';
+        // Try to parse error response
+        let errorMsg = 'Product not found in database';
+        try {
+          const errorData = await response.json();
+          errorMsg = errorData.detail || errorMsg;
+        } catch (parseError) {
+          // If JSON parsing fails, use status-based message
+          if (response.status === 404) {
+            errorMsg = 'Product not found in database';
+          } else if (response.status === 403) {
+            errorMsg = 'Barcode scanner requires Pro plan';
+          }
+        }
         console.warn('[BARCODE] Not found:', errorMsg);
         setError(errorMsg + '. Try another barcode or enter manually.');
       }
