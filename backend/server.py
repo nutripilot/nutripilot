@@ -7464,6 +7464,13 @@ async def generate_daily_pdf(date: str, current_user: dict):
     # Get Allergies from profile
     allergies = profile.get("allergens", [])
     
+    # Get Water intake for this date
+    water_entry = await db.water_entries.find_one(
+        {"user_id": current_user["user_id"], "date": date},
+        {"_id": 0}
+    )
+    water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
+    
     if height_cm:
         latest_weight = await db.weight_entries.find_one(
             {"user_id": current_user["user_id"]},
