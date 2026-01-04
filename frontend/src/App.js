@@ -7705,6 +7705,75 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         />
       )}
 
+      {/* Manual Nutrition Input Modal - for products with missing nutrition data */}
+      {showManualNutritionInput && productMissingNutrition && (
+        <div className="modal-overlay" onClick={() => {
+          setShowManualNutritionInput(false);
+          setProductMissingNutrition(null);
+        }}>
+          <div className="modal-content" style={{maxWidth: '450px'}} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">Enter Nutrition Data</h2>
+              <button className="modal-close" onClick={() => {
+                setShowManualNutritionInput(false);
+                setProductMissingNutrition(null);
+              }}>×</button>
+            </div>
+            <div className="modal-body">
+              {/* Warning message */}
+              <div style={{
+                padding: '12px 16px',
+                background: '#fef3c7',
+                borderRadius: '8px',
+                marginBottom: '20px',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px'
+              }}>
+                <span style={{fontSize: '18px'}}>⚠️</span>
+                <div>
+                  <div style={{fontWeight: '600', color: '#92400e', marginBottom: '4px'}}>
+                    Nutrition data is missing for this product.
+                  </div>
+                  <div style={{fontSize: '13px', color: '#a16207'}}>
+                    Please enter the nutrition information from the product label (per 100g).
+                  </div>
+                </div>
+              </div>
+              
+              {/* Product info */}
+              <div style={{
+                padding: '12px 16px',
+                background: 'var(--bg-secondary)',
+                borderRadius: '8px',
+                marginBottom: '20px'
+              }}>
+                <div style={{fontWeight: '600', marginBottom: '4px'}}>
+                  {productMissingNutrition.product_name || productMissingNutrition.name || 'Unknown Product'}
+                </div>
+                {productMissingNutrition.brands && (
+                  <div style={{fontSize: '13px', color: 'var(--text-secondary)'}}>
+                    {productMissingNutrition.brands}
+                  </div>
+                )}
+                <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px'}}>
+                  Barcode: {productMissingNutrition.barcode}
+                </div>
+              </div>
+              
+              {/* Nutrition input form */}
+              <ManualNutritionForm 
+                onSave={handleSaveCustomNutrition}
+                onCancel={() => {
+                  setShowManualNutritionInput(false);
+                  setProductMissingNutrition(null);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Smart Meal Suggestions Modal */}
       {showSmartMealModal && smartMealSuggestions && (
         <div className="modal-overlay" onClick={() => setShowSmartMealModal(false)}>
