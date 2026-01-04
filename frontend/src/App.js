@@ -6521,8 +6521,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
-            {/* Water Intake Card - Pro/Professional only */}
-            {isPro && (() => {
+            {/* Water Intake Card - Professional only */}
+            {isProfessional && (() => {
               // Conversion: 1 ml = 0.033814 fl oz
               const mlToFlOz = (ml) => (ml * 0.033814).toFixed(1);
               const isImperial = unitsSystem === 'imperial';
