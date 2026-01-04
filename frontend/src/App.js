@@ -5400,6 +5400,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [showBarcodePaywall, setShowBarcodePaywall] = useState(false);
   const [showProductResult, setShowProductResult] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
+  const [showManualNutritionInput, setShowManualNutritionInput] = useState(false);
+  const [productMissingNutrition, setProductMissingNutrition] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editGrams, setEditGrams] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
