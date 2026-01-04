@@ -6937,6 +6937,36 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "days_with_data": total_micro_days
     }
     
+    # ========== HYDRATION DATA (Professional feature) ==========
+    # Aggregate hydration from monthly snapshots
+    total_logged_water_ml = 0
+    total_estimated_food_water_ml = 0
+    total_days_with_water = 0
+    months_with_hydration_data = 0
+    
+    for snap in monthly_snapshots:
+        h = snap.get("hydration", {})
+        if h:
+            total_logged_water_ml += h.get("logged_water_total_ml", 0)
+            total_estimated_food_water_ml += h.get("estimated_food_water_ml", 0)
+            total_days_with_water += h.get("days_with_water_logged", 0)
+            if h.get("logged_water_total_ml", 0) > 0 or h.get("estimated_food_water_ml", 0) > 0:
+                months_with_hydration_data += 1
+    
+    total_hydration_ml = total_logged_water_ml + total_estimated_food_water_ml
+    
+    # Calculate daily averages across the year
+    avg_logged_water_ml = round(total_logged_water_ml / total_days_with_water) if total_days_with_water > 0 else 0
+    
+    hydration = {
+        "logged_water_total_ml": total_logged_water_ml,
+        "estimated_food_water_ml": total_estimated_food_water_ml,
+        "total_hydration_ml": total_hydration_ml,
+        "avg_logged_water_ml": avg_logged_water_ml,
+        "days_with_water_logged": total_days_with_water,
+        "months_with_data": months_with_hydration_data
+    }
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -6953,7 +6983,8 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "bmi": bmi,
         "body_fat": body_fat,
         "daily_notes_count": notes_count,
-        "micronutrient_averages": micronutrient_averages
+        "micronutrient_averages": micronutrient_averages,
+        "hydration": hydration
     }
     
     return snapshot
