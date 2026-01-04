@@ -5607,18 +5607,23 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
-  // Handle water modal save
+  // Handle water modal save - converts from imperial if needed
   const handleWaterModalSave = () => {
-    const value = parseInt(waterModalInput) || 0;
-    if (value < 0) {
+    const inputValue = parseFloat(waterModalInput) || 0;
+    const isImperial = unitsSystem === 'imperial';
+    
+    // Convert to ml if imperial
+    const valueMl = isImperial ? Math.round(inputValue * 29.5735) : Math.round(inputValue);
+    
+    if (valueMl < 0) {
       toast.error('Water intake cannot be negative');
       return;
     }
-    if (value > 15000) {
+    if (valueMl > 15000) {
       toast.error('Value seems too high. Max 15L allowed.');
       return;
     }
-    saveWater(value, true);
+    saveWater(valueMl, true);
     setShowWaterModal(false);
   };
   
