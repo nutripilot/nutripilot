@@ -182,6 +182,17 @@ Tracked micronutrients:
   - Database safety: custom nutrition does NOT overwrite internal verified foods (409 error)
   - Source tagging: internal, open_food_facts, user_custom, barcode
   - Non-blocking UX: no modal spam, no extra screens
+- ✅ **User Custom Foods (Barcode Fallback)** (completed Jan 4, 2026)
+  - When barcode not found (404), shows "Product Not Found" screen with 3 options
+  - Option A: Search by name (opens food search)
+  - Option B: Add from nutrition label (opens NutritionLabelForm)
+  - Option C: Cancel
+  - NutritionLabelForm: name, serving_unit (g/ml), calories, macros (required), fiber/sodium (optional)
+  - Saves to `user_custom_foods` collection with `owner_user_id` and `barcode`
+  - User isolation: each user's custom foods are private
+  - Re-scan returns custom food with "Custom (you)" label
+  - Lookup order: internal foods → user custom foods → barcode cache → OFF API
+  - Pro/Professional plan feature only
 
 ## Known Issues / Tech Debt
 
