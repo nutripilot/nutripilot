@@ -6032,8 +6032,24 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   };
 
   const handleProductFound = (product) => {
-    setScannedProduct(product);
-    setShowProductResult(true);
+    // Check if nutrition data is missing (calories=0 AND all macros=0)
+    const hasNutrition = (
+      (product.calories_per_100g && product.calories_per_100g > 0) ||
+      (product.protein_per_100g && product.protein_per_100g > 0) ||
+      (product.carbs_per_100g && product.carbs_per_100g > 0) ||
+      (product.fats_per_100g && product.fats_per_100g > 0)
+    );
+    
+    if (!hasNutrition) {
+      // Missing nutrition - show manual input
+      console.log('[BARCODE] Missing nutrition data, showing manual input');
+      setProductMissingNutrition(product);
+      setShowManualNutritionInput(true);
+    } else {
+      // Has nutrition - show normal product result
+      setScannedProduct(product);
+      setShowProductResult(true);
+    }
   };
 
   const handleAddScannedProduct = async (productData) => {
