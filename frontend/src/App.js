@@ -5381,6 +5381,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [savedNote, setSavedNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   
+  // Water Intake state (Pro/Professional only)
+  const [waterMl, setWaterMl] = useState(0);
+  const [savingWater, setSavingWater] = useState(false);
+  
   // Nutritionist Notes state
   const [nutritionistNote, setNutritionistNote] = useState(null);
   const [showNutritionistNoteModal, setShowNutritionistNoteModal] = useState(false);
