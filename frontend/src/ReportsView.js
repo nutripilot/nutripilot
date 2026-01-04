@@ -408,6 +408,84 @@ const RecommendationsSection = ({ recommendations }) => (
   </Card>
 );
 
+// ==================== HYDRATION SECTION ====================
+const HydrationSection = ({ data, unitsSystem }) => {
+  if (!data) return null;
+  
+  const formatWater = (ml) => {
+    if (!ml || ml <= 0) return '0';
+    if (unitsSystem === 'imperial') {
+      const flOz = ml / 29.5735295625;
+      return `${Math.round(flOz)} fl oz`;
+    }
+    if (ml >= 1000) {
+      return `${(ml / 1000).toFixed(1)} L`;
+    }
+    return `${Math.round(ml)} ml`;
+  };
+  
+  const hasData = data.logged_water_total_ml > 0 || data.estimated_food_water_ml > 0;
+  
+  if (!hasData) {
+    return (
+      <Card title="💧 Hydration">
+        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+          No hydration data logged this month.
+        </div>
+      </Card>
+    );
+  }
+  
+  return (
+    <Card title="💧 Total Hydration">
+      <div style={{ display: 'flex', gap: '20px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '16px' }}>
+        <StatBox 
+          label="Logged Water" 
+          value={formatWater(data.logged_water_total_ml)} 
+          subtext={data.days_with_water_logged > 0 ? `${data.days_with_water_logged} days` : null}
+          color="#3b82f6"
+        />
+        <div style={{ fontSize: '18px', color: 'var(--text-muted)' }}>+</div>
+        <StatBox 
+          label="From Food*" 
+          value={formatWater(data.estimated_food_water_ml)} 
+          color="#06b6d4"
+        />
+        <div style={{ fontSize: '18px', color: 'var(--text-muted)' }}>=</div>
+        <StatBox 
+          label="Total" 
+          value={formatWater(data.total_hydration_ml)} 
+          color="#22c55e"
+        />
+      </div>
+      
+      {data.avg_logged_water_ml > 0 && (
+        <div style={{ 
+          textAlign: 'center',
+          padding: '10px 14px',
+          backgroundColor: '#f0f9ff',
+          borderRadius: '8px',
+          marginBottom: '10px'
+        }}>
+          <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+            Avg. logged: <strong>{formatWater(data.avg_logged_water_ml)}</strong>/day
+          </span>
+        </div>
+      )}
+      
+      <div style={{ 
+        fontSize: '12px', 
+        color: 'var(--text-muted)', 
+        textAlign: 'center',
+        marginTop: '10px',
+        fontStyle: 'italic'
+      }}>
+        *Estimated from food water content. Approximations.
+      </div>
+    </Card>
+  );
+};
+
 // ==================== HISTORY LIST VIEW ====================
 
 const HistoryList = ({ history, onSelectMonth, onGenerateNew }) => {
