@@ -6052,6 +6052,53 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
 
+  // Handle saving custom nutrition for a barcode with missing data
+  const handleSaveCustomNutrition = async (customNutrition) => {
+    if (!productMissingNutrition) return;
+    
+    try {
+      const response = await fetch(`${API_URL}/api/barcode/custom-nutrition`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          barcode: productMissingNutrition.barcode,
+          product_name: productMissingNutrition.product_name || productMissingNutrition.name || 'Unknown Product',
+          calories_per_100g: customNutrition.calories,
+          protein_per_100g: customNutrition.protein || 0,
+          carbs_per_100g: customNutrition.carbs || 0,
+          fats_per_100g: customNutrition.fats || 0
+        })
+      });
+      
+      if (response.ok) {
+        const savedProduct = await response.json();
+        toast.success('Nutrition data saved successfully!');
+        
+        // Now show ProductResult with the updated data
+        setShowManualNutritionInput(false);
+        setScannedProduct({
+          ...productMissingNutrition,
+          calories_per_100g: customNutrition.calories,
+          protein_per_100g: customNutrition.protein || 0,
+          carbs_per_100g: customNutrition.carbs || 0,
+          fats_per_100g: customNutrition.fats || 0,
+          source: 'user_custom'
+        });
+        setProductMissingNutrition(null);
+        setShowProductResult(true);
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to save nutrition data');
+      }
+    } catch (err) {
+      console.error('Error saving custom nutrition:', err);
+      toast.error('Failed to save nutrition data');
+    }
+  };
+
   const handleAddScannedProduct = async (productData) => {
     // Use product name as unique key
     const productKey = `scanned-${productData.name}`;
