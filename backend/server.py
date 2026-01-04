@@ -2914,13 +2914,21 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         {"_id": 0, "user_id": 0, "note_id": 0}
     )
     
+    # Get water intake for this date
+    water_entry = await db.water_entries.find_one(
+        {"user_id": user_id, "date": date},
+        {"_id": 0}
+    )
+    water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
+    
     return {
         "date": date,
         "entries": convert_objectid_to_str(normalized_entries),
         "meals": convert_objectid_to_str(normalized_meals),
         "meal_totals": meal_totals,
         "totals": totals,
-        "nutritionist_note": nutritionist_note
+        "nutritionist_note": nutritionist_note,
+        "water_ml": water_ml
     }
 
 # Update Meal Entry
