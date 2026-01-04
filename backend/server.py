@@ -7567,9 +7567,12 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph("Overview", section_style))
     story.append(Paragraph(f"Calories: {round(totals['calories'])} cal", body_style))
     story.append(Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style))
+    # Water Intake - always show for daily PDF
     if water_ml > 0:
         water_L = round(water_ml / 1000, 2)
         story.append(Paragraph(f"Water Intake: {water_ml} ml ({water_L} L)", body_style))
+    else:
+        story.append(Paragraph("Water Intake: 0 ml", body_style))
     
     # Macros Section
     story.append(Paragraph("Macros", section_style))
