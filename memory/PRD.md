@@ -167,6 +167,13 @@ Tracked micronutrients:
   - Incomplete data shows warning: "Some nutrition data may be missing"
   - No modification to existing food search, reports, exports, or calculations
   - Pro/Professional plan feature only
+- ✅ **Custom Nutrition for Missing Barcode Data** (completed Jan 4, 2026)
+  - Detects when barcode has missing nutrition (calories=0 AND all macros=0)
+  - Shows manual input form: Calories (required), Protein/Carbs/Fats (optional)
+  - Saves custom nutrition via POST /api/barcode/custom-nutrition
+  - Cached with `source = "user_custom"` for future scans
+  - ManualNutritionForm component with data-testid attributes
+  - Pro/Professional plan feature only
 
 ## Known Issues / Tech Debt
 
