@@ -6236,6 +6236,35 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         {"_id": 0, "user_id": 0}
     ).sort("date", 1).to_list(length=7)
     
+    # ========== HYDRATION DATA (Professional feature) ==========
+    # Get logged water for the week
+    water_records = await db.daily_water.find({
+        "user_id": user_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }).to_list(length=7)
+    
+    logged_water_total_ml = sum(r.get("amount_ml", 0) for r in water_records)
+    days_with_water_logged = len(water_records)
+    
+    # Estimate water from food using heuristics
+    estimated_food_water_ml = compute_estimated_food_water_ml(diary_entries)
+    
+    # Calculate total hydration
+    total_hydration_ml = logged_water_total_ml + estimated_food_water_ml
+    
+    # Calculate daily averages
+    avg_logged_water_ml = round(logged_water_total_ml / days_with_water_logged) if days_with_water_logged > 0 else 0
+    avg_total_hydration_ml = round(total_hydration_ml / days_logged) if days_logged > 0 else 0
+    
+    hydration = {
+        "logged_water_total_ml": logged_water_total_ml,
+        "estimated_food_water_ml": estimated_food_water_ml,
+        "total_hydration_ml": total_hydration_ml,
+        "avg_logged_water_ml": avg_logged_water_ml,
+        "avg_total_hydration_ml": avg_total_hydration_ml,
+        "days_with_water_logged": days_with_water_logged
+    }
+    
     snapshot = {
         "snapshot_id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -6251,7 +6280,8 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
         "bmi": bmi,
         "body_fat": body_fat,
         "daily_notes": notes,
-        "micronutrient_averages": micronutrient_averages
+        "micronutrient_averages": micronutrient_averages,
+        "hydration": hydration
     }
     
     return snapshot
