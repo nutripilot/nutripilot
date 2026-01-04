@@ -117,7 +117,25 @@ export function ProductResult({ product, onAddToDiary, onClose, onAddManually, o
                 />
               )}
               <div className="product-info">
-                <h3>{product.product_name || product.name || 'Unknown Product'}</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <h3 style={{ margin: 0 }}>{product.product_name || product.name || 'Unknown Product'}</h3>
+                  {/* Custom (you) label for user custom foods */}
+                  {(product.is_user_custom || product.custom_label) && (
+                    <span 
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: '500',
+                        padding: '2px 8px',
+                        background: '#dbeafe',
+                        color: '#1d4ed8',
+                        borderRadius: '4px'
+                      }}
+                      data-testid="custom-food-label"
+                    >
+                      {product.custom_label || 'Custom (you)'}
+                    </span>
+                  )}
+                </div>
                 {product.brands && <p>{product.brands}</p>}
                 {product.quantity && <p>{product.quantity}</p>}
               </div>
