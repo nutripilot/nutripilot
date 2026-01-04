@@ -5576,9 +5576,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
-  // Save water intake (Pro/Professional only) - supports increment or direct set
+  // Save water intake (Professional only) - supports increment or direct set
   const saveWater = async (amount, isDirect = false) => {
-    if (!isPro) return;
+    if (!isProfessional) return;
     setSavingWater(true);
     const newAmount = isDirect ? amount : Math.max(0, waterMl + amount);
     const oldAmount = waterMl;
