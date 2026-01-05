@@ -8462,11 +8462,14 @@ async def export_pdf(
         # Use the greater of the two for "days tracked" (some days may have macros but no micros or vice versa)
         total_days_tracked = max(days_with_data, micro_days)
         
-        # Overview
+        # Overview (keep together)
         overview = snapshot.get("overview", {})
-        story.append(Paragraph("Overview", section_style))
-        story.append(Paragraph(f"Week: {overview.get('week_label', f'{weekStart} to {week_end}')}", body_style))
-        story.append(Paragraph(f"Days Tracked: {total_days_tracked} / 7", body_style))
+        overview_section = [
+            Paragraph("Overview", section_style),
+            Paragraph(f"Week: {overview.get('week_label', f'{weekStart} to {week_end}')}", body_style),
+            Paragraph(f"Days Tracked: {total_days_tracked} / 7", body_style),
+        ]
+        story.append(KeepTogether(overview_section))
         
         if days_with_data > 0:
             # Calculate averages from actual data
@@ -8482,32 +8485,40 @@ async def export_pdf(
             avg_fats = round(total_fats / days_with_data, 1)
             avg_fiber = round(total_fiber / days_with_data, 1)
             
-            # Calories section
-            story.append(Paragraph("Calories (Daily Average)", section_style))
-            story.append(Paragraph(f"Average: {avg_cals} cal", body_style))
-            if avg_cals < 500 and days_with_data < 7:
-                story.append(Paragraph("(Low average due to limited logged days.)", body_style))
-            
             # Get user's calorie target from profile
             profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
             calorie_target = profile.get("calorie_target") if profile else None
-            if calorie_target:
-                story.append(Paragraph(f"Target: {calorie_target} cal", body_style))
             
-            # Macros section
-            story.append(Paragraph("Macros (Daily Average)", section_style))
-            story.append(Paragraph(f"Protein: {avg_protein}g", body_style))
-            story.append(Paragraph(f"Carbs: {avg_carbs}g", body_style))
-            story.append(Paragraph(f"Fats: {avg_fats}g", body_style))
-            story.append(Paragraph(f"Fiber: {avg_fiber}g", body_style))
+            # Calories section (keep together)
+            calories_section = [Paragraph("Calories (Daily Average)", section_style)]
+            calories_section.append(Paragraph(f"Average: {avg_cals} cal", body_style))
+            if avg_cals < 500 and days_with_data < 7:
+                calories_section.append(Paragraph("(Low average due to limited logged days.)", body_style))
+            if calorie_target:
+                calories_section.append(Paragraph(f"Target: {calorie_target} cal", body_style))
+            story.append(KeepTogether(calories_section))
+            
+            # Macros section (keep together)
+            macros_section = [
+                Paragraph("Macros (Daily Average)", section_style),
+                Paragraph(f"Protein: {avg_protein}g", body_style),
+                Paragraph(f"Carbs: {avg_carbs}g", body_style),
+                Paragraph(f"Fats: {avg_fats}g", body_style),
+                Paragraph(f"Fiber: {avg_fiber}g", body_style),
+            ]
+            story.append(KeepTogether(macros_section))
         else:
-            # No macro data
-            story.append(Paragraph("Calories & Macros", section_style))
-            story.append(Paragraph("No sufficient data to calculate calorie and macro averages.", body_style))
+            # No macro data (keep together)
+            no_data_section = [
+                Paragraph("Calories & Macros", section_style),
+                Paragraph("No sufficient data to calculate calorie and macro averages.", body_style),
+            ]
+            story.append(KeepTogether(no_data_section))
         
-        # Micronutrients (Average per day)
+        # Micronutrients (Average per day) - keep together
         if micro_days > 0:
-            story.append(Paragraph("Micronutrients (Average per day)", section_style))
+            micro_section = [
+                Paragraph("Micronutrients (Average per day)", section_style),
             story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
             story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
             story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
