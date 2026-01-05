@@ -8658,62 +8658,32 @@ async def generate_daily_pdf(date: str, current_user: dict):
     ]
     story.append(KeepTogether(summary_section))
     
-    # 3) Calories Section (keep together)
-    calories_section = [
-        Paragraph("Calories", section_style),
-        Paragraph(f"Total: {round(totals['calories'])} cal", body_style),
-    ]
-    story.append(KeepTogether(calories_section))
-    
-    # 4) Macros Section (keep together)
-    macros_section = [
-        Paragraph("Macros", section_style),
-        Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style),
-        Paragraph(f"Carbs: {round(totals['carbs'], 1)}g", body_style),
-        Paragraph(f"Fats: {round(totals['fats'], 1)}g", body_style),
-        Paragraph(f"Fiber: {round(totals['fiber'], 1)}g", body_style),
-    ]
-    story.append(KeepTogether(macros_section))
-    
-    # 4) Micronutrients Section (keep together)
-    def format_micro(name, value, unit, dv_key):
-        dv = dv_references.get(dv_key)
-        val_rounded = round(value, 2) if unit == "mcg" else round(value, 1)
-        if dv and value > 0:
-            pct = round((value / dv) * 100)
-            return f"{name}: {val_rounded} {unit} ({pct}% DV)"
-        return f"{name}: {val_rounded} {unit}"
-    
-    micro_section = [
-        Paragraph("Micronutrients", section_style),
-        Paragraph(format_micro("Calcium", totals["calcium"], "mg", "calcium"), body_style),
-        Paragraph(format_micro("Potassium", totals["potassium"], "mg", "potassium"), body_style),
-        Paragraph(format_micro("Sodium", totals["sodium"], "mg", "sodium"), body_style),
-        Paragraph(format_micro("Magnesium", totals["magnesium"], "mg", "magnesium"), body_style),
-        Paragraph(format_micro("Iron", totals["iron"], "mg", "iron"), body_style),
-        Paragraph(format_micro("Vitamin C", totals["vitamin_c"], "mg", "vitamin_c"), body_style),
-        Paragraph(format_micro("Vitamin D", totals["vitamin_d"], "mcg", "vitamin_d"), body_style),
-        Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style),
-    ]
-    story.append(KeepTogether(micro_section))
-    
-    # 6) Hydration Section (keep together - already calculated above for summary box)
-    disclaimer_style = ParagraphStyle(
-        'Disclaimer',
-        parent=styles['Normal'],
-        fontSize=8,
-        textColor=colors.HexColor('#888888'),
-        fontName='Helvetica-Oblique'
+    # 3) Macros Table (includes Calories)
+    macros_table_section = build_macros_table(
+        totals['calories'], totals['protein'], totals['carbs'], 
+        totals['fats'], totals['fiber'], styles, is_average=False
     )
+    story.append(KeepTogether(macros_table_section))
     
-    hydration_section = [
-        Paragraph("Hydration", section_style),
-        Paragraph(f"Water (logged): {water_ml} ml", body_style),
-        Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style),
-        Paragraph(f"Total hydration: {total_hydration} ml", body_style),
-        Paragraph("Estimated from food water content. Approximations.", disclaimer_style),
-    ]
-    story.append(KeepTogether(hydration_section))
+    # 4) Micronutrients Table
+    micro_data = {
+        "calcium": totals["calcium"],
+        "potassium": totals["potassium"],
+        "sodium": totals["sodium"],
+        "magnesium": totals["magnesium"],
+        "iron": totals["iron"],
+        "vitamin_c": totals["vitamin_c"],
+        "vitamin_d": totals["vitamin_d"],
+        "vitamin_b12": totals["vitamin_b12"],
+    }
+    micro_table_section = build_micronutrients_table(micro_data, dv_references, styles)
+    story.append(KeepTogether(micro_table_section))
+    
+    # 6) Hydration Table
+    hydration_table_section = build_hydration_table(
+        water_ml, estimated_water_from_foods, total_hydration, styles
+    )
+    story.append(KeepTogether(hydration_table_section))
     
     # Note: BMI intentionally excluded from Daily report (not a daily metric)
     # BMI is shown in Weekly, Monthly, Yearly reports only
