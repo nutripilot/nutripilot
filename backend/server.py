@@ -8233,15 +8233,12 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph(format_micro("Vitamin D", totals["vitamin_d"], "mcg", "vitamin_d"), body_style))
     story.append(Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style))
     
-    # BMI Section
-    if bmi_value:
-        story.append(Paragraph("Body Metrics", section_style))
-        story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
+    # Note: BMI intentionally excluded from Daily report (not a daily metric)
+    # BMI is shown in Weekly, Monthly, Yearly reports only
     
     # Body Fat % Section (if present)
     if body_fat_percent:
-        if not bmi_value:
-            story.append(Paragraph("Body Metrics", section_style))
+        story.append(Paragraph("Body Metrics", section_style))
         story.append(Paragraph(f"Body Fat: {body_fat_percent}%", body_style))
         story.append(Paragraph("<i>Estimated value. For accuracy use DEXA / InBody.</i>", footer_style))
     
