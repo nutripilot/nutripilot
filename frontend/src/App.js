@@ -3741,7 +3741,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 fontSize: '14px'
               }}
             >
-              Daily
+              Day
             </button>
             <button
               onClick={() => handleReportClick('weekly-reports')}
@@ -3756,7 +3756,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 fontSize: '14px'
               }}
             >
-              Weekly
+              Week
             </button>
             <button
               onClick={() => handleReportClick('reports')}
@@ -3771,7 +3771,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 fontSize: '14px'
               }}
             >
-              Monthly
+              Month
             </button>
             <button
               onClick={() => handleReportClick('yearly-reports')}
@@ -3786,7 +3786,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 fontSize: '14px'
               }}
             >
-              Yearly
+              Year
             </button>
             {/* Export Data - visible to ALL users, but Professional-only access */}
             <div style={{ borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
