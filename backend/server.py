@@ -8181,22 +8181,20 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph(f"<b>Date:</b> {formatted_date}", body_style))
     story.append(Spacer(1, 10))
     
-    # Overview Section
-    story.append(Paragraph("Overview", section_style))
-    story.append(Paragraph(f"Calories: {round(totals['calories'])} cal", body_style))
-    story.append(Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style))
+    # Overview Section (keep together)
+    overview_section = [
+        Paragraph("Overview", section_style),
+        Paragraph(f"Calories: {round(totals['calories'])} cal", body_style),
+        Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style),
+    ]
+    story.append(KeepTogether(overview_section))
     
     # Hydration Section (same format as Weekly/Monthly/Yearly PDFs)
     # Use the same heuristic function for estimated water from foods
     estimated_water_from_foods = compute_estimated_food_water_ml(entries)
     total_hydration = water_ml + estimated_water_from_foods
     
-    story.append(Paragraph("Hydration", section_style))
-    story.append(Paragraph(f"Water (logged): {water_ml} ml", body_style))
-    story.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
-    story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
-    
-    # Disclaimer (same as Weekly/Monthly/Yearly PDFs)
+    # Disclaimer style
     disclaimer_style = ParagraphStyle(
         'Disclaimer',
         parent=styles['Normal'],
@@ -8204,18 +8202,27 @@ async def generate_daily_pdf(date: str, current_user: dict):
         textColor=colors.HexColor('#888888'),
         fontName='Helvetica-Oblique'
     )
-    story.append(Paragraph("Estimated from food water content. Approximations.", disclaimer_style))
     
-    # Macros Section
-    story.append(Paragraph("Macros", section_style))
-    story.append(Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style))
-    story.append(Paragraph(f"Carbs: {round(totals['carbs'], 1)}g", body_style))
-    story.append(Paragraph(f"Fats: {round(totals['fats'], 1)}g", body_style))
-    story.append(Paragraph(f"Fiber: {round(totals['fiber'], 1)}g", body_style))
+    hydration_section = [
+        Paragraph("Hydration", section_style),
+        Paragraph(f"Water (logged): {water_ml} ml", body_style),
+        Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style),
+        Paragraph(f"Total hydration: {total_hydration} ml", body_style),
+        Paragraph("Estimated from food water content. Approximations.", disclaimer_style),
+    ]
+    story.append(KeepTogether(hydration_section))
     
-    # Micronutrients Section
-    story.append(Paragraph("Micronutrients", section_style))
+    # Macros Section (keep together)
+    macros_section = [
+        Paragraph("Macros", section_style),
+        Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style),
+        Paragraph(f"Carbs: {round(totals['carbs'], 1)}g", body_style),
+        Paragraph(f"Fats: {round(totals['fats'], 1)}g", body_style),
+        Paragraph(f"Fiber: {round(totals['fiber'], 1)}g", body_style),
+    ]
+    story.append(KeepTogether(macros_section))
     
+    # Micronutrients Section (keep together)
     def format_micro(name, value, unit, dv_key):
         dv = dv_references.get(dv_key)
         val_rounded = round(value, 2) if unit == "mcg" else round(value, 1)
@@ -8224,47 +8231,66 @@ async def generate_daily_pdf(date: str, current_user: dict):
             return f"{name}: {val_rounded} {unit} ({pct}% DV)"
         return f"{name}: {val_rounded} {unit}"
     
-    story.append(Paragraph(format_micro("Calcium", totals["calcium"], "mg", "calcium"), body_style))
-    story.append(Paragraph(format_micro("Potassium", totals["potassium"], "mg", "potassium"), body_style))
-    story.append(Paragraph(format_micro("Sodium", totals["sodium"], "mg", "sodium"), body_style))
-    story.append(Paragraph(format_micro("Magnesium", totals["magnesium"], "mg", "magnesium"), body_style))
-    story.append(Paragraph(format_micro("Iron", totals["iron"], "mg", "iron"), body_style))
-    story.append(Paragraph(format_micro("Vitamin C", totals["vitamin_c"], "mg", "vitamin_c"), body_style))
-    story.append(Paragraph(format_micro("Vitamin D", totals["vitamin_d"], "mcg", "vitamin_d"), body_style))
-    story.append(Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style))
+    micro_section = [
+        Paragraph("Micronutrients", section_style),
+        Paragraph(format_micro("Calcium", totals["calcium"], "mg", "calcium"), body_style),
+        Paragraph(format_micro("Potassium", totals["potassium"], "mg", "potassium"), body_style),
+        Paragraph(format_micro("Sodium", totals["sodium"], "mg", "sodium"), body_style),
+        Paragraph(format_micro("Magnesium", totals["magnesium"], "mg", "magnesium"), body_style),
+        Paragraph(format_micro("Iron", totals["iron"], "mg", "iron"), body_style),
+        Paragraph(format_micro("Vitamin C", totals["vitamin_c"], "mg", "vitamin_c"), body_style),
+        Paragraph(format_micro("Vitamin D", totals["vitamin_d"], "mcg", "vitamin_d"), body_style),
+        Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style),
+    ]
+    story.append(KeepTogether(micro_section))
     
     # Note: BMI intentionally excluded from Daily report (not a daily metric)
     # BMI is shown in Weekly, Monthly, Yearly reports only
     
-    # Body Fat % Section (if present)
+    # Body Fat % Section (if present, keep together)
     if body_fat_percent:
-        story.append(Paragraph("Body Metrics", section_style))
-        story.append(Paragraph(f"Body Fat: {body_fat_percent}%", body_style))
-        story.append(Paragraph("<i>Estimated value. For accuracy use DEXA / InBody.</i>", footer_style))
+        body_metrics_section = [
+            Paragraph("Body Metrics", section_style),
+            Paragraph(f"Body Fat: {body_fat_percent}%", body_style),
+            Paragraph("<i>Estimated value. For accuracy use DEXA / InBody.</i>", footer_style),
+        ]
+        story.append(KeepTogether(body_metrics_section))
     
-    # Allergies Section (if present)
+    # Allergies Section (if present, keep together)
     if allergies and len(allergies) > 0:
-        story.append(Paragraph("Allergies", section_style))
         allergies_text = ", ".join([a.capitalize() for a in allergies])
-        story.append(Paragraph(allergies_text, body_style))
+        allergies_section = [
+            Paragraph("Allergies", section_style),
+            Paragraph(allergies_text, body_style),
+        ]
+        story.append(KeepTogether(allergies_section))
     
-    # Professional Notes Section (if present)
+    # Professional Notes Section (if present, keep together)
     if professional_note and professional_note.get("note_text"):
-        story.append(Paragraph("Professional Note", section_style))
         pro_note_text = professional_note.get("note_text", "").replace("\n", "<br/>")
-        story.append(Paragraph(pro_note_text, body_style))
+        pro_notes_section = [
+            Paragraph("Professional Note", section_style),
+            Paragraph(pro_note_text, body_style),
+        ]
+        story.append(KeepTogether(pro_notes_section))
     
-    # Daily Notes Section (if exists)
+    # Daily Notes Section (if exists, keep together)
     if daily_note and daily_note.get("note_text"):
-        story.append(Paragraph("Daily Notes", section_style))
         note_text = daily_note.get("note_text", "").replace("\n", "<br/>")
-        story.append(Paragraph(note_text, body_style))
+        daily_notes_section = [
+            Paragraph("Daily Notes", section_style),
+            Paragraph(note_text, body_style),
+        ]
+        story.append(KeepTogether(daily_notes_section))
     
-    # Footer
+    # Footer (keep together at bottom)
     story.append(Spacer(1, 30))
     now = datetime.now()
-    story.append(Paragraph(f"Generated: {now.strftime('%Y-%m-%d %H:%M:%S')} (UTC)", footer_style))
-    story.append(Paragraph("Snapshot: Daily (computed from logs on that date)", footer_style))
+    footer_section = [
+        Paragraph(f"Generated: {now.strftime('%Y-%m-%d %H:%M:%S')} (UTC)", footer_style),
+        Paragraph("Snapshot: Daily (computed from logs on that date)", footer_style),
+    ]
+    story.append(KeepTogether(footer_section))
     
     # Build PDF
     doc.build(story)
