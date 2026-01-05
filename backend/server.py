@@ -8110,6 +8110,327 @@ def build_professional_pdf_header(user: dict, report_type: str, date_range: str,
     return [header_table, Spacer(1, 8), divider_table, Spacer(1, 10)]
 
 
+# PDF Table Builder Helpers
+def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average=False):
+    """
+    Build a professional Macros table for PDF reports.
+    Returns a list of flowables (section title + table).
+    """
+    from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+    
+    section_style = ParagraphStyle(
+        'TableSectionTitle',
+        parent=styles['Heading2'],
+        fontSize=14,
+        spaceBefore=18,
+        spaceAfter=8,
+        textColor=colors.HexColor('#22c55e')
+    )
+    
+    # Table header style
+    header_cell_style = ParagraphStyle(
+        'TableHeader',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#666666'),
+        fontName='Helvetica-Bold'
+    )
+    
+    # Table cell style
+    cell_style = ParagraphStyle(
+        'TableCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a')
+    )
+    
+    suffix = "/day" if is_average else ""
+    title = "Macros (Daily Average)" if is_average else "Macros"
+    
+    # Build table data
+    table_data = [
+        [Paragraph("Nutrient", header_cell_style), Paragraph("Value", header_cell_style), Paragraph("Unit", header_cell_style)],
+        [Paragraph("Calories", cell_style), Paragraph(str(round(calories, 1)), cell_style), Paragraph(f"kcal{suffix}", cell_style)],
+        [Paragraph("Protein", cell_style), Paragraph(str(round(protein, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+        [Paragraph("Carbs", cell_style), Paragraph(str(round(carbs, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+        [Paragraph("Fat", cell_style), Paragraph(str(round(fats, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+        [Paragraph("Fiber", cell_style), Paragraph(str(round(fiber, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+    ]
+    
+    # Create table
+    macros_table = Table(table_data, colWidths=[2.5*inch, 1.5*inch, 1.2*inch])
+    macros_table.setStyle(TableStyle([
+        # Header row
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f8faf8')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 9),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#666666')),
+        # All cells
+        ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+        ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+        ('ALIGN', (2, 0), (2, -1), 'LEFT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+        ('LEFTPADDING', (0, 0), (-1, -1), 8),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        # Row separators
+        ('LINEBELOW', (0, 0), (-1, -2), 0.5, colors.HexColor('#e5e7eb')),
+        ('LINEBELOW', (0, -1), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
+        # Outer border
+        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
+        # Alternating row background
+        ('BACKGROUND', (0, 2), (-1, 2), colors.HexColor('#fafafa')),
+        ('BACKGROUND', (0, 4), (-1, 4), colors.HexColor('#fafafa')),
+    ]))
+    
+    return [Paragraph(title, section_style), Spacer(1, 4), macros_table]
+
+
+def build_micronutrients_table(micro_data, dv_references, styles, days_note=None):
+    """
+    Build a professional Micronutrients table for PDF reports.
+    micro_data: dict with keys like calcium, potassium, etc.
+    dv_references: dict with daily value references
+    Returns a list of flowables (section title + table + optional note).
+    """
+    from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+    from reportlab.lib.enums import TA_RIGHT
+    
+    section_style = ParagraphStyle(
+        'TableSectionTitle',
+        parent=styles['Heading2'],
+        fontSize=14,
+        spaceBefore=18,
+        spaceAfter=8,
+        textColor=colors.HexColor('#22c55e')
+    )
+    
+    # Table header style
+    header_cell_style = ParagraphStyle(
+        'TableHeader',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#666666'),
+        fontName='Helvetica-Bold'
+    )
+    
+    # Table cell style
+    cell_style = ParagraphStyle(
+        'TableCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a')
+    )
+    
+    # %DV style (teal accent)
+    dv_style = ParagraphStyle(
+        'DVCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#0d9488'),
+        fontName='Helvetica-Bold',
+        alignment=TA_RIGHT
+    )
+    
+    note_style = ParagraphStyle(
+        'MicroNote',
+        parent=styles['Normal'],
+        fontSize=8,
+        textColor=colors.HexColor('#888888'),
+        fontName='Helvetica-Oblique'
+    )
+    
+    def get_dv_pct(value, dv_key):
+        dv = dv_references.get(dv_key)
+        if dv and value > 0:
+            return f"{round((value / dv) * 100)}%"
+        return "—"
+    
+    def get_value_str(value, unit):
+        if unit == "mcg":
+            return str(round(value, 2))
+        return str(round(value, 1))
+    
+    # Micronutrients data
+    nutrients = [
+        ("Calcium", micro_data.get("calcium", 0), "mg", "calcium"),
+        ("Potassium", micro_data.get("potassium", 0), "mg", "potassium"),
+        ("Sodium", micro_data.get("sodium", 0), "mg", "sodium"),
+        ("Magnesium", micro_data.get("magnesium", 0), "mg", "magnesium"),
+        ("Iron", micro_data.get("iron", 0), "mg", "iron"),
+        ("Vitamin C", micro_data.get("vitamin_c", 0), "mg", "vitamin_c"),
+        ("Vitamin D", micro_data.get("vitamin_d", 0), "mcg", "vitamin_d"),
+        ("Vitamin B12", micro_data.get("vitamin_b12", 0), "mcg", "vitamin_b12"),
+    ]
+    
+    # Build table data
+    table_data = [
+        [Paragraph("Micronutrient", header_cell_style), Paragraph("Value", header_cell_style), 
+         Paragraph("Unit", header_cell_style), Paragraph("%DV", header_cell_style)]
+    ]
+    
+    for name, value, unit, dv_key in nutrients:
+        table_data.append([
+            Paragraph(name, cell_style),
+            Paragraph(get_value_str(value, unit), cell_style),
+            Paragraph(unit, cell_style),
+            Paragraph(get_dv_pct(value, dv_key), dv_style)
+        ])
+    
+    # Create table
+    micro_table = Table(table_data, colWidths=[2.2*inch, 1.2*inch, 0.8*inch, 1*inch])
+    micro_table.setStyle(TableStyle([
+        # Header row
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f8faf8')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 9),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#666666')),
+        # All cells
+        ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+        ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+        ('ALIGN', (2, 0), (2, -1), 'LEFT'),
+        ('ALIGN', (3, 0), (3, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('LEFTPADDING', (0, 0), (-1, -1), 8),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        # Row separators
+        ('LINEBELOW', (0, 0), (-1, -2), 0.5, colors.HexColor('#e5e7eb')),
+        ('LINEBELOW', (0, -1), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
+        # Outer border
+        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
+        # Alternating row background
+        ('BACKGROUND', (0, 2), (-1, 2), colors.HexColor('#fafafa')),
+        ('BACKGROUND', (0, 4), (-1, 4), colors.HexColor('#fafafa')),
+        ('BACKGROUND', (0, 6), (-1, 6), colors.HexColor('#fafafa')),
+        ('BACKGROUND', (0, 8), (-1, 8), colors.HexColor('#fafafa')),
+        # %DV column accent
+        ('BACKGROUND', (3, 1), (3, -1), colors.HexColor('#f0fdfa')),
+    ]))
+    
+    result = [Paragraph("Micronutrients", section_style), Spacer(1, 4), micro_table]
+    
+    if days_note:
+        result.append(Spacer(1, 4))
+        result.append(Paragraph(days_note, note_style))
+    
+    return result
+
+
+def build_hydration_table(water_logged, water_from_foods, total_hydration, styles, avg_per_day=None):
+    """
+    Build a professional Hydration table for PDF reports.
+    Returns a list of flowables (section title + table + disclaimer).
+    """
+    from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+    
+    section_style = ParagraphStyle(
+        'TableSectionTitle',
+        parent=styles['Heading2'],
+        fontSize=14,
+        spaceBefore=18,
+        spaceAfter=8,
+        textColor=colors.HexColor('#22c55e')
+    )
+    
+    # Table header style
+    header_cell_style = ParagraphStyle(
+        'TableHeader',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#666666'),
+        fontName='Helvetica-Bold'
+    )
+    
+    # Table cell style
+    cell_style = ParagraphStyle(
+        'TableCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a')
+    )
+    
+    # Estimated label style (italic)
+    estimated_style = ParagraphStyle(
+        'EstimatedCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#666666'),
+        fontName='Helvetica-Oblique'
+    )
+    
+    # Total row style (bold)
+    total_style = ParagraphStyle(
+        'TotalCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a'),
+        fontName='Helvetica-Bold'
+    )
+    
+    disclaimer_style = ParagraphStyle(
+        'HydrationDisclaimer',
+        parent=styles['Normal'],
+        fontSize=8,
+        textColor=colors.HexColor('#888888'),
+        fontName='Helvetica-Oblique'
+    )
+    
+    # Build table data
+    water_logged_display = f"{water_logged}"
+    if avg_per_day:
+        water_logged_display = f"{water_logged} (avg {avg_per_day}/day)"
+    
+    table_data = [
+        [Paragraph("Source", header_cell_style), Paragraph("Amount", header_cell_style), Paragraph("Unit", header_cell_style)],
+        [Paragraph("Water (logged)", cell_style), Paragraph(water_logged_display, cell_style), Paragraph("ml", cell_style)],
+        [Paragraph("From foods (estimated)", estimated_style), Paragraph(str(water_from_foods), estimated_style), Paragraph("ml", estimated_style)],
+        [Paragraph("Total Hydration", total_style), Paragraph(str(total_hydration), total_style), Paragraph("ml", total_style)],
+    ]
+    
+    # Create table
+    hydration_table = Table(table_data, colWidths=[2.5*inch, 2*inch, 0.8*inch])
+    hydration_table.setStyle(TableStyle([
+        # Header row
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f8faf8')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 9),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#666666')),
+        # All cells
+        ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+        ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+        ('ALIGN', (2, 0), (2, -1), 'LEFT'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+        ('LEFTPADDING', (0, 0), (-1, -1), 8),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+        # Row separators
+        ('LINEBELOW', (0, 0), (-1, -2), 0.5, colors.HexColor('#e5e7eb')),
+        # Total row emphasis
+        ('LINEABOVE', (0, -1), (-1, -1), 1, colors.HexColor('#d1d5db')),
+        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f0fdf4')),
+        # Outer border
+        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
+    ]))
+    
+    return [
+        Paragraph("Hydration", section_style), 
+        Spacer(1, 4), 
+        hydration_table,
+        Spacer(1, 4),
+        Paragraph("Estimated from food water content. Approximations.", disclaimer_style)
+    ]
+
+
 # Daily PDF Generation Helper
 async def generate_daily_pdf(date: str, current_user: dict):
     """Generate a 1-page daily PDF report using same data as Today view"""
