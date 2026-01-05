@@ -8297,7 +8297,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
         ]
         story.append(KeepTogether(allergies_section))
     
-    # Professional Notes Section (if present, keep together)
+    # 7) Professional Notes Section (if present, keep together)
     if professional_note and professional_note.get("note_text"):
         pro_note_text = professional_note.get("note_text", "").replace("\n", "<br/>")
         pro_notes_section = [
