@@ -8494,7 +8494,49 @@ async def export_pdf(
         # Use the greater of the two for "days tracked" (some days may have macros but no micros or vice versa)
         total_days_tracked = max(days_with_data, micro_days)
         
-        # Overview (keep together)
+        # Pre-calculate hydration for Summary Box
+        water_entries = await db.water_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": weekStart, "$lte": week_end}
+        }, {"_id": 0}).to_list(length=7)
+        water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
+        water_days = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
+        
+        week_entries = await db.diary_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": weekStart, "$lte": week_end}
+        }).to_list(length=500)
+        estimated_water_from_foods = compute_estimated_food_water_ml(week_entries)
+        total_hydration = water_total_logged + estimated_water_from_foods
+        
+        # Pre-calculate averages for Summary Box
+        avg_cals = 0
+        avg_protein = 0
+        if days_with_data > 0:
+            total_cals = sum(d["calories"] for d in daily_data.values())
+            total_protein = sum(d["protein"] for d in daily_data.values())
+            avg_cals = round(total_cals / days_with_data, 1)
+            avg_protein = round(total_protein / days_with_data, 1)
+        
+        # Summary box style
+        summary_box_style = ParagraphStyle(
+            'SummaryBox',
+            parent=styles['Normal'],
+            fontSize=10,
+            textColor=colors.HexColor('#1e3a5f'),
+            fontName='Helvetica-Bold'
+        )
+        
+        # === SECTION ORDER (consistent across all PDFs) ===
+        # 1) Overview
+        # 2) Summary Box
+        # 3) Calories
+        # 4) Macros
+        # 5) Micronutrients
+        # 6) Hydration
+        # 7) Professional Notes
+        
+        # 1) Overview (keep together)
         overview = snapshot.get("overview", {})
         overview_section = [
             Paragraph("Overview", section_style),
@@ -8503,16 +8545,21 @@ async def export_pdf(
         ]
         story.append(KeepTogether(overview_section))
         
+        # 2) Summary Box (keep together) - Quick clinical overview
+        summary_section = [
+            Paragraph("Summary", section_style),
+            Paragraph(f"Avg Calories: {avg_cals} cal/day", summary_box_style),
+            Paragraph(f"Avg Protein: {avg_protein}g/day", summary_box_style),
+            Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+        ]
+        story.append(KeepTogether(summary_section))
+        
+        # 3) Calories section
         if days_with_data > 0:
-            # Calculate averages from actual data
-            total_cals = sum(d["calories"] for d in daily_data.values())
-            total_protein = sum(d["protein"] for d in daily_data.values())
             total_carbs = sum(d["carbs"] for d in daily_data.values())
             total_fats = sum(d["fats"] for d in daily_data.values())
             total_fiber = sum(d["fiber"] for d in daily_data.values())
             
-            avg_cals = round(total_cals / days_with_data, 1)
-            avg_protein = round(total_protein / days_with_data, 1)
             avg_carbs = round(total_carbs / days_with_data, 1)
             avg_fats = round(total_fats / days_with_data, 1)
             avg_fiber = round(total_fiber / days_with_data, 1)
@@ -8530,7 +8577,7 @@ async def export_pdf(
                 calories_section.append(Paragraph(f"Target: {calorie_target} cal", body_style))
             story.append(KeepTogether(calories_section))
             
-            # Macros section (keep together)
+            # 4) Macros section (keep together)
             macros_section = [
                 Paragraph("Macros (Daily Average)", section_style),
                 Paragraph(f"Protein: {avg_protein}g", body_style),
