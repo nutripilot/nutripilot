@@ -8170,6 +8170,15 @@ async def generate_daily_pdf(date: str, current_user: dict):
         alignment=TA_CENTER
     )
     
+    # Summary box style
+    summary_box_style = ParagraphStyle(
+        'SummaryBox',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1e3a5f'),
+        fontName='Helvetica-Bold'
+    )
+    
     story = []
     
     # Header
@@ -8181,12 +8190,18 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph(f"<b>Date:</b> {formatted_date}", body_style))
     story.append(Spacer(1, 10))
     
-    # === SECTION ORDER: Match Weekly/Monthly/Yearly PDFs ===
+    # === SECTION ORDER (consistent across all PDFs) ===
     # 1) Overview
-    # 2) Calories
-    # 3) Macros
-    # 4) Micronutrients
-    # 5) Hydration
+    # 2) Summary Box
+    # 3) Calories
+    # 4) Macros
+    # 5) Micronutrients
+    # 6) Hydration
+    # 7) Professional Notes
+    
+    # Pre-calculate hydration for summary box
+    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
+    total_hydration = water_ml + estimated_water_from_foods
     
     # 1) Overview Section (keep together)
     overview_section = [
@@ -8195,14 +8210,23 @@ async def generate_daily_pdf(date: str, current_user: dict):
     ]
     story.append(KeepTogether(overview_section))
     
-    # 2) Calories Section (keep together)
+    # 2) Summary Box (keep together) - Quick clinical overview
+    summary_section = [
+        Paragraph("Summary", section_style),
+        Paragraph(f"Calories: {round(totals['calories'])} cal", summary_box_style),
+        Paragraph(f"Protein: {round(totals['protein'], 1)}g", summary_box_style),
+        Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+    ]
+    story.append(KeepTogether(summary_section))
+    
+    # 3) Calories Section (keep together)
     calories_section = [
         Paragraph("Calories", section_style),
         Paragraph(f"Total: {round(totals['calories'])} cal", body_style),
     ]
     story.append(KeepTogether(calories_section))
     
-    # 3) Macros Section (keep together)
+    # 4) Macros Section (keep together)
     macros_section = [
         Paragraph("Macros", section_style),
         Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style),
