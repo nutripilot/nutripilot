@@ -200,6 +200,14 @@ Tracked micronutrients:
   - All sections wrapped with `KeepTogether` to prevent page-break issues
   - Hydration section guaranteed to stay together with its title
   - No calculation changes - layout/rendering only
+- ✅ **PDF Professional Header Branding** (completed Jan 5, 2026)
+  - Added professional header to all PDF reports (Daily, Weekly, Monthly, Yearly)
+  - Header shows: Client name, Period (report type + date range), Prepared by, Clinic name
+  - Professional plan only - Free/Pro users unaffected
+  - Missing fields are hidden (no placeholders)
+  - Subtle divider line below header, compact clinical look
+  - New profile fields: `professional_name`, `clinic_name`
+  - Layout-only change - no calculation or logic changes
 
 ## Known Issues / Tech Debt
 
