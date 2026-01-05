@@ -208,6 +208,15 @@ Tracked micronutrients:
   - Subtle divider line below header, compact clinical look
   - New profile fields: `professional_name`, `clinic_name`
   - Layout-only change - no calculation or logic changes
+- ✅ **PDF Tables Enhancement** (completed Jan 5, 2026)
+  - Converted Macros, Micronutrients, and Hydration sections to professional tables
+  - Macros table: Nutrient | Value | Unit columns (shows /day suffix for averages)
+  - Micronutrients table: Micronutrient | Value | Unit | %DV columns (teal accent on %DV)
+  - Hydration table: Source | Amount | Unit columns (estimated labels, total row highlighted)
+  - Consistent table styling across all 4 PDF types (Daily, Weekly, Monthly, Yearly)
+  - Light backgrounds, subtle row separators, soft clinical colors
+  - Tables use KeepTogether to prevent page breaks mid-table
+  - Presentation-only change - no calculation or logic changes
 
 ## Known Issues / Tech Debt
 
