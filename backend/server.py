@@ -8295,12 +8295,16 @@ async def generate_daily_pdf(date: str, current_user: dict):
     
     story = []
     
+    # Professional Header (Professional plan only - already verified by caller)
+    formatted_date = target_date.strftime("%B %d, %Y")
+    professional_header = build_professional_pdf_header(user, "Daily", formatted_date, styles)
+    story.extend(professional_header)
+    
     # Header
     story.append(Paragraph("NutriPilot", title_style))
     story.append(Paragraph("Daily Report", subtitle_style))
     
     # Date
-    formatted_date = target_date.strftime("%B %d, %Y")
     story.append(Paragraph(f"<b>Date:</b> {formatted_date}", body_style))
     story.append(Spacer(1, 10))
     
