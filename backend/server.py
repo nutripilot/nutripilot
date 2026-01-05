@@ -8586,13 +8586,17 @@ async def export_pdf(
             textColor=colors.HexColor('#888888'),
             fontName='Helvetica-Oblique'
         )
-        story.append(Paragraph("Estimated from food water content. Approximations.", disclaimer_style))
+        hydration_section.append(Paragraph("Estimated from food water content. Approximations.", disclaimer_style))
+        story.append(KeepTogether(hydration_section))
     
     elif type == "monthly":
-        # Overview
+        # Overview (keep together)
         overview = snapshot.get("overview", {})
-        story.append(Paragraph("Overview", section_style))
-        story.append(Paragraph(f"Month: {overview.get('month_label', snapshot.get('month', 'N/A'))}", body_style))
+        overview_section = [
+            Paragraph("Overview", section_style),
+            Paragraph(f"Month: {overview.get('month_label', snapshot.get('month', 'N/A'))}", body_style),
+        ]
+        story.append(KeepTogether(overview_section))
         
         # Compute all data from diary entries (single source of truth)
         entries = await db.diary_entries.find({
