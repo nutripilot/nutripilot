@@ -8519,34 +8519,36 @@ async def export_pdf(
         if micro_days > 0:
             micro_section = [
                 Paragraph("Micronutrients (Average per day)", section_style),
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
-            story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
+                Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style),
+                Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style),
+                Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style),
+                Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style),
+                Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style),
+                Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style),
+                Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style),
+                Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style),
+                Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style),
+            ]
+            story.append(KeepTogether(micro_section))
         
-        # Weight section
+        # Weight section (keep together)
         weight = snapshot.get("weight_progress", {})
         if weight.get("start_weight") or weight.get("end_weight"):
-            story.append(Paragraph("Weight Progress", section_style))
+            weight_section = [Paragraph("Weight Progress", section_style)]
             if weight.get("start_weight"):
-                story.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
+                weight_section.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
             if weight.get("end_weight"):
-                story.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
+                weight_section.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
             if weight.get("change"):
-                story.append(Paragraph(f"Change: {weight.get('change')} kg", body_style))
-        
-        # BMI (human-readable)
-        bmi_data = snapshot.get("bmi")
-        if bmi_data:
-            bmi_value = bmi_data.get("value") if isinstance(bmi_data, dict) else bmi_data
-            if bmi_value:
-                bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
-                story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
+                weight_section.append(Paragraph(f"Change: {weight.get('change')} kg", body_style))
+            # BMI (human-readable)
+            bmi_data = snapshot.get("bmi")
+            if bmi_data:
+                bmi_value = bmi_data.get("value") if isinstance(bmi_data, dict) else bmi_data
+                if bmi_value:
+                    bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
+                    weight_section.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
+            story.append(KeepTogether(weight_section))
         
         # Hydration Section for this week
         water_entries = await db.water_entries.find({
@@ -8566,14 +8568,15 @@ async def export_pdf(
         estimated_water_from_foods = compute_estimated_food_water_ml(week_entries)
         total_hydration = water_total_logged + estimated_water_from_foods
         
-        story.append(Paragraph("Hydration", section_style))
+        # Hydration section (keep together)
+        hydration_section = [Paragraph("Hydration", section_style)]
         if water_days > 0:
             water_avg_logged = round(water_total_logged / water_days)
-            story.append(Paragraph(f"Water (logged): {water_total_logged} ml (avg {water_avg_logged} ml/day)", body_style))
+            hydration_section.append(Paragraph(f"Water (logged): {water_total_logged} ml (avg {water_avg_logged} ml/day)", body_style))
         else:
-            story.append(Paragraph(f"Water (logged): {water_total_logged} ml", body_style))
-        story.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
-        story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
+            hydration_section.append(Paragraph(f"Water (logged): {water_total_logged} ml", body_style))
+        hydration_section.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
+        hydration_section.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
         
         # Disclaimer
         disclaimer_style = ParagraphStyle(
