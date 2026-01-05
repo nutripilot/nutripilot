@@ -193,6 +193,13 @@ Tracked micronutrients:
   - Re-scan returns custom food with "Custom (you)" label
   - Lookup order: internal foods → user custom foods → barcode cache → OFF API
   - Pro/Professional plan feature only
+- ✅ **PDF Summary Box & Layout Consistency** (completed Jan 5, 2026)
+  - Added "Summary Box" to all PDF reports (Daily, Weekly, Monthly, Yearly)
+  - Summary Box shows: Avg Calories, Avg Protein, Total Hydration
+  - Enforced consistent section order across all PDFs: Overview → Summary → Calories → Macros → Micronutrients → Hydration → Professional Notes
+  - All sections wrapped with `KeepTogether` to prevent page-break issues
+  - Hydration section guaranteed to stay together with its title
+  - No calculation changes - layout/rendering only
 
 ## Known Issues / Tech Debt
 
