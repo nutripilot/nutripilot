@@ -8565,7 +8565,26 @@ async def export_pdf(
         leading=16
     )
     
+    # Fetch user for professional header
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    
+    # Determine date range for header
+    if type == "weekly":
+        week_end_date = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%b %d")
+        week_start_date = datetime.strptime(weekStart, "%Y-%m-%d").strftime("%b %d, %Y")
+        date_range = f"{week_start_date} - {week_end_date}"
+    elif type == "monthly":
+        date_range = datetime.strptime(month + "-01", "%Y-%m-%d").strftime("%B %Y")
+    elif type == "yearly":
+        date_range = str(year)
+    else:
+        date_range = ""
+    
     story = []
+    
+    # Professional Header (Professional plan only - already verified by caller)
+    professional_header = build_professional_pdf_header(user, type.capitalize(), date_range, styles)
+    story.extend(professional_header)
     
     # Header
     story.append(Paragraph("NutriPilot", title_style))
