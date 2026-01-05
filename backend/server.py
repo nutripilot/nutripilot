@@ -8004,7 +8004,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.units import inch
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, KeepTogether
     
     if not date:
         raise HTTPException(status_code=400, detail="date parameter required for daily export (YYYY-MM-DD)")
