@@ -8181,38 +8181,28 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Paragraph(f"<b>Date:</b> {formatted_date}", body_style))
     story.append(Spacer(1, 10))
     
-    # Overview Section (keep together)
+    # === SECTION ORDER: Match Weekly/Monthly/Yearly PDFs ===
+    # 1) Overview
+    # 2) Calories
+    # 3) Macros
+    # 4) Micronutrients
+    # 5) Hydration
+    
+    # 1) Overview Section (keep together)
     overview_section = [
         Paragraph("Overview", section_style),
-        Paragraph(f"Calories: {round(totals['calories'])} cal", body_style),
         Paragraph(f"Foods Logged: {totals['entry_count']} items", body_style),
     ]
     story.append(KeepTogether(overview_section))
     
-    # Hydration Section (same format as Weekly/Monthly/Yearly PDFs)
-    # Use the same heuristic function for estimated water from foods
-    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
-    total_hydration = water_ml + estimated_water_from_foods
-    
-    # Disclaimer style
-    disclaimer_style = ParagraphStyle(
-        'Disclaimer',
-        parent=styles['Normal'],
-        fontSize=8,
-        textColor=colors.HexColor('#888888'),
-        fontName='Helvetica-Oblique'
-    )
-    
-    hydration_section = [
-        Paragraph("Hydration", section_style),
-        Paragraph(f"Water (logged): {water_ml} ml", body_style),
-        Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style),
-        Paragraph(f"Total hydration: {total_hydration} ml", body_style),
-        Paragraph("Estimated from food water content. Approximations.", disclaimer_style),
+    # 2) Calories Section (keep together)
+    calories_section = [
+        Paragraph("Calories", section_style),
+        Paragraph(f"Total: {round(totals['calories'])} cal", body_style),
     ]
-    story.append(KeepTogether(hydration_section))
+    story.append(KeepTogether(calories_section))
     
-    # Macros Section (keep together)
+    # 3) Macros Section (keep together)
     macros_section = [
         Paragraph("Macros", section_style),
         Paragraph(f"Protein: {round(totals['protein'], 1)}g", body_style),
@@ -8222,7 +8212,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     ]
     story.append(KeepTogether(macros_section))
     
-    # Micronutrients Section (keep together)
+    # 4) Micronutrients Section (keep together)
     def format_micro(name, value, unit, dv_key):
         dv = dv_references.get(dv_key)
         val_rounded = round(value, 2) if unit == "mcg" else round(value, 1)
@@ -8243,6 +8233,27 @@ async def generate_daily_pdf(date: str, current_user: dict):
         Paragraph(format_micro("Vitamin B12", totals["vitamin_b12"], "mcg", "vitamin_b12"), body_style),
     ]
     story.append(KeepTogether(micro_section))
+    
+    # 5) Hydration Section (same format as Weekly/Monthly/Yearly PDFs)
+    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
+    total_hydration = water_ml + estimated_water_from_foods
+    
+    disclaimer_style = ParagraphStyle(
+        'Disclaimer',
+        parent=styles['Normal'],
+        fontSize=8,
+        textColor=colors.HexColor('#888888'),
+        fontName='Helvetica-Oblique'
+    )
+    
+    hydration_section = [
+        Paragraph("Hydration", section_style),
+        Paragraph(f"Water (logged): {water_ml} ml", body_style),
+        Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style),
+        Paragraph(f"Total hydration: {total_hydration} ml", body_style),
+        Paragraph("Estimated from food water content. Approximations.", disclaimer_style),
+    ]
+    story.append(KeepTogether(hydration_section))
     
     # Note: BMI intentionally excluded from Daily report (not a daily metric)
     # BMI is shown in Weekly, Monthly, Yearly reports only
