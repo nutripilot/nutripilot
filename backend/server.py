@@ -8669,14 +8669,6 @@ async def export_pdf(
         story.append(KeepTogether(hydration_section))
     
     elif type == "monthly":
-        # Overview (keep together)
-        overview = snapshot.get("overview", {})
-        overview_section = [
-            Paragraph("Overview", section_style),
-            Paragraph(f"Month: {overview.get('month_label', snapshot.get('month', 'N/A'))}", body_style),
-        ]
-        story.append(KeepTogether(overview_section))
-        
         # Compute all data from diary entries (single source of truth)
         entries = await db.diary_entries.find({
             "user_id": current_user["user_id"],
@@ -8710,93 +8702,132 @@ async def export_pdf(
         
         # Use the greater of the two for "days tracked"
         total_days_tracked = max(days_with_data, micro_days)
+        overview = snapshot.get("overview", {})
         days_in_month = overview.get('days_in_month', 30)
         
-        story.append(Paragraph(f"Days Tracked: {total_days_tracked} / {days_in_month}", body_style))
-        
-        if days_with_data > 0:
-            # Calculate averages from actual data
-            total_cals = sum(d["calories"] for d in daily_data.values())
-            total_protein = sum(d["protein"] for d in daily_data.values())
-            total_carbs = sum(d["carbs"] for d in daily_data.values())
-            total_fats = sum(d["fats"] for d in daily_data.values())
-            total_fiber = sum(d["fiber"] for d in daily_data.values())
-            
-            avg_cals = round(total_cals / days_with_data, 1)
-            avg_protein = round(total_protein / days_with_data, 1)
-            avg_carbs = round(total_carbs / days_with_data, 1)
-            avg_fats = round(total_fats / days_with_data, 1)
-            avg_fiber = round(total_fiber / days_with_data, 1)
-            
-            # Calories section
-            story.append(Paragraph("Calories (Daily Average)", section_style))
-            story.append(Paragraph(f"Average: {avg_cals} cal", body_style))
-            if avg_cals < 500 and days_with_data < 7:
-                story.append(Paragraph("(Low average due to limited logged days.)", body_style))
-            
-            # Get user's calorie target
-            profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
-            calorie_target = profile.get("calorie_target") if profile else None
-            if calorie_target:
-                story.append(Paragraph(f"Target: {calorie_target} cal", body_style))
-            
-            # Macros section
-            story.append(Paragraph("Macros (Daily Average)", section_style))
-            story.append(Paragraph(f"Protein: {avg_protein}g", body_style))
-            story.append(Paragraph(f"Carbs: {avg_carbs}g", body_style))
-            story.append(Paragraph(f"Fats: {avg_fats}g", body_style))
-            story.append(Paragraph(f"Fiber: {avg_fiber}g", body_style))
-        else:
-            # No macro data
-            story.append(Paragraph("Calories & Macros", section_style))
-            story.append(Paragraph("No sufficient data to calculate calorie and macro averages.", body_style))
-        
-        # Micronutrients (Average per day)
-        if micro_days > 0:
-            story.append(Paragraph("Micronutrients (Average per day)", section_style))
-            story.append(Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style))
-            story.append(Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style))
-            story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
-            story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
-        
-        # Note: Weight Progress section removed from Monthly PDF (showed title without data)
-        # Weight Progress is available in Weekly and Yearly reports
-        
-        # BMI (human-readable)
-        bmi_data = snapshot.get("bmi")
-        if bmi_data:
-            bmi_value = bmi_data.get("value") if isinstance(bmi_data, dict) else bmi_data
-            if bmi_value:
-                bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
-                story.append(Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style))
-        
-        # Hydration Section for this month
+        # Pre-calculate hydration for Summary Box
         water_entries = await db.water_entries.find({
             "user_id": current_user["user_id"],
             "date": {"$regex": f"^{month}"}
         }, {"_id": 0}).to_list(length=31)
         water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
         water_days = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
-        
-        # Use utility function to compute estimated water from foods (entries already fetched above)
         estimated_water_from_foods = compute_estimated_food_water_ml(entries)
         total_hydration = water_total_logged + estimated_water_from_foods
         
-        story.append(Paragraph("Hydration", section_style))
-        if water_days > 0:
-            water_avg_logged = round(water_total_logged / water_days)
-            story.append(Paragraph(f"Water (logged): {water_total_logged} ml (avg {water_avg_logged} ml/day)", body_style))
-        else:
-            story.append(Paragraph(f"Water (logged): {water_total_logged} ml", body_style))
-        story.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
-        story.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
+        # Pre-calculate averages for Summary Box
+        avg_cals = 0
+        avg_protein = 0
+        avg_carbs = 0
+        avg_fats = 0
+        avg_fiber = 0
+        if days_with_data > 0:
+            total_cals = sum(d["calories"] for d in daily_data.values())
+            total_protein = sum(d["protein"] for d in daily_data.values())
+            total_carbs = sum(d["carbs"] for d in daily_data.values())
+            total_fats = sum(d["fats"] for d in daily_data.values())
+            total_fiber = sum(d["fiber"] for d in daily_data.values())
+            avg_cals = round(total_cals / days_with_data, 1)
+            avg_protein = round(total_protein / days_with_data, 1)
+            avg_carbs = round(total_carbs / days_with_data, 1)
+            avg_fats = round(total_fats / days_with_data, 1)
+            avg_fiber = round(total_fiber / days_with_data, 1)
         
-        # Disclaimer
+        # Summary box style
+        summary_box_style = ParagraphStyle(
+            'SummaryBox',
+            parent=styles['Normal'],
+            fontSize=10,
+            textColor=colors.HexColor('#1e3a5f'),
+            fontName='Helvetica-Bold'
+        )
+        
+        # === SECTION ORDER (consistent across all PDFs) ===
+        # 1) Overview
+        # 2) Summary Box
+        # 3) Calories
+        # 4) Macros
+        # 5) Micronutrients
+        # 6) Hydration
+        # 7) Professional Notes
+        
+        # 1) Overview (keep together)
+        overview_section = [
+            Paragraph("Overview", section_style),
+            Paragraph(f"Month: {overview.get('month_label', snapshot.get('month', 'N/A'))}", body_style),
+            Paragraph(f"Days Tracked: {total_days_tracked} / {days_in_month}", body_style),
+        ]
+        story.append(KeepTogether(overview_section))
+        
+        # 2) Summary Box (keep together) - Quick clinical overview
+        summary_section = [
+            Paragraph("Summary", section_style),
+            Paragraph(f"Avg Calories: {avg_cals} cal/day", summary_box_style),
+            Paragraph(f"Avg Protein: {avg_protein}g/day", summary_box_style),
+            Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+        ]
+        story.append(KeepTogether(summary_section))
+        
+        # 3) Calories section (keep together)
+        if days_with_data > 0:
+            # Get user's calorie target
+            profile = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "calorie_target": 1})
+            calorie_target = profile.get("calorie_target") if profile else None
+            
+            calories_section = [Paragraph("Calories (Daily Average)", section_style)]
+            calories_section.append(Paragraph(f"Average: {avg_cals} cal", body_style))
+            if avg_cals < 500 and days_with_data < 7:
+                calories_section.append(Paragraph("(Low average due to limited logged days.)", body_style))
+            if calorie_target:
+                calories_section.append(Paragraph(f"Target: {calorie_target} cal", body_style))
+            story.append(KeepTogether(calories_section))
+            
+            # 4) Macros section (keep together)
+            macros_section = [
+                Paragraph("Macros (Daily Average)", section_style),
+                Paragraph(f"Protein: {avg_protein}g", body_style),
+                Paragraph(f"Carbs: {avg_carbs}g", body_style),
+                Paragraph(f"Fats: {avg_fats}g", body_style),
+                Paragraph(f"Fiber: {avg_fiber}g", body_style),
+            ]
+            story.append(KeepTogether(macros_section))
+        else:
+            # No macro data (keep together)
+            no_data_section = [
+                Paragraph("Calories & Macros", section_style),
+                Paragraph("No sufficient data to calculate calorie and macro averages.", body_style),
+            ]
+            story.append(KeepTogether(no_data_section))
+        
+        # 5) Micronutrients (Average per day) - keep together
+        if micro_days > 0:
+            micro_section = [
+                Paragraph("Micronutrients (Average per day)", section_style),
+                Paragraph(f"Calcium: {micro_avg.get('calcium', 0.0)} mg", body_style),
+                Paragraph(f"Potassium: {micro_avg.get('potassium', 0.0)} mg", body_style),
+                Paragraph(f"Sodium: {micro_avg.get('sodium', 0.0)} mg", body_style),
+                Paragraph(f"Magnesium: {micro_avg.get('magnesium', 0.0)} mg", body_style),
+                Paragraph(f"Iron: {micro_avg.get('iron', 0.0)} mg", body_style),
+                Paragraph(f"Vitamin C: {micro_avg.get('vitamin_c', 0.0)} mg", body_style),
+                Paragraph(f"Vitamin D: {micro_avg.get('vitamin_d', 0.0)} mcg", body_style),
+                Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style),
+                Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style),
+            ]
+            story.append(KeepTogether(micro_section))
+        
+        # BMI (human-readable) - keep together if present
+        bmi_data = snapshot.get("bmi")
+        if bmi_data:
+            bmi_value = bmi_data.get("value") if isinstance(bmi_data, dict) else bmi_data
+            if bmi_value:
+                bmi_category = "Underweight" if bmi_value < 18.5 else "Normal" if bmi_value < 25 else "Overweight" if bmi_value < 30 else "Obese"
+                bmi_section = [
+                    Paragraph("BMI", section_style),
+                    Paragraph(f"BMI: {bmi_value} ({bmi_category})", body_style),
+                ]
+                story.append(KeepTogether(bmi_section))
+        
+        # 6) Hydration Section (keep together)
         disclaimer_style = ParagraphStyle(
             'Disclaimer',
             parent=styles['Normal'],
@@ -8804,7 +8835,17 @@ async def export_pdf(
             textColor=colors.HexColor('#888888'),
             fontName='Helvetica-Oblique'
         )
-        story.append(Paragraph("Estimated from food water content; may be incomplete if some foods lack water data.", disclaimer_style))
+        
+        hydration_section = [Paragraph("Hydration", section_style)]
+        if water_days > 0:
+            water_avg_logged = round(water_total_logged / water_days)
+            hydration_section.append(Paragraph(f"Water (logged): {water_total_logged} ml (avg {water_avg_logged} ml/day)", body_style))
+        else:
+            hydration_section.append(Paragraph(f"Water (logged): {water_total_logged} ml", body_style))
+        hydration_section.append(Paragraph(f"Estimated water from foods: {estimated_water_from_foods} ml", body_style))
+        hydration_section.append(Paragraph(f"Total hydration: {total_hydration} ml", body_style))
+        hydration_section.append(Paragraph("Estimated from food water content. Approximations.", disclaimer_style))
+        story.append(KeepTogether(hydration_section))
     
     elif type == "yearly":
         # Compute all data from diary entries (single source of truth)
