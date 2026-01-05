@@ -8258,10 +8258,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     ]
     story.append(KeepTogether(micro_section))
     
-    # 5) Hydration Section (same format as Weekly/Monthly/Yearly PDFs)
-    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
-    total_hydration = water_ml + estimated_water_from_foods
-    
+    # 6) Hydration Section (keep together - already calculated above for summary box)
     disclaimer_style = ParagraphStyle(
         'Disclaimer',
         parent=styles['Normal'],
