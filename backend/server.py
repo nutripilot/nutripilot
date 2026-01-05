@@ -7996,6 +7996,120 @@ async def export_csv(
     )
 
 
+# Professional PDF Header Helper
+def build_professional_pdf_header(user: dict, report_type: str, date_range: str, styles) -> list:
+    """
+    Build a professional header for PDF reports (Professional plan only).
+    Returns a list of flowables to prepend to the story.
+    If any required field is missing, that line is hidden.
+    """
+    from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+    
+    profile = user.get("profile", {}) if user else {}
+    client_name = user.get("name", "")
+    professional_name = profile.get("professional_name", "")
+    clinic_name = profile.get("clinic_name", "")
+    
+    # If no professional info at all, return empty (no header)
+    if not client_name and not professional_name and not clinic_name:
+        return []
+    
+    # Header text styles
+    header_label_style = ParagraphStyle(
+        'HeaderLabel',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#666666'),
+        leading=12
+    )
+    
+    header_value_style = ParagraphStyle(
+        'HeaderValue',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a'),
+        fontName='Helvetica-Bold',
+        leading=13
+    )
+    
+    header_right_label = ParagraphStyle(
+        'HeaderRightLabel',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#666666'),
+        alignment=TA_RIGHT,
+        leading=12
+    )
+    
+    header_right_value = ParagraphStyle(
+        'HeaderRightValue',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#1a1a1a'),
+        fontName='Helvetica-Bold',
+        alignment=TA_RIGHT,
+        leading=13
+    )
+    
+    # Build left column content
+    left_content = []
+    if client_name:
+        left_content.append(Paragraph(f"<font color='#666666'>Client:</font> {client_name}", header_value_style))
+    if report_type and date_range:
+        left_content.append(Paragraph(f"<font color='#666666'>Period:</font> {report_type} · {date_range}", header_label_style))
+    
+    # Build right column content
+    right_content = []
+    if professional_name:
+        right_content.append(Paragraph(f"<font color='#666666'>Prepared by:</font> {professional_name}", header_right_value))
+    if clinic_name:
+        right_content.append(Paragraph(f"<font color='#666666'>Clinic:</font> {clinic_name}", header_right_label))
+    
+    # If nothing to show, return empty
+    if not left_content and not right_content:
+        return []
+    
+    # Pad shorter column to match heights
+    while len(left_content) < len(right_content):
+        left_content.append(Paragraph("", header_label_style))
+    while len(right_content) < len(left_content):
+        right_content.append(Paragraph("", header_right_label))
+    
+    # Create table rows
+    table_data = []
+    for i in range(len(left_content)):
+        table_data.append([left_content[i], right_content[i]])
+    
+    # Create table
+    header_table = Table(table_data, colWidths=[3.5*inch, 3.5*inch])
+    header_table.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+        ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+    ]))
+    
+    # Divider line style
+    divider_style = ParagraphStyle(
+        'Divider',
+        parent=styles['Normal'],
+        fontSize=1,
+        spaceBefore=8,
+        spaceAfter=12
+    )
+    
+    # Create a subtle divider using a thin table with a border
+    divider_table = Table([['']], colWidths=[7*inch], rowHeights=[1])
+    divider_table.setStyle(TableStyle([
+        ('LINEABOVE', (0, 0), (-1, 0), 0.5, colors.HexColor('#d1d5db')),
+    ]))
+    
+    return [header_table, Spacer(1, 8), divider_table, Spacer(1, 10)]
+
+
 # Daily PDF Generation Helper
 async def generate_daily_pdf(date: str, current_user: dict):
     """Generate a 1-page daily PDF report using same data as Today view"""
