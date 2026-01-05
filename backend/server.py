@@ -8696,16 +8696,8 @@ async def export_pdf(
             story.append(Paragraph(f"Vitamin B12: {micro_avg.get('vitamin_b12', 0.0)} mcg", body_style))
             story.append(Paragraph(f"(Based on {micro_days} logged day(s) with micronutrient data.)", body_style))
         
-        # Weight Progress
-        weight = snapshot.get("weight_progress", {})
-        if weight:
-            story.append(Paragraph("Weight Progress", section_style))
-            if weight.get("start_weight"):
-                story.append(Paragraph(f"Start: {weight.get('start_weight')} kg", body_style))
-            if weight.get("end_weight"):
-                story.append(Paragraph(f"End: {weight.get('end_weight')} kg", body_style))
-            if weight.get("change"):
-                story.append(Paragraph(f"Change: {weight.get('change')} kg", body_style))
+        # Note: Weight Progress section removed from Monthly PDF (showed title without data)
+        # Weight Progress is available in Weekly and Yearly reports
         
         # BMI (human-readable)
         bmi_data = snapshot.get("bmi")
