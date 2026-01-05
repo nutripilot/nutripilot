@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 # Configuration
-BASE_URL = "https://h2onutri-metrics.preview.emergentagent.com/api"
+BASE_URL = "https://nutripdfplus.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_PASSWORD = "password123"
 TEST_NEW_PASSWORD = "NewTestPass123"

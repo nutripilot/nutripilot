@@ -65,7 +65,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         FRONTEND_URL,
-        "https://h2onutri-metrics.preview.emergentagent.com",
+        "https://nutripdfplus.preview.emergentagent.com",
         "https://nutripilot.net",
         "https://www.nutripilot.net",
         "http://localhost:3000",  # Allow local development
