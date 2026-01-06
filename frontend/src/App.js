@@ -2389,6 +2389,30 @@ function RegisterView({ setToken, setCurrentView }) {
             )}
           </div>
 
+          {/* Invite Code - Optional */}
+          <div className="form-group">
+            <label>
+              Invite Code{' '}
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 'normal', fontSize: '12px' }}>(optional)</span>
+            </label>
+            <input
+              type="text"
+              data-testid="invite-code-input"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              placeholder="e.g., abc12345"
+              style={{ textTransform: 'lowercase' }}
+            />
+            <p style={{ 
+              fontSize: '11px', 
+              color: 'var(--text-secondary)', 
+              marginTop: '4px',
+              margin: '4px 0 0 0'
+            }}>
+              If your nutritionist gave you a code, enter it here.
+            </p>
+          </div>
+
           {/* Terms & Privacy Checkbox */}
           <div style={{ 
             display: 'flex', 
