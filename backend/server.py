@@ -9463,12 +9463,13 @@ async def export_pdf(
         textColor=colors.HexColor('#999999'),
         alignment=TA_CENTER
     )
-    generated_at = snapshot.get("generated_at", datetime.now(timezone.utc).isoformat())
-    story.append(Paragraph(f"Generated: {generated_at} (UTC)", footer_style))
+    snapshot_generated_at = snapshot.get("generated_at", datetime.now(timezone.utc).isoformat())
+    story.append(Paragraph(f"Snapshot generated: {snapshot_generated_at} (UTC)", footer_style))
     story.append(Paragraph("NutriPilot - Your Personal Nutrition Companion", footer_style))
     
-    # Build PDF
-    doc.build(story)
+    # Build PDF with footer on every page
+    pdf_footer_callback = create_pdf_footer_callback(report_id, generated_at)
+    doc.build(story, onFirstPage=pdf_footer_callback, onLaterPages=pdf_footer_callback)
     buffer.seek(0)
     
     return StreamingResponse(
