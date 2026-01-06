@@ -303,6 +303,21 @@ Tracked micronutrients:
     - GET `/api/professional/clients/{id}` - Client detail with 7-day summary
     - GET `/api/professional/clients/{id}/diary/{date}` - Client diary for date
   - Security: All endpoints enforce Professional plan + ownership verification
+- ✅ **Professional Client Reports & Exports** (completed Jan 6, 2026)
+  - Extended client detail view with full reports (Day/Week/Month/Year tabs)
+  - Read-only access to all client data (same as client sees)
+  - New API endpoints for client reports:
+    - `GET /api/professional/clients/{id}/reports/daily?date=YYYY-MM-DD`
+    - `GET /api/professional/clients/{id}/reports/weekly?week_start=YYYY-MM-DD`
+    - `GET /api/professional/clients/{id}/reports/monthly?month=YYYY-MM`
+    - `GET /api/professional/clients/{id}/reports/yearly?year=YYYY`
+  - Export functionality for client data:
+    - `GET /api/professional/clients/{id}/export/csv?type=...&from_date=...&to_date=...`
+    - `GET /api/professional/clients/{id}/export/pdf?type=...` (daily/weekly/monthly/yearly)
+  - UI includes: macros summary, micronutrients, hydration with goal, food log
+  - Export tab: PDF reports (Daily/Weekly/Monthly/Yearly), CSV data (Daily Totals/Food Logs/Weight)
+  - All data respects client's unit system preference
+  - Professional cannot edit any client data (strict read-only)
 
 ## How to Use Invite Codes
 
