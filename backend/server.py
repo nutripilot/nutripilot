@@ -2990,12 +2990,22 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         {"_id": 0, "user_id": 0, "note_id": 0}
     )
     
-    # Get water intake for this date
+    # Get water intake for this date (using water_entries - same as PDF export)
     water_entry = await db.water_entries.find_one(
         {"user_id": user_id, "date": date},
         {"_id": 0}
     )
     water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
+    
+    # Calculate hydration data (same logic as PDF export)
+    estimated_water_from_foods = compute_estimated_food_water_ml(entries)
+    total_hydration_ml = water_ml + estimated_water_from_foods
+    
+    hydration = {
+        "logged_water_ml": water_ml,
+        "estimated_food_water_ml": estimated_water_from_foods,
+        "total_hydration_ml": total_hydration_ml
+    }
     
     return {
         "date": date,
@@ -3004,7 +3014,8 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
         "meal_totals": meal_totals,
         "totals": totals,
         "nutritionist_note": nutritionist_note,
-        "water_ml": water_ml
+        "water_ml": water_ml,
+        "hydration": hydration
     }
 
 # Update Meal Entry
