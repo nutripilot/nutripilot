@@ -271,6 +271,15 @@ Tracked micronutrients:
     - Progress (logged/goal) percentage with color coding
   - Unit-aware: metric users see ml/L, imperial users see fl oz
   - Progress uses ONLY logged water (not estimated from foods)
+- ✅ **Professional Invite Codes** (completed Jan 6, 2026)
+  - New collections: `professional_invite_codes`, `client_professional_links`
+  - Professional users can create invite codes via POST `/api/professional/invite-code`
+  - Optional "Invite Code" field added to Sign Up form
+  - On signup with valid code: creates client-professional link
+  - Invalid code blocks signup with clear error message
+  - Empty code: signup works normally (no link created)
+  - Privacy: Professional does NOT get access to client email/password
+  - Additional endpoints: GET `/api/professional/invite-codes`, DELETE `/api/professional/invite-code/{code}`, GET `/api/professional/clients`
 
 ## Known Issues / Tech Debt
 
