@@ -6812,11 +6812,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
               // Conversion: 1 ml = 0.033814 fl oz
               const mlToFlOz = (ml) => (ml * 0.033814).toFixed(1);
               const isImperial = unitsSystem === 'imperial';
-              const waterPresets = [
-                { ml: 250, label: isImperial ? '8 oz' : '250 ml' },
-                { ml: 500, label: isImperial ? '17 oz' : '500 ml' },
-                { ml: 1000, label: isImperial ? '34 oz' : '1 L' }
-              ];
+              const waterPresets = isImperial
+                ? [{ ml: 237, label: '+8 oz' }]  // 8 fl oz = 237 ml
+                : [{ ml: 250, label: '+250 ml' }];
               const formatWater = (ml) => {
                 if (isImperial) {
                   const flOz = ml * 0.033814;
@@ -6824,20 +6822,25 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 }
                 return ml >= 1000 ? `${(ml / 1000).toFixed(1)} L` : `${ml} ml`;
               };
+              const decrementAmount = isImperial ? 237 : 250;
+              const decrementLabel = isImperial ? '8 oz' : '250';
+              const progressPct = waterGoalMl > 0 ? Math.min(100, Math.round((waterMl / waterGoalMl) * 100)) : 0;
+              const progressColor = progressPct >= 100 ? '#22c55e' : (progressPct >= 50 ? '#f59e0b' : '#ef4444');
               
               return (
-            <div style={{
+            <div data-testid="water-intake-card" style={{
               background: 'var(--bg-secondary, #f0f9ff)',
               borderRadius: '10px',
               padding: '14px 16px',
               marginTop: '16px',
               border: '1px solid #bae6fd'
             }}>
+              {/* Header: Title + Goal */}
               <div style={{ 
                 display: 'flex', 
                 justifyContent: 'space-between', 
                 alignItems: 'center',
-                marginBottom: '10px'
+                marginBottom: '8px'
               }}>
                 <span style={{ 
                   fontSize: '13px', 
@@ -6847,54 +6850,109 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   alignItems: 'center',
                   gap: '6px'
                 }}>
-                  💧 Water Intake
+                  💧 Hydration
                 </span>
                 <button
+                  data-testid="edit-water-goal-btn"
                   onClick={() => {
-                    setWaterModalInput(isImperial ? mlToFlOz(waterMl) : String(waterMl));
-                    setShowWaterModal(true);
+                    setWaterGoalInput(isImperial ? mlToFlOz(waterGoalMl) : String(waterGoalMl));
+                    setShowWaterGoalModal(true);
                   }}
                   style={{ 
-                    fontSize: '14px', 
-                    fontWeight: '600', 
-                    color: 'var(--text-primary)',
+                    fontSize: '11px', 
+                    color: '#64748b',
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
                     padding: '2px 6px',
-                    borderRadius: '4px',
-                    transition: 'background 0.2s'
+                    borderRadius: '4px'
                   }}
-                  title="Click to edit"
+                  title="Edit water goal"
                 >
-                  {formatWater(waterMl)} ✏️
+                  Goal: {formatWater(waterGoalMl)} ✏️
                 </button>
               </div>
+              
+              {/* Progress Bar */}
+              <div style={{ marginBottom: '10px' }}>
+                <div style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center',
+                  marginBottom: '4px'
+                }}>
+                  <button
+                    data-testid="edit-water-logged-btn"
+                    onClick={() => {
+                      setWaterModalInput(isImperial ? mlToFlOz(waterMl) : String(waterMl));
+                      setShowWaterModal(true);
+                    }}
+                    style={{ 
+                      fontSize: '14px', 
+                      fontWeight: '600', 
+                      color: 'var(--text-primary)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: '0'
+                    }}
+                    title="Click to edit logged water"
+                  >
+                    {formatWater(waterMl)}
+                  </button>
+                  <span style={{ 
+                    fontSize: '12px', 
+                    fontWeight: '600',
+                    color: progressColor
+                  }}>
+                    {progressPct}%
+                  </span>
+                </div>
+                <div style={{
+                  height: '8px',
+                  background: '#e0f2fe',
+                  borderRadius: '4px',
+                  overflow: 'hidden'
+                }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${progressPct}%`,
+                    background: progressColor,
+                    borderRadius: '4px',
+                    transition: 'width 0.3s ease'
+                  }} />
+                </div>
+              </div>
+              
               {waterMl > 10000 && (
                 <div style={{ fontSize: '11px', color: '#d97706', marginBottom: '8px' }}>
                   ⚠️ High intake - verify this is correct
                 </div>
               )}
+              
+              {/* Quick Adjust Buttons */}
               <div style={{ display: 'flex', gap: '6px' }}>
                 <button
-                  onClick={() => saveWater(-250)}
-                  disabled={savingWater || waterMl < 250}
+                  data-testid="water-decrement-btn"
+                  onClick={() => saveWater(-decrementAmount)}
+                  disabled={savingWater || waterMl < decrementAmount}
                   style={{
-                    padding: '8px 10px',
-                    background: waterMl >= 250 ? '#fee2e2' : '#f3f4f6',
+                    padding: '8px 12px',
+                    background: waterMl >= decrementAmount ? '#fee2e2' : '#f3f4f6',
                     border: '1px solid #fecaca',
                     borderRadius: '6px',
                     fontSize: '12px',
                     fontWeight: '500',
-                    color: waterMl >= 250 ? '#dc2626' : '#9ca3af',
-                    cursor: savingWater || waterMl < 250 ? 'not-allowed' : 'pointer'
+                    color: waterMl >= decrementAmount ? '#dc2626' : '#9ca3af',
+                    cursor: savingWater || waterMl < decrementAmount ? 'not-allowed' : 'pointer'
                   }}
                 >
-                  −{isImperial ? '8 oz' : '250'}
+                  −{decrementLabel}
                 </button>
                 {waterPresets.map(preset => (
                   <button
                     key={preset.ml}
+                    data-testid={`water-add-${preset.ml}-btn`}
                     onClick={() => saveWater(preset.ml)}
                     disabled={savingWater}
                     style={{
@@ -6909,7 +6967,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                       cursor: savingWater ? 'wait' : 'pointer'
                     }}
                   >
-                    +{preset.label}
+                    {preset.label}
                   </button>
                 ))}
               </div>
