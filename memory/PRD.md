@@ -280,12 +280,20 @@ Tracked micronutrients:
   - Empty code: signup works normally (no link created)
   - Privacy: Professional does NOT get access to client email/password
   - Additional endpoints: GET `/api/professional/invite-codes`, DELETE `/api/professional/invite-code/{code}`, GET `/api/professional/clients`
+- ✅ **Single-Use Invite Codes** (completed Jan 6, 2026)
+  - Each invite code can only be redeemed ONCE
+  - Data model: added `used_at` and `used_by_user_id` fields to invite codes
+  - Atomic update prevents race conditions (two users can't use same code simultaneously)
+  - Clear error message: "Invite code already used." when code already redeemed
+  - UI shows three statuses: Available (green), Used (yellow), Disabled (gray)
+  - Used codes hide Copy/Disable buttons
+  - Notice: "Each code can only be used once."
 - ✅ **Professional Dashboard** (completed Jan 6, 2026)
   - New frontend: `ProfessionalDashboard.js` with full client management UI
   - Navigation: "👥 Clients" nav item (visible only to Professional users)
   - Invite Codes Section:
     - Create new codes (uppercase, 8 chars, no ambiguous chars)
-    - List all codes with status (Active/Disabled)
+    - List all codes with status (Available/Used/Disabled)
     - Copy to clipboard, Disable functionality
   - Clients Section:
     - List all linked clients with name, email, activity stats
