@@ -306,6 +306,13 @@ Tracked micronutrients:
   - Route guards in ProfileSetup and OnboardingFlow components redirect professionals to dashboard
   - Login routing: Professionals always land on Professional Dashboard
   - No changes to Personal account flow (Invite Code still visible, onboarding still works)
+- ✅ **Professional Account Lockdown** (completed Jan 6, 2026)
+  - Role-aware navigation: Professionals see ONLY "👥 Clients", "Profile", "Logout" in navbar
+  - Personal users see unchanged full navigation (AI Plans, Today, Favorites, Reports)
+  - Central route guard in App.js: Professionals redirected to `professional-dashboard` from any personal view
+  - Personal users redirected away from `professional-dashboard` to `dashboard`
+  - Guards work for both navbar clicks and direct URL navigation
+  - No changes to billing, onboarding, or any personal user flows
 - ✅ **Professional Dashboard** (completed Jan 6, 2026)
   - New frontend: `ProfessionalDashboard.js` with full client management UI
   - Navigation: "👥 Clients" nav item (visible only to Professional role/plan users)
