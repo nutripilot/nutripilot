@@ -336,6 +336,12 @@ Tracked micronutrients:
     - GET `/api/professional/clients/{id}` - Client detail with 7-day summary
     - GET `/api/professional/clients/{id}/diary/{date}` - Client diary for date
   - Security: All endpoints enforce Professional plan + ownership verification
+- ✅ **Professional PDF Export Verified** (verified Jan 6, 2026)
+  - PDF export buttons in Professional Dashboard work correctly
+  - Daily/Weekly/Monthly/Yearly PDFs download successfully for linked clients
+  - Security: 403 returned for unlinked clients
+  - Returns 404 with clear message when no data for selected period
+  - Personal account export unchanged
 - ✅ **Professional Client Reports & Exports** (completed Jan 6, 2026)
   - Extended client detail view with full reports (Day/Week/Month/Year tabs)
   - Read-only access to all client data (same as client sees)
