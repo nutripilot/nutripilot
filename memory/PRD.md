@@ -300,6 +300,12 @@ Tracked micronutrients:
   - Access control: `check_professional_status()` checks role first, then plan as fallback
   - No billing changes - this is account role, not subscription plan
   - Existing users default to role="user"
+- ✅ **Professional Signup UX Fix** (completed Jan 6, 2026)
+  - Invite Code field completely hidden (not just disabled) when Professional account selected
+  - Professional accounts skip personal onboarding flow entirely
+  - Route guards in ProfileSetup and OnboardingFlow components redirect professionals to dashboard
+  - Login routing: Professionals always land on Professional Dashboard
+  - No changes to Personal account flow (Invite Code still visible, onboarding still works)
 - ✅ **Professional Dashboard** (completed Jan 6, 2026)
   - New frontend: `ProfessionalDashboard.js` with full client management UI
   - Navigation: "👥 Clients" nav item (visible only to Professional role/plan users)
