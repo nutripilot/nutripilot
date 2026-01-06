@@ -5803,6 +5803,47 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     setShowWaterModal(false);
   };
   
+  // Save water goal
+  const saveWaterGoal = async () => {
+    const inputValue = parseFloat(waterGoalInput) || 0;
+    const isImperial = unitsSystem === 'imperial';
+    
+    // Convert to ml if imperial
+    const valueMl = isImperial ? Math.round(inputValue * 29.5735) : Math.round(inputValue);
+    
+    if (valueMl < 500) {
+      toast.error('Minimum goal is 500 ml (17 fl oz)');
+      return;
+    }
+    if (valueMl > 10000) {
+      toast.error('Maximum goal is 10,000 ml (338 fl oz)');
+      return;
+    }
+    
+    try {
+      const response = await fetch(`${API_URL}/api/water-goal`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ water_goal_ml: valueMl })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setWaterGoalMl(data.water_goal_ml);
+        setWaterGoalIsCustom(data.is_custom);
+        toast.success('Water goal updated');
+      } else {
+        toast.error('Failed to save water goal');
+      }
+    } catch (err) {
+      console.error('Error saving water goal:', err);
+      toast.error('Failed to save water goal');
+    }
+    setShowWaterGoalModal(false);
+  };
+  
   const saveNutritionistNote = async () => {
     setSavingNutritionistNote(true);
     try {
