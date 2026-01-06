@@ -3100,10 +3100,20 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
     estimated_water_from_foods = compute_estimated_food_water_ml(entries)
     total_hydration_ml = water_ml + estimated_water_from_foods
     
+    # Get water goal from user profile
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "profile": 1, "plan": 1})
+    profile = user.get("profile", {}) if user else {}
+    custom_water_goal = profile.get("water_goal_ml")
+    weight_kg = profile.get("weight") or profile.get("weightKg") or 0
+    default_water_goal = calculate_default_water_goal_ml(weight_kg)
+    water_goal_ml = custom_water_goal if custom_water_goal else default_water_goal
+    
     hydration = {
         "logged_water_ml": water_ml,
         "estimated_food_water_ml": estimated_water_from_foods,
-        "total_hydration_ml": total_hydration_ml
+        "total_hydration_ml": total_hydration_ml,
+        "water_goal_ml": water_goal_ml,
+        "water_goal_is_custom": custom_water_goal is not None
     }
     
     return {
