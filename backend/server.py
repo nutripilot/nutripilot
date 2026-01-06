@@ -9035,7 +9035,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     # 6) Hydration Table
     hydration_table_section = build_hydration_table(
         water_ml, estimated_water_from_foods, total_hydration, styles,
-        units_system=units_system
+        units_system=units_system, water_goal_ml=water_goal_ml
     )
     story.append(KeepTogether(hydration_table_section))
     
