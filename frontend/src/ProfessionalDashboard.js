@@ -633,12 +633,15 @@ const ClientDetailView = ({ token, client, onBack }) => {
 function ProfessionalDashboard({ token, user, setCurrentView }) {
   const [viewingClient, setViewingClient] = useState(null);
 
-  if (user?.plan !== 'professional') {
+  // Check role first (professional account), then plan as fallback (legacy/upgraded)
+  const isProfessionalAccount = user?.role === 'professional' || user?.plan === 'professional';
+  
+  if (!isProfessionalAccount) {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <h2 style={{ color: 'var(--text-primary)', marginBottom: '16px' }}>Professional Plan Required</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>The Professional Dashboard is only available for Professional plan subscribers.</p>
-        <button onClick={() => setCurrentView('pricing')} style={{ padding: '12px 24px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500' }}>Upgrade to Professional</button>
+        <h2 style={{ color: 'var(--text-primary)', marginBottom: '16px' }}>Professional Account Required</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>The Professional Dashboard is only available for Professional accounts.</p>
+        <button onClick={() => setCurrentView('dashboard')} style={{ padding: '12px 24px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500' }}>Back to Dashboard</button>
       </div>
     );
   }
