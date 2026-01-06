@@ -488,51 +488,42 @@ const ExportTab = ({ token, clientId, clientName }) => {
     const queryStr = new URLSearchParams(params).toString();
     const requestUrl = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${type}&${queryStr}`;
     
-    // DEBUG LOGGING
-    console.log('[PDF Export] Request:', { period: type, selectedClientId: clientId, requestUrl, params });
+    console.log('[PDF Export] Request:', { period: type, selectedClientId: clientId, requestUrl });
     
     try {
       const response = await fetch(requestUrl, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
-      // DEBUG: Log response details
-      const contentType = response.headers.get('content-type');
-      const contentDisposition = response.headers.get('content-disposition');
       console.log('[PDF Export] Response:', { 
         status: response.status, 
-        contentType, 
-        contentDisposition,
+        contentType: response.headers.get('content-type'),
         ok: response.ok 
       });
       
       if (response.ok) {
         const blob = await response.blob();
-        console.log('[PDF Export] Blob:', { size: blob.size, type: blob.type });
+        console.log('[PDF Export] Blob received:', { size: blob.size, type: blob.type });
         
+        // Create download link (same approach as CSV - more reliable)
         const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `${clientName}_${type}_report.pdf`;
+        document.body.appendChild(a);
+        a.click();
         
-        // Try window.open first, fallback to download link
-        const newWindow = window.open(url, '_blank');
-        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-          // Popup blocked, use download fallback
-          console.log('[PDF Export] Popup blocked, using download fallback');
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${clientName}_${type}_report.pdf`;
-          document.body.appendChild(a);
-          a.click();
+        // Cleanup
+        setTimeout(() => {
           document.body.removeChild(a);
-        }
+          window.URL.revokeObjectURL(url);
+        }, 100);
         
         toast.success('PDF downloaded');
-        
-        // Cleanup URL after delay
-        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       } else {
-        // Try to get error detail
         const text = await response.text();
-        console.log('[PDF Export] Error response (first 200 chars):', text.substring(0, 200));
+        console.log('[PDF Export] Error:', text.substring(0, 200));
         try {
           const err = JSON.parse(text);
           toast.error(err.detail || 'Export failed');
