@@ -495,13 +495,14 @@ const ExportTab = ({ token, clientId, clientName }) => {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
+      const contentType = response.headers.get('content-type') || '';
       console.log('[PDF Export] Response:', { 
         status: response.status, 
-        contentType: response.headers.get('content-type'),
+        contentType,
         ok: response.ok 
       });
       
-      if (response.ok) {
+      if (response.ok && contentType.includes('application/pdf')) {
         const blob = await response.blob();
         console.log('[PDF Export] Blob received:', { size: blob.size, type: blob.type });
         
@@ -522,18 +523,18 @@ const ExportTab = ({ token, clientId, clientName }) => {
         
         toast.success('PDF downloaded');
       } else {
-        const text = await response.text();
-        console.log('[PDF Export] Error:', text.substring(0, 200));
+        // Error response - try to get JSON error detail
         try {
-          const err = JSON.parse(text);
-          toast.error(err.detail || 'Export failed');
+          const errData = await response.json();
+          console.log('[PDF Export] Error:', errData);
+          toast.error(errData.detail || `Export failed: ${response.status}`);
         } catch {
           toast.error(`Export failed: ${response.status}`);
         }
       }
     } catch (err) {
       console.error('[PDF Export] Exception:', err);
-      toast.error('Export error: ' + err.message);
+      toast.error('Export error: ' + (err.message || 'Unknown error'));
     } finally {
       setExporting(false);
     }
