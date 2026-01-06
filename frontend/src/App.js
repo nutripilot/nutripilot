@@ -3151,7 +3151,7 @@ function ProfileSetup({ token, setUser, setCurrentView, user }) {
 }
 
 // ==================== ONBOARDING FLOW ====================
-function OnboardingFlow({ token, setUser, setCurrentView }) {
+function OnboardingFlow({ token, setUser, setCurrentView, user }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [activityError, setActivityError] = useState('');
@@ -3166,6 +3166,18 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
     activityLevel: '',
     calorieTarget: null
   });
+
+  // Guard: Professionals should never see onboarding
+  useEffect(() => {
+    if (user?.role === 'professional') {
+      setCurrentView('professional-dashboard');
+    }
+  }, [user, setCurrentView]);
+
+  // If professional, don't render
+  if (user?.role === 'professional') {
+    return null;
+  }
 
   // Convert height from ft+in to cm
   const ftInToCm = (ft, inches) => {
