@@ -485,25 +485,64 @@ const ExportTab = ({ token, clientId, clientName }) => {
 
   const exportPDF = async (type, params) => {
     setExporting(true);
+    const queryStr = new URLSearchParams(params).toString();
+    const requestUrl = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${type}&${queryStr}`;
+    
+    // DEBUG LOGGING
+    console.log('[PDF Export] Request:', { period: type, selectedClientId: clientId, requestUrl, params });
+    
     try {
-      const queryStr = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${type}&${queryStr}`, {
+      const response = await fetch(requestUrl, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      
+      // DEBUG: Log response details
+      const contentType = response.headers.get('content-type');
+      const contentDisposition = response.headers.get('content-disposition');
+      console.log('[PDF Export] Response:', { 
+        status: response.status, 
+        contentType, 
+        contentDisposition,
+        ok: response.ok 
+      });
+      
       if (response.ok) {
         const blob = await response.blob();
+        console.log('[PDF Export] Blob:', { size: blob.size, type: blob.type });
+        
         const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${clientName}_${type}_report.pdf`;
-        a.click();
+        
+        // Try window.open first, fallback to download link
+        const newWindow = window.open(url, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          // Popup blocked, use download fallback
+          console.log('[PDF Export] Popup blocked, using download fallback');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${clientName}_${type}_report.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+        
         toast.success('PDF downloaded');
+        
+        // Cleanup URL after delay
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       } else {
-        const err = await response.json();
-        toast.error(err.detail || 'Export failed');
+        // Try to get error detail
+        const text = await response.text();
+        console.log('[PDF Export] Error response (first 200 chars):', text.substring(0, 200));
+        try {
+          const err = JSON.parse(text);
+          toast.error(err.detail || 'Export failed');
+        } catch {
+          toast.error(`Export failed: ${response.status}`);
+        }
       }
     } catch (err) {
-      toast.error('Export error');
+      console.error('[PDF Export] Exception:', err);
+      toast.error('Export error: ' + err.message);
     } finally {
       setExporting(false);
     }
