@@ -223,6 +223,9 @@ export function DailyReportView({ token, user, setCurrentView }) {
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState(null);
   
+  // Get units system from user profile
+  const unitsSystem = user?.profile?.units_system || 'metric';
+  
   // Get effective targets from user
   const targetsEnabled = user?.targets_settings?.targets_enabled || false;
   const macroTargets = user?.targets_settings?.macro_targets || {};
