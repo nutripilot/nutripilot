@@ -217,6 +217,14 @@ Tracked micronutrients:
   - Light backgrounds, subtle row separators, soft clinical colors
   - Tables use KeepTogether to prevent page breaks mid-table
   - Presentation-only change - no calculation or logic changes
+- ✅ **Hydration Calculation Consistency Fix** (completed Jan 6, 2026)
+  - Fixed hydration calculation inconsistency between Reports UI and Export PDF
+  - Root cause: Reports API used `daily_water` collection; PDF used `water_entries` collection
+  - Now both use `water_entries` collection as single source of truth
+  - Fixed endpoints: `/api/diary/{date}`, `/api/reports/weekly`, `/api/reports/monthly`, `/api/reports/yearly`
+  - Added hydration section to DailyReportView (was missing)
+  - Yearly report now calculates hydration directly instead of aggregating from monthly snapshots
+  - All hydration values now match exactly: logged water, from foods (estimated), total hydration
 
 ## Known Issues / Tech Debt
 
