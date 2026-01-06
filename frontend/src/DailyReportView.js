@@ -120,6 +120,88 @@ const MicroItem = ({ micro, value }) => {
   );
 };
 
+// Hydration row component
+const HydrationRow = ({ label, value, unit, isEstimated, isTotal }) => (
+  <div style={{
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '10px 0',
+    borderBottom: isTotal ? 'none' : '1px solid #f3f4f6',
+    fontWeight: isTotal ? '600' : '400',
+    backgroundColor: isTotal ? '#f0fdf4' : 'transparent',
+    margin: isTotal ? '8px -12px -8px -12px' : '0',
+    padding: isTotal ? '12px' : '10px 0',
+    borderRadius: isTotal ? '0 0 8px 8px' : '0'
+  }}>
+    <span style={{ 
+      fontSize: '14px', 
+      color: isEstimated ? '#666666' : 'var(--text-secondary)',
+      fontStyle: isEstimated ? 'italic' : 'normal',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px'
+    }}>
+      <span>{isTotal ? '💧' : isEstimated ? '🥗' : '🚰'}</span> {label}
+    </span>
+    <span style={{ 
+      fontSize: '14px', 
+      fontWeight: isTotal ? '600' : '500',
+      color: isTotal ? '#0d9488' : 'var(--text-primary)'
+    }}>
+      {value} {unit}
+    </span>
+  </div>
+);
+
+// Hydration section component
+const HydrationSection = ({ hydration }) => {
+  if (!hydration) return null;
+  
+  const hasData = hydration.logged_water_ml > 0 || hydration.estimated_food_water_ml > 0;
+  
+  if (!hasData) {
+    return (
+      <Card title="💧 Hydration">
+        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
+          No hydration data logged for this day.
+        </div>
+      </Card>
+    );
+  }
+  
+  return (
+    <Card title="💧 Hydration">
+      <HydrationRow 
+        label="Water (logged)" 
+        value={hydration.logged_water_ml} 
+        unit="ml" 
+      />
+      <HydrationRow 
+        label="From foods (estimated)" 
+        value={hydration.estimated_food_water_ml} 
+        unit="ml" 
+        isEstimated 
+      />
+      <HydrationRow 
+        label="Total Hydration" 
+        value={hydration.total_hydration_ml} 
+        unit="ml" 
+        isTotal 
+      />
+      <div style={{ 
+        fontSize: '11px', 
+        color: '#888888', 
+        fontStyle: 'italic', 
+        marginTop: '8px',
+        textAlign: 'right'
+      }}>
+        *Estimated from food water content. Approximations.
+      </div>
+    </Card>
+  );
+};
+
 export function DailyReportView({ token, user, setCurrentView }) {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
