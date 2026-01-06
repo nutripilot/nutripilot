@@ -8620,7 +8620,14 @@ async def generate_daily_pdf(date: str, current_user: dict):
     
     # Generate PDF
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5*inch, bottomMargin=0.5*inch)
+    
+    # Generate report ID and timestamp for footer
+    import uuid
+    report_id = str(uuid.uuid4())[:8].upper()
+    generated_at = datetime.now().strftime('%Y-%m-%d %H:%M')
+    
+    # Increase bottom margin to make room for footer
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5*inch, bottomMargin=0.75*inch)
     styles = getSampleStyleSheet()
     
     # Custom styles
