@@ -3968,7 +3968,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
               style={{
                 display: 'block',
                 width: '100%',
-                padding: '10px16px',
+                padding: '10px 16px',
                 border: 'none',
                 backgroundColor: currentView === 'reports' ? 'var(--bg-secondary)' : 'white',
                 textAlign: 'left',
