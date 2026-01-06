@@ -257,6 +257,20 @@ Tracked micronutrients:
   - Macronutrients (protein, carbs, fat, fiber) remain in grams (clinical standard)
   - Uses existing `UnitConverter` class for consistent conversions
   - Professional-only feature (Pro users get 403)
+- ✅ **Water Goal Feature** (completed Jan 6, 2026)
+  - Added `water_goal_ml` field to user profile (stored in ml)
+  - Default goal calculation: 35 ml per kg body weight (fallback: 2000 ml)
+  - New API endpoints: GET/PUT `/api/water-goal` (Pro/Professional only)
+  - Today view Hydration card updated with:
+    - Goal display (editable)
+    - Progress bar (logged/goal)
+    - Quick adjust buttons: +/-250 ml (metric) or +/-8 oz (imperial)
+  - Daily Report view updated with goal, progress bar
+  - All PDF reports (Daily/Weekly/Monthly/Yearly) updated:
+    - Water Goal row in Hydration table
+    - Progress (logged/goal) percentage with color coding
+  - Unit-aware: metric users see ml/L, imperial users see fl oz
+  - Progress uses ONLY logged water (not estimated from foods)
 
 ## Known Issues / Tech Debt
 
