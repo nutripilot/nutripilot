@@ -9225,7 +9225,7 @@ async def export_pdf(
         water_avg_per_day = round(water_total_logged / water_days) if water_days > 0 else None
         hydration_table_section = build_hydration_table(
             water_total_logged, estimated_water_from_foods, total_hydration, styles,
-            avg_per_day=water_avg_per_day
+            avg_per_day=water_avg_per_day, units_system=units_system
         )
         story.append(KeepTogether(hydration_table_section))
     
