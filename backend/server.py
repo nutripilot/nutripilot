@@ -4227,6 +4227,128 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
     return {"clients": clients, "count": len(clients)}
 
 
+@app.get("/api/professional/clients/{client_id}")
+async def get_client_detail(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Get detailed info for a specific client (Professional only, ownership verified)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership - client must belong to this professional
+    client = await db.users.find_one(
+        {"user_id": client_id},
+        {"_id": 0, "password": 0, "verification_token_hash": 0}
+    )
+    
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    if client.get("professional_user_id") != current_user["user_id"]:
+        logger.warning(f"[PROFESSIONAL] Unauthorized access attempt: {current_user['user_id']} tried to access client {client_id}")
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Get client's profile
+    profile = client.get("profile", {})
+    
+    # Get last 7 days of diary summaries
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    seven_days_ago = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+    
+    diary_entries = await db.diary_entries.find(
+        {"user_id": client_id, "date": {"$gte": seven_days_ago}},
+        {"_id": 0}
+    ).to_list(length=500)
+    
+    # Aggregate by day
+    daily_totals = {}
+    for entry in diary_entries:
+        date = entry.get("date")
+        if date not in daily_totals:
+            daily_totals[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "entries_count": 0}
+        daily_totals[date]["calories"] += entry.get("calories", 0) or 0
+        daily_totals[date]["protein"] += entry.get("protein", 0) or 0
+        daily_totals[date]["carbs"] += entry.get("carbs", 0) or 0
+        daily_totals[date]["fats"] += entry.get("fats", 0) or 0
+        daily_totals[date]["entries_count"] += 1
+    
+    # Get water data
+    water_entries = await db.water_entries.find(
+        {"user_id": client_id, "date": {"$gte": seven_days_ago}},
+        {"_id": 0}
+    ).to_list(length=7)
+    
+    water_by_date = {w["date"]: w.get("amount_ml", 0) for w in water_entries}
+    
+    # Get latest weight
+    latest_weight = await db.weight_entries.find_one(
+        {"user_id": client_id},
+        {"_id": 0},
+        sort=[("date", -1)]
+    )
+    
+    return {
+        "client_id": client_id,
+        "name": client.get("name") or "Unnamed Client",
+        "email": client.get("email"),
+        "created_at": client.get("created_at"),
+        "profile": {
+            "weight": profile.get("weight"),
+            "height": profile.get("height"),
+            "age": profile.get("age"),
+            "gender": profile.get("gender"),
+            "goal": profile.get("goal"),
+            "activity_level": profile.get("activity_level"),
+            "units_system": profile.get("units_system", "metric")
+        },
+        "latest_weight": latest_weight,
+        "daily_totals": daily_totals,
+        "water_by_date": water_by_date,
+        "days_logged_last_7": len(daily_totals)
+    }
+
+
+@app.get("/api/professional/clients/{client_id}/diary/{date}")
+async def get_client_diary(client_id: str, date: str, current_user: dict = Depends(get_current_user)):
+    """Get diary data for a specific client on a specific date (read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Reuse existing diary logic - get entries for that date
+    entries = await db.diary_entries.find(
+        {"user_id": client_id, "date": date},
+        {"_id": 0}
+    ).to_list(length=100)
+    
+    # Calculate totals
+    totals = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0}
+    for entry in entries:
+        totals["calories"] += entry.get("calories", 0) or 0
+        totals["protein"] += entry.get("protein", 0) or 0
+        totals["carbs"] += entry.get("carbs", 0) or 0
+        totals["fats"] += entry.get("fats", 0) or 0
+        totals["fiber"] += entry.get("fiber", 0) or 0
+    
+    # Get water
+    water_entry = await db.water_entries.find_one(
+        {"user_id": client_id, "date": date},
+        {"_id": 0}
+    )
+    water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
+    
+    return {
+        "date": date,
+        "entries": convert_objectid_to_str(entries),
+        "totals": totals,
+        "water_ml": water_ml
+    }
+
+
 # ============== DAILY NOTES ==============
 
 @app.post("/api/daily-notes")
