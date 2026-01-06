@@ -4087,6 +4087,117 @@ async def update_water_goal(data: WaterGoalUpdate, current_user: dict = Depends(
     }
 
 
+# ============== PROFESSIONAL INVITE CODES ==============
+
+def generate_invite_code() -> str:
+    """Generate a unique 8-character invite code."""
+    import random
+    import string
+    chars = string.ascii_lowercase + string.digits
+    return ''.join(random.choices(chars, k=8))
+
+
+@app.post("/api/professional/invite-code")
+async def create_invite_code(current_user: dict = Depends(get_current_user)):
+    """Create a new invite code for a Professional user to share with clients."""
+    # Professional-only check
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required to create invite codes")
+    
+    # Generate unique code
+    max_attempts = 10
+    for _ in range(max_attempts):
+        code = generate_invite_code()
+        existing = await db.professional_invite_codes.find_one({"code": code})
+        if not existing:
+            break
+    else:
+        raise HTTPException(status_code=500, detail="Unable to generate unique code. Please try again.")
+    
+    invite_code_doc = {
+        "code": code,
+        "professional_user_id": current_user["user_id"],
+        "is_active": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.professional_invite_codes.insert_one(invite_code_doc)
+    logger.info(f"[INVITE] Code created: {code} for professional {current_user['user_id']}")
+    
+    return {
+        "code": code,
+        "is_active": True,
+        "created_at": invite_code_doc["created_at"]
+    }
+
+
+@app.get("/api/professional/invite-codes")
+async def get_invite_codes(current_user: dict = Depends(get_current_user)):
+    """Get all invite codes for a Professional user."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    codes = await db.professional_invite_codes.find(
+        {"professional_user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).to_list(length=100)
+    
+    return {"codes": codes}
+
+
+@app.delete("/api/professional/invite-code/{code}")
+async def deactivate_invite_code(code: str, current_user: dict = Depends(get_current_user)):
+    """Deactivate an invite code (Professional only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    normalized_code = code.strip().lower()
+    
+    result = await db.professional_invite_codes.update_one(
+        {"code": normalized_code, "professional_user_id": current_user["user_id"]},
+        {"$set": {"is_active": False}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invite code not found")
+    
+    logger.info(f"[INVITE] Code deactivated: {normalized_code}")
+    return {"message": "Invite code deactivated"}
+
+
+@app.get("/api/professional/clients")
+async def get_linked_clients(current_user: dict = Depends(get_current_user)):
+    """Get list of clients linked to this Professional (no sensitive data)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    links = await db.client_professional_links.find(
+        {"professional_user_id": current_user["user_id"]},
+        {"_id": 0}
+    ).to_list(length=1000)
+    
+    # Get basic client info (name only - no email/password)
+    clients = []
+    for link in links:
+        user = await db.users.find_one(
+            {"user_id": link["client_user_id"]},
+            {"_id": 0, "user_id": 1, "name": 1}
+        )
+        if user:
+            clients.append({
+                "client_user_id": user["user_id"],
+                "name": user.get("name", "Unnamed Client"),
+                "linked_at": link.get("linked_at"),
+                "source": link.get("source", "invite_code")
+            })
+    
+    return {"clients": clients, "count": len(clients)}
+
+
 # ============== DAILY NOTES ==============
 
 @app.post("/api/daily-notes")
