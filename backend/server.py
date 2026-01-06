@@ -9041,6 +9041,8 @@ async def export_pdf(
     
     # Fetch user for professional header
     user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user_profile = user.get("profile", {}) if user else {}
+    units_system = user_profile.get("units_system", "metric")  # Get user's unit preference
     
     # Determine date range for header
     if type == "weekly":
