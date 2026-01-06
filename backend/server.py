@@ -6548,6 +6548,7 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "user_id": user.get("user_id"),
         "email": user.get("email"),
         "name": user.get("name"),
+        "role": user.get("role", "user"),  # "user" or "professional"
         "isPro": plan in ("pro", "professional"),
         "plan": plan,  # "free", "pro", or "professional"
         "subscription_status": user.get("subscription_status", "free"),
