@@ -8570,11 +8570,12 @@ def build_micronutrients_table(micro_data, dv_references, styles, days_note=None
     return result
 
 
-def build_hydration_table(water_logged, water_from_foods, total_hydration, styles, avg_per_day=None, units_system="metric"):
+def build_hydration_table(water_logged, water_from_foods, total_hydration, styles, avg_per_day=None, units_system="metric", water_goal_ml=None):
     """
     Build a professional Hydration table for PDF reports.
     Returns a list of flowables (section title + table + disclaimer).
     units_system: "metric" or "imperial" to format water in ml or fl oz.
+    water_goal_ml: User's water goal in ml (for progress calculation).
     """
     from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
     from reportlab.lib import colors
@@ -8624,6 +8625,15 @@ def build_hydration_table(water_logged, water_from_foods, total_hydration, style
         fontName='Helvetica-Bold'
     )
     
+    # Goal/Progress row style
+    goal_style = ParagraphStyle(
+        'GoalCell',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#0369a1'),
+        fontName='Helvetica-Bold'
+    )
+    
     disclaimer_style = ParagraphStyle(
         'HydrationDisclaimer',
         parent=styles['Normal'],
@@ -8647,13 +8657,39 @@ def build_hydration_table(water_logged, water_from_foods, total_hydration, style
     
     table_data = [
         [Paragraph("Source", header_cell_style), Paragraph("Amount", header_cell_style), Paragraph("Unit", header_cell_style)],
+    ]
+    
+    # Add water goal row if available
+    if water_goal_ml and water_goal_ml > 0:
+        goal_fmt = UnitConverter.format_liquid(water_goal_ml, units_system)
+        table_data.append([Paragraph("Water Goal", goal_style), Paragraph(str(goal_fmt["value"]), goal_style), Paragraph(goal_fmt["unit"], goal_style)])
+    
+    table_data.extend([
         [Paragraph("Water (logged)", cell_style), Paragraph(water_logged_display, cell_style), Paragraph(logged_fmt["unit"], cell_style)],
         [Paragraph("From foods (estimated)", estimated_style), Paragraph(str(foods_fmt["value"]), estimated_style), Paragraph(foods_fmt["unit"], estimated_style)],
         [Paragraph("Total Hydration", total_style), Paragraph(str(total_fmt["value"]), total_style), Paragraph(total_fmt["unit"], total_style)],
-    ]
+    ])
+    
+    # Add progress row if goal is set
+    if water_goal_ml and water_goal_ml > 0:
+        progress_pct = round((water_logged / water_goal_ml) * 100) if water_logged else 0
+        progress_text = f"{progress_pct}%"
+        progress_color = '#22c55e' if progress_pct >= 100 else ('#f59e0b' if progress_pct >= 50 else '#ef4444')
+        progress_style = ParagraphStyle(
+            'ProgressCell',
+            parent=styles['Normal'],
+            fontSize=10,
+            textColor=colors.HexColor(progress_color),
+            fontName='Helvetica-Bold'
+        )
+        table_data.append([Paragraph("Progress (logged/goal)", cell_style), Paragraph(progress_text, progress_style), Paragraph("", cell_style)])
     
     # Create table
     hydration_table = Table(table_data, colWidths=[2.5*inch, 2*inch, 0.8*inch])
+    
+    # Calculate total row index dynamically
+    total_row_idx = len(table_data) - 2 if water_goal_ml else len(table_data) - 1
+    
     hydration_table.setStyle(TableStyle([
         # Header row
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f8faf8')),
@@ -8672,8 +8708,8 @@ def build_hydration_table(water_logged, water_from_foods, total_hydration, style
         # Row separators
         ('LINEBELOW', (0, 0), (-1, -2), 0.5, colors.HexColor('#e5e7eb')),
         # Total row emphasis
-        ('LINEABOVE', (0, -1), (-1, -1), 1, colors.HexColor('#d1d5db')),
-        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f0fdf4')),
+        ('LINEABOVE', (0, total_row_idx), (-1, total_row_idx), 1, colors.HexColor('#d1d5db')),
+        ('BACKGROUND', (0, total_row_idx), (-1, total_row_idx), colors.HexColor('#f0fdf4')),
         # Outer border
         ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#d1d5db')),
     ]))
