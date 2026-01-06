@@ -9978,16 +9978,47 @@ async def export_pdf(
     month: str = None,
     year: int = None,
     date: str = None,
+    clientId: str = None,  # Optional: for professionals exporting client data
     current_user: dict = Depends(get_current_user)
 ):
     """
     Export report snapshot as PDF. Professional-only feature.
     Types: daily, weekly, monthly, yearly
+    For professionals: pass clientId to export a linked client's data.
     """
+    # DEBUG LOGGING
+    print(f"[PDF Export] Request: userId={current_user['user_id']}, type={type}, clientId={clientId}")
+    
     # Professional-only check
     is_professional = await check_professional_status(current_user["user_id"])
+    is_professional_role = current_user.get("role") == "professional"
+    print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
+    
     if not is_professional:
         raise HTTPException(status_code=403, detail="Upgrade to Professional")
+    
+    # Determine target user for PDF generation
+    target_user_id = current_user["user_id"]
+    target_user = current_user
+    
+    # If professional role and clientId provided, verify ownership and use client's data
+    if is_professional_role and clientId:
+        print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
+        try:
+            client = await verify_client_ownership(current_user["user_id"], clientId)
+            target_user_id = clientId
+            target_user = {
+                "user_id": clientId,
+                "email": client.get("email"),
+                "name": client.get("name")
+            }
+            print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
+        except HTTPException as e:
+            print(f"[PDF Export] Ownership DENIED: {e.detail}")
+            raise
+    elif is_professional_role and not clientId:
+        # Professional role users don't have personal data, require clientId
+        raise HTTPException(status_code=400, detail="clientId required for professional accounts")
     
     # Validate type and get snapshot
     valid_types = ["daily", "weekly", "monthly", "yearly"]
@@ -9996,7 +10027,8 @@ async def export_pdf(
     
     # Handle daily PDF export separately
     if type == "daily":
-        return await generate_daily_pdf(date, current_user)
+        print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
+        return await generate_daily_pdf(date, target_user)
     
     snapshot = None
     period_label = ""
@@ -10006,7 +10038,7 @@ async def export_pdf(
         if not weekStart:
             raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
         snapshot = await db.weekly_report_snapshots.find_one({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "week_start": weekStart
         }, {"_id": 0})
         period_label = f"Week of {weekStart}"
@@ -10016,7 +10048,7 @@ async def export_pdf(
         if not month:
             raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
         snapshot = await db.monthly_report_snapshots.find_one({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "month": month
         }, {"_id": 0})
         period_label = f"Monthly Report: {month}"
@@ -10026,7 +10058,7 @@ async def export_pdf(
         if not year:
             raise HTTPException(status_code=400, detail="year parameter required for yearly export")
         snapshot = await db.yearly_report_snapshots.find_one({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "year": year
         }, {"_id": 0})
         period_label = f"Yearly Report: {year}"
@@ -10034,6 +10066,8 @@ async def export_pdf(
     
     if not snapshot:
         raise HTTPException(status_code=404, detail="Report not generated yet. Please generate the report first.")
+    
+    print(f"[PDF Export] Snapshot found, generating PDF...")
     
     # Generate PDF
     buffer = io.BytesIO()
