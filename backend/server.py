@@ -4839,6 +4839,8 @@ async def export_client_pdf(
     filename = ""
     client_name = client.get("name", "Client").replace(" ", "_")
     
+    print(f"[PDF Export] Generating {type} PDF for client {client_name}")
+    
     if type == "weekly":
         if not weekStart:
             raise HTTPException(status_code=400, detail="weekStart parameter required")
@@ -4870,7 +4872,10 @@ async def export_client_pdf(
         filename = f"{client_name}_yearly_{year}.pdf"
     
     if not snapshot:
+        print(f"[PDF Export] No snapshot found for {type} report")
         raise HTTPException(status_code=404, detail=f"No {type} report data found for the specified period")
+    
+    print(f"[PDF Export] Snapshot found, generating PDF...")
     
     # Generate PDF using existing logic (simplified version for client reports)
     from reportlab.lib.pagesizes import letter
@@ -4895,12 +4900,18 @@ async def export_client_pdf(
         story.append(Paragraph(f"Days Logged: {snapshot.get('days_logged', 0)}", styles['Normal']))
     
     doc.build(story)
+    pdf_bytes = buffer.getvalue()
     buffer.seek(0)
+    
+    print(f"[PDF Export] PDF generated successfully, size={len(pdf_bytes)} bytes")
     
     return StreamingResponse(
         buffer,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={
+            "Content-Disposition": f"inline; filename=\"{filename}\"",
+            "Content-Type": "application/pdf"
+        }
     )
 
 
