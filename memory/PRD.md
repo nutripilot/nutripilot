@@ -231,6 +231,12 @@ Tracked micronutrients:
   - Footer appears on every page of multi-page PDFs
   - Subtle gray text with separator line, professional styling
   - Increased bottom margin to prevent content/footer overlap
+- ✅ **Water Logging for Pro Plan** (completed Jan 6, 2026)
+  - Enabled Water Intake logging for Pro users (was Professional-only)
+  - Pro users can now add/edit water intake in Today view
+  - Hydration calculations (logged + food-estimated) work identically for Pro and Professional
+  - Export restrictions unchanged: Pro cannot export PDF/CSV, Professional can
+  - Changed gating from `isProfessional` to `isPro` in `saveWater()` function and Water Intake card
 
 ## Known Issues / Tech Debt
 
