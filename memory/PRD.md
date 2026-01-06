@@ -336,6 +336,13 @@ Tracked micronutrients:
     - GET `/api/professional/clients/{id}` - Client detail with 7-day summary
     - GET `/api/professional/clients/{id}/diary/{date}` - Client diary for date
   - Security: All endpoints enforce Professional plan + ownership verification
+- ✅ **Professional PDF Export Unified** (fixed Jan 6, 2026)
+  - Unified `/api/export/pdf` endpoint now supports optional `clientId` parameter
+  - Professional role: requires `clientId`, verifies ownership, generates PDF for client
+  - Personal accounts: uses own data (unchanged behavior)
+  - Frontend uses exact same download flow as Personal (fetch→blob→createObjectURL→click)
+  - Security: 403 for unauthorized clientId with clear message
+  - Logging: request URL, status, content-type, response size, user role, clientId
 - ✅ **Professional PDF Export Fixed** (fixed Jan 6, 2026)
   - Added detailed logging to frontend (request/response/blob) and backend (requester/client/ownership)
   - Fixed error handling in frontend to avoid "body stream already read" exception
