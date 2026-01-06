@@ -2447,7 +2447,8 @@ function RegisterView({ setToken, setCurrentView }) {
             )}
           </div>
 
-          {/* Invite Code - Optional */}
+          {/* Invite Code - Optional, only for Personal accounts */}
+          {accountType === 'personal' && (
           <div className="form-group">
             <label>
               Invite Code{' '}
