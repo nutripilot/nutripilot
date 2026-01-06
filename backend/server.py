@@ -8864,6 +8864,12 @@ async def generate_daily_pdf(date: str, current_user: dict):
     )
     water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
     
+    # Get water goal for user
+    custom_water_goal = profile.get("water_goal_ml")
+    weight_kg_for_goal = profile.get("weight") or profile.get("weightKg") or 0
+    default_water_goal = calculate_default_water_goal_ml(weight_kg_for_goal)
+    water_goal_ml = custom_water_goal if custom_water_goal else default_water_goal
+    
     if height_cm:
         latest_weight = await db.weight_entries.find_one(
             {"user_id": current_user["user_id"]},
