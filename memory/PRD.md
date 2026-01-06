@@ -280,6 +280,42 @@ Tracked micronutrients:
   - Empty code: signup works normally (no link created)
   - Privacy: Professional does NOT get access to client email/password
   - Additional endpoints: GET `/api/professional/invite-codes`, DELETE `/api/professional/invite-code/{code}`, GET `/api/professional/clients`
+- ✅ **Professional Dashboard** (completed Jan 6, 2026)
+  - New frontend: `ProfessionalDashboard.js` with full client management UI
+  - Navigation: "👥 Clients" nav item (visible only to Professional users)
+  - Invite Codes Section:
+    - Create new codes (uppercase, 8 chars, no ambiguous chars)
+    - List all codes with status (Active/Disabled)
+    - Copy to clipboard, Disable functionality
+  - Clients Section:
+    - List all linked clients with name, email, activity stats
+    - Click to view read-only client detail
+  - Client Detail View (read-only):
+    - Profile summary (weight, height, goal)
+    - Last 7 days nutrition totals table
+    - Daily diary viewer with date picker
+    - Water intake tracking
+  - New API endpoints:
+    - POST `/api/professional/invite-codes` - Create code
+    - GET `/api/professional/invite-codes` - List codes (most recent first)
+    - POST `/api/professional/invite-codes/{code}/disable` - Disable code
+    - GET `/api/professional/clients` - List linked clients with stats
+    - GET `/api/professional/clients/{id}` - Client detail with 7-day summary
+    - GET `/api/professional/clients/{id}/diary/{date}` - Client diary for date
+  - Security: All endpoints enforce Professional plan + ownership verification
+
+## How to Use Invite Codes
+
+**For Professionals:**
+1. Go to "👥 Clients" in the navigation
+2. Click "+ Create New Code" to generate a new invite code
+3. Share the code with your clients
+4. View linked clients and their nutrition data in the dashboard
+
+**For Clients:**
+1. During signup, enter the invite code in the "Invite Code (optional)" field
+2. Once registered, your account is linked to the professional
+3. Continue using the app normally - the professional can view your data
 
 ## Known Issues / Tech Debt
 
