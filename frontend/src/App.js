@@ -2471,6 +2471,7 @@ function RegisterView({ setToken, setCurrentView }) {
               If your nutritionist gave you a code, enter it here.
             </p>
           </div>
+          )}
 
           {/* Terms & Privacy Checkbox */}
           <div style={{ 
