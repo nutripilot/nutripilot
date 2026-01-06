@@ -237,6 +237,15 @@ Tracked micronutrients:
   - Hydration calculations (logged + food-estimated) work identically for Pro and Professional
   - Export restrictions unchanged: Pro cannot export PDF/CSV, Professional can
   - Changed gating from `isProfessional` to `isPro` in `saveWater()` function and Water Intake card
+- ✅ **Unit Consistency (Metric/Imperial)** (completed Jan 6, 2026)
+  - Full metric/imperial unit support across entire app and exports
+  - Added `UnitConverter` class in backend for consistent conversions
+  - Updated frontend `UnitConversions` with liquid formatting helpers
+  - PDF exports now use user's unit preference (ml/L vs fl oz)
+  - Summary Box in PDFs shows hydration in user's preferred units
+  - Hydration tables in PDFs show proper unit labels
+  - Report views (Day/Week/Month/Year) already had unit-aware formatting
+  - Micronutrients stay mg/mcg, calories stay kcal (no conversion needed)
 
 ## Known Issues / Tech Debt
 
