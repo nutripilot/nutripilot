@@ -485,8 +485,14 @@ const ExportTab = ({ token, clientId, clientName }) => {
 
   const exportPDF = async (type, params) => {
     setExporting(true);
-    const queryStr = new URLSearchParams(params).toString();
-    const requestUrl = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${type}&${queryStr}`;
+    
+    // Use the SAME endpoint as Personal export, but add clientId for professional scoping
+    const queryParams = new URLSearchParams({
+      type: type,
+      clientId: clientId,  // Professional scoping
+      ...params
+    });
+    const requestUrl = `${API_URL}/api/export/pdf?${queryParams.toString()}`;
     
     console.log('[PDF Export] Request:', { period: type, selectedClientId: clientId, requestUrl });
     
@@ -506,24 +512,20 @@ const ExportTab = ({ token, clientId, clientName }) => {
         const blob = await response.blob();
         console.log('[PDF Export] Blob received:', { size: blob.size, type: blob.type });
         
-        // Create download link (same approach as CSV - more reliable)
-        const url = window.URL.createObjectURL(blob);
+        // Use exact same download approach as Personal export
+        const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
+        a.href = downloadUrl;
         a.download = `${clientName}_${type}_report.pdf`;
         document.body.appendChild(a);
         a.click();
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(a);
         
-        // Cleanup
-        setTimeout(() => {
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-        }, 100);
-        
-        toast.success('PDF downloaded');
+        toast.success('PDF downloaded successfully!');
+      } else if (response.status === 404) {
+        toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet');
       } else {
-        // Error response - try to get JSON error detail
         try {
           const errData = await response.json();
           console.log('[PDF Export] Error:', errData);
