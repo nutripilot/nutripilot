@@ -6699,7 +6699,13 @@ async def get_user_plan(user_id: str) -> str:
     return "pro" if user.get("isPro", False) else "free"
 
 async def check_professional_status(user_id: str) -> bool:
-    """Check if user has Professional subscription (export access)"""
+    """Check if user has Professional role or subscription"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1})
+    if not user:
+        return False
+    # Check role first (new professional accounts), then plan (legacy/upgraded)
+    if user.get("role") == "professional":
+        return True
     plan = await get_user_plan(user_id)
     return plan == "professional"
 
