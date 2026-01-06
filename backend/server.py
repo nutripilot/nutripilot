@@ -9222,6 +9222,12 @@ async def export_pdf(
     user_profile = user.get("profile", {}) if user else {}
     units_system = user_profile.get("units_system", "metric")  # Get user's unit preference
     
+    # Get water goal for user
+    custom_water_goal = user_profile.get("water_goal_ml")
+    weight_kg_for_goal = user_profile.get("weight") or user_profile.get("weightKg") or 0
+    default_water_goal = calculate_default_water_goal_ml(weight_kg_for_goal)
+    water_goal_ml = custom_water_goal if custom_water_goal else default_water_goal
+    
     # Determine date range for header
     if type == "weekly":
         week_end_date = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%b %d")
