@@ -1198,10 +1198,12 @@ async def register(user_data: UserRegister, request: Request):
         
         # Validate invite code BEFORE creating user (if provided)
         professional_user_id = None
+        invite_code_doc = None
         if user_data.invite_code:
             normalized_code = user_data.invite_code.strip().lower()
             logger.info(f"[REGISTER] Validating invite code: {normalized_code}")
             
+            # Find the code
             invite_code_doc = await db.professional_invite_codes.find_one({
                 "code": normalized_code,
                 "is_active": True
@@ -1211,8 +1213,13 @@ async def register(user_data: UserRegister, request: Request):
                 logger.warning(f"[REGISTER] Invalid invite code: {normalized_code}")
                 raise HTTPException(status_code=400, detail="Invalid invite code. Please check and try again.")
             
+            # Check if code is already used (single-use enforcement)
+            if invite_code_doc.get("used_at") or invite_code_doc.get("used_by_user_id"):
+                logger.warning(f"[REGISTER] Invite code already used: {normalized_code}")
+                raise HTTPException(status_code=400, detail="Invite code already used.")
+            
             professional_user_id = invite_code_doc.get("professional_user_id")
-            logger.info(f"[REGISTER] Valid invite code found, professional_user_id: {professional_user_id}")
+            logger.info(f"[REGISTER] Valid unused invite code found, professional_user_id: {professional_user_id}")
         
         # Check if user exists
         existing_user = await db.users.find_one({"email": user_data.email})
