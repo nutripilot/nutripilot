@@ -5685,6 +5685,11 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         setNutritionistNoteText(data.nutritionist_note?.note_text || '');
         // Load water intake from diary response
         setWaterMl(data.water_ml || 0);
+        // Load water goal from hydration data
+        if (data.hydration) {
+          setWaterGoalMl(data.hydration.water_goal_ml || 2000);
+          setWaterGoalIsCustom(data.hydration.water_goal_is_custom || false);
+        }
       }
       
       // Load daily note for this date
