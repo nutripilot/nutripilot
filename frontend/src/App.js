@@ -8255,6 +8255,103 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         );
       })()}
 
+      {/* Water Goal Edit Modal */}
+      {showWaterGoalModal && (() => {
+        const isImperial = unitsSystem === 'imperial';
+        const unitLabel = isImperial ? 'fl oz' : 'ml';
+        const minValue = isImperial ? 17 : 500; // 500 ml
+        const maxValue = isImperial ? 338 : 10000; // 10L
+        const stepValue = isImperial ? 1 : 100;
+        const placeholder = isImperial ? 'e.g., 95' : 'e.g., 2800';
+        
+        const inputValue = parseFloat(waterGoalInput) || 0;
+        const inputMl = isImperial ? inputValue * 29.5735 : inputValue;
+        
+        return (
+        <div className="modal-overlay" onClick={() => setShowWaterGoalModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '320px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="heading-3">💧 Set Water Goal</h2>
+              <button className="modal-close" onClick={() => setShowWaterGoalModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                Set your daily water goal (in {unitLabel}). Default is 35 ml per kg body weight.
+              </p>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="number"
+                  data-testid="water-goal-input"
+                  value={waterGoalInput}
+                  onChange={(e) => setWaterGoalInput(e.target.value)}
+                  min={minValue}
+                  max={maxValue}
+                  step={stepValue}
+                  placeholder={placeholder}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    paddingRight: '50px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '16px'
+                  }}
+                  autoFocus
+                />
+                <span style={{ 
+                  position: 'absolute', 
+                  right: '12px', 
+                  top: '50%', 
+                  transform: 'translateY(-50%)',
+                  color: 'var(--text-muted)',
+                  fontSize: '14px'
+                }}>
+                  {unitLabel}
+                </span>
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
+                {inputValue > 0 && (
+                  isImperial 
+                    ? `= ${(inputMl / 1000).toFixed(2)} L (${Math.round(inputMl)} ml)`
+                    : inputMl >= 1000 ? `= ${(inputMl / 1000).toFixed(2)} L` : ''
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                <button
+                  onClick={() => setShowWaterGoalModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#f3f4f6',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  data-testid="save-water-goal-btn"
+                  onClick={saveWaterGoal}
+                  style={{
+                    flex: 1,
+                    padding: '10px',
+                    background: '#0ea5e9',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
+
       {/* Professional Note Edit Modal */}
       {showNutritionistNoteModal && (
         <div className="modal-overlay" onClick={() => setShowNutritionistNoteModal(false)}>
