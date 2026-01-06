@@ -8447,6 +8447,53 @@ def build_hydration_table(water_logged, water_from_foods, total_hydration, style
     ]
 
 
+def create_pdf_footer_callback(report_id: str, generated_at: str):
+    """
+    Create a callback function that draws the footer on every page.
+    Footer: Left="NutriPilot", Center="Report ID: {report_id}", Right="Generated: {generated_at} | Version: v1.0"
+    """
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.colors import HexColor
+    
+    def draw_footer(canvas, doc):
+        canvas.saveState()
+        
+        # Footer styling
+        footer_color = HexColor('#9ca3af')  # Subtle gray
+        footer_font = 'Helvetica'
+        footer_size = 8
+        
+        # Page dimensions
+        page_width, page_height = letter
+        footer_y = 0.35 * inch  # Position from bottom
+        
+        # Draw separator line
+        canvas.setStrokeColor(HexColor('#e5e7eb'))
+        canvas.setLineWidth(0.5)
+        canvas.line(0.5*inch, 0.5*inch, page_width - 0.5*inch, 0.5*inch)
+        
+        # Set footer text properties
+        canvas.setFillColor(footer_color)
+        canvas.setFont(footer_font, footer_size)
+        
+        # Left: "NutriPilot"
+        canvas.drawString(0.5*inch, footer_y, "NutriPilot")
+        
+        # Center: "Report ID: {report_id}"
+        center_text = f"Report ID: {report_id}"
+        text_width = canvas.stringWidth(center_text, footer_font, footer_size)
+        canvas.drawString((page_width - text_width) / 2, footer_y, center_text)
+        
+        # Right: "Generated: {generated_at} | Version: v1.0"
+        right_text = f"Generated: {generated_at} | Version: v1.0"
+        text_width = canvas.stringWidth(right_text, footer_font, footer_size)
+        canvas.drawString(page_width - 0.5*inch - text_width, footer_y, right_text)
+        
+        canvas.restoreState()
+    
+    return draw_footer
+
+
 # Daily PDF Generation Helper
 async def generate_daily_pdf(date: str, current_user: dict):
     """Generate a 1-page daily PDF report using same data as Today view"""
