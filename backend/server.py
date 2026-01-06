@@ -3993,6 +3993,59 @@ async def get_water_range(start_date: str, end_date: str, current_user: dict = D
     }
 
 
+def calculate_default_water_goal_ml(weight_kg: float) -> int:
+    """Calculate default water goal: 35ml per kg body weight, fallback 2000ml"""
+    if weight_kg and weight_kg > 0:
+        return round(35 * weight_kg)
+    return 2000
+
+
+@app.get("/api/water-goal")
+async def get_water_goal(current_user: dict = Depends(get_current_user)):
+    """Get user's water goal (Pro/Professional only)"""
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
+    profile = user.get("profile", {}) if user else {}
+    
+    custom_goal_ml = profile.get("water_goal_ml")
+    weight_kg = profile.get("weight") or profile.get("weightKg") or 0
+    default_goal_ml = calculate_default_water_goal_ml(weight_kg)
+    
+    return {
+        "water_goal_ml": custom_goal_ml if custom_goal_ml else default_goal_ml,
+        "is_custom": custom_goal_ml is not None,
+        "default_goal_ml": default_goal_ml
+    }
+
+
+@app.put("/api/water-goal")
+async def update_water_goal(data: WaterGoalUpdate, current_user: dict = Depends(get_current_user)):
+    """Update user's water goal (Pro/Professional only). Set to null to use default."""
+    plan = await get_user_plan(current_user["user_id"])
+    if plan == "free":
+        raise HTTPException(status_code=403, detail="upgrade_required")
+    
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"profile.water_goal_ml": data.water_goal_ml}}
+    )
+    
+    # Return updated goal
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
+    profile = user.get("profile", {}) if user else {}
+    weight_kg = profile.get("weight") or profile.get("weightKg") or 0
+    default_goal_ml = calculate_default_water_goal_ml(weight_kg)
+    
+    return {
+        "message": "Water goal updated",
+        "water_goal_ml": data.water_goal_ml if data.water_goal_ml else default_goal_ml,
+        "is_custom": data.water_goal_ml is not None
+    }
+
+
 # ============== DAILY NOTES ==============
 
 @app.post("/api/daily-notes")
