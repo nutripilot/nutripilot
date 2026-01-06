@@ -8829,7 +8829,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
         Paragraph("Summary", section_style),
         Paragraph(f"Calories: {round(totals['calories'])} cal", summary_box_style),
         Paragraph(f"Protein: {round(totals['protein'], 1)}g", summary_box_style),
-        Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+        Paragraph(f"Total Hydration: {UnitConverter.display_liquid(total_hydration, units_system)}", summary_box_style),
     ]
     story.append(KeepTogether(summary_section))
     
