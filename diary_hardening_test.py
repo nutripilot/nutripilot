@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 
 # Configuration
-BASE_URL = "https://unit-consistency.preview.emergentagent.com/api"
+BASE_URL = "https://wellness-hub-397.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "test@test.com"
 TEST_USER_PASSWORD = "password"
 

@@ -1,97 +1,75 @@
 <analysis>**original_problem_statement:**
-The user's goal for this session was to introduce a series of professional enhancements to the application's reporting capabilities, primarily focusing on PDF exports and feature gating for different subscription plans. The tasks were:
-1.  **PDF Summary Box & Layout:** Add a Summary Box to all PDF reports and enforce a consistent section order.
-2.  **PDF Professional Header:** Add a branded header to all PDFs, visible only to Professional plan users, displaying client and professional details.
-3.  **PDF Data Tables:** Convert the Macros, Micronutrients, and Hydration sections within all PDFs into professionally styled tables.
-4.  **UI Label Cleanup:** Rename the main navigation report links for better clarity (e.g., Daily to Day).
-5.  **Hydration Calculation Fix:** Resolve a data inconsistency where the UI and PDF exports showed different hydration totals for the same period.
-6.  **Feature Gating (Pro Plan):** Enable the Hydration data view and the ability to log water intake for Pro tier users, which were previously Professional only features.
-7.  **Unit Consistency (Metric/Imperial):** Ensure all data displayed across the UI (Today view, Reports) and in PDF exports respects the user's preferred unit system (g/ml vs oz/fl oz).
-8.  **CSV Export Unit Consistency:** Extend the unit consistency to all CSV exports.
+The user initially requested to make CSV exports consistent with the user's selected unit system. Following that, the user requested a series of new features to build out a Professional user experience:
+1.  **Water Goal Feature:** Implement a daily water goal with default calculations based on body weight, user-editable values, progress tracking, and display in the UI and PDF reports.
+2.  **Invite Code V1:** Add an optional Invite Code field to the signup form to link a new client account to a professional's account.
+3.  **Professional Dashboard:** Create a dashboard for Professional plan users to generate/manage invite codes and view a list of their linked clients.
+4.  **Client Reports & Exports:** Extend the professional dashboard to allow viewing full, read-only reports (Day, Week, Month, Year) and triggering exports (PDF, CSV) for their linked clients.
+5.  **Single-Use Invite Codes:** Ensure each invite code can only be used once, showing a code already used error on subsequent attempts.
+6.  **Separate Professional Signup:** Create a distinct signup flow for Professional accounts, selected via a toggle on the signup page, which assigns a professional role to the user.
+7.  **Fix Professional Signup UX:** Streamline the professional signup by hiding the (irrelevant) Invite Code field and skipping the personal onboarding flow (height, weight, etc.), directing them straight to their dashboard.
 
 **PRODUCT REQUIREMENTS:**
--   All UI and export changes must respect the user's  preference (metric vs. us).
--   Feature gating must be strict: Pro users get to view more data and log water but cannot access professional features like PDF/CSV exports.
--   Internal data storage and calculations should remain in base metric units (grams, ml); conversions are for display/export only.
--   All presentation-layer changes (PDFs, UI) must maintain a clean, professional, and clinical aesthetic.
+- All professional features must be strictly gated and accessible only to users with the professional role.
+- All client data views for professionals must be strictly read-only.
+- The distinction between account types (personal vs. professional) is based on a  field, separate from the  field used for billing.
+- All changes must not introduce regressions for existing personal (Free/Pro) users.
+- New features should reuse existing components and logic where possible to avoid code duplication.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application's reporting features are now highly advanced. All PDF reports (Daily, Weekly, Monthly, Yearly) are generated with a consistent and professional layout that includes a dynamic professional header, a summary box, data presented in tables, and a fixed footer on every page.
+The application now has a comprehensive feature set for Professional users, built from the ground up in this session. This includes a distinct signup flow that assigns a  (personal or professional) to new users. Professionals are routed to a dedicated dashboard where they can manage single-use invite codes and view a list of clients who have signed up using those codes.
 
-Feature gating has been refined. Both Pro and Professional users can now view detailed hydration data and log their water intake. Exporting remains an exclusive feature for Professional users.
+From the dashboard, a professional can access a full, read-only view of any linked client's data, including all historical reports (Day, Week, Month, Year) and trigger PDF/CSV exports on the client's behalf. All access is controlled by the user's .
 
-Crucially, the entire frontend and all PDF exports now fully respect the user's unit system preference, seamlessly converting between metric (g, ml, L, kg) and imperial (oz, fl oz, lbs) units for display. The backend contains a  class for these transformations.
-
-The agent was in the process of applying this same unit consistency logic to the CSV export functionality.
+Additionally, a Water Goal feature has been implemented for all personal users, allowing them to track water intake against a calculated or custom goal, with progress visible in the UI and on PDF reports.
 
 **Last working item**:
--   **Last item agent was working:** Making the CSV exports fully consistent with the user's selected unit system (Metric vs. Imperial). The goal is to ensure that a US-based user's CSV export contains columns and values in , , and , while a metric user's export contains , , and . Macronutrient values (protein, carbs, etc.) are to remain in grams for both systems as per clinical standards.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** backend testing agent. The agent should be instructed to:
-    1.  Set a test user's  to 'us' (imperial).
-    2.  Call the  endpoint for , , and .
-    3.  Verify the downloaded CSV files have the correct column headers (e.g., , ) and converted values.
-    4.  Switch the user's  to 'metric'.
-    5.  Repeat the export and verification process, checking for metric headers (e.g., , ).
+-   **Last item agent was working:** Fixing the professional signup user experience. The goal was to conditionally hide the Invite Code input field from the signup form when the Professional account type is selected and to ensure these users bypass the personal onboarding questionnaire, landing directly on their dashboard after login.
+-   **Status:** USER VERIFICATION PENDING
+-   **Agent Testing Done:** Y
+-   **Which testing method agent to use?** manual testing by screenshot tool
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1:** Complete CSV export unit consistency (P0)
--   **Issue 2:** Inefficient Consistency Summary calculation on the Daily view (P1)
--   **Issue 3:** Recurring CSS hot reload/caching problem (P2)
+-   **Issue 1:** Inefficient Consistency Summary calculation on the Daily view (P1)
+-   **Issue 2:** Recurring CSS hot reload/caching problem (P2)
 
 **Issues Detail:**
 -   **Issue 1:**
-    -   **Description:** The CSV export functionality does not yet respect the user's  preference, leading to mixed or incorrect units (e.g., showing 'grams' for a US user).
-    -   **Attempted fixes:** None. The agent has only analyzed the existing code in .
-    -   **Next debug checklist:**
-        1.  Resume work in the  function in .
-        2.  Fetch the user's  from their profile at the start of the function.
-        3.  Conditionally define the  (CSV headers) based on the user's unit system (e.g.,  vs. ).
-        4.  Inside the loops that generate CSV rows, use the existing backend  class to convert values for  (serving amount),  (weight), and  (hydration) before writing them.
-        5.  Ensure macronutrient columns (protein, carbs, etc.) remain in grams regardless of the unit system.
-    -   **Why fix this issue and what will be achieved with the fix?** To complete the unit consistency feature, ensuring all user-facing data, including exports, is presented in their preferred format.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on other issue:** None
-
--   **Issue 2:**
-    -   **Description:** The Consistency Summary on the Daily view makes 7 separate API calls, causing slow load times.
+    -   **Description:** The Consistency Summary component on the Daily view makes 7 separate API calls upon loading, resulting in slow performance and a poor user experience.
     -   **Attempted fixes:** None.
-    -   **Next debug checklist:** Refactor  in  to call a new, single backend endpoint (e.g., ) that aggregates the data on the server.
+    -   **Next debug checklist:**
+        1.  Create a new, single backend endpoint (e.g., ) that aggregates all the necessary data on the server side.
+        2.  Refactor the  function in  to make a single call to this new endpoint.
+        3.  Update the frontend component to parse the aggregated response.
+    -   **Why fix this issue and what will be achieved with the fix?** This will significantly improve the load time and performance of the main Today view.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** Both
     -   **Blocked on other issue:** None
 
--   **Issue 3:**
-    -   **Description:** CSS changes on the frontend often do not apply without a full frontend: ERROR (not running)
-frontend: started.
+-   **Issue 2:**
+    -   **Description:** Frontend CSS changes often do not apply on hot reload, requiring a manual frontend: ERROR (not running)
+frontend: started to see the updates.
     -   **Attempted fixes:** None.
-    -   **Next debug checklist:** Investigate the frontend build configuration (e.g., ) or Webpack dev server settings for caching misconfigurations.
+    -   **Next debug checklist:** Investigate the frontend build configuration, potentially in  or underlying Webpack settings, for caching misconfigurations that might be preventing styles from updating correctly in the development environment.
+    -   **Why fix this issue and what will be achieved with the fix?** Fixing this will improve development velocity and remove a persistent developer frustration.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** Y
     -   **Should Test frontend/backend/both after fix?** Frontend
     -   **Blocked on other issue:** None
 
 **In progress Task List**:
--   **Task 1:** Make CSV export unit consistent (P0)
-    -   **Where to resume:** , within the  function.
-    -   **What will be achieved with this?** All CSV exports will correctly display data in metric or imperial units based on user preference.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on something:** None
+None.
 
 **Upcoming and Future Tasks**
 -   **Upcoming Tasks:**
-    -   **P1:** Implement Forgot Password Backend Emailing: Replace the current  mock.
+    -   **P1:** Implement Forgot Password Backend Emailing: Currently mocked with a .
+    -   **P2:** Add professional notes on client records.
 -   **Future Tasks:**
-    -   **P0:** Refactor Monolithic Frontend (): Break down the massive  file into smaller, specialized components and hooks.
-    -   **P1:** Refactor Monolithic Backend (): Modularize the backend into separate FastAPI routers, especially for PDF generation.
+    -   **P0:** Refactor Monolithic Frontend (): Break down the massive  file into smaller components and hooks, potentially using a routing library.
+    -   **P0:** Refactor Monolithic Backend (): Modularize the backend by splitting logic into separate FastAPI routers (e.g., , , ).
     -   **P2:** Add Profile UI for  and  fields.
     -   **P2:** Integrate AI Daily Analysis ().
     -   **P3:** Connect Real Stripe Keys.
@@ -99,65 +77,98 @@ frontend: started.
     -   **P4:** End-to-End Google OAuth Verification.
 
 **Completed work in this session**
--   **PDF Summary Box & Layout Consistency (DONE):** Added a summary box and enforced consistent section order across all PDF reports in .
--   **PDF Professional Header Branding (DONE):** Implemented a dynamic header for Professional plan PDFs in .
--   **PDF Data Tables Enhancement (DONE):** Replaced text-based data with  tables for Macros, Micronutrients, and Hydration in all PDFs in .
--   **PDF Fixed Footer (DONE):** Added a fixed footer to every page of all PDF reports in .
--   **UI Report Menu Label Rename (DONE):** Updated navigation link labels in .
--   **Hydration Calculation Consistency Fix (DONE):** Unified the data source for hydration to  across all backend report APIs and added the hydration section to .
--   **Water Logging for Pro Plan (DONE):** Enabled the water intake UI for Pro users by updating feature-gating logic in .
--   **Unit Consistency for UI & PDF (DONE):** Implemented a backend  class and updated all PDF generation functions in . Updated frontend components like  to be unit-aware.
+-   **CSV Export Unit Consistency (Verified):** Investigated and confirmed the existing implementation was already working correctly, with comprehensive tests for both metric and imperial users.
+-   **Water Goal Feature (DONE):** Added a  field to the user profile, created backend endpoints to manage it, and updated the frontend UI (, ) and PDF reports () to display goal progress.
+-   **Professional Invite Code System (DONE):** Implemented a full system for professionals to manage clients, including:
+    -   Backend endpoints to create, list, and disable invite codes.
+    -   Signup logic to link a client to a professional using a code ().
+    -   Enhancement to make codes **single-use** by tracking their redemption status (, ).
+-   **Professional Account Signup Flow (DONE):**
+    -   Added a Personal vs. Professional account type selector on the signup page ().
+    -   Created a  field in the  collection to store the account type.
+    -   Implemented role-based routing to direct professionals to their dashboard after login.
+-   **Professional Dashboard & Client View (DONE):**
+    -   Created a new  component for all professional-facing UI.
+    -   The dashboard allows professionals to manage their invite codes and view a list of linked clients.
+    -   Implemented a full, read-only view of client data, reusing existing report components and adding backend endpoints to fetch client-specific reports and trigger exports ().
+-   **Professional Signup UX Fix (DONE):**
+    -   Conditionally hid the Invite Code field on the signup form for professional accounts.
+    -   Added a route guard to ensure professionals skip the personal onboarding flow.
+
+**Earlier issues found/mentioned but not fixed**
+-   **Issue 1: Inefficient Consistency Summary calculation**
+    -   **Debug checklist:** Create a single backend endpoint to aggregate the 7 data points and refactor the frontend to call it.
+    -   **Why to solve this issue and what will be achieved with this?** To improve the performance and user experience of the main Today dashboard view.
+    -   **Should Test frontend/backend/both after fix:** Both
+    -   **Is recurring issue?** N
+-   **Issue 2: Recurring CSS hot reload/caching problem**
+    -   **Debug checklist:** Investigate frontend build configuration (, Webpack) for caching issues.
+    -   **Why to solve this issue and what will be achieved with this?** To improve developer efficiency.
+    -   **Should Test frontend/backend/both after fix:** Frontend
+    -   **Is recurring issue?** Y
+
+**Known issue recurrence from previous fork**
+-   **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
+-   **Recurrence count:** 1
+-   **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Advanced PDF Generation ():** Extensive use of  with / for fixed footers,  for structured data,  for layout control, and  for consistent styling.
--   **Unit Conversion:** A new  class in  handles backend conversions for PDFs. The existing  object in  is used on the frontend. This system ensures data is displayed in metric (g/ml/kg) or imperial (oz/fl oz/lb) based on user preference.
--   **Backend/Frontend Feature Gating:** Differentiating between  (for Pro and Professional plans) and  (for Professional plan only) in frontend React components to control UI element visibility.
+-   **Role-Based Access Control (RBAC):** A new  field (user or professional) on the user model is now the primary mechanism for authorization, controlling access to routes and features. This is a major architectural shift from relying solely on subscription .
+-   **Atomic Database Operations:** Used  in MongoDB to ensure an invite code can only be marked as used by one user, preventing race conditions.
+-   **Conditional UI Rendering:** The signup form in  now conditionally renders the Invite Code field based on the selected , demonstrating a more dynamic UI.
+-   **Component-Driven Development:** A new, large  component was created to encapsulate all UI and logic for the professional user's dashboard, client list, and client detail views.
 
 **key DB schema**
--   **:** The  field ('metric' or 'us') is now actively used to drive presentation logic.
--   **:** Confirmed as the single source of truth for all hydration calculations, effectively deprecating .
+-   ****:
+    -   :  (user or professional), defaults to user. Defines the account type.
+    -   : , links a client user to their professional.
+    -   : , stores the user's custom or calculated daily water goal.
+-   ****:
+    -   : , timestamp for when the code was redeemed.
+    -   : , reference to the user who redeemed the code.
+    -   : , still used to manually disable codes.
 
 **changes in tech stack**
 -   None.
 
 **All files of reference**
--   : The central hub for all recent changes, including PDF generation, API logic for reports, and unit conversion. The  function is the next target for modification.
--   : Contains key frontend logic for feature gating and navigation.
--   : Was updated to include a new unit-aware hydration section.
+-   **/app/backend/server.py**: Central file for all backend changes. Contains new  logic in auth, water goal APIs, and all new  endpoints.
+-   **/app/frontend/src/App.js**: Central file for most frontend changes. Handles the new signup flow, role-based login redirection, and route guards for the onboarding process.
+-   **/app/frontend/src/ProfessionalDashboard.js**: A new, self-contained component that provides the entire UI for the Professional user, from managing codes to viewing client reports.
 
 **Areas that need refactoring**:
--   **CRITICAL:**  continues to grow, increasing complexity and making maintenance difficult.
--   **CRITICAL:**  is now extremely large. The extensive PDF generation logic is a prime candidate for extraction into a separate module (e.g., ).
+-   **CRITICAL: **: The file's size and complexity have grown exponentially. It desperately needs to be broken down. A routing library (like React Router) should be introduced to manage views, and state logic should be extracted into custom hooks or a state management library.
+-   **CRITICAL: **: This monolithic file is now unmanageable. The authentication, reporting, and new professional features should be extracted into their own FastAPI  files to improve organization and maintainability.
 
 **key api endpoints**
--   : The endpoint for the current task. Its logic needs to be updated to be unit-aware.
--   : Was heavily modified to incorporate numerous layout and data presentation enhancements.
--    and : Their hydration logic was fixed to ensure data consistency with PDFs.
+-   : Modified to accept  and .
+-   : Modified to return the user's .
+-   , : New endpoints for managing water goals.
+-   A new suite of endpoints under  for managing invite codes (), listing clients (), and accessing read-only client data (). All are protected and require the professional role.
 
 **Critical Info for New Agent**
--   Your immediate priority (P0) is to complete the unit consistency feature for **CSV exports**.
--   You must modify the  function in .
--   Use the  class already present in  to perform the necessary conversions for display values.
--   The logic should branch based on the user's  field.
--   Remember the specific requirements: Macronutrients (protein, fat, etc.) always remain in grams. Only serving sizes, user weight, and hydration volumes should be converted. The column headers must also be updated to reflect the correct units (e.g.,  or ).
+-   The application now uses **Role-Based Access Control (RBAC)**. The  ( or ) is more important than  for controlling access to the new professional features. All backend professional endpoints are guarded by a  function that verifies .
+-   The signup flow is fundamentally different. It's now controlled by an  state in  that determines which  is sent to the backend.
+-   Professionals skip the personal onboarding flow. This is enforced by logic in  and the  component in  which checks the user's role before rendering the onboarding steps.
+-   The  collection is now obsolete. The relationship is stored directly on the client's user document via the  field.
 
 **documents and test reports created in this job**
--    (updated multiple times)
+-   
 
 **Last 10 User Messages and any pending HUMAN messages**
-10. **TASK:** Fix CSV export unit consistency. (Status: In Progress)
-9.  **TASK:** Make units fully consistent (Metric vs US) across the entire app + exports. (Status: Completed for UI/PDF, In Progress for CSV)
-8.  **TASK:** Enable water intake logging for Pro plan users. (Status: Completed)
-7.  **TASK:** Enable Hydration View for Pro Plan. (Status: Completed)
-6.  **TASK:** Add a fixed footer to all exported PDF reports. (Status: Completed)
-5.  **TASK:** Fix hydration calculation inconsistency between UI and PDF reports. (Status: Completed)
-4.  **TASK:** Rename Reports menu labels for clarity. (Status: Completed)
-3.  **TASK:** Improve PDF Reports by rendering data as professional tables. (Status: Completed)
-2.  **TASK:** Add a professional PDF header with client & professional branding. (Status: Completed)
-1.  **TASK:** Add a Summary Box to all PDFs and enforce consistent section order. (Status: Completed)
+10. **TASK:** Fix Professional signup UX (no onboarding, no invite code). (Status: Completed)
+9.  **TASK:** Add a separate “Professional Account” signup flow. (Status: Completed)
+8.  **TASK:** Make invite codes single-use. (Status: Completed)
+7.  **TASK:** Extend Professional Client View with full Reports + Exports. (Status: Completed)
+6.  **TASK:** Implement Invite Code + Professional Dashboard. (Status: Completed)
+5.  **TASK:** Add optional “Invite Code” to link client to Professional (v1). (Status: Completed)
+4.  **TASK:** Add Water Goal feature. (Status: Completed)
+3.  **USER INSTRUCTION:** Reply ONLY: DONE
+2.  **USER APPROVAL:** Proceed. You may continue with the implementation exactly as specified in the TASK.
+1.  **USER APPROVAL:** Proceed.
 
 **Project Health Check:**
 -   **Broken:** None
@@ -165,8 +176,8 @@ frontend: started.
     -   Reset Password Emailing (logs to console).
     -   Stripe Payments (uses demo mode).
 -   **At-Risk:**
-    -   : **CRITICAL**. Complexity has increased further.
-    -   : **CRITICAL**. The PDF generation logic has made this file significantly larger and more difficult to maintain.
+    -   : **CRITICAL**. This file has become a god component, handling routing, state management, and multiple distinct views, making it extremely difficult to maintain.
+    -   : **CRITICAL**. This monolithic file now contains the logic for authentication, user data, reporting, PDF/CSV generation, and the entire professional/client system, making it fragile and hard to navigate.
 
 **3rd Party Integrations**
 -   **OpenAI:** For AI meal generation. Uses **Emergent LLM Key**.
@@ -182,9 +193,10 @@ frontend: started.
 -   **Known regressions:** None.
 
 **Credentials to test flow:**
--   **Professional User:**  /  (often set to  for testing)
--   **Pro User:**  /  (often set to  and  for testing)
--   Use  in  shell to change  and  for testing scenarios.
+-   **Professional User:** A new user can be created via the UI by selecting the Professional Account type during signup. The user  also has professional privileges.
+-   **Personal User:**  / . A new user can be created via the UI by selecting the Personal Account type.
 
 **What agent forgot to execute**
--   The agent has not yet implemented the code changes for the final user task (making CSV exports unit-aware). It has only performed analysis.</analysis>
+-   The agent did not address the two performance/developer experience issues from the initial handoff summary:
+    1.  The inefficient Consistency Summary calculation on the Daily view.
+    2.  The recurring CSS hot reload/caching problem on the frontend.</analysis>
