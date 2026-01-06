@@ -7400,23 +7400,29 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
     }
     
     # ========== HYDRATION DATA (Professional feature) ==========
-    # Aggregate hydration from monthly snapshots
-    total_logged_water_ml = 0
-    total_estimated_food_water_ml = 0
-    total_days_with_water = 0
-    months_with_hydration_data = 0
+    # Calculate hydration directly from water_entries (same as PDF export)
+    # This ensures consistency between Reports UI and PDF export
+    year_start = f"{year}-01-01"
+    year_end = f"{year}-12-31"
     
-    for snap in monthly_snapshots:
-        h = snap.get("hydration", {})
-        if h:
-            total_logged_water_ml += h.get("logged_water_total_ml", 0)
-            total_estimated_food_water_ml += h.get("estimated_food_water_ml", 0)
-            total_days_with_water += h.get("days_with_water_logged", 0)
-            if h.get("logged_water_total_ml", 0) > 0 or h.get("estimated_food_water_ml", 0) > 0:
-                months_with_hydration_data += 1
+    water_entries = await db.water_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": year_start, "$lte": year_end}
+    }, {"_id": 0}).to_list(length=366)
+    
+    total_logged_water_ml = sum(e.get("amount_ml", 0) for e in water_entries)
+    total_days_with_water = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
+    
+    # Get all diary entries for the year to calculate estimated food water
+    all_diary_entries = await db.diary_entries.find({
+        "user_id": user_id,
+        "date": {"$gte": year_start, "$lte": year_end}
+    }).to_list(length=50000)
+    
+    total_estimated_food_water_ml = compute_estimated_food_water_ml(all_diary_entries)
     
     total_hydration_ml = total_logged_water_ml + total_estimated_food_water_ml
-    
+
     # Calculate daily averages across the year
     avg_logged_water_ml = round(total_logged_water_ml / total_days_with_water) if total_days_with_water > 0 else 0
     
@@ -7425,8 +7431,7 @@ async def generate_yearly_report_snapshot(user_id: str, year: int) -> dict:
         "estimated_food_water_ml": total_estimated_food_water_ml,
         "total_hydration_ml": total_hydration_ml,
         "avg_logged_water_ml": avg_logged_water_ml,
-        "days_with_water_logged": total_days_with_water,
-        "months_with_data": months_with_hydration_data
+        "days_with_water_logged": total_days_with_water
     }
     
     snapshot = {
