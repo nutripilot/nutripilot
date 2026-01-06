@@ -9163,7 +9163,7 @@ async def export_pdf(
             Paragraph("Summary", section_style),
             Paragraph(f"Avg Calories: {avg_cals} cal/day", summary_box_style),
             Paragraph(f"Avg Protein: {avg_protein}g/day", summary_box_style),
-            Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+            Paragraph(f"Total Hydration: {UnitConverter.display_liquid(total_hydration, units_system)}", summary_box_style),
         ]
         story.append(KeepTogether(summary_section))
         
@@ -9325,7 +9325,7 @@ async def export_pdf(
             Paragraph("Summary", section_style),
             Paragraph(f"Avg Calories: {avg_cals} cal/day", summary_box_style),
             Paragraph(f"Avg Protein: {avg_protein}g/day", summary_box_style),
-            Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+            Paragraph(f"Total Hydration: {UnitConverter.display_liquid(total_hydration, units_system)}", summary_box_style),
         ]
         story.append(KeepTogether(summary_section))
         
@@ -9475,7 +9475,7 @@ async def export_pdf(
             Paragraph("Summary", section_style),
             Paragraph(f"Avg Calories: {avg_cals} cal/day", summary_box_style),
             Paragraph(f"Avg Protein: {avg_protein}g/day", summary_box_style),
-            Paragraph(f"Total Hydration: {total_hydration} ml", summary_box_style),
+            Paragraph(f"Total Hydration: {UnitConverter.display_liquid(total_hydration, units_system)}", summary_box_style),
         ]
         story.append(KeepTogether(summary_section))
         
