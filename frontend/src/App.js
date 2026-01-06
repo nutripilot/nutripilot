@@ -3858,6 +3858,24 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             </button>
           </div>
         </div>
+        
+        {/* Professional Dashboard - Only visible to Professional users */}
+        {isProfessional && (
+          <button 
+            data-testid="nav-professional-dashboard"
+            className={`nav-link ${currentView === 'professional-dashboard' ? 'active' : ''}`}
+            onClick={() => setCurrentView('professional-dashboard')}
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '4px',
+              background: currentView === 'professional-dashboard' ? 'rgba(79, 70, 229, 0.1)' : 'transparent',
+              color: currentView === 'professional-dashboard' ? '#4f46e5' : 'inherit'
+            }}
+          >
+            👥 Clients
+          </button>
+        )}
       </div>
 
       <div className="nav-user">
