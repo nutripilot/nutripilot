@@ -1259,13 +1259,14 @@ async def register(user_data: UserRegister, request: Request):
             "verification_token_hash": token_hash,
             "verification_token_expires": token_expires.isoformat(),
             "profile_completed": False,
-            "created_at": datetime.now(timezone.utc).isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "professional_user_id": professional_user_id  # Link to professional (nullable)
         }
         
         await db.users.insert_one(user)
         logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
         
-        # Create client-professional link if invite code was valid
+        # Also create link in separate collection for backwards compatibility
         if professional_user_id:
             link = {
                 "client_user_id": user_id,
