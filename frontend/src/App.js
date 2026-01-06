@@ -1013,6 +1013,9 @@ function App() {
         
         if (!data.profile_completed) {
           setCurrentView('profile-setup');
+        } else if (data.role === 'professional') {
+          // Professional accounts go directly to their dashboard
+          setCurrentView('professional-dashboard');
         } else {
           setCurrentView('dashboard');
         }
