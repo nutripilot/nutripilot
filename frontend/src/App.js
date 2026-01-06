@@ -10,6 +10,7 @@ import { ReportsView } from './ReportsView';
 import { WeeklyReportsView } from './WeeklyReportsView';
 import { YearlyReportsView } from './YearlyReportsView';
 import { DailyReportView } from './DailyReportView';
+import ProfessionalDashboard from './ProfessionalDashboard';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
