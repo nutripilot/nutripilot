@@ -8798,13 +8798,13 @@ async def generate_daily_pdf(date: str, current_user: dict):
     story.append(Spacer(1, 30))
     now = datetime.now()
     footer_section = [
-        Paragraph(f"Generated: {now.strftime('%Y-%m-%d %H:%M:%S')} (UTC)", footer_style),
-        Paragraph("Snapshot: Daily (computed from logs on that date)", footer_style),
+        Paragraph(f"Snapshot: Daily (computed from logs on that date)", footer_style),
     ]
     story.append(KeepTogether(footer_section))
     
-    # Build PDF
-    doc.build(story)
+    # Build PDF with footer on every page
+    footer_callback = create_pdf_footer_callback(report_id, generated_at)
+    doc.build(story, onFirstPage=footer_callback, onLaterPages=footer_callback)
     buffer.seek(0)
     
     filename = f"nutripilot_daily_{date}.pdf"
