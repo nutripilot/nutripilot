@@ -8434,10 +8434,11 @@ def build_micronutrients_table(micro_data, dv_references, styles, days_note=None
     return result
 
 
-def build_hydration_table(water_logged, water_from_foods, total_hydration, styles, avg_per_day=None):
+def build_hydration_table(water_logged, water_from_foods, total_hydration, styles, avg_per_day=None, units_system="metric"):
     """
     Build a professional Hydration table for PDF reports.
     Returns a list of flowables (section title + table + disclaimer).
+    units_system: "metric" or "imperial" to format water in ml or fl oz.
     """
     from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
     from reportlab.lib import colors
@@ -8495,16 +8496,24 @@ def build_hydration_table(water_logged, water_from_foods, total_hydration, style
         fontName='Helvetica-Oblique'
     )
     
-    # Build table data
-    water_logged_display = f"{water_logged}"
+    # Format values based on unit system
+    liquid_unit = UnitConverter.get_liquid_unit(units_system)
+    
+    logged_fmt = UnitConverter.format_liquid(water_logged, units_system)
+    foods_fmt = UnitConverter.format_liquid(water_from_foods, units_system)
+    total_fmt = UnitConverter.format_liquid(total_hydration, units_system)
+    
+    # Build display strings
+    water_logged_display = str(logged_fmt["value"])
     if avg_per_day:
-        water_logged_display = f"{water_logged} (avg {avg_per_day}/day)"
+        avg_fmt = UnitConverter.format_liquid(avg_per_day, units_system)
+        water_logged_display = f"{logged_fmt['value']} (avg {avg_fmt['value']}/day)"
     
     table_data = [
         [Paragraph("Source", header_cell_style), Paragraph("Amount", header_cell_style), Paragraph("Unit", header_cell_style)],
-        [Paragraph("Water (logged)", cell_style), Paragraph(water_logged_display, cell_style), Paragraph("ml", cell_style)],
-        [Paragraph("From foods (estimated)", estimated_style), Paragraph(str(water_from_foods), estimated_style), Paragraph("ml", estimated_style)],
-        [Paragraph("Total Hydration", total_style), Paragraph(str(total_hydration), total_style), Paragraph("ml", total_style)],
+        [Paragraph("Water (logged)", cell_style), Paragraph(water_logged_display, cell_style), Paragraph(logged_fmt["unit"], cell_style)],
+        [Paragraph("From foods (estimated)", estimated_style), Paragraph(str(foods_fmt["value"]), estimated_style), Paragraph(foods_fmt["unit"], estimated_style)],
+        [Paragraph("Total Hydration", total_style), Paragraph(str(total_fmt["value"]), total_style), Paragraph(total_fmt["unit"], total_style)],
     ]
     
     # Create table
