@@ -1052,6 +1052,32 @@ function App() {
     }
   }, []);
 
+  // Route guard: Professionals can ONLY access professional views + profile
+  // Personal users cannot access professional-dashboard
+  useEffect(() => {
+    if (!user || !token) return;
+    
+    const isProfessionalRole = user.role === 'professional';
+    const personalOnlyViews = [
+      'dashboard', 'diary', 'weekly', 'history', 'favorites', 
+      'daily-reports', 'reports', 'weekly-reports', 'yearly-reports', 
+      'export', 'pricing', 'success', 'profile-setup', 'onboarding'
+    ];
+    const professionalOnlyViews = ['professional-dashboard'];
+    
+    // Professionals: redirect away from personal views to professional-dashboard
+    if (isProfessionalRole && personalOnlyViews.includes(currentView)) {
+      setCurrentView('professional-dashboard');
+      return;
+    }
+    
+    // Personal users: redirect away from professional views to dashboard
+    if (!isProfessionalRole && professionalOnlyViews.includes(currentView)) {
+      setCurrentView('dashboard');
+      return;
+    }
+  }, [currentView, user, token]);
+
   // Handle Google OAuth callback
   if (currentView === 'auth-callback') {
     return <AuthCallback setToken={setToken} setUser={setUser} setCurrentView={setCurrentView} />;
