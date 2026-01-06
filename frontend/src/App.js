@@ -1075,7 +1075,7 @@ function App() {
   }
 
   if (currentView === 'profile-setup' || currentView === 'onboarding') {
-    return <OnboardingFlow token={token} setUser={setUser} setCurrentView={setCurrentView} />;
+    return <OnboardingFlow token={token} setUser={setUser} setCurrentView={setCurrentView} user={user} />;
   }
 
   return (
