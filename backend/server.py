@@ -508,6 +508,7 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str
     name: Optional[str] = None
+    invite_code: Optional[str] = None  # Optional invite code to link client to professional
 
 class UserLogin(BaseModel):
     email: EmailStr
