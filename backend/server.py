@@ -1196,6 +1196,24 @@ async def register(user_data: UserRegister, request: Request):
             logger.warning(f"[REGISTER] Disposable email blocked: {user_data.email}")
             raise HTTPException(status_code=400, detail="Disposable email addresses are not allowed")
         
+        # Validate invite code BEFORE creating user (if provided)
+        professional_user_id = None
+        if user_data.invite_code:
+            normalized_code = user_data.invite_code.strip().lower()
+            logger.info(f"[REGISTER] Validating invite code: {normalized_code}")
+            
+            invite_code_doc = await db.professional_invite_codes.find_one({
+                "code": normalized_code,
+                "is_active": True
+            })
+            
+            if not invite_code_doc:
+                logger.warning(f"[REGISTER] Invalid invite code: {normalized_code}")
+                raise HTTPException(status_code=400, detail="Invalid invite code. Please check and try again.")
+            
+            professional_user_id = invite_code_doc.get("professional_user_id")
+            logger.info(f"[REGISTER] Valid invite code found, professional_user_id: {professional_user_id}")
+        
         # Check if user exists
         existing_user = await db.users.find_one({"email": user_data.email})
         if existing_user:
@@ -1246,6 +1264,18 @@ async def register(user_data: UserRegister, request: Request):
         
         await db.users.insert_one(user)
         logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
+        
+        # Create client-professional link if invite code was valid
+        if professional_user_id:
+            link = {
+                "client_user_id": user_id,
+                "professional_user_id": professional_user_id,
+                "linked_at": datetime.now(timezone.utc).isoformat(),
+                "source": "invite_code"
+            }
+            await db.client_professional_links.insert_one(link)
+            logger.info(f"[REGISTER] Client-professional link created: {user_id} -> {professional_user_id}")
+        
         logger.info(f"[REGISTER] Success for: {user_data.email}")
         
         return {
