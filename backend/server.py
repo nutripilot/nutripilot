@@ -640,6 +640,9 @@ class WaterIntakeCreate(BaseModel):
     amount_ml: int = Field(..., ge=0, le=10000, description="Water intake in ml")
     date: str  # YYYY-MM-DD
 
+class WaterGoalUpdate(BaseModel):
+    water_goal_ml: Optional[int] = Field(None, ge=500, le=10000, description="Water goal in ml, null to use default")
+
 class AddAIMealToDiary(BaseModel):
     meal_plan_id: str
     meal_type: str
