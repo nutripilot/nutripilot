@@ -246,6 +246,17 @@ Tracked micronutrients:
   - Hydration tables in PDFs show proper unit labels
   - Report views (Day/Week/Month/Year) already had unit-aware formatting
   - Micronutrients stay mg/mcg, calories stay kcal (no conversion needed)
+- ✅ **CSV Export Unit Consistency** (completed Jan 6, 2026)
+  - All CSV exports (`dailyTotals`, `foodLogs`, `weight`) now respect user's unit system
+  - Column headers dynamically change based on unit preference:
+    - Metric: `water_logged_ml`, `serving_amount_g`, `weight_kg`
+    - Imperial: `water_logged_fl_oz`, `serving_amount_oz`, `weight_lbs`
+  - Hydration values converted: ml ↔ fl oz
+  - Serving amounts converted: g ↔ oz
+  - Body weight converted: kg ↔ lbs
+  - Macronutrients (protein, carbs, fat, fiber) remain in grams (clinical standard)
+  - Uses existing `UnitConverter` class for consistent conversions
+  - Professional-only feature (Pro users get 403)
 
 ## Known Issues / Tech Debt
 
