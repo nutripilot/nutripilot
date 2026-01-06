@@ -336,6 +336,13 @@ Tracked micronutrients:
     - GET `/api/professional/clients/{id}` - Client detail with 7-day summary
     - GET `/api/professional/clients/{id}/diary/{date}` - Client diary for date
   - Security: All endpoints enforce Professional plan + ownership verification
+- ✅ **Professional PDF Export Fixed** (fixed Jan 6, 2026)
+  - Added detailed logging to frontend (request/response/blob) and backend (requester/client/ownership)
+  - Fixed error handling in frontend to avoid "body stream already read" exception
+  - Simplified download approach to match CSV export pattern (createElement('a') + click)
+  - All 4 PDF buttons work: Daily (downloads), Weekly/Monthly/Yearly (404 with proper error toast when no snapshot)
+  - Security: 403 returned for unlinked clients with clear message
+  - Personal account export unchanged (Pro plan required, works correctly)
 - ✅ **Professional PDF Export Verified** (verified Jan 6, 2026)
   - PDF export buttons in Professional Dashboard work correctly
   - Daily/Weekly/Monthly/Yearly PDFs download successfully for linked clients
