@@ -1052,7 +1052,7 @@ function App() {
     }
   }, []);
 
-  // Route guard: Professionals can ONLY access professional views + profile
+  // Route guard: Professionals can ONLY access professional views
   // Personal users cannot access professional-dashboard
   useEffect(() => {
     if (!user || !token) return;
@@ -1061,7 +1061,7 @@ function App() {
     const personalOnlyViews = [
       'dashboard', 'diary', 'weekly', 'history', 'favorites', 
       'daily-reports', 'reports', 'weekly-reports', 'yearly-reports', 
-      'export', 'pricing', 'success', 'profile-setup', 'onboarding'
+      'export', 'pricing', 'success', 'profile-setup', 'onboarding', 'profile'
     ];
     const professionalOnlyViews = ['professional-dashboard'];
     
@@ -3868,13 +3868,6 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
 
         <div className="nav-user">
           <span className="user-name">{user?.name}</span>
-          <button 
-            className="btn-secondary btn-small" 
-            onClick={() => setCurrentView('profile')}
-            style={{ marginRight: '8px' }}
-          >
-            Profile
-          </button>
           <button className="btn-secondary btn-small" onClick={handleLogout}>
             Logout
           </button>
