@@ -3814,8 +3814,10 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
 function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
-  // Check both role (new accounts) and plan (legacy/upgraded accounts)
-  const isProfessional = user?.role === 'professional' || plan === 'professional';
+  // Check role for professional account type
+  const isProfessionalRole = user?.role === 'professional';
+  // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
+  const isProfessional = isProfessionalRole || plan === 'professional';
   
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
@@ -3839,6 +3841,49 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
     }
   };
   
+  // Professional role: Show minimal professional-only navigation
+  if (isProfessionalRole) {
+    return (
+      <nav className="nav-header">
+        <div className="nav-brand">
+          <ResponsiveBrand />
+        </div>
+        
+        <div className="nav-links">
+          <button 
+            data-testid="nav-professional-dashboard"
+            className={`nav-link ${currentView === 'professional-dashboard' ? 'active' : ''}`}
+            onClick={() => setCurrentView('professional-dashboard')}
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '4px',
+              background: currentView === 'professional-dashboard' ? 'rgba(79, 70, 229, 0.1)' : 'transparent',
+              color: currentView === 'professional-dashboard' ? '#4f46e5' : 'inherit'
+            }}
+          >
+            👥 Clients
+          </button>
+        </div>
+
+        <div className="nav-user">
+          <span className="user-name">{user?.name}</span>
+          <button 
+            className="btn-secondary btn-small" 
+            onClick={() => setCurrentView('profile')}
+            style={{ marginRight: '8px' }}
+          >
+            Profile
+          </button>
+          <button className="btn-secondary btn-small" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </nav>
+    );
+  }
+  
+  // Personal users: Show full navigation
   return (
     <nav className="nav-header">
       <div className="nav-brand">
@@ -3865,7 +3910,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
           Favorites
         </button>
         
-        {/* Reports dropdown - visible to ALL users */}
+        {/* Reports dropdown - visible to ALL personal users */}
         <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
           <button 
             className={`nav-link ${currentView === 'reports' || currentView === 'weekly-reports' || currentView === 'yearly-reports' || currentView === 'daily-reports' || currentView === 'export' ? 'active' : ''}`}
@@ -3923,7 +3968,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
               style={{
                 display: 'block',
                 width: '100%',
-                padding: '10px 16px',
+                padding: '10px16px',
                 border: 'none',
                 backgroundColor: currentView === 'reports' ? 'var(--bg-secondary)' : 'white',
                 textAlign: 'left',
@@ -3968,24 +4013,6 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             </button>
           </div>
         </div>
-        
-        {/* Professional Dashboard - Only visible to Professional users */}
-        {isProfessional && (
-          <button 
-            data-testid="nav-professional-dashboard"
-            className={`nav-link ${currentView === 'professional-dashboard' ? 'active' : ''}`}
-            onClick={() => setCurrentView('professional-dashboard')}
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '4px',
-              background: currentView === 'professional-dashboard' ? 'rgba(79, 70, 229, 0.1)' : 'transparent',
-              color: currentView === 'professional-dashboard' ? '#4f46e5' : 'inherit'
-            }}
-          >
-            👥 Clients
-          </button>
-        )}
       </div>
 
       <div className="nav-user">
