@@ -409,6 +409,101 @@ def compute_estimated_food_water_ml(entries: list) -> int:
     return round(total_water_ml)
 
 
+# Unit conversion helpers for consistent metric/imperial display
+class UnitConverter:
+    """Single source of truth for unit conversions across app and exports."""
+    
+    # Conversion factors
+    G_TO_OZ = 1 / 28.349523125
+    OZ_TO_G = 28.349523125
+    ML_TO_FL_OZ = 1 / 29.5735295625
+    FL_OZ_TO_ML = 29.5735295625
+    KG_TO_LB = 2.20462262
+    LB_TO_KG = 1 / 2.20462262
+    
+    @staticmethod
+    def format_liquid(ml: float, units_system: str = "metric") -> dict:
+        """Format liquid amount based on unit system."""
+        if not ml or ml <= 0:
+            return {"value": 0, "unit": "fl oz" if units_system == "imperial" else "ml"}
+        
+        if units_system == "imperial":
+            fl_oz = ml * UnitConverter.ML_TO_FL_OZ
+            return {"value": round(fl_oz, 1), "unit": "fl oz"}
+        else:
+            # Metric: show L for >= 1000ml
+            if ml >= 1000:
+                return {"value": round(ml / 1000, 1), "unit": "L"}
+            return {"value": round(ml), "unit": "ml"}
+    
+    @staticmethod
+    def format_food_amount(grams: float, units_system: str = "metric") -> dict:
+        """Format food amount based on unit system."""
+        if not grams or grams <= 0:
+            return {"value": 0, "unit": "oz" if units_system == "imperial" else "g"}
+        
+        if units_system == "imperial":
+            oz = grams * UnitConverter.G_TO_OZ
+            if oz >= 16:  # Use pounds for larger amounts
+                lb = grams / 453.59237
+                return {"value": round(lb, 2), "unit": "lb"}
+            return {"value": round(oz, 1), "unit": "oz"}
+        else:
+            return {"value": round(grams), "unit": "g"}
+    
+    @staticmethod
+    def format_body_weight(kg: float, units_system: str = "metric") -> dict:
+        """Format body weight based on unit system."""
+        if not kg or kg <= 0:
+            return {"value": 0, "unit": "lb" if units_system == "imperial" else "kg"}
+        
+        if units_system == "imperial":
+            lb = kg * UnitConverter.KG_TO_LB
+            return {"value": round(lb, 1), "unit": "lb"}
+        else:
+            return {"value": round(kg, 1), "unit": "kg"}
+    
+    @staticmethod
+    def display_liquid(ml: float, units_system: str = "metric") -> str:
+        """Format liquid with unit as string."""
+        fmt = UnitConverter.format_liquid(ml, units_system)
+        return f"{fmt['value']} {fmt['unit']}"
+    
+    @staticmethod
+    def display_food(grams: float, units_system: str = "metric") -> str:
+        """Format food amount with unit as string."""
+        fmt = UnitConverter.format_food_amount(grams, units_system)
+        return f"{fmt['value']} {fmt['unit']}"
+    
+    @staticmethod
+    def display_weight(kg: float, units_system: str = "metric") -> str:
+        """Format body weight with unit as string."""
+        fmt = UnitConverter.format_body_weight(kg, units_system)
+        return f"{fmt['value']} {fmt['unit']}"
+    
+    @staticmethod
+    def get_liquid_unit(units_system: str = "metric") -> str:
+        """Get the liquid unit label."""
+        return "fl oz" if units_system == "imperial" else "ml"
+    
+    @staticmethod
+    def get_food_unit(units_system: str = "metric") -> str:
+        """Get the food amount unit label."""
+        return "oz" if units_system == "imperial" else "g"
+    
+    @staticmethod
+    def get_weight_unit(units_system: str = "metric") -> str:
+        """Get the body weight unit label."""
+        return "lb" if units_system == "imperial" else "kg"
+    
+    @staticmethod
+    def convert_liquid_value(ml: float, units_system: str = "metric") -> float:
+        """Convert ml to display value (fl oz for imperial)."""
+        if units_system == "imperial":
+            return round(ml * UnitConverter.ML_TO_FL_OZ, 1) if ml else 0
+        return round(ml) if ml else 0
+
+
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
