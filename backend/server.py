@@ -1273,8 +1273,32 @@ async def register(user_data: UserRegister, request: Request):
         await db.users.insert_one(user)
         logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
         
-        # Also create link in separate collection for backwards compatibility
-        if professional_user_id:
+        # Mark invite code as used (atomic update with condition to prevent race)
+        if professional_user_id and invite_code_doc:
+            normalized_code = user_data.invite_code.strip().lower()
+            # Atomic update: only mark as used if not already used
+            update_result = await db.professional_invite_codes.update_one(
+                {
+                    "code": normalized_code,
+                    "used_at": {"$exists": False}  # Only if not already used
+                },
+                {
+                    "$set": {
+                        "used_at": datetime.now(timezone.utc).isoformat(),
+                        "used_by_user_id": user_id
+                    }
+                }
+            )
+            
+            if update_result.modified_count == 0:
+                # Race condition: code was used by someone else, rollback user creation
+                await db.users.delete_one({"user_id": user_id})
+                logger.warning(f"[REGISTER] Race condition - invite code used by another user: {normalized_code}")
+                raise HTTPException(status_code=400, detail="Invite code already used.")
+            
+            logger.info(f"[REGISTER] Invite code marked as used: {normalized_code} by {user_id}")
+            
+            # Also create link in separate collection for backwards compatibility
             link = {
                 "client_user_id": user_id,
                 "professional_user_id": professional_user_id,
