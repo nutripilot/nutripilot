@@ -288,9 +288,19 @@ Tracked micronutrients:
   - UI shows three statuses: Available (green), Used (yellow), Disabled (gray)
   - Used codes hide Copy/Disable buttons
   - Notice: "Each code can only be used once."
+- ✅ **Professional Account Signup** (completed Jan 6, 2026)
+  - Added `role` field to users: "user" (personal) or "professional"
+  - Signup UI: Account Type toggle with two buttons:
+    - 👤 Personal - "Track your nutrition"
+    - 🩺 Professional - "Manage clients"
+  - Same form fields for both account types
+  - Login routing: Professional accounts redirect to Professional Dashboard
+  - Access control: `check_professional_status()` checks role first, then plan as fallback
+  - No billing changes - this is account role, not subscription plan
+  - Existing users default to role="user"
 - ✅ **Professional Dashboard** (completed Jan 6, 2026)
   - New frontend: `ProfessionalDashboard.js` with full client management UI
-  - Navigation: "👥 Clients" nav item (visible only to Professional users)
+  - Navigation: "👥 Clients" nav item (visible only to Professional role/plan users)
   - Invite Codes Section:
     - Create new codes (uppercase, 8 chars, no ambiguous chars)
     - List all codes with status (Available/Used/Disabled)
