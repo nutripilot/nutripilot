@@ -4178,9 +4178,10 @@ async def get_invite_codes(current_user: dict = Depends(get_current_user)):
     ).sort("created_at", -1)
     codes = await codes_cursor.to_list(length=100)
     
-    # Return display_code or uppercase code for display
+    # Return display_code or uppercase code for display, include usage info
     for c in codes:
         c["code"] = c.get("display_code", c.get("code", "").upper())
+        c["is_used"] = c.get("used_at") is not None or c.get("used_by_user_id") is not None
     
     return {"codes": codes}
 
