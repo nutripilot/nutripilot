@@ -52,6 +52,20 @@ const UnitConversions = {
     return { value: Math.round(grams), unit: 'g' };
   },
   
+  // Liquid amount formatting
+  formatLiquidAmount: (ml, units) => {
+    if (!ml || ml <= 0) return { value: 0, unit: units === 'imperial' ? 'fl oz' : 'ml' };
+    if (units === 'imperial') {
+      const flOz = UnitConversions.mlToFlOz(ml);
+      return { value: parseFloat(flOz.toFixed(1)), unit: 'fl oz' };
+    }
+    // Metric: show L for >= 1000ml
+    if (ml >= 1000) {
+      return { value: parseFloat((ml / 1000).toFixed(1)), unit: 'L' };
+    }
+    return { value: Math.round(ml), unit: 'ml' };
+  },
+  
   // Display helpers
   getWeightUnit: (units) => units === 'imperial' ? 'lb' : 'kg',
   getFoodUnit: (units) => units === 'imperial' ? 'oz' : 'g',
@@ -66,6 +80,10 @@ const UnitConversions = {
     const val = UnitConversions.formatBodyWeight(kg, units);
     const unit = UnitConversions.getWeightUnit(units);
     return `${val} ${unit}`;
+  },
+  displayLiquidAmount: (ml, units) => {
+    const { value, unit } = UnitConversions.formatLiquidAmount(ml, units);
+    return `${value} ${unit}`;
   },
   
   // Per-serving label (100g metric = 3.5oz imperial)
