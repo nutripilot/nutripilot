@@ -4795,11 +4795,23 @@ async def export_client_pdf(
     current_user: dict = Depends(get_current_user)
 ):
     """Export client report as PDF (Professional only, read-only)."""
+    # DEBUG LOGGING
+    print(f"[PDF Export] Request: requesterUserId={current_user['user_id']}, clientId={client_id}, type={type}")
+    print(f"[PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
+    
     is_professional = await check_professional_status(current_user["user_id"])
+    print(f"[PDF Export] isProfessional={is_professional}")
+    
     if not is_professional:
+        print(f"[PDF Export] DENIED: Not professional")
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    client = await verify_client_ownership(current_user["user_id"], client_id)
+    try:
+        client = await verify_client_ownership(current_user["user_id"], client_id)
+        print(f"[PDF Export] Ownership verified for client: {client.get('name', 'Unknown')}")
+    except HTTPException as e:
+        print(f"[PDF Export] Ownership DENIED: {e.detail}")
+        raise
     
     # Create a mock user object with client data for the existing PDF generation functions
     client_user = {
@@ -4816,7 +4828,10 @@ async def export_client_pdf(
     if type == "daily":
         if not date:
             raise HTTPException(status_code=400, detail="date parameter required for daily export")
-        return await generate_daily_pdf(date, client_user)
+        print(f"[PDF Export] Generating daily PDF for date={date}")
+        result = await generate_daily_pdf(date, client_user)
+        print(f"[PDF Export] Daily PDF generated successfully")
+        return result
     
     # For other types, get snapshot and generate PDF
     snapshot = None
