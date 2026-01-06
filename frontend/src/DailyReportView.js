@@ -155,8 +155,20 @@ const HydrationRow = ({ label, value, unit, isEstimated, isTotal }) => (
 );
 
 // Hydration section component
-const HydrationSection = ({ hydration }) => {
+const HydrationSection = ({ hydration, unitsSystem }) => {
   if (!hydration) return null;
+  
+  const formatWater = (ml) => {
+    if (!ml || ml <= 0) return { value: 0, unit: unitsSystem === 'imperial' ? 'fl oz' : 'ml' };
+    if (unitsSystem === 'imperial') {
+      const flOz = ml / 29.5735295625;
+      return { value: Math.round(flOz), unit: 'fl oz' };
+    }
+    if (ml >= 1000) {
+      return { value: (ml / 1000).toFixed(1), unit: 'L' };
+    }
+    return { value: Math.round(ml), unit: 'ml' };
+  };
   
   const hasData = hydration.logged_water_ml > 0 || hydration.estimated_food_water_ml > 0;
   
@@ -170,23 +182,27 @@ const HydrationSection = ({ hydration }) => {
     );
   }
   
+  const logged = formatWater(hydration.logged_water_ml);
+  const fromFoods = formatWater(hydration.estimated_food_water_ml);
+  const total = formatWater(hydration.total_hydration_ml);
+  
   return (
     <Card title="💧 Hydration">
       <HydrationRow 
         label="Water (logged)" 
-        value={hydration.logged_water_ml} 
-        unit="ml" 
+        value={logged.value} 
+        unit={logged.unit} 
       />
       <HydrationRow 
         label="From foods (estimated)" 
-        value={hydration.estimated_food_water_ml} 
-        unit="ml" 
+        value={fromFoods.value} 
+        unit={fromFoods.unit} 
         isEstimated 
       />
       <HydrationRow 
         label="Total Hydration" 
-        value={hydration.total_hydration_ml} 
-        unit="ml" 
+        value={total.value} 
+        unit={total.unit} 
         isTotal 
       />
       <div style={{ 
