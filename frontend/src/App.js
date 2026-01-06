@@ -2250,6 +2250,57 @@ function RegisterView({ setToken, setCurrentView }) {
           Continue with Google
         </button>
 
+        {/* Account Type Toggle */}
+        <div style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', fontWeight: '500', color: 'var(--text-primary)' }}>
+            Account Type
+          </label>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              data-testid="account-type-personal"
+              onClick={() => setAccountType('personal')}
+              style={{
+                flex: 1,
+                padding: '12px 16px',
+                borderRadius: '8px',
+                border: accountType === 'personal' ? '2px solid var(--brand-primary)' : '1px solid var(--border-color, #e5e7eb)',
+                background: accountType === 'personal' ? 'rgba(79, 70, 229, 0.05)' : 'white',
+                cursor: 'pointer',
+                transition: 'all 0.2s'
+              }}
+            >
+              <div style={{ fontWeight: '500', color: accountType === 'personal' ? 'var(--brand-primary)' : 'var(--text-primary)' }}>
+                👤 Personal
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                Track your nutrition
+              </div>
+            </button>
+            <button
+              type="button"
+              data-testid="account-type-professional"
+              onClick={() => setAccountType('professional')}
+              style={{
+                flex: 1,
+                padding: '12px 16px',
+                borderRadius: '8px',
+                border: accountType === 'professional' ? '2px solid #7c3aed' : '1px solid var(--border-color, #e5e7eb)',
+                background: accountType === 'professional' ? 'rgba(124, 58, 237, 0.05)' : 'white',
+                cursor: 'pointer',
+                transition: 'all 0.2s'
+              }}
+            >
+              <div style={{ fontWeight: '500', color: accountType === 'professional' ? '#7c3aed' : 'var(--text-primary)' }}>
+                🩺 Professional
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                Manage clients
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Divider */}
         <div style={{ 
           display: 'flex', 
