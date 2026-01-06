@@ -529,6 +529,7 @@ class UserProfile(BaseModel):
     daily_fat_target: Optional[float] = None  # grams
     daily_fiber_target: Optional[float] = None  # grams
     units_system: str = "metric"  # "metric" | "imperial" - user display preference
+    water_goal_ml: Optional[float] = None  # ml (stored in metric), null = use default calculation
 
 # Professional Targets Model
 class MicroTargets(BaseModel):
