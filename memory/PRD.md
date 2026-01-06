@@ -225,6 +225,12 @@ Tracked micronutrients:
   - Added hydration section to DailyReportView (was missing)
   - Yearly report now calculates hydration directly instead of aggregating from monthly snapshots
   - All hydration values now match exactly: logged water, from foods (estimated), total hydration
+- ✅ **PDF Fixed Footer** (completed Jan 6, 2026)
+  - Added fixed footer to all PDF reports (Daily, Weekly, Monthly, Yearly)
+  - Footer content: Left="NutriPilot", Center="Report ID: {uuid}", Right="Generated: {timestamp} | Version: v1.0"
+  - Footer appears on every page of multi-page PDFs
+  - Subtle gray text with separator line, professional styling
+  - Increased bottom margin to prevent content/footer overlap
 
 ## Known Issues / Tech Debt
 
