@@ -509,6 +509,7 @@ class UserRegister(BaseModel):
     password: str
     name: Optional[str] = None
     invite_code: Optional[str] = None  # Optional invite code to link client to professional
+    account_type: Optional[str] = "personal"  # "personal" or "professional"
 
 class UserLogin(BaseModel):
     email: EmailStr
