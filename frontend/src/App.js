@@ -2145,7 +2145,12 @@ function RegisterView({ setToken, setCurrentView }) {
       const response = await fetch(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || undefined, email, password })
+        body: JSON.stringify({ 
+          name: name || undefined, 
+          email, 
+          password,
+          invite_code: inviteCode.trim() || undefined
+        })
       });
 
       let data;
