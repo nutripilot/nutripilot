@@ -1011,11 +1011,12 @@ function App() {
           isPro: data.isPro
         });
         
-        if (!data.profile_completed) {
-          setCurrentView('profile-setup');
-        } else if (data.role === 'professional') {
-          // Professional accounts go directly to their dashboard
+        // Professionals skip onboarding and go directly to their dashboard
+        if (data.role === 'professional') {
           setCurrentView('professional-dashboard');
+        } else if (!data.profile_completed) {
+          // Personal users need onboarding if profile not completed
+          setCurrentView('profile-setup');
         } else {
           setCurrentView('dashboard');
         }
