@@ -438,7 +438,7 @@ export function DailyReportView({ token, user, setCurrentView }) {
           </Card>
           
           {/* Hydration */}
-          <HydrationSection hydration={reportData.hydration} />
+          <HydrationSection hydration={reportData.hydration} unitsSystem={unitsSystem} />
           
           {/* BMI */}
           {reportData.bmi && typeof reportData.bmi === 'number' && (
