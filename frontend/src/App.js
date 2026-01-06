@@ -2948,7 +2948,14 @@ function ResetPasswordView({ setCurrentView }) {
 
 
 // ==================== PROFILE SETUP ====================
-function ProfileSetup({ token, setUser, setCurrentView }) {
+function ProfileSetup({ token, setUser, setCurrentView, user }) {
+  // Guard: Professionals should never see onboarding
+  useEffect(() => {
+    if (user?.role === 'professional') {
+      setCurrentView('professional-dashboard');
+    }
+  }, [user, setCurrentView]);
+
   const [formData, setFormData] = useState({
     weight: '',
     height: '',
@@ -2967,6 +2974,11 @@ function ProfileSetup({ token, setUser, setCurrentView }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // If professional, don't render anything
+  if (user?.role === 'professional') {
+    return null;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
