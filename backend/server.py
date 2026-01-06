@@ -6718,14 +6718,14 @@ async def generate_weekly_report_snapshot(user_id: str, week_start: str) -> dict
     ).sort("date", 1).to_list(length=7)
     
     # ========== HYDRATION DATA (Professional feature) ==========
-    # Get logged water for the week
-    water_records = await db.daily_water.find({
+    # Get logged water for the week (using water_entries - same as PDF export)
+    water_records = await db.water_entries.find({
         "user_id": user_id,
         "date": {"$gte": week_start, "$lte": week_end}
     }).to_list(length=7)
     
     logged_water_total_ml = sum(r.get("amount_ml", 0) for r in water_records)
-    days_with_water_logged = len(water_records)
+    days_with_water_logged = len([r for r in water_records if r.get("amount_ml", 0) > 0])
     
     # Estimate water from food using heuristics
     estimated_food_water_ml = compute_estimated_food_water_ml(diary_entries)
