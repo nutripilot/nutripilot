@@ -4093,12 +4093,12 @@ async def update_water_goal(data: WaterGoalUpdate, current_user: dict = Depends(
 def generate_invite_code() -> str:
     """Generate a unique 8-character invite code."""
     import random
-    import string
-    chars = string.ascii_lowercase + string.digits
+    # Uppercase alphanumeric without ambiguous chars (O/0, I/1, L)
+    chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
     return ''.join(random.choices(chars, k=8))
 
 
-@app.post("/api/professional/invite-code")
+@app.post("/api/professional/invite-codes")
 async def create_invite_code(current_user: dict = Depends(get_current_user)):
     """Create a new invite code for a Professional user to share with clients."""
     # Professional-only check
@@ -4110,14 +4110,15 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     max_attempts = 10
     for _ in range(max_attempts):
         code = generate_invite_code()
-        existing = await db.professional_invite_codes.find_one({"code": code})
+        existing = await db.professional_invite_codes.find_one({"code": code.lower()})
         if not existing:
             break
     else:
         raise HTTPException(status_code=500, detail="Unable to generate unique code. Please try again.")
     
     invite_code_doc = {
-        "code": code,
+        "code": code.lower(),  # Store lowercase for case-insensitive matching
+        "display_code": code,  # Store original uppercase for display
         "professional_user_id": current_user["user_id"],
         "is_active": True,
         "created_at": datetime.now(timezone.utc).isoformat()
@@ -4127,7 +4128,7 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     logger.info(f"[INVITE] Code created: {code} for professional {current_user['user_id']}")
     
     return {
-        "code": code,
+        "code": code,  # Return uppercase for display
         "is_active": True,
         "created_at": invite_code_doc["created_at"]
     }
