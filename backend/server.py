@@ -4349,6 +4349,508 @@ async def get_client_diary(client_id: str, date: str, current_user: dict = Depen
     }
 
 
+async def verify_client_ownership(professional_user_id: str, client_id: str) -> dict:
+    """Verify a professional has access to a client. Returns client data or raises 403."""
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "password": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if client.get("professional_user_id") != professional_user_id:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    return client
+
+
+@app.get("/api/professional/clients/{client_id}/reports/daily")
+async def get_client_daily_report(client_id: str, date: str, current_user: dict = Depends(get_current_user)):
+    """Get daily report for a client (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    profile = client.get("profile", {})
+    
+    # Get diary entries for the date
+    entries = await db.diary_entries.find(
+        {"user_id": client_id, "date": date},
+        {"_id": 0}
+    ).to_list(length=200)
+    
+    # Calculate totals
+    totals = {
+        "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
+        "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
+        "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+    }
+    
+    for entry in entries:
+        totals["calories"] += entry.get("calories", 0) or 0
+        totals["protein"] += entry.get("protein", 0) or 0
+        totals["carbs"] += entry.get("carbs", 0) or 0
+        totals["fats"] += entry.get("fats", 0) or 0
+        totals["fiber"] += entry.get("fiber", 0) or 0
+        totals["calcium"] += entry.get("calcium", 0) or 0
+        totals["potassium"] += entry.get("potassium", 0) or 0
+        totals["sodium"] += entry.get("sodium", 0) or 0
+        totals["iron"] += entry.get("iron", 0) or 0
+        totals["magnesium"] += entry.get("magnesium", 0) or 0
+        totals["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+        totals["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+        totals["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
+    
+    # Get water data
+    water_entry = await db.water_entries.find_one({"user_id": client_id, "date": date}, {"_id": 0})
+    water_ml = water_entry.get("amount_ml", 0) if water_entry else 0
+    
+    # Estimate water from foods
+    estimated_water = compute_estimated_food_water_ml(entries)
+    
+    # Get water goal
+    custom_water_goal = profile.get("water_goal_ml")
+    weight_kg = profile.get("weight") or profile.get("weightKg") or 0
+    default_water_goal = calculate_default_water_goal_ml(weight_kg)
+    water_goal_ml = custom_water_goal if custom_water_goal else default_water_goal
+    
+    hydration = {
+        "logged_water_ml": water_ml,
+        "estimated_food_water_ml": estimated_water,
+        "total_hydration_ml": water_ml + estimated_water,
+        "water_goal_ml": water_goal_ml
+    }
+    
+    return {
+        "date": date,
+        "entries": convert_objectid_to_str(entries),
+        "totals": totals,
+        "hydration": hydration,
+        "client_name": client.get("name"),
+        "units_system": profile.get("units_system", "metric")
+    }
+
+
+@app.get("/api/professional/clients/{client_id}/reports/weekly")
+async def get_client_weekly_report(client_id: str, week_start: str, current_user: dict = Depends(get_current_user)):
+    """Get weekly report for a client (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    profile = client.get("profile", {})
+    
+    # Calculate week dates
+    start_date = datetime.strptime(week_start, "%Y-%m-%d")
+    end_date = start_date + timedelta(days=6)
+    week_end = end_date.strftime("%Y-%m-%d")
+    
+    # Get entries for the week
+    entries = await db.diary_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }, {"_id": 0}).to_list(length=1000)
+    
+    # Get water entries
+    water_entries = await db.water_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": week_start, "$lte": week_end}
+    }, {"_id": 0}).to_list(length=7)
+    
+    # Calculate daily totals
+    daily_data = {}
+    for entry in entries:
+        date = entry.get("date")
+        if date not in daily_data:
+            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0, "entries": []}
+        daily_data[date]["calories"] += entry.get("calories", 0) or 0
+        daily_data[date]["protein"] += entry.get("protein", 0) or 0
+        daily_data[date]["carbs"] += entry.get("carbs", 0) or 0
+        daily_data[date]["fats"] += entry.get("fats", 0) or 0
+        daily_data[date]["fiber"] += entry.get("fiber", 0) or 0
+        daily_data[date]["entries"].append(entry)
+    
+    # Add water data
+    water_by_date = {w["date"]: w.get("amount_ml", 0) for w in water_entries}
+    for date in daily_data:
+        daily_data[date]["water_ml"] = water_by_date.get(date, 0)
+        daily_data[date]["estimated_water_ml"] = compute_estimated_food_water_ml(daily_data[date]["entries"])
+    
+    # Calculate averages
+    days_with_data = len(daily_data)
+    if days_with_data > 0:
+        avg_calories = sum(d["calories"] for d in daily_data.values()) / days_with_data
+        avg_protein = sum(d["protein"] for d in daily_data.values()) / days_with_data
+        avg_carbs = sum(d["carbs"] for d in daily_data.values()) / days_with_data
+        avg_fats = sum(d["fats"] for d in daily_data.values()) / days_with_data
+    else:
+        avg_calories = avg_protein = avg_carbs = avg_fats = 0
+    
+    return {
+        "week_start": week_start,
+        "week_end": week_end,
+        "daily_data": {k: {key: v for key, v in d.items() if key != "entries"} for k, d in daily_data.items()},
+        "averages": {
+            "calories": round(avg_calories),
+            "protein": round(avg_protein, 1),
+            "carbs": round(avg_carbs, 1),
+            "fats": round(avg_fats, 1)
+        },
+        "days_logged": days_with_data,
+        "client_name": client.get("name"),
+        "units_system": profile.get("units_system", "metric")
+    }
+
+
+@app.get("/api/professional/clients/{client_id}/reports/monthly")
+async def get_client_monthly_report(client_id: str, month: str, current_user: dict = Depends(get_current_user)):
+    """Get monthly report for a client (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    profile = client.get("profile", {})
+    
+    # Parse month (YYYY-MM)
+    year, mon = month.split("-")
+    start_date = f"{month}-01"
+    # Calculate last day of month
+    if int(mon) == 12:
+        end_date = f"{int(year)+1}-01-01"
+    else:
+        end_date = f"{year}-{int(mon)+1:02d}-01"
+    
+    # Get entries for the month
+    entries = await db.diary_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(length=5000)
+    
+    # Calculate daily totals
+    daily_data = {}
+    for entry in entries:
+        date = entry.get("date")
+        if date not in daily_data:
+            daily_data[date] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0}
+        daily_data[date]["calories"] += entry.get("calories", 0) or 0
+        daily_data[date]["protein"] += entry.get("protein", 0) or 0
+        daily_data[date]["carbs"] += entry.get("carbs", 0) or 0
+        daily_data[date]["fats"] += entry.get("fats", 0) or 0
+    
+    # Calculate averages
+    days_with_data = len(daily_data)
+    if days_with_data > 0:
+        avg_calories = sum(d["calories"] for d in daily_data.values()) / days_with_data
+        avg_protein = sum(d["protein"] for d in daily_data.values()) / days_with_data
+    else:
+        avg_calories = avg_protein = 0
+    
+    return {
+        "month": month,
+        "daily_data": daily_data,
+        "averages": {
+            "calories": round(avg_calories),
+            "protein": round(avg_protein, 1)
+        },
+        "days_logged": days_with_data,
+        "client_name": client.get("name"),
+        "units_system": profile.get("units_system", "metric")
+    }
+
+
+@app.get("/api/professional/clients/{client_id}/reports/yearly")
+async def get_client_yearly_report(client_id: str, year: int, current_user: dict = Depends(get_current_user)):
+    """Get yearly report for a client (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    profile = client.get("profile", {})
+    
+    start_date = f"{year}-01-01"
+    end_date = f"{year}-12-31"
+    
+    # Get monthly averages
+    entries = await db.diary_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).to_list(length=50000)
+    
+    # Group by month
+    monthly_data = {}
+    for entry in entries:
+        date = entry.get("date", "")
+        month = date[:7] if date else None
+        if not month:
+            continue
+        if month not in monthly_data:
+            monthly_data[month] = {"calories": 0, "protein": 0, "days": set()}
+        monthly_data[month]["calories"] += entry.get("calories", 0) or 0
+        monthly_data[month]["protein"] += entry.get("protein", 0) or 0
+        monthly_data[month]["days"].add(date)
+    
+    # Calculate monthly averages
+    monthly_averages = {}
+    for month, data in monthly_data.items():
+        days = len(data["days"])
+        if days > 0:
+            monthly_averages[month] = {
+                "avg_calories": round(data["calories"] / days),
+                "avg_protein": round(data["protein"] / days, 1),
+                "days_logged": days
+            }
+    
+    return {
+        "year": year,
+        "monthly_data": monthly_averages,
+        "total_days_logged": sum(d["days_logged"] for d in monthly_averages.values()),
+        "client_name": client.get("name"),
+        "units_system": profile.get("units_system", "metric")
+    }
+
+
+@app.get("/api/professional/clients/{client_id}/export/csv")
+async def export_client_csv(
+    client_id: str,
+    type: str,
+    from_date: str = None,
+    to_date: str = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Export client data as CSV (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    profile = client.get("profile", {})
+    units_system = profile.get("units_system", "metric")
+    is_imperial = units_system == "imperial"
+    
+    # Validate type
+    valid_types = ["dailyTotals", "foodLogs", "weight"]
+    if type not in valid_types:
+        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+    
+    # Validate date range
+    if not from_date or not to_date:
+        raise HTTPException(status_code=400, detail="Both from_date and to_date are required")
+    
+    try:
+        start = datetime.strptime(from_date, "%Y-%m-%d")
+        end = datetime.strptime(to_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+    
+    if end < start:
+        raise HTTPException(status_code=400, detail="End date must be after start date")
+    
+    if (end - start).days > 365:
+        raise HTTPException(status_code=400, detail="Maximum date range is 365 days")
+    
+    # Generate CSV
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    client_name = client.get("name", "Client")
+    
+    if type == "dailyTotals":
+        if is_imperial:
+            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "water_fl_oz"])
+        else:
+            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "water_ml"])
+        
+        entries = await db.diary_entries.find({
+            "user_id": client_id,
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        
+        water_entries = await db.water_entries.find({
+            "user_id": client_id,
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=365)
+        water_by_date = {w["date"]: w.get("amount_ml", 0) for w in water_entries}
+        
+        daily = {}
+        for entry in entries:
+            date = entry.get("date")
+            if date not in daily:
+                daily[date] = {"calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0}
+            daily[date]["calories"] += entry.get("calories", 0) or 0
+            daily[date]["protein"] += entry.get("protein", 0) or 0
+            daily[date]["carbs"] += entry.get("carbs", 0) or 0
+            daily[date]["fat"] += entry.get("fats", 0) or 0
+            daily[date]["fiber"] += entry.get("fiber", 0) or 0
+        
+        for date in sorted(daily.keys()):
+            d = daily[date]
+            water = water_by_date.get(date, 0)
+            if is_imperial:
+                water = round(water * 0.033814, 1)
+            writer.writerow([date, round(d["calories"]), round(d["protein"],1), round(d["carbs"],1), round(d["fat"],1), round(d["fiber"],1), water])
+    
+    elif type == "foodLogs":
+        if is_imperial:
+            writer.writerow(["date", "meal_type", "food_name", "serving_oz", "calories", "protein_g", "carbs_g", "fat_g"])
+        else:
+            writer.writerow(["date", "meal_type", "food_name", "serving_g", "calories", "protein_g", "carbs_g", "fat_g"])
+        
+        entries = await db.diary_entries.find({
+            "user_id": client_id,
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).sort("date", 1).to_list(length=10000)
+        
+        for entry in entries:
+            serving = entry.get("grams") or entry.get("serving_amount") or 0
+            if is_imperial:
+                serving = round(serving / 28.35, 1)
+            writer.writerow([
+                entry.get("date"),
+                entry.get("meal_type", ""),
+                entry.get("food_name", ""),
+                serving,
+                round(entry.get("calories", 0) or 0),
+                round(entry.get("protein", 0) or 0, 1),
+                round(entry.get("carbs", 0) or 0, 1),
+                round(entry.get("fats", 0) or 0, 1)
+            ])
+    
+    elif type == "weight":
+        if is_imperial:
+            writer.writerow(["date", "weight_lbs", "bmi"])
+        else:
+            writer.writerow(["date", "weight_kg", "bmi"])
+        
+        weights = await db.weight_entries.find({
+            "user_id": client_id,
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).sort("date", 1).to_list(length=365)
+        
+        height_cm = profile.get("height")
+        for w in weights:
+            weight_kg = w.get("weight_kg", 0)
+            bmi = ""
+            if height_cm and weight_kg:
+                height_m = height_cm / 100
+                bmi = round(weight_kg / (height_m * height_m), 1)
+            
+            weight_display = round(weight_kg * 2.20462, 1) if is_imperial else weight_kg
+            writer.writerow([w.get("date"), weight_display, bmi])
+    
+    output.seek(0)
+    filename = f"{client_name.replace(' ', '_')}_{type}_{from_date}_to_{to_date}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
+@app.get("/api/professional/clients/{client_id}/export/pdf")
+async def export_client_pdf(
+    client_id: str,
+    type: str,
+    date: str = None,
+    weekStart: str = None,
+    month: str = None,
+    year: int = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Export client report as PDF (Professional only, read-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    client = await verify_client_ownership(current_user["user_id"], client_id)
+    
+    # Create a mock user object with client data for the existing PDF generation functions
+    client_user = {
+        "user_id": client_id,
+        "email": client.get("email"),
+        "name": client.get("name")
+    }
+    
+    valid_types = ["daily", "weekly", "monthly", "yearly"]
+    if type not in valid_types:
+        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+    
+    # Reuse existing PDF generation with client's user_id
+    if type == "daily":
+        if not date:
+            raise HTTPException(status_code=400, detail="date parameter required for daily export")
+        return await generate_daily_pdf(date, client_user)
+    
+    # For other types, get snapshot and generate PDF
+    snapshot = None
+    period_label = ""
+    filename = ""
+    client_name = client.get("name", "Client").replace(" ", "_")
+    
+    if type == "weekly":
+        if not weekStart:
+            raise HTTPException(status_code=400, detail="weekStart parameter required")
+        snapshot = await db.weekly_report_snapshots.find_one({
+            "user_id": client_id,
+            "week_start": weekStart
+        }, {"_id": 0})
+        period_label = f"Week of {weekStart}"
+        filename = f"{client_name}_weekly_{weekStart}.pdf"
+    
+    elif type == "monthly":
+        if not month:
+            raise HTTPException(status_code=400, detail="month parameter required (YYYY-MM)")
+        snapshot = await db.monthly_report_snapshots.find_one({
+            "user_id": client_id,
+            "month": month
+        }, {"_id": 0})
+        period_label = f"Monthly Report: {month}"
+        filename = f"{client_name}_monthly_{month}.pdf"
+    
+    elif type == "yearly":
+        if not year:
+            raise HTTPException(status_code=400, detail="year parameter required")
+        snapshot = await db.yearly_report_snapshots.find_one({
+            "user_id": client_id,
+            "year": year
+        }, {"_id": 0})
+        period_label = f"Yearly Report: {year}"
+        filename = f"{client_name}_yearly_{year}.pdf"
+    
+    if not snapshot:
+        raise HTTPException(status_code=404, detail=f"No {type} report data found for the specified period")
+    
+    # Generate PDF using existing logic (simplified version for client reports)
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    styles = getSampleStyleSheet()
+    story = []
+    
+    # Title
+    story.append(Paragraph(f"Client Report: {client.get('name', 'Client')}", styles['Title']))
+    story.append(Paragraph(period_label, styles['Heading2']))
+    story.append(Spacer(1, 20))
+    
+    # Summary from snapshot
+    if "averages" in snapshot:
+        avg = snapshot["averages"]
+        story.append(Paragraph(f"Average Calories: {avg.get('calories', 0)} kcal", styles['Normal']))
+        story.append(Paragraph(f"Average Protein: {avg.get('protein', 0)}g", styles['Normal']))
+        story.append(Paragraph(f"Days Logged: {snapshot.get('days_logged', 0)}", styles['Normal']))
+    
+    doc.build(story)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
 # ============== DAILY NOTES ==============
 
 @app.post("/api/daily-notes")
