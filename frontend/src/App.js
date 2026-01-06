@@ -3761,7 +3761,8 @@ function OnboardingFlow({ token, setUser, setCurrentView }) {
 function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
-  const isProfessional = plan === 'professional';
+  // Check both role (new accounts) and plan (legacy/upgraded accounts)
+  const isProfessional = user?.role === 'professional' || plan === 'professional';
   
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
