@@ -293,8 +293,10 @@ Tracked micronutrients:
   - Signup UI: Account Type toggle with two buttons:
     - 👤 Personal - "Track your nutrition"
     - 🩺 Professional - "Manage clients"
-  - Same form fields for both account types
-  - Login routing: Professional accounts redirect to Professional Dashboard
+  - Professional signup: Shows only Full Name, Email, Password, Confirm Password (no Invite Code)
+  - Personal signup: Shows all fields including optional Invite Code
+  - Login routing: Professional accounts redirect to Professional Dashboard (skip onboarding)
+  - Route guard: Professionals redirected from onboarding pages to professional-dashboard
   - Access control: `check_professional_status()` checks role first, then plan as fallback
   - No billing changes - this is account role, not subscription plan
   - Existing users default to role="user"
