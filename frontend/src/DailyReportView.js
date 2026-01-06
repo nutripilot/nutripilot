@@ -170,7 +170,7 @@ const HydrationSection = ({ hydration, unitsSystem }) => {
     return { value: Math.round(ml), unit: 'ml' };
   };
   
-  const hasData = hydration.logged_water_ml > 0 || hydration.estimated_food_water_ml > 0;
+  const hasData = hydration.logged_water_ml > 0 || hydration.estimated_food_water_ml > 0 || hydration.water_goal_ml > 0;
   
   if (!hasData) {
     return (
@@ -182,12 +182,27 @@ const HydrationSection = ({ hydration, unitsSystem }) => {
     );
   }
   
+  const goal = formatWater(hydration.water_goal_ml || 0);
   const logged = formatWater(hydration.logged_water_ml);
   const fromFoods = formatWater(hydration.estimated_food_water_ml);
   const total = formatWater(hydration.total_hydration_ml);
   
+  // Calculate progress (logged vs goal only)
+  const progressPct = hydration.water_goal_ml > 0 
+    ? Math.min(100, Math.round((hydration.logged_water_ml / hydration.water_goal_ml) * 100)) 
+    : 0;
+  const progressColor = progressPct >= 100 ? '#22c55e' : (progressPct >= 50 ? '#f59e0b' : '#ef4444');
+  
   return (
     <Card title="💧 Hydration">
+      {/* Water Goal */}
+      {hydration.water_goal_ml > 0 && (
+        <HydrationRow 
+          label="Water Goal" 
+          value={goal.value} 
+          unit={goal.unit} 
+        />
+      )}
       <HydrationRow 
         label="Water (logged)" 
         value={logged.value} 
@@ -205,6 +220,42 @@ const HydrationSection = ({ hydration, unitsSystem }) => {
         unit={total.unit} 
         isTotal 
       />
+      {/* Progress Bar */}
+      {hydration.water_goal_ml > 0 && (
+        <div style={{ marginTop: '12px' }}>
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            marginBottom: '4px'
+          }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Progress (logged/goal)
+            </span>
+            <span style={{ 
+              fontSize: '12px', 
+              fontWeight: '600',
+              color: progressColor
+            }}>
+              {progressPct}%
+            </span>
+          </div>
+          <div style={{
+            height: '8px',
+            background: '#e0f2fe',
+            borderRadius: '4px',
+            overflow: 'hidden'
+          }}>
+            <div style={{
+              height: '100%',
+              width: `${progressPct}%`,
+              background: progressColor,
+              borderRadius: '4px',
+              transition: 'width 0.3s ease'
+            }} />
+          </div>
+        </div>
+      )}
       <div style={{ 
         fontSize: '11px', 
         color: '#888888', 
