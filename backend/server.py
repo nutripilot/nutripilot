@@ -1258,6 +1258,10 @@ async def register(user_data: UserRegister, request: Request):
         
         # Create user AFTER successful email send
         user_id = str(uuid.uuid4())
+        
+        # Determine role based on account_type
+        role = "professional" if user_data.account_type == "professional" else "user"
+        
         user = {
             "user_id": user_id,
             "email": user_data.email,
@@ -1268,11 +1272,12 @@ async def register(user_data: UserRegister, request: Request):
             "verification_token_expires": token_expires.isoformat(),
             "profile_completed": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "professional_user_id": professional_user_id  # Link to professional (nullable)
+            "professional_user_id": professional_user_id,  # Link to professional (nullable)
+            "role": role  # "user" or "professional"
         }
         
         await db.users.insert_one(user)
-        logger.info(f"[REGISTER] User created: {user_id} / {user_data.email}")
+        logger.info(f"[REGISTER] User created: {user_id} / {user_data.email} / role={role}")
         
         # Mark invite code as used (atomic update with condition to prevent race)
         if professional_user_id and invite_code_doc:
