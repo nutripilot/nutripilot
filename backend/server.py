@@ -8675,6 +8675,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     profile = user.get("profile", {}) if user else {}
     height_cm = profile.get("height")
+    units_system = profile.get("units_system", "metric")  # Get user's unit preference
     bmi_value = None
     bmi_category = None
     
