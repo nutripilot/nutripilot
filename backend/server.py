@@ -4136,22 +4136,27 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/professional/invite-codes")
 async def get_invite_codes(current_user: dict = Depends(get_current_user)):
-    """Get all invite codes for a Professional user."""
+    """Get all invite codes for a Professional user (most recent first)."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    codes = await db.professional_invite_codes.find(
+    codes_cursor = db.professional_invite_codes.find(
         {"professional_user_id": current_user["user_id"]},
         {"_id": 0}
-    ).to_list(length=100)
+    ).sort("created_at", -1)
+    codes = await codes_cursor.to_list(length=100)
+    
+    # Return display_code or uppercase code for display
+    for c in codes:
+        c["code"] = c.get("display_code", c.get("code", "").upper())
     
     return {"codes": codes}
 
 
-@app.delete("/api/professional/invite-code/{code}")
-async def deactivate_invite_code(code: str, current_user: dict = Depends(get_current_user)):
-    """Deactivate an invite code (Professional only)."""
+@app.post("/api/professional/invite-codes/{code}/disable")
+async def disable_invite_code(code: str, current_user: dict = Depends(get_current_user)):
+    """Disable an invite code (Professional only)."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4166,36 +4171,58 @@ async def deactivate_invite_code(code: str, current_user: dict = Depends(get_cur
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Invite code not found")
     
-    logger.info(f"[INVITE] Code deactivated: {normalized_code}")
-    return {"message": "Invite code deactivated"}
+    logger.info(f"[INVITE] Code disabled: {normalized_code}")
+    return {"message": "Invite code disabled"}
+
+
+# Keep backwards compatible DELETE endpoint
+@app.delete("/api/professional/invite-code/{code}")
+async def deactivate_invite_code(code: str, current_user: dict = Depends(get_current_user)):
+    """Deactivate an invite code (Professional only). Deprecated: use POST .../disable instead."""
+    return await disable_invite_code(code, current_user)
 
 
 @app.get("/api/professional/clients")
 async def get_linked_clients(current_user: dict = Depends(get_current_user)):
-    """Get list of clients linked to this Professional (no sensitive data)."""
+    """Get list of clients linked to this Professional."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    links = await db.client_professional_links.find(
+    # Get clients directly from users collection (professional_user_id field)
+    clients_cursor = db.users.find(
         {"professional_user_id": current_user["user_id"]},
-        {"_id": 0}
-    ).to_list(length=1000)
+        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1}
+    )
+    users = await clients_cursor.to_list(length=1000)
     
-    # Get basic client info (name only - no email/password)
     clients = []
-    for link in links:
-        user = await db.users.find_one(
-            {"user_id": link["client_user_id"]},
-            {"_id": 0, "user_id": 1, "name": 1}
+    for user in users:
+        client_data = {
+            "client_user_id": user["user_id"],
+            "name": user.get("name") or "Unnamed Client",
+            "email": user.get("email"),
+            "created_at": user.get("created_at")
+        }
+        
+        # Get last diary entry date (optional enhancement)
+        last_entry = await db.diary_entries.find_one(
+            {"user_id": user["user_id"]},
+            {"_id": 0, "date": 1},
+            sort=[("date", -1)]
         )
-        if user:
-            clients.append({
-                "client_user_id": user["user_id"],
-                "name": user.get("name", "Unnamed Client"),
-                "linked_at": link.get("linked_at"),
-                "source": link.get("source", "invite_code")
-            })
+        if last_entry:
+            client_data["last_log_date"] = last_entry.get("date")
+        
+        # Count days logged in last 7 days
+        seven_days_ago = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+        days_logged = await db.diary_entries.distinct(
+            "date",
+            {"user_id": user["user_id"], "date": {"$gte": seven_days_ago}}
+        )
+        client_data["days_logged_last_7"] = len(days_logged)
+        
+        clients.append(client_data)
     
     return {"clients": clients, "count": len(clients)}
 
