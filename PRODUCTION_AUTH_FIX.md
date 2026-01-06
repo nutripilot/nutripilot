@@ -112,7 +112,7 @@ MONGO_URL=mongodb://localhost:27017/nutripilot
 JWT_SECRET=nutripilot-secret-key-change-in-production
 RESEND_API_KEY=re_xxxxxxxxxxxxx (invalid test key)
 EMAIL_FROM=onboarding@resend.dev
-APP_URL=https://nutripdfplus.preview.emergentagent.com
+APP_URL=https://unit-consistency.preview.emergentagent.com
 REQUIRE_EMAIL_VERIFICATION=false  # ← NEW: Allows login without verification
 ```
 
@@ -123,7 +123,7 @@ MONGO_URL: Set
 JWT_SECRET: Set
 RESEND_API_KEY: Set
 EMAIL_FROM: onboarding@resend.dev
-APP_URL: https://nutripdfplus.preview.emergentagent.com
+APP_URL: https://unit-consistency.preview.emergentagent.com
 STRIPE_API_KEY: Set
 REQUIRE_EMAIL_VERIFICATION: False  # ← Users can login without verification
 ==================================

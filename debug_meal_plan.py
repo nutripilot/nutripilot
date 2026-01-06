@@ -6,7 +6,7 @@ Debug script to check meal plan generation issue
 import requests
 import json
 
-BASE_URL = "https://nutripdfplus.preview.emergentagent.com/api"
+BASE_URL = "https://unit-consistency.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "sarah.johnson@example.com"
 TEST_USER_PASSWORD = "SecurePass123!"
 
