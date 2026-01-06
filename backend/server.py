@@ -7653,11 +7653,18 @@ async def export_csv(
     """
     Export user data as CSV. Professional-only feature.
     Types: dailyTotals, foodLogs, weight
+    Respects user's units_system preference (metric vs imperial).
     """
     # Professional-only check
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Upgrade to Professional")
+    
+    # Get user's unit preference
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
+    user_profile = user.get("profile", {}) if user else {}
+    units_system = user_profile.get("units_system", "metric")
+    is_imperial = units_system == "imperial"
     
     # Validate type
     valid_types = ["dailyTotals", "foodLogs", "weight", "weeklyAvg", "monthlyAvg", "yearlyAvg"]
@@ -7685,12 +7692,22 @@ async def export_csv(
     writer = csv.writer(output)
     
     if type == "dailyTotals":
-        # Include micronutrients in daily totals export
-        writer.writerow([
-            "date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
-            "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
-            "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
-        ])
+        # Header row with unit-aware hydration columns
+        # Macros stay in grams (clinical standard)
+        if is_imperial:
+            writer.writerow([
+                "date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+                "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+                "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg",
+                "water_logged_fl_oz", "water_from_foods_fl_oz", "total_hydration_fl_oz"
+            ])
+        else:
+            writer.writerow([
+                "date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+                "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+                "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg",
+                "water_logged_ml", "water_from_foods_ml", "total_hydration_ml"
+            ])
         
         # Get diary entries grouped by date
         entries = await db.diary_entries.find({
@@ -7698,8 +7715,16 @@ async def export_csv(
             "date": {"$gte": from_date, "$lte": to_date}
         }, {"_id": 0}).to_list(length=10000)
         
+        # Get water entries for hydration data
+        water_entries = await db.water_entries.find({
+            "user_id": current_user["user_id"],
+            "date": {"$gte": from_date, "$lte": to_date}
+        }, {"_id": 0}).to_list(length=10000)
+        water_by_date = {w.get("date"): w.get("amount_ml", 0) for w in water_entries}
+        
         # Aggregate by date (same logic as Daily view)
         daily_totals = {}
+        daily_entries_for_water = {}  # Store entries for food water estimation
         for entry in entries:
             date = entry.get("date", "")
             if date not in daily_totals:
@@ -7708,11 +7733,13 @@ async def export_csv(
                     "calcium": 0, "potassium": 0, "sodium": 0, "iron": 0,
                     "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
                 }
+                daily_entries_for_water[date] = []
             daily_totals[date]["calories"] += entry.get("calories", 0) or 0
             daily_totals[date]["protein"] += entry.get("protein", 0) or 0
             daily_totals[date]["carbs"] += entry.get("carbs", 0) or 0
             daily_totals[date]["fats"] += entry.get("fats", 0) or 0
             daily_totals[date]["fiber"] += entry.get("fiber", 0) or 0
+            daily_entries_for_water[date].append(entry)
             
             # Micronutrients: check both top-level and nested (same as app views)
             nested = entry.get("micronutrients", {}) or {}
@@ -7727,6 +7754,22 @@ async def export_csv(
         
         for date in sorted(daily_totals.keys()):
             totals = daily_totals[date]
+            
+            # Calculate hydration for this date
+            water_logged_ml = water_by_date.get(date, 0)
+            water_from_foods_ml = compute_estimated_food_water_ml(daily_entries_for_water.get(date, []))
+            total_hydration_ml = water_logged_ml + water_from_foods_ml
+            
+            # Convert hydration based on unit system
+            if is_imperial:
+                water_logged = round(water_logged_ml * UnitConverter.ML_TO_FL_OZ, 1)
+                water_from_foods = round(water_from_foods_ml * UnitConverter.ML_TO_FL_OZ, 1)
+                total_hydration = round(total_hydration_ml * UnitConverter.ML_TO_FL_OZ, 1)
+            else:
+                water_logged = round(water_logged_ml)
+                water_from_foods = round(water_from_foods_ml)
+                total_hydration = round(total_hydration_ml)
+            
             writer.writerow([
                 date,
                 round(totals["calories"], 1),
@@ -7741,17 +7784,29 @@ async def export_csv(
                 round(totals["magnesium"], 1),
                 round(totals["vitamin_c"], 1),
                 round(totals["vitamin_d"], 2),
-                round(totals["vitamin_b12"], 2)
+                round(totals["vitamin_b12"], 2),
+                water_logged,
+                water_from_foods,
+                total_hydration
             ])
     
     elif type == "foodLogs":
-        # Include micronutrients in food logs export
-        writer.writerow([
-            "datetime", "date", "food_name", "serving_qty", "serving_unit", "grams",
-            "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
-            "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
-            "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
-        ])
+        # Header row with unit-aware serving amount column
+        # Macros stay in grams (clinical standard)
+        if is_imperial:
+            writer.writerow([
+                "datetime", "date", "food_name", "serving_qty", "serving_unit", "serving_amount_oz",
+                "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+                "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+                "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
+            ])
+        else:
+            writer.writerow([
+                "datetime", "date", "food_name", "serving_qty", "serving_unit", "serving_amount_g",
+                "calories", "protein_g", "carbs_g", "fat_g", "fiber_g",
+                "calcium_mg", "potassium_mg", "sodium_mg", "iron_mg",
+                "magnesium_mg", "vitamin_c_mg", "vitamin_d_mcg", "vitamin_b12_mcg"
+            ])
         
         entries = await db.diary_entries.find({
             "user_id": current_user["user_id"],
@@ -7759,6 +7814,15 @@ async def export_csv(
         }, {"_id": 0}).sort("date", 1).to_list(length=10000)
         
         for entry in entries:
+            # Get serving amount in grams
+            grams = entry.get("grams") or entry.get("quantity_g") or 0
+            
+            # Convert serving amount based on unit system
+            if is_imperial:
+                serving_amount = round(grams * UnitConverter.G_TO_OZ, 1) if grams else ""
+            else:
+                serving_amount = round(grams) if grams else ""
+            
             # Micronutrients: check both top-level and nested (same as app views)
             nested = entry.get("micronutrients", {}) or {}
             writer.writerow([
@@ -7767,7 +7831,7 @@ async def export_csv(
                 entry.get("food_name") or entry.get("custom_food_name", ""),
                 entry.get("serving_qty", 1),
                 entry.get("serving_unit", "serving"),
-                entry.get("grams") or entry.get("quantity_g", ""),
+                serving_amount,
                 round(entry.get("calories", 0) or 0, 1),
                 round(entry.get("protein", 0) or 0, 1),
                 round(entry.get("carbs", 0) or 0, 1),
@@ -7784,12 +7848,14 @@ async def export_csv(
             ])
     
     elif type == "weight":
-        writer.writerow(["date", "weight_kg", "weight_lbs", "bmi"])
+        # Header row with unit-aware weight column (only one unit, not both)
+        if is_imperial:
+            writer.writerow(["date", "weight_lbs", "bmi"])
+        else:
+            writer.writerow(["date", "weight_kg", "bmi"])
         
         # Get user height for BMI calculation (check both 'height' and 'heightCm')
-        user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
-        profile = user.get("profile", {}) if user else {}
-        height_cm = profile.get("heightCm") or profile.get("height") or 0
+        height_cm = user_profile.get("heightCm") or user_profile.get("height") or 0
         height_m = height_cm / 100 if height_cm > 0 else 0
         
         entries = await db.weight_entries.find({
@@ -7799,13 +7865,16 @@ async def export_csv(
         
         for entry in entries:
             weight_kg = entry.get("weight_kg", 0)
-            weight_lbs = round(weight_kg * 2.20462, 1) if weight_kg else ""
             bmi = round(weight_kg / (height_m ** 2), 1) if height_m > 0 and weight_kg > 0 else ""
+            
+            if is_imperial:
+                weight_value = round(weight_kg * UnitConverter.KG_TO_LB, 1) if weight_kg else ""
+            else:
+                weight_value = round(weight_kg, 1) if weight_kg else ""
             
             writer.writerow([
                 entry.get("date", ""),
-                round(weight_kg, 1) if weight_kg else "",
-                weight_lbs,
+                weight_value,
                 bmi
             ])
     
