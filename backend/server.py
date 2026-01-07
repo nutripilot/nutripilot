@@ -4934,8 +4934,9 @@ async def export_client_pdf(
     
     # Generate PDF using existing logic (simplified version for client reports)
     from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib import colors
     
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
@@ -4947,12 +4948,58 @@ async def export_client_pdf(
     story.append(Paragraph(period_label, styles['Heading2']))
     story.append(Spacer(1, 20))
     
-    # Summary from snapshot
-    if "averages" in snapshot:
-        avg = snapshot["averages"]
-        story.append(Paragraph(f"Average Calories: {avg.get('calories', 0)} kcal", styles['Normal']))
-        story.append(Paragraph(f"Average Protein: {avg.get('protein', 0)}g", styles['Normal']))
-        story.append(Paragraph(f"Days Logged: {snapshot.get('days_logged', 0)}", styles['Normal']))
+    # Summary from snapshot/calculated data
+    avg = snapshot.get("averages", {})
+    totals = snapshot.get("totals", {})
+    
+    story.append(Paragraph("📊 Summary", styles['Heading3']))
+    story.append(Paragraph(f"Days Logged: {snapshot.get('days_logged', 0)}", styles['Normal']))
+    story.append(Paragraph(f"Total Entries: {snapshot.get('total_entries', 'N/A')}", styles['Normal']))
+    story.append(Spacer(1, 15))
+    
+    # Averages table
+    story.append(Paragraph("Daily Averages", styles['Heading4']))
+    avg_data = [
+        ["Nutrient", "Average"],
+        ["Calories", f"{avg.get('calories', 0)} kcal"],
+        ["Protein", f"{avg.get('protein', 0)}g"],
+        ["Carbs", f"{avg.get('carbs', 0)}g"],
+        ["Fats", f"{avg.get('fats', 0)}g"],
+    ]
+    avg_table = Table(avg_data, colWidths=[150, 150])
+    avg_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#22c55e')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 11),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+    ]))
+    story.append(avg_table)
+    story.append(Spacer(1, 15))
+    
+    # Totals if available
+    if totals:
+        story.append(Paragraph("Period Totals", styles['Heading4']))
+        totals_data = [
+            ["Nutrient", "Total"],
+            ["Calories", f"{totals.get('calories', 0)} kcal"],
+            ["Protein", f"{totals.get('protein', 0)}g"],
+            ["Carbs", f"{totals.get('carbs', 0)}g"],
+            ["Fats", f"{totals.get('fats', 0)}g"],
+        ]
+        totals_table = Table(totals_data, colWidths=[150, 150])
+        totals_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#3b82f6')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 11),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ]))
+        story.append(totals_table)
     
     doc.build(story)
     pdf_bytes = buffer.getvalue()
