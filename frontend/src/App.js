@@ -9231,36 +9231,48 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         url += `&year=${pdfYear}`;
       }
       
+      // Authenticated fetch + blob flow (never direct navigation)
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` },
         credentials: 'include'
       });
       
-      if (response.ok) {
-        const blob = await response.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        
+      if (!response.ok) {
+        if (response.status === 404) {
+          toast.error(pdfType === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
+        } else {
+          const data = await response.json().catch(() => ({}));
+          toast.error(data.detail || 'Failed to download PDF');
+        }
+        return;
+      }
+      
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Try window.open first, fallback to download link
+      const newWindow = window.open(blobUrl, '_blank');
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        // Popup blocked - fallback to download
         let filename = 'nutripilot_report.pdf';
         if (pdfType === 'daily') filename = `nutripilot_daily_${pdfDate}.pdf`;
         else if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
         else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
         else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
         
+        const a = document.createElement('a');
+        a.href = blobUrl;
         a.download = filename;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(downloadUrl);
         document.body.removeChild(a);
-        toast.success('PDF downloaded successfully!');
-      } else if (response.status === 404) {
-        toast.error(pdfType === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
-      } else {
-        const data = await response.json();
-        toast.error(data.detail || 'Failed to download PDF');
       }
+      
+      // Cleanup after delay
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      toast.success('PDF opened successfully!');
     } catch (err) {
+      console.error('[PDF Export] Error:', err);
       toast.error('Network error. Please try again.');
     } finally {
       setPdfLoading(false);
