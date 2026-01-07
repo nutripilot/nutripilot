@@ -4872,10 +4872,65 @@ async def export_client_pdf(
         filename = f"{client_name}_yearly_{year}.pdf"
     
     if not snapshot:
-        print(f"[PDF Export] No snapshot found for {type} report")
-        raise HTTPException(status_code=404, detail=f"No {type} report data found for the specified period")
+        print(f"[PDF Export] No snapshot found for {type} report, generating from diary entries...")
+        # Generate data directly from diary entries (like daily PDF does)
+        
+        if type == "weekly":
+            week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+            entries = await db.diary_entries.find({
+                "user_id": client_id,
+                "date": {"$gte": weekStart, "$lte": week_end}
+            }).to_list(1000)
+        elif type == "monthly":
+            # Get all days in the month
+            year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+            from calendar import monthrange
+            last_day = monthrange(year_m, month_m)[1]
+            start_date = f"{month}-01"
+            end_date = f"{month}-{last_day:02d}"
+            entries = await db.diary_entries.find({
+                "user_id": client_id,
+                "date": {"$gte": start_date, "$lte": end_date}
+            }).to_list(5000)
+        elif type == "yearly":
+            start_date = f"{year}-01-01"
+            end_date = f"{year}-12-31"
+            entries = await db.diary_entries.find({
+                "user_id": client_id,
+                "date": {"$gte": start_date, "$lte": end_date}
+            }).to_list(10000)
+        else:
+            entries = []
+        
+        if not entries:
+            raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
+        
+        # Calculate aggregated data from entries
+        total_calories = sum(e.get("calories", 0) for e in entries)
+        total_protein = sum(e.get("protein", 0) for e in entries)
+        total_carbs = sum(e.get("carbs", 0) for e in entries)
+        total_fats = sum(e.get("fats", 0) for e in entries)
+        days_with_data = len(set(e.get("date") for e in entries))
+        
+        # Create a pseudo-snapshot from calculated data
+        snapshot = {
+            "averages": {
+                "calories": round(total_calories / days_with_data, 1) if days_with_data else 0,
+                "protein": round(total_protein / days_with_data, 1) if days_with_data else 0,
+                "carbs": round(total_carbs / days_with_data, 1) if days_with_data else 0,
+                "fats": round(total_fats / days_with_data, 1) if days_with_data else 0,
+            },
+            "totals": {
+                "calories": round(total_calories, 1),
+                "protein": round(total_protein, 1),
+                "carbs": round(total_carbs, 1),
+                "fats": round(total_fats, 1),
+            },
+            "days_logged": days_with_data,
+            "total_entries": len(entries)
+        }
     
-    print(f"[PDF Export] Snapshot found, generating PDF...")
+    print(f"[PDF Export] Data ready, generating PDF...")
     
     # Generate PDF using existing logic (simplified version for client reports)
     from reportlab.lib.pagesizes import letter
