@@ -9979,9 +9979,78 @@ async def export_pdf(
         filename = f"nutripilot_yearly_{year}.pdf"
     
     if not snapshot:
-        raise HTTPException(status_code=404, detail="Report not generated yet. Please generate the report first.")
+        # Generate data directly from diary entries when snapshot doesn't exist
+        print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
+        
+        if type == "weekly":
+            week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+            entries = await db.diary_entries.find({
+                "user_id": target_user_id,
+                "date": {"$gte": weekStart, "$lte": week_end}
+            }).to_list(1000)
+        elif type == "monthly":
+            year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+            from calendar import monthrange
+            last_day = monthrange(year_m, month_m)[1]
+            start_date = f"{month}-01"
+            end_date = f"{month}-{last_day:02d}"
+            entries = await db.diary_entries.find({
+                "user_id": target_user_id,
+                "date": {"$gte": start_date, "$lte": end_date}
+            }).to_list(5000)
+        elif type == "yearly":
+            start_date = f"{year}-01-01"
+            end_date = f"{year}-12-31"
+            entries = await db.diary_entries.find({
+                "user_id": target_user_id,
+                "date": {"$gte": start_date, "$lte": end_date}
+            }).to_list(10000)
+        else:
+            entries = []
+        
+        if not entries:
+            raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
+        
+        # Calculate aggregated data
+        daily_data = {}
+        for entry in entries:
+            day = entry.get("date")
+            if not day:
+                continue
+            if day not in daily_data:
+                daily_data[day] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0}
+            daily_data[day]["calories"] += entry.get("calories", 0) or 0
+            daily_data[day]["protein"] += entry.get("protein", 0) or 0
+            daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
+            daily_data[day]["fats"] += entry.get("fats", 0) or 0
+            daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
+        
+        days_with_data = len(daily_data)
+        total_cals = sum(d["calories"] for d in daily_data.values())
+        total_protein = sum(d["protein"] for d in daily_data.values())
+        total_carbs = sum(d["carbs"] for d in daily_data.values())
+        total_fats = sum(d["fats"] for d in daily_data.values())
+        total_fiber = sum(d["fiber"] for d in daily_data.values())
+        
+        # Create snapshot structure for PDF generation
+        snapshot = {
+            "overview": {
+                "week_label": f"{weekStart} to {(datetime.strptime(weekStart, '%Y-%m-%d') + timedelta(days=6)).strftime('%Y-%m-%d')}" if type == "weekly" else "",
+                "days_tracked": days_with_data
+            },
+            "averages": {
+                "calories": round(total_cals / days_with_data, 1) if days_with_data else 0,
+                "protein": round(total_protein / days_with_data, 1) if days_with_data else 0,
+                "carbs": round(total_carbs / days_with_data, 1) if days_with_data else 0,
+                "fats": round(total_fats / days_with_data, 1) if days_with_data else 0,
+                "fiber": round(total_fiber / days_with_data, 1) if days_with_data else 0,
+            },
+            "days_logged": days_with_data,
+            "daily_data": daily_data
+        }
+        print(f"[PDF Export] Generated snapshot from {len(entries)} diary entries, {days_with_data} days")
     
-    print(f"[PDF Export] Snapshot found, generating PDF...")
+    print(f"[PDF Export] Snapshot found/generated, creating PDF...")
     
     # Generate PDF
     buffer = io.BytesIO()
