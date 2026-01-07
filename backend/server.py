@@ -10011,19 +10011,32 @@ async def export_pdf(
         if not entries:
             raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
         
-        # Calculate aggregated data
+        # Calculate aggregated data (including micronutrients)
         daily_data = {}
         for entry in entries:
             day = entry.get("date")
             if not day:
                 continue
             if day not in daily_data:
-                daily_data[day] = {"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0}
+                daily_data[day] = {
+                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
+                    "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
+                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+                }
             daily_data[day]["calories"] += entry.get("calories", 0) or 0
             daily_data[day]["protein"] += entry.get("protein", 0) or 0
             daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
             daily_data[day]["fats"] += entry.get("fats", 0) or 0
             daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
+            # Micronutrients
+            daily_data[day]["sodium"] += entry.get("sodium", 0) or 0
+            daily_data[day]["potassium"] += entry.get("potassium", 0) or 0
+            daily_data[day]["calcium"] += entry.get("calcium", 0) or 0
+            daily_data[day]["iron"] += entry.get("iron", 0) or 0
+            daily_data[day]["magnesium"] += entry.get("magnesium", 0) or 0
+            daily_data[day]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+            daily_data[day]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+            daily_data[day]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
         
         days_with_data = len(daily_data)
         total_cals = sum(d["calories"] for d in daily_data.values())
@@ -10031,6 +10044,22 @@ async def export_pdf(
         total_carbs = sum(d["carbs"] for d in daily_data.values())
         total_fats = sum(d["fats"] for d in daily_data.values())
         total_fiber = sum(d["fiber"] for d in daily_data.values())
+        
+        # Micronutrient totals
+        total_sodium = sum(d["sodium"] for d in daily_data.values())
+        total_potassium = sum(d["potassium"] for d in daily_data.values())
+        total_calcium = sum(d["calcium"] for d in daily_data.values())
+        total_iron = sum(d["iron"] for d in daily_data.values())
+        total_magnesium = sum(d["magnesium"] for d in daily_data.values())
+        total_vitamin_c = sum(d["vitamin_c"] for d in daily_data.values())
+        total_vitamin_d = sum(d["vitamin_d"] for d in daily_data.values())
+        total_vitamin_b12 = sum(d["vitamin_b12"] for d in daily_data.values())
+        
+        # Count days with any micronutrient data
+        days_with_micro = sum(1 for d in daily_data.values() if any([
+            d.get("sodium", 0), d.get("potassium", 0), d.get("calcium", 0), d.get("iron", 0),
+            d.get("magnesium", 0), d.get("vitamin_c", 0), d.get("vitamin_d", 0), d.get("vitamin_b12", 0)
+        ]))
         
         # Create snapshot structure for PDF generation
         snapshot = {
@@ -10045,10 +10074,21 @@ async def export_pdf(
                 "fats": round(total_fats / days_with_data, 1) if days_with_data else 0,
                 "fiber": round(total_fiber / days_with_data, 1) if days_with_data else 0,
             },
+            "micronutrients": {
+                "sodium": round(total_sodium / days_with_micro, 1) if days_with_micro else 0,
+                "potassium": round(total_potassium / days_with_micro, 1) if days_with_micro else 0,
+                "calcium": round(total_calcium / days_with_micro, 1) if days_with_micro else 0,
+                "iron": round(total_iron / days_with_micro, 2) if days_with_micro else 0,
+                "magnesium": round(total_magnesium / days_with_micro, 1) if days_with_micro else 0,
+                "vitamin_c": round(total_vitamin_c / days_with_micro, 1) if days_with_micro else 0,
+                "vitamin_d": round(total_vitamin_d / days_with_micro, 2) if days_with_micro else 0,
+                "vitamin_b12": round(total_vitamin_b12 / days_with_micro, 2) if days_with_micro else 0,
+                "days_with_data": days_with_micro
+            },
             "days_logged": days_with_data,
             "daily_data": daily_data
         }
-        print(f"[PDF Export] Generated snapshot from {len(entries)} diary entries, {days_with_data} days")
+        print(f"[PDF Export] Generated snapshot from {len(entries)} diary entries, {days_with_data} days, {days_with_micro} days with micro")
     
     print(f"[PDF Export] Snapshot found/generated, creating PDF...")
     
