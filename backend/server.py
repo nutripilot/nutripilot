@@ -10211,10 +10211,6 @@ async def export_pdf(
         micro_avg = await compute_weekly_micronutrients(target_user_id, weekStart, week_end)
         micro_days = micro_avg.get("days_with_data", 0)
         
-        # DIAG: Log micronutrients context
-        has_micros_in_context = bool(micro_avg) and micro_days > 0
-        print(f"[DIAG] reportType=weekly, clientId={target_user_id}, periodKey={weekStart}, dataSource=live_logs, hasMicrosInContext={has_micros_in_context}, micro_days={micro_days}, template=weekly_template")
-        
         # Use the greater of the two for "days tracked" (some days may have macros but no micros or vice versa)
         total_days_tracked = max(days_with_data, micro_days)
         
@@ -10372,10 +10368,6 @@ async def export_pdf(
         micro_avg = await compute_monthly_micronutrients(target_user_id, month)
         micro_days = micro_avg.get("days_with_data", 0)
         
-        # DIAG: Log micronutrients context
-        has_micros_in_context = bool(micro_avg) and micro_days > 0
-        print(f"[DIAG] reportType=monthly, clientId={target_user_id}, periodKey={month}, dataSource=live_logs, hasMicrosInContext={has_micros_in_context}, micro_days={micro_days}, template=monthly_template")
-        
         # Use the greater of the two for "days tracked"
         total_days_tracked = max(days_with_data, micro_days)
         overview = snapshot.get("overview", {})
@@ -10526,10 +10518,6 @@ async def export_pdf(
         # Compute micronutrients using same function as app
         micro_avg = await compute_yearly_micronutrients(target_user_id, year)
         micro_days = micro_avg.get("days_with_data", 0)
-        
-        # DIAG: Log micronutrients context
-        has_micros_in_context = bool(micro_avg) and micro_days > 0
-        print(f"[DIAG] reportType=yearly, clientId={target_user_id}, periodKey={year}, dataSource=live_logs, hasMicrosInContext={has_micros_in_context}, micro_days={micro_days}, template=yearly_template")
         
         # Use the greater of the two for "days tracked"
         total_days_tracked = max(days_with_data, micro_days)
