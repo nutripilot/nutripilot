@@ -4786,6 +4786,7 @@ async def export_client_csv(
 
 @app.get("/api/professional/clients/{client_id}/export/pdf")
 async def export_client_pdf(
+    request: Request,
     client_id: str,
     type: str,
     date: str = None,
@@ -4794,50 +4795,38 @@ async def export_client_pdf(
     year: int = None,
     current_user: dict = Depends(get_current_user)
 ):
-    """Export client report as PDF (Professional only, read-only)."""
-    # DEBUG LOGGING
-    print(f"[PDF Export] Request: requesterUserId={current_user['user_id']}, clientId={client_id}, type={type}")
-    print(f"[PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
+    """Export client report as PDF (Professional only, read-only).
+    
+    This endpoint verifies ownership and then forwards to the main PDF export
+    endpoint with clientId to reuse the same generation logic.
+    """
+    print(f"[Prof PDF Export] Request: requesterUserId={current_user['user_id']}, clientId={client_id}, type={type}")
+    print(f"[Prof PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
     
     is_professional = await check_professional_status(current_user["user_id"])
-    print(f"[PDF Export] isProfessional={is_professional}")
-    
     if not is_professional:
-        print(f"[PDF Export] DENIED: Not professional")
         raise HTTPException(status_code=403, detail="Professional plan required")
     
+    # Verify ownership
     try:
         client = await verify_client_ownership(current_user["user_id"], client_id)
-        print(f"[PDF Export] Ownership verified for client: {client.get('name', 'Unknown')}")
+        print(f"[Prof PDF Export] Ownership verified for client: {client.get('name', 'Unknown')}")
     except HTTPException as e:
-        print(f"[PDF Export] Ownership DENIED: {e.detail}")
+        print(f"[Prof PDF Export] Ownership DENIED: {e.detail}")
         raise
     
-    # Create a mock user object with client data for the existing PDF generation functions
-    client_user = {
-        "user_id": client_id,
-        "email": client.get("email"),
-        "name": client.get("name")
-    }
-    
-    valid_types = ["daily", "weekly", "monthly", "yearly"]
-    if type not in valid_types:
-        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
-    
-    # Reuse existing PDF generation with client's user_id
-    if type == "daily":
-        if not date:
-            raise HTTPException(status_code=400, detail="date parameter required for daily export")
-        print(f"[PDF Export] Generating daily PDF for date={date}")
-        result = await generate_daily_pdf(date, client_user)
-        print(f"[PDF Export] Daily PDF generated successfully")
-        return result
-    
-    # For other types, get snapshot and generate PDF
-    snapshot = None
-    period_label = ""
-    filename = ""
-    client_name = client.get("name", "Client").replace(" ", "_")
+    # Forward to the main PDF export endpoint logic with clientId
+    # This reuses the exact same PDF generation as Personal
+    return await export_pdf(
+        request=request,
+        type=type,
+        weekStart=weekStart,
+        month=month,
+        year=year,
+        date=date,
+        clientId=client_id,
+        current_user=current_user
+    )
     
     print(f"[PDF Export] Generating {type} PDF for client {client_name}")
     
