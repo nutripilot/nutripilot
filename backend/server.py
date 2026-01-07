@@ -10170,7 +10170,6 @@ async def export_pdf(
         # Compute micronutrients using same function as app
         micro_avg = await compute_weekly_micronutrients(target_user_id, weekStart, week_end)
         micro_days = micro_avg.get("days_with_data", 0)
-        print(f"[PDF Export] Weekly micro_days={micro_days}, micro_avg keys={list(micro_avg.keys())}")
         
         # Use the greater of the two for "days tracked" (some days may have macros but no micros or vice versa)
         total_days_tracked = max(days_with_data, micro_days)
