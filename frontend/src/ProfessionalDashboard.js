@@ -573,7 +573,7 @@ const ExportTab = ({ token, clientId, clientName }) => {
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client reports as PDF files.</p>
         <div>
           <button onClick={() => exportPDF('daily', { date: today })} disabled={exporting} style={btnStyle}>Daily (Today)</button>
-          <button onClick={() => exportPDF('weekly', { weekStart: weekAgo })} disabled={exporting} style={btnStyle}>Weekly</button>
+          <button onClick={() => exportPDF('weekly', { weekStart: weekStart })} disabled={exporting} style={btnStyle}>Weekly</button>
           <button onClick={() => exportPDF('monthly', { month: today.slice(0, 7) })} disabled={exporting} style={btnStyle}>Monthly</button>
           <button onClick={() => exportPDF('yearly', { year: new Date().getFullYear() })} disabled={exporting} style={btnStyle}>Yearly</button>
         </div>
