@@ -486,7 +486,7 @@ const ExportTab = ({ token, clientId, clientName }) => {
   const exportPDF = async (type, params) => {
     setExporting(true);
     
-    // Build URL exactly like Personal export
+    // Build URL - same endpoint as Personal, with clientId for professional scoping
     let url = `${API_URL}/api/export/pdf?type=${type}&clientId=${clientId}`;
     
     if (type === 'daily' && params.date) {
@@ -502,7 +502,7 @@ const ExportTab = ({ token, clientId, clientName }) => {
     console.log('[PDF Export] Request:', { type, clientId, url });
     
     try {
-      // Use EXACT same fetch pattern as Personal export
+      // Authenticated fetch + blob flow (never direct navigation)
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` },
         credentials: 'include'
@@ -510,23 +510,34 @@ const ExportTab = ({ token, clientId, clientName }) => {
       
       console.log('[PDF Export] Response:', { status: response.status, ok: response.ok });
       
-      if (response.ok) {
-        const blob = await response.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
+      if (!response.ok) {
+        if (response.status === 404) {
+          toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
+        } else {
+          const data = await response.json().catch(() => ({}));
+          toast.error(data.detail || 'Failed to download PDF');
+        }
+        return;
+      }
+      
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Try window.open first, fallback to download link
+      const newWindow = window.open(blobUrl, '_blank');
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        // Popup blocked - fallback to download
         const a = document.createElement('a');
-        a.href = downloadUrl;
+        a.href = blobUrl;
         a.download = `${clientName}_${type}_report.pdf`;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(downloadUrl);
         document.body.removeChild(a);
-        toast.success('PDF downloaded successfully!');
-      } else if (response.status === 404) {
-        toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
-      } else {
-        const data = await response.json();
-        toast.error(data.detail || 'Failed to download PDF');
       }
+      
+      // Cleanup after delay
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      toast.success('PDF opened successfully!');
     } catch (err) {
       console.error('[PDF Export] Exception:', err);
       toast.error('Network error. Please try again.');
