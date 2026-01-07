@@ -10259,7 +10259,6 @@ async def export_pdf(
         
         # 5) Micronutrients Table
         if micro_days > 0:
-            print(f"[PDF Export] Adding micronutrients table to Weekly PDF...")
             # DV references for weekly
             dv_references = {
                 "calcium": 1300, "potassium": 4700, "sodium": 2300, "magnesium": 420,
@@ -10269,10 +10268,7 @@ async def export_pdf(
                 micro_avg, dv_references, styles, 
                 days_note=f"(Based on {micro_days} logged day(s) with micronutrient data.)"
             )
-            print(f"[PDF Export] Micronutrients table built with {len(micro_table_section)} elements")
             story.append(KeepTogether(micro_table_section))
-        else:
-            print(f"[PDF Export] Skipping micronutrients - micro_days=0")
         
         # Weight section (keep together)
         weight = snapshot.get("weight_progress", {})
