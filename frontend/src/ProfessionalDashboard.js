@@ -480,7 +480,16 @@ const YearlyReportTab = ({ token, clientId }) => {
 const ExportTab = ({ token, clientId, clientName }) => {
   const [exporting, setExporting] = useState(false);
   const today = new Date().toISOString().split('T')[0];
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  
+  // Get Monday of current week (same as Personal)
+  const getMonday = (date) => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(d.setDate(diff)).toISOString().split('T')[0];
+  };
+  
+  const weekStart = getMonday(new Date());
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const exportPDF = async (type, params) => {
