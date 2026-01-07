@@ -486,33 +486,32 @@ const ExportTab = ({ token, clientId, clientName }) => {
   const exportPDF = async (type, params) => {
     setExporting(true);
     
-    // Use the SAME endpoint as Personal export, but add clientId for professional scoping
-    const queryParams = new URLSearchParams({
-      type: type,
-      clientId: clientId,  // Professional scoping
-      ...params
-    });
-    const requestUrl = `${API_URL}/api/export/pdf?${queryParams.toString()}`;
+    // Build URL exactly like Personal export
+    let url = `${API_URL}/api/export/pdf?type=${type}&clientId=${clientId}`;
     
-    console.log('[PDF Export] Request:', { period: type, selectedClientId: clientId, requestUrl });
+    if (type === 'daily' && params.date) {
+      url += `&date=${params.date}`;
+    } else if (type === 'weekly' && params.weekStart) {
+      url += `&weekStart=${params.weekStart}`;
+    } else if (type === 'monthly' && params.month) {
+      url += `&month=${params.month}`;
+    } else if (type === 'yearly' && params.year) {
+      url += `&year=${params.year}`;
+    }
+    
+    console.log('[PDF Export] Request:', { type, clientId, url });
     
     try {
-      const response = await fetch(requestUrl, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      // Use EXACT same fetch pattern as Personal export
+      const response = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        credentials: 'include'
       });
       
-      const contentType = response.headers.get('content-type') || '';
-      console.log('[PDF Export] Response:', { 
-        status: response.status, 
-        contentType,
-        ok: response.ok 
-      });
+      console.log('[PDF Export] Response:', { status: response.status, ok: response.ok });
       
-      if (response.ok && contentType.includes('application/pdf')) {
+      if (response.ok) {
         const blob = await response.blob();
-        console.log('[PDF Export] Blob received:', { size: blob.size, type: blob.type });
-        
-        // Use exact same download approach as Personal export
         const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = downloadUrl;
@@ -521,22 +520,16 @@ const ExportTab = ({ token, clientId, clientName }) => {
         a.click();
         window.URL.revokeObjectURL(downloadUrl);
         document.body.removeChild(a);
-        
         toast.success('PDF downloaded successfully!');
       } else if (response.status === 404) {
-        toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet');
+        toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
       } else {
-        try {
-          const errData = await response.json();
-          console.log('[PDF Export] Error:', errData);
-          toast.error(errData.detail || `Export failed: ${response.status}`);
-        } catch {
-          toast.error(`Export failed: ${response.status}`);
-        }
+        const data = await response.json();
+        toast.error(data.detail || 'Failed to download PDF');
       }
     } catch (err) {
       console.error('[PDF Export] Exception:', err);
-      toast.error('Export error: ' + (err.message || 'Unknown error'));
+      toast.error('Network error. Please try again.');
     } finally {
       setExporting(false);
     }
