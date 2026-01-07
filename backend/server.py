@@ -10032,7 +10032,7 @@ async def export_pdf(
     )
     
     # Fetch user for professional header
-    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user = await db.users.find_one({"user_id": target_user_id})
     user_profile = user.get("profile", {}) if user else {}
     units_system = user_profile.get("units_system", "metric")  # Get user's unit preference
     
@@ -10073,7 +10073,7 @@ async def export_pdf(
         
         # Get all diary entries for this week
         entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$gte": weekStart, "$lte": week_end}
         }).to_list(length=1000)
         
@@ -10099,7 +10099,7 @@ async def export_pdf(
         days_with_data = len([d for d in daily_data.values() if d.get("has_macro_data")])
         
         # Compute micronutrients using same function as app
-        micro_avg = await compute_weekly_micronutrients(current_user["user_id"], weekStart, week_end)
+        micro_avg = await compute_weekly_micronutrients(target_user_id, weekStart, week_end)
         micro_days = micro_avg.get("days_with_data", 0)
         
         # Use the greater of the two for "days tracked" (some days may have macros but no micros or vice versa)
@@ -10107,14 +10107,14 @@ async def export_pdf(
         
         # Pre-calculate hydration for Summary Box
         water_entries = await db.water_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$gte": weekStart, "$lte": week_end}
         }, {"_id": 0}).to_list(length=7)
         water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
         water_days = len([e for e in water_entries if e.get("amount_ml", 0) > 0])
         
         week_entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$gte": weekStart, "$lte": week_end}
         }).to_list(length=500)
         estimated_water_from_foods = compute_estimated_food_water_ml(week_entries)
@@ -10230,7 +10230,7 @@ async def export_pdf(
     elif type == "monthly":
         # Compute all data from diary entries (single source of truth)
         entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$regex": f"^{month}"}
         }).to_list(length=5000)
         
@@ -10256,7 +10256,7 @@ async def export_pdf(
         days_with_data = len([d for d in daily_data.values() if d.get("has_macro_data")])
         
         # Compute micronutrients using same function as app
-        micro_avg = await compute_monthly_micronutrients(current_user["user_id"], month)
+        micro_avg = await compute_monthly_micronutrients(target_user_id, month)
         micro_days = micro_avg.get("days_with_data", 0)
         
         # Use the greater of the two for "days tracked"
@@ -10266,7 +10266,7 @@ async def export_pdf(
         
         # Pre-calculate hydration for Summary Box
         water_entries = await db.water_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$regex": f"^{month}"}
         }, {"_id": 0}).to_list(length=31)
         water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
@@ -10379,7 +10379,7 @@ async def export_pdf(
         year_end = f"{year}-12-31"
         
         entries = await db.diary_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$gte": year_start, "$lte": year_end}
         }).to_list(length=50000)
         
@@ -10407,7 +10407,7 @@ async def export_pdf(
         days_with_data = len([d for d in daily_data.values() if d.get("has_macro_data")])
         
         # Compute micronutrients using same function as app
-        micro_avg = await compute_yearly_micronutrients(current_user["user_id"], year)
+        micro_avg = await compute_yearly_micronutrients(target_user_id, year)
         micro_days = micro_avg.get("days_with_data", 0)
         
         # Use the greater of the two for "days tracked"
@@ -10415,7 +10415,7 @@ async def export_pdf(
         
         # Pre-calculate hydration for Summary Box
         water_entries = await db.water_entries.find({
-            "user_id": current_user["user_id"],
+            "user_id": target_user_id,
             "date": {"$gte": year_start, "$lte": year_end}
         }, {"_id": 0}).to_list(length=366)
         water_total_logged = sum(e.get("amount_ml", 0) for e in water_entries)
@@ -10536,7 +10536,7 @@ async def export_pdf(
         story.append(KeepTogether(hydration_table_section))
     
     # Add Profile-based sections for all report types (Body Fat, Allergies)
-    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    user = await db.users.find_one({"user_id": target_user_id})
     profile = user.get("profile", {}) if user else {}
     
     # Body Fat % (if present)
