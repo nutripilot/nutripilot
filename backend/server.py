@@ -10372,6 +10372,10 @@ async def export_pdf(
         micro_avg = await compute_monthly_micronutrients(target_user_id, month)
         micro_days = micro_avg.get("days_with_data", 0)
         
+        # DIAG: Log micronutrients context
+        has_micros_in_context = bool(micro_avg) and micro_days > 0
+        print(f"[DIAG] reportType=monthly, clientId={target_user_id}, periodKey={month}, dataSource=live_logs, hasMicrosInContext={has_micros_in_context}, micro_days={micro_days}, template=monthly_template")
+        
         # Use the greater of the two for "days tracked"
         total_days_tracked = max(days_with_data, micro_days)
         overview = snapshot.get("overview", {})
