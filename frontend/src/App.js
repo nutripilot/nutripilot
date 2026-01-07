@@ -9232,7 +9232,8 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       }
       
       const response = await fetch(url, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { 'Authorization': `Bearer ${token}` },
+        credentials: 'include'
       });
       
       if (response.ok) {
