@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from './Toast';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
