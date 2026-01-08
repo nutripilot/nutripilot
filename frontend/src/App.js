@@ -3676,11 +3676,15 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
               <input
                 type="number"
                 inputMode="numeric"
+                min={VALIDATION.age.min}
+                max={VALIDATION.age.max}
+                step="1"
                 value={formData.age}
                 onChange={(e) => setFormData(prev => ({ ...prev, age: e.target.value }))}
                 placeholder="30"
-                style={inputStyle}
+                style={{...inputStyle, borderColor: formData.age && ageError ? '#ef4444' : undefined}}
               />
+              {formData.age && ageError && <p style={errorStyle}>{ageError}</p>}
             </div>
 
             {/* Height - conditional based on units */}
@@ -3690,11 +3694,15 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
                 <input
                   type="number"
                   inputMode="decimal"
+                  min={VALIDATION.height.min}
+                  max={VALIDATION.height.max}
+                  step="0.1"
                   value={formData.height}
                   onChange={(e) => setFormData(prev => ({ ...prev, height: e.target.value }))}
                   placeholder="170"
-                  style={inputStyle}
+                  style={{...inputStyle, borderColor: formData.height && heightError ? '#ef4444' : undefined}}
                 />
+                {formData.height && heightError && <p style={errorStyle}>{heightError}</p>}
               </div>
             ) : (
               <div>
@@ -3704,10 +3712,13 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
                     <input
                       type="number"
                       inputMode="numeric"
+                      min={VALIDATION.heightFt.min}
+                      max={VALIDATION.heightFt.max}
+                      step="1"
                       value={formData.heightFt}
                       onChange={(e) => setFormData(prev => ({ ...prev, heightFt: e.target.value }))}
                       placeholder="5"
-                      style={inputStyle}
+                      style={{...inputStyle, borderColor: formData.heightFt && heightError ? '#ef4444' : undefined}}
                     />
                     <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>feet</span>
                   </div>
@@ -3715,6 +3726,9 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
                     <input
                       type="number"
                       inputMode="decimal"
+                      min={VALIDATION.heightIn.min}
+                      max={VALIDATION.heightIn.max}
+                      step="1"
                       value={formData.heightIn}
                       onChange={(e) => setFormData(prev => ({ ...prev, heightIn: e.target.value }))}
                       placeholder="10"
@@ -3723,6 +3737,7 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
                     <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>inches</span>
                   </div>
                 </div>
+                {formData.heightFt && heightError && <p style={errorStyle}>{heightError}</p>}
               </div>
             )}
 
@@ -3732,11 +3747,15 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
               <input
                 type="number"
                 inputMode="decimal"
+                min={unitsSystem === 'imperial' ? VALIDATION.weightLb.min : VALIDATION.weight.min}
+                max={unitsSystem === 'imperial' ? VALIDATION.weightLb.max : VALIDATION.weight.max}
+                step="0.1"
                 value={formData.weight}
                 onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
                 placeholder={unitsSystem === 'imperial' ? '154' : '70'}
-                style={inputStyle}
+                style={{...inputStyle, borderColor: formData.weight && weightError ? '#ef4444' : undefined}}
               />
+              {formData.weight && weightError && <p style={errorStyle}>{weightError}</p>}
             </div>
           </div>
 
