@@ -2789,6 +2789,19 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
     """
     user_id = current_user["user_id"]
     
+    # Check FREE tier limits for quick_lookup source
+    if entry.source == "quick_lookup":
+        if await is_free_plan(user_id):
+            limit_check = await check_quick_add_limit(user_id)
+            if not limit_check["allowed"]:
+                raise HTTPException(
+                    status_code=429,
+                    detail={
+                        "code": limit_check["reason"],
+                        "message": limit_check["message"]
+                    }
+                )
+    
     # VALIDATION: Reject grams <= 0
     if entry.grams <= 0:
         logger.warning(f"[DIARY] Rejected entry with invalid grams: {entry.grams}")
