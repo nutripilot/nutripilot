@@ -4171,6 +4171,63 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     }
 
 
+class BulkInviteCodesRequest(BaseModel):
+    count: int = Field(..., ge=1, le=50, description="Number of codes to generate (1-50)")
+
+
+@app.post("/api/professional/invite-codes/bulk")
+async def create_bulk_invite_codes(
+    request: BulkInviteCodesRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """Bulk generate N invite codes for a Professional user."""
+    # Professional-only check
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required to create invite codes")
+    
+    generated_codes = []
+    created_at = datetime.now(timezone.utc).isoformat()
+    
+    for _ in range(request.count):
+        # Generate unique code with retry
+        max_attempts = 10
+        code = None
+        for _ in range(max_attempts):
+            candidate = generate_invite_code()
+            existing = await db.professional_invite_codes.find_one({"code": candidate.lower()})
+            if not existing:
+                code = candidate
+                break
+        
+        if not code:
+            # Skip if we can't generate unique code after max attempts
+            continue
+        
+        invite_code_doc = {
+            "code": code.lower(),
+            "display_code": code,
+            "professional_user_id": current_user["user_id"],
+            "status": "unused",
+            "is_active": True,
+            "created_at": created_at
+        }
+        
+        await db.professional_invite_codes.insert_one(invite_code_doc)
+        generated_codes.append({
+            "code": code,
+            "status": "unused",
+            "created_at": created_at
+        })
+    
+    logger.info(f"[INVITE] Bulk generated {len(generated_codes)} codes for professional {current_user['user_id']}")
+    
+    return {
+        "codes": generated_codes,
+        "count": len(generated_codes)
+    }
+
+
 @app.get("/api/professional/invite-codes")
 async def get_invite_codes(current_user: dict = Depends(get_current_user)):
     """Get all invite codes for a Professional user (most recent first)."""
