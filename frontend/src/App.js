@@ -8896,7 +8896,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
         </div>
 
         {/* Advanced Plan */}
-        <div data-testid="plan-card-professional" style={{border: '2px solid #6366f1', borderRadius: '12px', padding: '28px', background: 'linear-gradient(135deg, #fafafe 0%, #fff 100%)', position: 'relative'}}>
+        <div data-testid="plan-card-advanced" style={{border: '2px solid #6366f1', borderRadius: '12px', padding: '28px', background: 'linear-gradient(135deg, #fafafe 0%, #fff 100%)', position: 'relative'}}>
           <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
             FULL ACCESS
           </div>
