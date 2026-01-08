@@ -6838,6 +6838,7 @@ async def check_quick_lookup_limit(user_id: str) -> dict:
     # Check if counters need reset
     lookup_reset = datetime.fromisoformat(rate_doc.get("lookup_reset_at", now.isoformat()).replace('Z', '+00:00'))
     if now > lookup_reset:
+        logger.info(f"[RATE_LIMIT] Resetting lookup counter for user {user_id}")
         rate_doc["lookup_count"] = 0
         rate_doc["lookup_reset_at"] = (now + timedelta(hours=24)).isoformat()
     
@@ -6848,13 +6849,15 @@ async def check_quick_lookup_limit(user_id: str) -> dict:
     if time_since_last < RATE_LIMIT_WINDOW:
         burst = rate_doc.get("burst_count", 0) + 1
         if burst > RATE_LIMIT_BURST:
+            logger.warning(f"[RATE_LIMIT] Rate limited user {user_id} - burst exceeded")
             return {"allowed": False, "reason": "RATE_LIMITED", "message": "Too many requests. Please wait a moment."}
         rate_doc["burst_count"] = burst
     else:
         rate_doc["burst_count"] = 1
     
-    # Check lookup count limit
+    # Check lookup count limit BEFORE incrementing
     if rate_doc["lookup_count"] >= QUICK_LOOKUP_LIMIT:
+        logger.warning(f"[RATE_LIMIT] Lookup limit reached for user {user_id}: {rate_doc['lookup_count']}/{QUICK_LOOKUP_LIMIT}")
         return {"allowed": False, "reason": "LOOKUP_LIMIT_REACHED", "message": "Daily limit reached. Upgrade to Advanced for unlimited quick lookups."}
     
     # Increment counter and update
@@ -6863,11 +6866,17 @@ async def check_quick_lookup_limit(user_id: str) -> dict:
     
     await db.quick_lookup_limits.update_one(
         {"user_id": user_id},
-        {"$set": rate_doc},
+        {"$set": {
+            "lookup_count": rate_doc["lookup_count"],
+            "lookup_reset_at": rate_doc["lookup_reset_at"],
+            "last_request_at": rate_doc["last_request_at"],
+            "burst_count": rate_doc["burst_count"]
+        }},
         upsert=True
     )
     
     remaining = QUICK_LOOKUP_LIMIT - rate_doc["lookup_count"]
+    logger.info(f"[RATE_LIMIT] User {user_id} lookup {rate_doc['lookup_count']}/{QUICK_LOOKUP_LIMIT}, remaining: {remaining}")
     return {"allowed": True, "remaining": remaining}
 
 async def check_quick_add_limit(user_id: str) -> dict:
