@@ -4196,7 +4196,8 @@ async def create_bulk_invite_codes(
         raise HTTPException(status_code=403, detail="Professional plan required to create invite codes")
     
     generated_codes = []
-    created_at = datetime.now(timezone.utc).isoformat()
+    created_at = datetime.now(timezone.utc)
+    expires_at = created_at + timedelta(days=3)
     
     for _ in range(request.count):
         # Generate unique code with retry
@@ -4219,14 +4220,16 @@ async def create_bulk_invite_codes(
             "professional_user_id": current_user["user_id"],
             "status": "unused",
             "is_active": True,
-            "created_at": created_at
+            "created_at": created_at.isoformat(),
+            "expires_at": expires_at.isoformat()
         }
         
         await db.professional_invite_codes.insert_one(invite_code_doc)
         generated_codes.append({
             "code": code,
             "status": "unused",
-            "created_at": created_at
+            "created_at": created_at.isoformat(),
+            "expires_at": expires_at.isoformat()
         })
     
     logger.info(f"[INVITE] Bulk generated {len(generated_codes)} codes for professional {current_user['user_id']}")
