@@ -8677,7 +8677,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
       });
 
       if (response.ok) {
-        const planLabel = planType === 'professional' ? 'Advanced' : 'Pro';
+        const planLabel = getTierLabel(planType);
         toast.success(`${planLabel} activated! (Demo Mode)`);
         
         // Clear pending report from localStorage after successful activation
@@ -8743,7 +8743,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
 
   // Show current plan status for Pro/Advanced users
   if (subscription?.isPro === true) {
-    const planLabel = currentPlan === 'professional' ? 'Advanced' : 'Pro';
+    const planLabel = getTierLabel(currentPlan);
     const canUpgradeToAdvanced = currentPlan === 'pro';
     
     return (
