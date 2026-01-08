@@ -4365,7 +4365,8 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          'X-Source': 'quick_lookup'  // Redundant header for reliability
         },
         body: JSON.stringify({
           date: today,
@@ -4377,7 +4378,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           protein: item.protein,
           carbs: item.carbs,
           fats: item.fats,
-          source: item.source || 'manual',
+          source: 'quick_lookup',  // Always mark as quick_lookup for rate limiting
           client_request_id: clientRequestId,
           client_ts: clientTs
         })
@@ -4389,6 +4390,11 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           duration: 4000
         });
         console.log('Added to daily:', data);
+      } else if (response.status === 403) {
+        // Quick lookup add limit reached
+        const errorData = await response.json();
+        const detail = errorData.detail || {};
+        toast.error(detail.message || "Daily limit reached. Upgrade to Advanced for unlimited 'Add to Daily'.");
       } else {
         const errorData = await response.json();
         toast.error(errorData.detail || 'Failed to add to daily');
