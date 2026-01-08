@@ -4332,6 +4332,11 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         const data = await response.json();
         setQueryResult(data);
+      } else if (response.status === 403 || response.status === 429) {
+        // Rate limit or lookup limit reached
+        const errorData = await response.json();
+        const detail = errorData.detail || {};
+        toast.error(detail.message || 'Daily limit reached. Upgrade to Advanced for unlimited quick lookups.');
       } else {
         toast.error('Failed to process query');
       }
