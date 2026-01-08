@@ -20,34 +20,22 @@ const Card = ({ title, children, className = '' }) => (
 const InviteCodesSection = ({ token }) => {
   const [codes, setCodes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const PAGE_SIZE = 20;
 
-  const loadCodes = async (append = false) => {
-    if (append) setLoadingMore(true);
-    else setLoading(true);
-    
+  const loadCodes = async () => {
+    setLoading(true);
     try {
-      const skip = append ? codes.length : 0;
-      const response = await fetch(`${API_URL}/api/professional/invite-codes?limit=${PAGE_SIZE}&skip=${skip}`, {
+      const response = await fetch(`${API_URL}/api/professional/invite-codes?limit=5&skip=0`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
-        if (append) {
-          setCodes(prev => [...prev, ...(data.codes || [])]);
-        } else {
-          setCodes(data.codes || []);
-        }
-        setHasMore(data.hasMore || false);
+        setCodes(data.codes || []);
       }
     } catch (err) {
       console.error('Error loading codes:', err);
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   };
 
