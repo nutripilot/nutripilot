@@ -4427,37 +4427,28 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         });
         console.log('Added to daily:', data);
         // Keep submitted state on success (prevents re-adding same item)
-      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
-        // Limit reached, rate limited, or duplicate - reset button state
-        submittingRef.current[itemKey] = false;
-        setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
-        const errorData = await response.json();
-        const mappedMessage = getLimitErrorMessage(errorData);
-        toast.error(mappedMessage || 'Failed to add to daily');
-      } else if (response.status >= 500) {
-        // Server error - reset button state, check for reason_code
-        submittingRef.current[itemKey] = false;
-        setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
-        try {
-          const errorData = await response.json();
-          const mappedMessage = getLimitErrorMessage(errorData);
-          toast.error(mappedMessage || 'Network error. Please check your connection.');
-        } catch {
-          toast.error('Network error. Please check your connection.');
-        }
       } else {
-        // Other errors - reset button state
+        // Server responded with error - reset button state
         submittingRef.current[itemKey] = false;
         setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
+        // Parse JSON for reason_code
+        let errorData = null;
         try {
-          const errorData = await response.json();
-          toast.error(errorData.detail || 'Failed to add to daily');
+          errorData = await response.json();
         } catch {
-          toast.error('Failed to add to daily');
+          // JSON parse failed
+        }
+        const mappedMessage = getLimitErrorMessage(errorData);
+        if (mappedMessage) {
+          toast.error(mappedMessage);
+        } else if (response.status >= 500) {
+          toast.error('Something went wrong. Please try again.');
+        } else {
+          toast.error(errorData?.detail || 'Failed to add to daily');
         }
       }
     } catch (err) {
-      // Fetch threw - true network error, reset button state
+      // Fetch threw - true network error (offline, timeout, DNS failure)
       console.error('Error adding to daily:', err);
       submittingRef.current[itemKey] = false;
       setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
