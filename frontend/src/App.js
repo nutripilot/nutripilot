@@ -11277,7 +11277,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
               fontSize: '11px',
               color: 'var(--text-muted)'
             }}>
-              Available in Pro & Professional plans
+              Available in Pro & Advanced plans
             </div>
           </div>
         </div>
