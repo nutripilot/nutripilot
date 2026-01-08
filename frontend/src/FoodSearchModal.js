@@ -83,7 +83,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       if (response.ok) {
         const data = await response.json();
         setFoods(data);
-      } else if (response.status === 429) {
+      } else if (response.status === 403) {
         // Rate limit or lookup limit reached
         const errorData = await response.json();
         const detail = errorData.detail || {};
