@@ -125,10 +125,30 @@ const InviteCodesSection = ({ token }) => {
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
         Each code can only be used once.
       </p>
-      <button data-testid="create-invite-code-btn" onClick={createCode} disabled={creating}
-        style={{ padding: '10px 20px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: creating ? 'wait' : 'pointer', marginBottom: '16px', fontWeight: '500' }}>
-        {creating ? 'Creating...' : '+ Create New Code'}
-      </button>
+      
+      {/* Code Generation Actions */}
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button data-testid="create-invite-code-btn" onClick={createCode} disabled={creating}
+          style={{ padding: '10px 20px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: creating ? 'wait' : 'pointer', fontWeight: '500' }}>
+          {creating ? 'Creating...' : '+ Create Code'}
+        </button>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px', background: '#f3f4f6', borderRadius: '8px' }}>
+          <input 
+            type="number" 
+            min="1" 
+            max="50" 
+            value={bulkCount} 
+            onChange={(e) => setBulkCount(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
+            style={{ width: '60px', padding: '6px 8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', textAlign: 'center' }}
+          />
+          <button onClick={createBulkCodes} disabled={creating}
+            style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
+            Bulk Generate
+          </button>
+        </div>
+      </div>
+
       {codes.length === 0 ? (
         <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>No invite codes yet.</p>
       ) : (
