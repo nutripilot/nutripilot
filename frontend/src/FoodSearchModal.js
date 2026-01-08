@@ -172,6 +172,25 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
 
           {loading && <div className="loading-spinner">Searching...</div>}
 
+          {/* Limit error message */}
+          {limitError && (
+            <div style={{
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              padding: '12px 16px',
+              margin: '8px 0',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px'
+            }}>
+              <span style={{ fontSize: '16px' }}>⚠️</span>
+              <p style={{ fontSize: '13px', color: '#991b1b', margin: 0 }}>
+                {limitError}
+              </p>
+            </div>
+          )}
+
           <div className="food-list">
             {foods.map((food) => {
               const warnings = getAllergenWarnings(food);
