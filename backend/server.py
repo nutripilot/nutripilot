@@ -2765,7 +2765,7 @@ async def calculate_daily_totals(user_id: str, date: str) -> dict:
 
 # Add Meal Entry to Diary
 @app.post("/api/diary/entry")
-async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(get_current_user)):
+async def add_meal_entry(entry: MealEntryCreate, request: Request, current_user: dict = Depends(get_current_user)):
     """Add a food entry to the diary with full idempotency protection.
     
     Backend is single source of truth:
@@ -2775,12 +2775,16 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
     """
     user_id = current_user["user_id"]
     
+    # Check source from body OR header (redundant for reliability)
+    source = entry.source or request.headers.get("X-Source", "manual")
+    
     # Check FREE tier limits ONLY for quick_lookup source
     # Normal Add Food (source != "quick_lookup") remains unlimited
-    if entry.source == "quick_lookup":
+    if source == "quick_lookup":
         if await is_free_plan(user_id):
             limit_check = await check_quick_add_limit(user_id)
             if not limit_check["allowed"]:
+                logger.warning(f"[RATE_LIMIT] Quick add limit blocked for user {user_id}")
                 raise HTTPException(
                     status_code=403,
                     detail={
