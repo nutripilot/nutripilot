@@ -101,7 +101,17 @@ const InviteCodesSection = ({ token }) => {
 
   const copyCode = (code) => {
     navigator.clipboard.writeText(code);
-    toast.success('Code copied to clipboard');
+    toast.success('Copied');
+  };
+
+  const copyAllAvailableCodes = () => {
+    const availableCodes = codes.filter(c => c.is_active && !c.is_used).map(c => c.code);
+    if (availableCodes.length === 0) {
+      toast.error('No available codes to copy');
+      return;
+    }
+    navigator.clipboard.writeText(availableCodes.join('\n'));
+    toast.success(`Copied ${availableCodes.length} code${availableCodes.length > 1 ? 's' : ''}`);
   };
 
   // Format date for display
@@ -120,6 +130,9 @@ const InviteCodesSection = ({ token }) => {
     return { label: 'Available', bg: '#dcfce7', color: '#166534', border: '#bbf7d0', icon: '●' };
   };
 
+  // Count available codes
+  const availableCount = codes.filter(c => c.is_active && !c.is_used).length;
+
   return (
     <Card title="🔑 Invite Codes">
       <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
@@ -129,12 +142,19 @@ const InviteCodesSection = ({ token }) => {
         Each code can only be used once.
       </p>
       
-      {/* Code Generation Action */}
-      <div style={{ marginBottom: '16px' }}>
+      {/* Code Generation & Copy Actions */}
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
         <button onClick={() => createBulkCodes(5)} disabled={creating}
           style={{ padding: '10px 20px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: creating ? 'wait' : 'pointer', fontWeight: '500' }}>
           {creating ? 'Generating...' : 'Generate 5 Codes'}
         </button>
+        
+        {availableCount > 0 && (
+          <button onClick={copyAllAvailableCodes}
+            style={{ padding: '8px 16px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Copy available codes ({availableCount})
+          </button>
+        )}
       </div>
 
       {codes.length === 0 ? (
