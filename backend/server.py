@@ -4233,24 +4233,37 @@ async def create_bulk_invite_codes(
 
 
 @app.get("/api/professional/invite-codes")
-async def get_invite_codes(current_user: dict = Depends(get_current_user)):
-    """Get all invite codes for a Professional user (most recent first)."""
+async def get_invite_codes(
+    limit: int = Query(default=20, ge=1, le=50),
+    skip: int = Query(default=0, ge=0),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get invite codes for a Professional user with pagination (newest first)."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
+    # Get total count for hasMore calculation
+    total_count = await db.professional_invite_codes.count_documents(
+        {"professional_user_id": current_user["user_id"]}
+    )
+    
     codes_cursor = db.professional_invite_codes.find(
         {"professional_user_id": current_user["user_id"]},
         {"_id": 0}
-    ).sort("created_at", -1)
-    codes = await codes_cursor.to_list(length=100)
+    ).sort("created_at", -1).skip(skip).limit(limit)
+    codes = await codes_cursor.to_list(length=limit)
     
     # Return display_code or uppercase code for display, include usage info
     for c in codes:
         c["code"] = c.get("display_code", c.get("code", "").upper())
         c["is_used"] = c.get("used_at") is not None or c.get("used_by_user_id") is not None
     
-    return {"codes": codes}
+    return {
+        "codes": codes,
+        "total": total_count,
+        "hasMore": skip + len(codes) < total_count
+    }
 
 
 @app.post("/api/professional/invite-codes/{code}/disable")
