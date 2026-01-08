@@ -21,7 +21,6 @@ const InviteCodesSection = ({ token }) => {
   const [codes, setCodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [bulkCount, setBulkCount] = useState(5);
 
   const loadCodes = async () => {
     try {
