@@ -5377,6 +5377,22 @@ async def get_shared_monthly(token: str, month: Optional[str] = None):
 @app.post("/api/foods/query")
 async def query_food_calories(request: FoodQueryRequest, current_user: dict = Depends(get_current_user)):
     """Parse natural language food query using NutriPilot and return structured nutrition data"""
+    user_id = current_user["user_id"]
+    
+    # Check FREE tier limits for Quick Lookup
+    if await is_free_plan(user_id):
+        limit_check = await check_quick_lookup_limit(user_id)
+        if not limit_check["allowed"]:
+            # Return 429 for rate limit, 403 for daily limit
+            status_code = 429 if limit_check["reason"] == "RATE_LIMITED" else 403
+            raise HTTPException(
+                status_code=status_code,
+                detail={
+                    "code": "FREE_LOOKUP_LIMIT" if limit_check["reason"] == "LOOKUP_LIMIT_REACHED" else limit_check["reason"],
+                    "message": limit_check["message"]
+                }
+            )
+    
     query = request.query.strip()
     
     if not query:
