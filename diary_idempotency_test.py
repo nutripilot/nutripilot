@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Dict, Any
 
 # Configuration from frontend/.env
-BASE_URL = "https://client-data-view-2.preview.emergentagent.com/api"
+BASE_URL = "https://weekly-summary.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "test@test.com"
 TEST_USER_PASSWORD = "password"
 

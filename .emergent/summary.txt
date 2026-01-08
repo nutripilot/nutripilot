@@ -1,202 +1,174 @@
 <analysis>**original_problem_statement:**
-The user initially requested to make CSV exports consistent with the user's selected unit system. Following that, the user requested a series of new features to build out a Professional user experience:
-1.  **Water Goal Feature:** Implement a daily water goal with default calculations based on body weight, user-editable values, progress tracking, and display in the UI and PDF reports.
-2.  **Invite Code V1:** Add an optional Invite Code field to the signup form to link a new client account to a professional's account.
-3.  **Professional Dashboard:** Create a dashboard for Professional plan users to generate/manage invite codes and view a list of their linked clients.
-4.  **Client Reports & Exports:** Extend the professional dashboard to allow viewing full, read-only reports (Day, Week, Month, Year) and triggering exports (PDF, CSV) for their linked clients.
-5.  **Single-Use Invite Codes:** Ensure each invite code can only be used once, showing a code already used error on subsequent attempts.
-6.  **Separate Professional Signup:** Create a distinct signup flow for Professional accounts, selected via a toggle on the signup page, which assigns a professional role to the user.
-7.  **Fix Professional Signup UX:** Streamline the professional signup by hiding the (irrelevant) Invite Code field and skipping the personal onboarding flow (height, weight, etc.), directing them straight to their dashboard.
+The user initiated a session to fix a persistent issue with the Professional PDF export, where it was perceived as broken due to silent frontend failures on 404 errors. Following the resolution of this primary issue, the user provided a rapid succession of tasks to iteratively refactor and enhance the Professional Dashboard, invite code system, and implement usage limits for Free tier personal users.
 
 **PRODUCT REQUIREMENTS:**
-- All professional features must be strictly gated and accessible only to users with the professional role.
-- All client data views for professionals must be strictly read-only.
-- The distinction between account types (personal vs. professional) is based on a  field, separate from the  field used for billing.
-- All changes must not introduce regressions for existing personal (Free/Pro) users.
-- New features should reuse existing components and logic where possible to avoid code duplication.
+- Resolve the Professional PDF export bug by providing clear user feedback on the frontend when data is unavailable for a report.
+- Iteratively simplify the Professional Dashboard UI by removing and streamlining features like period-based views and invite code generation.
+- Rename the personal Professional subscription plan to Advanced to avoid confusion with the Professional user role.
+- Harden the application by adding input validation (onboarding) and ensuring data exports use live data.
+- Implement a complete system of backend-enforced usage limits for Free tier users on the Quick Food Lookup and Add to Daily features, including daily caps and rate limiting.
+- Improve UI error messaging to provide clear, specific feedback when these Free-tier limits are encountered, preventing generic Network error messages and stuck UI states.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application now has a comprehensive feature set for Professional users, built from the ground up in this session. This includes a distinct signup flow that assigns a  (personal or professional) to new users. Professionals are routed to a dedicated dashboard where they can manage single-use invite codes and view a list of clients who have signed up using those codes.
+The application now has a clear distinction between the Professional user role (for coaches) and the Advanced personal subscription plan. The Professional Dashboard has been significantly simplified, focusing on core client management and export features. The invite code system is streamlined, with a single Generate 5 Codes button, a clean UI showing the latest 5 codes with their status (Available, Used, Expired), and automatic 24-hour expiration.
 
-From the dashboard, a professional can access a full, read-only view of any linked client's data, including all historical reports (Day, Week, Month, Year) and trigger PDF/CSV exports on the client's behalf. All access is controlled by the user's .
-
-Additionally, a Water Goal feature has been implemented for all personal users, allowing them to track water intake against a calculated or custom goal, with progress visible in the UI and on PDF reports.
+Crucially, a comprehensive set of backend-enforced limits for Free tier users is now in place for the Quick Food Lookup and Add to Daily features. This includes daily usage caps and technical rate limits. The frontend has been updated to handle the specific error codes from these limits, providing users with clear, actionable messages instead of generic errors.
 
 **Last working item**:
--   **Last item agent was working:** Fixing the professional signup user experience. The goal was to conditionally hide the Invite Code input field from the signup form when the Professional account type is selected and to ensure these users bypass the personal onboarding questionnaire, landing directly on their dashboard after login.
--   **Status:** USER VERIFICATION PENDING
--   **Agent Testing Done:** Y
--   **Which testing method agent to use?** manual testing by screenshot tool
--   **User Testing Done:** N
+- **Last item agent was working:** The agent finished updating the frontend error handlers to map specific backend error codes (, , , ) to clear, user-friendly toast messages. This prevents generic Network error messages and ensures buttons do not get stuck in a loading state.
+- **Status:** COMPLETED
+- **Agent Testing Done:** Y
+- **Which testing method agent to use?** NA
+- **User Testing Done:** Y
 
 **All Pending/In progress Issue list**:
--   **Issue 1:** Inefficient Consistency Summary calculation on the Daily view (P1)
--   **Issue 2:** Recurring CSS hot reload/caching problem (P2)
+- **Issue 1:** Inefficient Consistency Summary calculation on the Daily view (P1)
+- **Issue 2:** Recurring CSS hot reload/caching problem (P2)
 
 **Issues Detail:**
 -   **Issue 1:**
-    -   **Description:** The Consistency Summary component on the Daily view makes 7 separate API calls upon loading, resulting in slow performance and a poor user experience.
+    -   **Description:** The Consistency Summary component on the Daily view makes 7 separate API calls upon loading, resulting in slow performance.
     -   **Attempted fixes:** None.
-    -   **Next debug checklist:**
-        1.  Create a new, single backend endpoint (e.g., ) that aggregates all the necessary data on the server side.
-        2.  Refactor the  function in  to make a single call to this new endpoint.
-        3.  Update the frontend component to parse the aggregated response.
+    -   **Next debug checklist:** Create a single backend endpoint () to aggregate the data and refactor  in  to use it.
     -   **Why fix this issue and what will be achieved with the fix?** This will significantly improve the load time and performance of the main Today view.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** Both
-    -   **Blocked on other issue:** None
-
 -   **Issue 2:**
     -   **Description:** Frontend CSS changes often do not apply on hot reload, requiring a manual frontend: ERROR (not running)
-frontend: started to see the updates.
+frontend: started.
     -   **Attempted fixes:** None.
-    -   **Next debug checklist:** Investigate the frontend build configuration, potentially in  or underlying Webpack settings, for caching misconfigurations that might be preventing styles from updating correctly in the development environment.
-    -   **Why fix this issue and what will be achieved with the fix?** Fixing this will improve development velocity and remove a persistent developer frustration.
+    -   **Next debug checklist:** Investigate the frontend build configuration (, Webpack) for caching misconfigurations.
+    -   **Why fix this issue and what will be achieved with the fix?** Fixing this will improve development velocity.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** Y
     -   **Should Test frontend/backend/both after fix?** Frontend
-    -   **Blocked on other issue:** None
 
 **In progress Task List**:
 None.
 
 **Upcoming and Future Tasks**
--   **Upcoming Tasks:**
-    -   **P1:** Implement Forgot Password Backend Emailing: Currently mocked with a .
-    -   **P2:** Add professional notes on client records.
--   **Future Tasks:**
-    -   **P0:** Refactor Monolithic Frontend (): Break down the massive  file into smaller components and hooks, potentially using a routing library.
-    -   **P0:** Refactor Monolithic Backend (): Modularize the backend by splitting logic into separate FastAPI routers (e.g., , , ).
-    -   **P2:** Add Profile UI for  and  fields.
-    -   **P2:** Integrate AI Daily Analysis ().
-    -   **P3:** Connect Real Stripe Keys.
-    -   **P4:** Add visual charts/graphs to PDF reports for trend analysis.
-    -   **P4:** End-to-End Google OAuth Verification.
+- **Upcoming Tasks:**
+  - **P1:** Implement Forgot Password Backend Emailing.
+  - **P2:** Add professional notes on client records.
+- **Future Tasks:**
+  - **P0:** Refactor Monolithic Frontend ().
+  - **P0:** Refactor Monolithic Backend ().
+  - **P2:** Add Profile UI for  and  fields.
+  - **P2:** Integrate AI Daily Analysis ().
+  - **P3:** Connect Real Stripe Keys.
+  - **P4:** Add visual charts/graphs to PDF reports for trend analysis.
+  - **P4:** End-to-End Google OAuth Verification.
 
 **Completed work in this session**
--   **CSV Export Unit Consistency (Verified):** Investigated and confirmed the existing implementation was already working correctly, with comprehensive tests for both metric and imperial users.
--   **Water Goal Feature (DONE):** Added a  field to the user profile, created backend endpoints to manage it, and updated the frontend UI (, ) and PDF reports () to display goal progress.
--   **Professional Invite Code System (DONE):** Implemented a full system for professionals to manage clients, including:
-    -   Backend endpoints to create, list, and disable invite codes.
-    -   Signup logic to link a client to a professional using a code ().
-    -   Enhancement to make codes **single-use** by tracking their redemption status (, ).
--   **Professional Account Signup Flow (DONE):**
-    -   Added a Personal vs. Professional account type selector on the signup page ().
-    -   Created a  field in the  collection to store the account type.
-    -   Implemented role-based routing to direct professionals to their dashboard after login.
--   **Professional Dashboard & Client View (DONE):**
-    -   Created a new  component for all professional-facing UI.
-    -   The dashboard allows professionals to manage their invite codes and view a list of linked clients.
-    -   Implemented a full, read-only view of client data, reusing existing report components and adding backend endpoints to fetch client-specific reports and trigger exports ().
--   **Professional Signup UX Fix (DONE):**
-    -   Conditionally hid the Invite Code field on the signup form for professional accounts.
-    -   Added a route guard to ensure professionals skip the personal onboarding flow.
+- **Professional PDF Export UX Fixed:** Implemented frontend toast notifications in  to provide clear error messages when PDF exports fail due to no data (404), resolving the primary user complaint.
+- **Professional Plan Renamed to Advanced:** Updated all relevant UI text in  to change the personal subscription tier's name, eliminating confusion with the Professional user role.
+- **Professional Dashboard UI Simplified:** Refactored  to remove Day/Week/Month/Year tabs and macro cards, focusing the view on client management and exports.
+- **Invite Code System Overhauled:**
+  - Simplified the UI in  to a single Generate 5 Codes button.
+  - The backend () was updated to only allow generating 5 or 10 codes, and then the UI was simplified further.
+  - Implemented logic to only show the 5 most recent codes.
+  - Added rich status display (Available, Used, Expired) with client linkage details.
+  - Implemented automatic 24-hour code expiration in .
+- **Free Tier Usage Limits Implemented:**
+  - Added backend logic in  to enforce limits for Free users:
+    - Max 20 lookups/day and rate-limiting on .
+    - Max 5 Add to Daily/day from quick lookup via .
+    - Rate-limiting and duplicate detection on general diary write endpoints.
+  - Updated frontend files (, ) to tag requests with .
+- **User-Friendly Error Messaging:** Enhanced frontend error handlers in  and  to display specific messages for all new Free tier limits, preventing generic Network error toasts and stuck UI states.
+- **Live Data for Exports:** Modified  in  to ensure professional exports always use fresh client data, bypassing pre-computed snapshots.
+- **Input Validation Added:** Implemented frontend and backend validation for Age, Height, and Weight in the personal onboarding flow ( and ).
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1: Inefficient Consistency Summary calculation**
-    -   **Debug checklist:** Create a single backend endpoint to aggregate the 7 data points and refactor the frontend to call it.
-    -   **Why to solve this issue and what will be achieved with this?** To improve the performance and user experience of the main Today dashboard view.
-    -   **Should Test frontend/backend/both after fix:** Both
-    -   **Is recurring issue?** N
--   **Issue 2: Recurring CSS hot reload/caching problem**
-    -   **Debug checklist:** Investigate frontend build configuration (, Webpack) for caching issues.
-    -   **Why to solve this issue and what will be achieved with this?** To improve developer efficiency.
-    -   **Should Test frontend/backend/both after fix:** Frontend
-    -   **Is recurring issue?** Y
+- **Issue 1:** The Consistency Summary component on the Daily view makes 7 separate API calls, causing slow performance.
+- **Issue 2:** Frontend CSS changes do not reliably apply on hot reload.
 
 **Known issue recurrence from previous fork**
--   **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
--   **Recurrence count:** 1
--   **Status:** NOT STARTED
+- **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
+- **Recurrence count:** 3
+- **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Role-Based Access Control (RBAC):** A new  field (user or professional) on the user model is now the primary mechanism for authorization, controlling access to routes and features. This is a major architectural shift from relying solely on subscription .
--   **Atomic Database Operations:** Used  in MongoDB to ensure an invite code can only be marked as used by one user, preventing race conditions.
--   **Conditional UI Rendering:** The signup form in  now conditionally renders the Invite Code field based on the selected , demonstrating a more dynamic UI.
--   **Component-Driven Development:** A new, large  component was created to encapsulate all UI and logic for the professional user's dashboard, client list, and client detail views.
+- **Backend Tiered Limitations:** Implemented logic in FastAPI () to enforce usage limits (rate limits, daily caps) based on user subscription plans. This involved creating helper functions to check plan status and storing usage counters in the database.
+- **Frontend State-Driven UI:** Sequentially simplified the UI based on user requests by modifying React component rendering logic and state management ().
+- **Robust Error Handling:** Mapped specific backend error codes (e.g., , ) to user-friendly frontend toast notifications, providing a much better UX than generic network errors.
+- **API Hardening:** Added backend validation for user inputs (Pydantic models) and implemented rate limiting and duplicate entry prevention to protect write endpoints.
 
 **key DB schema**
--   ****:
-    -   :  (user or professional), defaults to user. Defines the account type.
-    -   : , links a client user to their professional.
-    -   : , stores the user's custom or calculated daily water goal.
--   ****:
-    -   : , timestamp for when the code was redeemed.
-    -   : , reference to the user who redeemed the code.
-    -   : , still used to manually disable codes.
+- **users:** Added fields to track Free tier usage: , , , , .
+- **professional_invite_codes:** Added  field to handle automatic expiration. The status is now derived from , , and .
 
 **changes in tech stack**
--   None.
+- None.
 
 **All files of reference**
--   **/app/backend/server.py**: Central file for all backend changes. Contains new  logic in auth, water goal APIs, and all new  endpoints.
--   **/app/frontend/src/App.js**: Central file for most frontend changes. Handles the new signup flow, role-based login redirection, and route guards for the onboarding process.
--   **/app/frontend/src/ProfessionalDashboard.js**: A new, self-contained component that provides the entire UI for the Professional user, from managing codes to viewing client reports.
+- **/app/backend/server.py**: Contains all new backend logic for invite codes, Free tier limitations, and data validation.
+- **/app/frontend/src/ProfessionalDashboard.js**: Contains the simplified UI for professionals, including the redesigned invite code section and new client search.
+- **/app/frontend/src/App.js**: Contains the logic for the Advanced plan name change and the error handling for Quick Food Lookup limits.
+- **/app/frontend/src/FoodSearchModal.js**: Contains error handling for the food search component.
 
 **Areas that need refactoring**:
--   **CRITICAL: **: The file's size and complexity have grown exponentially. It desperately needs to be broken down. A routing library (like React Router) should be introduced to manage views, and state logic should be extracted into custom hooks or a state management library.
--   **CRITICAL: **: This monolithic file is now unmanageable. The authentication, reporting, and new professional features should be extracted into their own FastAPI  files to improve organization and maintainability.
+- **CRITICAL: **: Its monolithic nature is a significant risk. Many new features and logic paths were added, making it increasingly complex and difficult to maintain.
+- **CRITICAL: **: This file has grown substantially with the addition of numerous endpoints, validation rules, and tiered business logic. It urgently needs to be broken down into separate routers/modules.
 
 **key api endpoints**
--   : Modified to accept  and .
--   : Modified to return the user's .
--   , : New endpoints for managing water goals.
--   A new suite of endpoints under  for managing invite codes (), listing clients (), and accessing read-only client data (). All are protected and require the professional role.
+- **POST /api/professional/invite-codes/bulk**: Creates multiple invite codes (now restricted to 5 or 10 on the backend).
+- **GET /api/professional/invite-codes**: Fetches invite codes, now includes expiration and client usage data.
+- **POST /api/auth/register**: Updated to validate invite code expiration.
+- **POST /api/onboarding/calculate-target**: Added backend validation for age, height, weight.
+- **GET /api/export/pdf**: Modified to always use live data for professional exports.
+- **POST /api/foods/query**: **NEW LIMITS:** Added rate limiting and a daily lookup cap for Free users.
+- **POST /api/diary/entry**: **NEW LIMITS:** Added a daily cap for entries from quick lookup, plus general rate-limiting and duplicate detection for Free users.
+- **PUT/DELETE /api/diary/entry/{id}**: **NEW LIMITS:** Added rate-limiting for Free users.
 
 **Critical Info for New Agent**
--   The application now uses **Role-Based Access Control (RBAC)**. The  ( or ) is more important than  for controlling access to the new professional features. All backend professional endpoints are guarded by a  function that verifies .
--   The signup flow is fundamentally different. It's now controlled by an  state in  that determines which  is sent to the backend.
--   Professionals skip the personal onboarding flow. This is enforced by logic in  and the  component in  which checks the user's role before rendering the onboarding steps.
--   The  collection is now obsolete. The relationship is stored directly on the client's user document via the  field.
+- The application has a complex set of business rules for Free tier users enforced on the backend (). Any changes to the food lookup or diary entry process must consider these limits (, , rate limits).
+- The user makes rapid, iterative changes. Expect small, focused tasks. Prioritize the user's immediate request.
+- The monolithic nature of  and  is a major technical debt. Be extra cautious when modifying these files. Proposing a refactoring task for these files should be considered a high-priority future task.
+- The agent successfully created test accounts that can be used for further testing.
 
 **documents and test reports created in this job**
--   
+-  (updated once)
 
 **Last 10 User Messages and any pending HUMAN messages**
-10. **TASK:** Fix Professional signup UX (no onboarding, no invite code). (Status: Completed)
-9.  **TASK:** Add a separate “Professional Account” signup flow. (Status: Completed)
-8.  **TASK:** Make invite codes single-use. (Status: Completed)
-7.  **TASK:** Extend Professional Client View with full Reports + Exports. (Status: Completed)
-6.  **TASK:** Implement Invite Code + Professional Dashboard. (Status: Completed)
-5.  **TASK:** Add optional “Invite Code” to link client to Professional (v1). (Status: Completed)
-4.  **TASK:** Add Water Goal feature. (Status: Completed)
-3.  **USER INSTRUCTION:** Reply ONLY: DONE
-2.  **USER APPROVAL:** Proceed. You may continue with the implementation exactly as specified in the TASK.
-1.  **USER APPROVAL:** Proceed.
+All recent user messages were  directives that have been completed by the agent. The last set of tasks focused on implementing and refining the usage limits for Free-tier users and ensuring the UI provides clear feedback when those limits are hit. All are marked as 'DONE'.
 
 **Project Health Check:**
--   **Broken:** None
--   **Mocked:**
-    -   Reset Password Emailing (logs to console).
-    -   Stripe Payments (uses demo mode).
--   **At-Risk:**
-    -   : **CRITICAL**. This file has become a god component, handling routing, state management, and multiple distinct views, making it extremely difficult to maintain.
-    -   : **CRITICAL**. This monolithic file now contains the logic for authentication, user data, reporting, PDF/CSV generation, and the entire professional/client system, making it fragile and hard to navigate.
+- **Broken:** None.
+- **Mocked:**
+  - Reset Password Emailing (logs to console).
+  - Stripe Payments (uses demo mode).
+- **At-Risk:**
+  - : **CRITICAL**.
+  - : **CRITICAL**.
 
 **3rd Party Integrations**
--   **OpenAI:** For AI meal generation. Uses **Emergent LLM Key**.
--   **Stripe:** For subscriptions (currently in demo mode). Requires User API Key for production.
--   **Emergent-managed Google Auth:** For social login.
--   **reportlab:** Python library used for backend PDF generation.
--   **Open Food Facts:** Used as an API fallback for barcode scanning.
+- **OpenAI:** For AI meal generation. Uses **Emergent LLM Key**.
+- **Stripe:** For subscriptions (currently in demo mode). Requires User API Key for production.
+- **Emergent-managed Google Auth:** For social login.
+- **reportlab:** Python library used for backend PDF generation.
+- **Open Food Facts:** Used as an API fallback for barcode scanning.
 
 **Testing status**
--   **Testing agent used after significant changes:** NO
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None.
--   **Known regressions:** None.
+- **Testing agent used after significant changes:** YES (Used once, followed by extensive manual testing).
+- **Troubleshoot agent used after agent stuck in loop:** NO
+- **Test files created:** None.
+- **Known regressions:** None.
 
 **Credentials to test flow:**
--   **Professional User:** A new user can be created via the UI by selecting the Professional Account type during signup. The user  also has professional privileges.
--   **Personal User:**  / . A new user can be created via the UI by selecting the Personal Account type.
+- **Professional User:**  / 
+- **Client User (linked to testpro):**  / 
+- **Professional User (from previous sessions):**  / 
+- **Standard (Free) User:**  / 
 
 **What agent forgot to execute**
--   The agent did not address the two performance/developer experience issues from the initial handoff summary:
-    1.  The inefficient Consistency Summary calculation on the Daily view.
-    2.  The recurring CSS hot reload/caching problem on the frontend.</analysis>
+The agent correctly prioritized the user's explicit stream of tasks and did not address the two lower-priority issues from the initial handoff summary:
+1. The inefficient Consistency Summary calculation.
+2. The recurring CSS hot reload/caching problem.
+These remain as pending issues.</analysis>

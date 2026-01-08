@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://client-data-view-2.preview.emergentagent.com/api"
+BASE_URL = "https://weekly-summary.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_NEW_PASSWORD = "NewTestPass123"
 
