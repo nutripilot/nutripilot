@@ -4315,19 +4315,19 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
   // Helper to get user-friendly error messages for limit errors
   const getLimitErrorMessage = (errorData) => {
     const detail = errorData?.detail || {};
-    const code = detail.code || '';
+    const code = detail.code || detail.reason_code || '';
     
     switch (code) {
       case 'FREE_LOOKUP_LIMIT':
-        return 'Daily limit reached: 20 Quick Lookups (Free). Upgrade for unlimited access.';
+        return 'Daily limit reached (20 Quick Lookups). Upgrade to continue.';
       case 'FREE_QUICKADD_LIMIT':
-        return 'Daily limit reached: 5 Add to Daily from Quick Lookup (Free). Upgrade for unlimited.';
+        return 'Daily limit reached (5 Add to Daily from Quick Lookup). Upgrade to continue.';
       case 'RATE_LIMIT':
       case 'RATE_LIMITED':
       case 'RATE_LIMIT_WRITE':
-        return 'Too many requests. Please wait a moment and try again.';
+        return 'Too many requests. Please wait 2 seconds and try again.';
       case 'DUPLICATE_ENTRY':
-        return 'This item was just added. Please wait a moment before adding again.';
+        return 'Already added. Duplicate entry prevented.';
       default:
         return detail.message || 'An error occurred. Please try again.';
     }
