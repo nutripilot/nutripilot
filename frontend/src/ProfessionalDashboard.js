@@ -62,6 +62,32 @@ const InviteCodesSection = ({ token }) => {
     }
   };
 
+  const createBulkCodes = async () => {
+    if (bulkCount < 1 || bulkCount > 50) {
+      toast.error('Please enter a number between 1 and 50');
+      return;
+    }
+    setCreating(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/invite-codes/bulk`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ count: bulkCount })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        toast.success(`${data.count} codes created`);
+        loadCodes();
+      } else {
+        toast.error('Failed to create codes');
+      }
+    } catch (err) {
+      toast.error('Error creating codes');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const disableCode = async (code) => {
     try {
       const response = await fetch(`${API_URL}/api/professional/invite-codes/${code}/disable`, {
