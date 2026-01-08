@@ -6303,25 +6303,25 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         toast.success('Food added to daily!');
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
-      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
-        // Limit reached, rate limited, or duplicate
-        const errorData = await response.json();
-        const mappedMessage = getLimitErrorMessage(errorData);
-        toast.error(mappedMessage || 'Failed to add food');
-      } else if (response.status >= 500) {
-        // Server error - check for reason_code
-        try {
-          const errorData = await response.json();
-          const mappedMessage = getLimitErrorMessage(errorData);
-          toast.error(mappedMessage || 'Network error. Please check your connection.');
-        } catch {
-          toast.error('Network error. Please check your connection.');
-        }
       } else {
-        toast.error('Failed to add food');
+        // Server responded with error - parse JSON for reason_code
+        let errorData = null;
+        try {
+          errorData = await response.json();
+        } catch {
+          // JSON parse failed
+        }
+        const mappedMessage = getLimitErrorMessage(errorData);
+        if (mappedMessage) {
+          toast.error(mappedMessage);
+        } else if (response.status >= 500) {
+          toast.error('Something went wrong. Please try again.');
+        } else {
+          toast.error(errorData?.detail || 'Failed to add food');
+        }
       }
     } catch (err) {
-      // Fetch threw - true network error
+      // Fetch threw - true network error (offline, timeout, DNS failure)
       toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[itemKey] = false;
