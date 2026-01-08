@@ -10061,33 +10061,39 @@ async def export_pdf(
     period_label = ""
     filename = ""
     
+    # For professional client exports, always use live data (skip snapshot lookup)
+    use_live_data = is_professional_role and clientId
+    
     if type == "weekly":
         if not weekStart:
             raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
-        snapshot = await db.weekly_report_snapshots.find_one({
-            "user_id": target_user_id,
-            "week_start": weekStart
-        }, {"_id": 0})
+        if not use_live_data:
+            snapshot = await db.weekly_report_snapshots.find_one({
+                "user_id": target_user_id,
+                "week_start": weekStart
+            }, {"_id": 0})
         period_label = f"Week of {weekStart}"
         filename = f"nutripilot_weekly_{weekStart}.pdf"
     
     elif type == "monthly":
         if not month:
             raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
-        snapshot = await db.monthly_report_snapshots.find_one({
-            "user_id": target_user_id,
-            "month": month
-        }, {"_id": 0})
+        if not use_live_data:
+            snapshot = await db.monthly_report_snapshots.find_one({
+                "user_id": target_user_id,
+                "month": month
+            }, {"_id": 0})
         period_label = f"Monthly Report: {month}"
         filename = f"nutripilot_monthly_{month}.pdf"
     
     elif type == "yearly":
         if not year:
             raise HTTPException(status_code=400, detail="year parameter required for yearly export")
-        snapshot = await db.yearly_report_snapshots.find_one({
-            "user_id": target_user_id,
-            "year": year
-        }, {"_id": 0})
+        if not use_live_data:
+            snapshot = await db.yearly_report_snapshots.find_one({
+                "user_id": target_user_id,
+                "year": year
+            }, {"_id": 0})
         period_label = f"Yearly Report: {year}"
         filename = f"nutripilot_yearly_{year}.pdf"
     
