@@ -1582,7 +1582,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
           color: 'var(--text-secondary)',
           marginBottom: '16px'
         }}>
-          <strong style={{color: '#4338ca'}}>$19.99/month</strong> · For professionals & power users
+          <strong style={{color: '#4338ca'}}>$19.99/month</strong> · For advanced users
         </div>
 
         {/* CTA Button */}
