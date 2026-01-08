@@ -128,20 +128,15 @@ const InviteCodesSection = ({ token }) => {
           {creating ? 'Creating...' : '+ Create Code'}
         </button>
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px', background: '#f3f4f6', borderRadius: '8px' }}>
-          <input 
-            type="number" 
-            min="1" 
-            max="50" 
-            value={bulkCount} 
-            onChange={(e) => setBulkCount(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
-            style={{ width: '60px', padding: '6px 8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px', textAlign: 'center' }}
-          />
-          <button onClick={createBulkCodes} disabled={creating}
-            style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
-            Bulk Generate
-          </button>
-        </div>
+        <button onClick={() => createBulkCodes(5)} disabled={creating}
+          style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
+          Generate 5 Codes
+        </button>
+        
+        <button onClick={() => createBulkCodes(10)} disabled={creating}
+          style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
+          Generate 10 Codes
+        </button>
       </div>
 
       {codes.length === 0 ? (
