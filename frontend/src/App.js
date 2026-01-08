@@ -6315,9 +6315,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         toast.success('Entry deleted');
         loadDiary(selectedDate);
+      } else if (response.status === 403 || response.status === 429) {
+        // Rate limit reached
+        const errorData = await response.json();
+        toast.error(getLimitErrorMessage(errorData));
+      } else {
+        toast.error('Failed to delete entry');
       }
     } catch (err) {
-      toast.error('Failed to delete entry');
+      toast.error('Network error. Please try again.');
     }
   };
 
