@@ -3539,10 +3539,71 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
       transition: 'all 0.2s ease'
     });
 
-    // Validate form based on units
+    // Validation constants
+    const VALIDATION = {
+      age: { min: 13, max: 100 },
+      height: { min: 120, max: 230 },  // cm
+      heightFt: { min: 3, max: 7 },    // feet
+      heightIn: { min: 0, max: 11 },   // inches
+      weight: { min: 35, max: 300 },   // kg
+      weightLb: { min: 77, max: 660 }  // lb
+    };
+
+    // Validation helper functions
+    const validateAge = (val) => {
+      const num = parseInt(val);
+      if (!val || isNaN(num)) return 'Age is required';
+      if (num < VALIDATION.age.min) return `Age must be at least ${VALIDATION.age.min}`;
+      if (num > VALIDATION.age.max) return `Age must be at most ${VALIDATION.age.max}`;
+      return '';
+    };
+
+    const validateHeight = (val) => {
+      const num = parseFloat(val);
+      if (!val || isNaN(num)) return 'Height is required';
+      if (num < VALIDATION.height.min) return `Height must be at least ${VALIDATION.height.min} cm`;
+      if (num > VALIDATION.height.max) return `Height must be at most ${VALIDATION.height.max} cm`;
+      return '';
+    };
+
+    const validateHeightImperial = (ft, inches) => {
+      const numFt = parseInt(ft);
+      const numIn = parseFloat(inches) || 0;
+      if (!ft || isNaN(numFt)) return 'Height (feet) is required';
+      if (numFt < VALIDATION.heightFt.min || numFt > VALIDATION.heightFt.max) return `Height must be between ${VALIDATION.heightFt.min}-${VALIDATION.heightFt.max} feet`;
+      if (numIn < 0 || numIn > 11) return 'Inches must be 0-11';
+      const totalCm = (numFt * 30.48) + (numIn * 2.54);
+      if (totalCm < VALIDATION.height.min || totalCm > VALIDATION.height.max) return 'Height is outside valid range';
+      return '';
+    };
+
+    const validateWeight = (val, isImperial) => {
+      const num = parseFloat(val);
+      if (!val || isNaN(num)) return 'Weight is required';
+      if (isImperial) {
+        if (num < VALIDATION.weightLb.min) return `Weight must be at least ${VALIDATION.weightLb.min} lb`;
+        if (num > VALIDATION.weightLb.max) return `Weight must be at most ${VALIDATION.weightLb.max} lb`;
+      } else {
+        if (num < VALIDATION.weight.min) return `Weight must be at least ${VALIDATION.weight.min} kg`;
+        if (num > VALIDATION.weight.max) return `Weight must be at most ${VALIDATION.weight.max} kg`;
+      }
+      return '';
+    };
+
+    // Calculate validation errors
+    const ageError = validateAge(formData.age);
+    const heightError = unitsSystem === 'imperial' 
+      ? validateHeightImperial(formData.heightFt, formData.heightIn)
+      : validateHeight(formData.height);
+    const weightError = validateWeight(formData.weight, unitsSystem === 'imperial');
+
+    // Validate form based on units - all fields must have values AND pass validation
     const isFormValid = unitsSystem === 'imperial'
-      ? formData.age && formData.heightFt && formData.weight
-      : formData.age && formData.height && formData.weight;
+      ? formData.age && formData.heightFt && formData.weight && !ageError && !heightError && !weightError
+      : formData.age && formData.height && formData.weight && !ageError && !heightError && !weightError;
+
+    // Error message style
+    const errorStyle = { color: '#ef4444', fontSize: '12px', marginTop: '4px' };
 
     return (
       <div style={containerStyle}>
