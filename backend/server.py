@@ -4172,7 +4172,7 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail="Unable to generate unique code. Please try again.")
     
     created_at = datetime.now(timezone.utc)
-    expires_at = created_at + timedelta(days=3)
+    expires_at = created_at + timedelta(hours=24)
     
     invite_code_doc = {
         "code": code.lower(),  # Store lowercase for case-insensitive matching
@@ -4215,7 +4215,7 @@ async def create_bulk_invite_codes(
     
     generated_codes = []
     created_at = datetime.now(timezone.utc)
-    expires_at = created_at + timedelta(days=3)
+    expires_at = created_at + timedelta(hours=24)
     
     for _ in range(request.count):
         # Generate unique code with retry
