@@ -40,6 +40,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   const [amount, setAmount] = useState(unitsSystem === 'imperial' ? 3.5 : 100); // oz or grams (numeric for calculations)
   const [amountInput, setAmountInput] = useState(unitsSystem === 'imperial' ? '3.5' : '100'); // string for display
   const [loading, setLoading] = useState(false);
+  const [limitError, setLimitError] = useState(null); // For rate limit errors
 
   // Helper to check allergen warnings
   const getAllergenWarnings = (food) => {
