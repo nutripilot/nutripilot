@@ -4172,7 +4172,7 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
 
 
 class BulkInviteCodesRequest(BaseModel):
-    count: int = Field(..., ge=1, le=50, description="Number of codes to generate (1-50)")
+    count: int = Field(..., description="Number of codes to generate (5 or 10 only)")
 
 
 @app.post("/api/professional/invite-codes/bulk")
@@ -4181,6 +4181,10 @@ async def create_bulk_invite_codes(
     current_user: dict = Depends(get_current_user)
 ):
     """Bulk generate N invite codes for a Professional user."""
+    # Validate count is exactly 5 or 10
+    if request.count not in [5, 10]:
+        raise HTTPException(status_code=400, detail="Only 5 or 10 codes can be generated at once.")
+    
     # Professional-only check
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
