@@ -10098,8 +10098,11 @@ async def export_pdf(
         filename = f"nutripilot_yearly_{year}.pdf"
     
     if not snapshot:
-        # Generate data directly from diary entries when snapshot doesn't exist
-        print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
+        # Generate data directly from diary entries (always for professional client exports, or when snapshot doesn't exist)
+        if use_live_data:
+            print(f"[PDF Export] Professional client export - using live data for {type}")
+        else:
+            print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
         
         if type == "weekly":
             week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
