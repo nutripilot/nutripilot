@@ -6289,16 +6289,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         toast.success('Food added to daily!');
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
-      } else if (response.status === 403) {
-        // Rate limit or add limit reached
+      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
+        // Rate limit, add limit, or duplicate
         const errorData = await response.json();
-        const detail = errorData.detail || {};
-        toast.error(detail.message || "Daily limit reached. Upgrade to Advanced for unlimited 'Add to Daily'.");
+        toast.error(getLimitErrorMessage(errorData));
       } else {
         toast.error('Failed to add food');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[itemKey] = false;
       setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
