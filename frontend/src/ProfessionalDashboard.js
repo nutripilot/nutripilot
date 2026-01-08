@@ -84,28 +84,13 @@ const InviteCodesSection = ({ token }) => {
     }
   };
 
-  const disableCode = async (code) => {
-    try {
-      const response = await fetch(`${API_URL}/api/professional/invite-codes/${code}/disable`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        toast.success('Code disabled');
-        loadCodes();
-      }
-    } catch (err) {
-      toast.error('Error disabling code');
-    }
-  };
-
   const copyCode = (code) => {
     navigator.clipboard.writeText(code);
     toast.success('Copied');
   };
 
   const copyAllAvailableCodes = () => {
-    const availableCodes = codes.filter(c => c.is_active && !c.is_used).map(c => c.code);
+    const availableCodes = codes.filter(c => c.is_active && !c.is_used && !c.is_expired).map(c => c.code);
     if (availableCodes.length === 0) {
       toast.error('No available codes to copy');
       return;
@@ -126,12 +111,13 @@ const InviteCodesSection = ({ token }) => {
   // Helper to determine code status
   const getCodeStatus = (c) => {
     if (c.is_used) return { label: 'Used', bg: '#fef3c7', color: '#92400e', border: '#fcd34d', icon: '✓' };
+    if (c.is_expired) return { label: 'Expired', bg: '#fee2e2', color: '#991b1b', border: '#fecaca', icon: '⏱' };
     if (!c.is_active) return { label: 'Disabled', bg: '#e5e7eb', color: '#6b7280', border: '#d1d5db', icon: '✕' };
     return { label: 'Available', bg: '#dcfce7', color: '#166534', border: '#bbf7d0', icon: '●' };
   };
 
-  // Count available codes
-  const availableCount = codes.filter(c => c.is_active && !c.is_used).length;
+  // Count available codes (not used, not expired, active)
+  const availableCount = codes.filter(c => c.is_active && !c.is_used && !c.is_expired).length;
 
   return (
     <Card title="🔑 Invite Codes">
