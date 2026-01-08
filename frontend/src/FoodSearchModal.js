@@ -70,6 +70,25 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
     }
   }, [isOpen]);
 
+  // Helper to get user-friendly error messages for limit errors
+  const getLimitErrorMessage = (errorData) => {
+    const detail = errorData?.detail || {};
+    const code = detail.code || '';
+    
+    switch (code) {
+      case 'FREE_LOOKUP_LIMIT':
+        return 'Daily limit reached: 20 Quick Lookups (Free). Upgrade for unlimited access.';
+      case 'FREE_QUICKADD_LIMIT':
+        return 'Daily limit reached: 5 Add to Daily from Quick Lookup (Free). Upgrade for unlimited.';
+      case 'RATE_LIMIT':
+      case 'RATE_LIMITED':
+      case 'RATE_LIMIT_WRITE':
+        return 'Too many requests. Please wait a moment and try again.';
+      default:
+        return detail.message || 'An error occurred. Please try again.';
+    }
+  };
+
   const searchFoods = async (query) => {
     setLoading(true);
     setLimitError(null);
@@ -86,8 +105,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       } else if (response.status === 403 || response.status === 429) {
         // Rate limit or lookup limit reached
         const errorData = await response.json();
-        const detail = errorData.detail || {};
-        setLimitError(detail.message || 'Daily limit reached. Upgrade to Advanced for unlimited quick lookups.');
+        setLimitError(getLimitErrorMessage(errorData));
         setFoods([]);
       }
     } catch (err) {
