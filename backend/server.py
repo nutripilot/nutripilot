@@ -2793,10 +2793,34 @@ async def add_meal_entry(entry: MealEntryCreate, request: Request, current_user:
                     }
                 )
     
+    # Technical rate limit for diary writes (Free users only) - prevents spam/automation
+    if await is_free_plan(user_id):
+        rate_check = await check_diary_write_rate_limit(user_id)
+        if not rate_check["allowed"]:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "code": rate_check["reason"],
+                    "message": rate_check["message"]
+                }
+            )
+    
     # VALIDATION: Reject grams <= 0
     if entry.grams <= 0:
         logger.warning(f"[DIARY] Rejected entry with invalid grams: {entry.grams}")
         raise HTTPException(status_code=400, detail="Grams must be greater than 0")
+    
+    # Anti-duplicate check (detect same submission within 3 seconds)
+    food_identifier = entry.food_id or entry.custom_food_name or "unknown"
+    dedup_check = await check_duplicate_diary_entry(user_id, entry.date, food_identifier, entry.grams, entry.meal_type)
+    if dedup_check["is_duplicate"]:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": dedup_check["reason"],
+                "message": dedup_check["message"]
+            }
+        )
     
     # Use client_request_id as primary, fall back to idempotency_key for backward compat
     request_id = entry.client_request_id or entry.idempotency_key
