@@ -2795,7 +2795,7 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
             limit_check = await check_quick_add_limit(user_id)
             if not limit_check["allowed"]:
                 raise HTTPException(
-                    status_code=429,
+                    status_code=403,
                     detail={
                         "code": limit_check["reason"],
                         "message": limit_check["message"]
