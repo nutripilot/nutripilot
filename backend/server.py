@@ -1219,6 +1219,16 @@ async def register(user_data: UserRegister, request: Request):
                 logger.warning(f"[REGISTER] Invite code already used: {normalized_code}")
                 raise HTTPException(status_code=400, detail="Invite code already used.")
             
+            # Check if code is expired
+            if invite_code_doc.get("expires_at"):
+                try:
+                    expires_at = datetime.fromisoformat(invite_code_doc["expires_at"].replace('Z', '+00:00'))
+                    if datetime.now(timezone.utc) > expires_at:
+                        logger.warning(f"[REGISTER] Invite code expired: {normalized_code}")
+                        raise HTTPException(status_code=400, detail="Invite code has expired. Please request a new code.")
+                except ValueError:
+                    pass  # If date parsing fails, allow the code
+            
             professional_user_id = invite_code_doc.get("professional_user_id")
             logger.info(f"[REGISTER] Valid unused invite code found, professional_user_id: {professional_user_id}")
         
