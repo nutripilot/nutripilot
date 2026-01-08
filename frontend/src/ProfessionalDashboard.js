@@ -104,13 +104,20 @@ const InviteCodesSection = ({ token }) => {
     toast.success('Code copied to clipboard');
   };
 
+  // Format date for display
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
   if (loading) return <Card title="🔑 Invite Codes"><p>Loading...</p></Card>;
 
   // Helper to determine code status
   const getCodeStatus = (c) => {
-    if (c.is_used) return { label: 'Used', bg: '#fef3c7', color: '#92400e', border: '#fcd34d' };
-    if (!c.is_active) return { label: 'Disabled', bg: '#e5e7eb', color: '#6b7280', border: '#d1d5db' };
-    return { label: 'Available', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' };
+    if (c.is_used) return { label: 'Used', bg: '#fef3c7', color: '#92400e', border: '#fcd34d', icon: '✓' };
+    if (!c.is_active) return { label: 'Disabled', bg: '#e5e7eb', color: '#6b7280', border: '#d1d5db', icon: '✕' };
+    return { label: 'Available', bg: '#dcfce7', color: '#166534', border: '#bbf7d0', icon: '●' };
   };
 
   return (
@@ -133,20 +140,71 @@ const InviteCodesSection = ({ token }) => {
       {codes.length === 0 ? (
         <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>No invite codes yet.</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {codes.map((c) => {
             const status = getCodeStatus(c);
             return (
             <div key={c.code} data-testid={`invite-code-${c.code}`}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: c.is_used ? '#fffbeb' : (c.is_active ? '#f0fdf4' : '#f3f4f6'), borderRadius: '8px', border: `1px solid ${status.border}` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <code style={{ fontSize: '16px', fontWeight: '600', color: c.is_used ? '#92400e' : (c.is_active ? '#166534' : '#9ca3af'), letterSpacing: '0.1em' }}>{c.code}</code>
-                <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: '4px', background: status.bg, color: status.color }}>{status.label}</span>
+              style={{ 
+                padding: '14px 16px', 
+                background: c.is_used ? '#fffbeb' : (c.is_active ? '#f0fdf4' : '#f3f4f6'), 
+                borderRadius: '10px', 
+                border: `1px solid ${status.border}` 
+              }}>
+              {/* Top row: Code + Status + Actions */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <code style={{ fontSize: '16px', fontWeight: '600', color: c.is_used ? '#92400e' : (c.is_active ? '#166534' : '#9ca3af'), letterSpacing: '0.1em' }}>{c.code}</code>
+                  <span style={{ 
+                    fontSize: '11px', 
+                    padding: '3px 10px', 
+                    borderRadius: '12px', 
+                    background: status.bg, 
+                    color: status.color,
+                    fontWeight: '500',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}>
+                    <span style={{ fontSize: '10px' }}>{status.icon}</span> {status.label}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {c.is_active && !c.is_used && (
+                    <>
+                      <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>
+                      <button onClick={() => disableCode(c.code)} style={{ padding: '6px 12px', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', color: '#dc2626' }}>Disable</button>
+                    </>
+                  )}
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                {!c.is_used && <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>}
-                {c.is_active && !c.is_used && <button onClick={() => disableCode(c.code)} style={{ padding: '6px 12px', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', color: '#dc2626' }}>Disable</button>}
-              </div>
+              
+              {/* Bottom row: Usage info (only for used codes) */}
+              {c.is_used && (
+                <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #fcd34d', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontSize: '12px', color: '#92400e' }}>👤</span>
+                    <span style={{ fontSize: '13px', color: '#78350f', fontWeight: '500' }}>
+                      {c.used_by_name || 'Client linked'}
+                    </span>
+                  </div>
+                  {c.used_at && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ fontSize: '12px', color: '#92400e' }}>📅</span>
+                      <span style={{ fontSize: '12px', color: '#a16207' }}>
+                        {formatDate(c.used_at)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Disabled state message */}
+              {!c.is_active && !c.is_used && (
+                <div style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280', fontStyle: 'italic' }}>
+                  This code has been disabled and cannot be used.
+                </div>
+              )}
             </div>
             );
           })}
