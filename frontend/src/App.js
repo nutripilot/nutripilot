@@ -4312,6 +4312,27 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
     setShowAutocomplete(false);
   };
 
+  // Helper to get user-friendly error messages for limit errors
+  const getLimitErrorMessage = (errorData) => {
+    const detail = errorData?.detail || {};
+    const code = detail.code || '';
+    
+    switch (code) {
+      case 'FREE_LOOKUP_LIMIT':
+        return 'Daily limit reached: 20 Quick Lookups (Free). Upgrade for unlimited access.';
+      case 'FREE_QUICKADD_LIMIT':
+        return 'Daily limit reached: 5 Add to Daily from Quick Lookup (Free). Upgrade for unlimited.';
+      case 'RATE_LIMIT':
+      case 'RATE_LIMITED':
+      case 'RATE_LIMIT_WRITE':
+        return 'Too many requests. Please wait a moment and try again.';
+      case 'DUPLICATE_ENTRY':
+        return 'This item was just added. Please wait a moment before adding again.';
+      default:
+        return detail.message || 'An error occurred. Please try again.';
+    }
+  };
+
   const handleFoodQuery = async () => {
     if (!foodQuery.trim()) return;
     
@@ -4335,13 +4356,12 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       } else if (response.status === 403 || response.status === 429) {
         // Rate limit or lookup limit reached
         const errorData = await response.json();
-        const detail = errorData.detail || {};
-        toast.error(detail.message || 'Daily limit reached. Upgrade to Advanced for unlimited quick lookups.');
+        toast.error(getLimitErrorMessage(errorData));
       } else {
         toast.error('Failed to process query');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection.');
     } finally {
       setQueryLoading(false);
     }
