@@ -149,18 +149,19 @@ const InviteCodesSection = ({ token }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {codes.map((c) => {
             const status = getCodeStatus(c);
+            const isAvailable = c.is_active && !c.is_used && !c.is_expired;
             return (
             <div key={c.code} data-testid={`invite-code-${c.code}`}
               style={{ 
                 padding: '14px 16px', 
-                background: c.is_used ? '#fffbeb' : (c.is_active ? '#f0fdf4' : '#f3f4f6'), 
+                background: c.is_used ? '#fffbeb' : (c.is_expired ? '#fef2f2' : (c.is_active ? '#f0fdf4' : '#f3f4f6')), 
                 borderRadius: '10px', 
                 border: `1px solid ${status.border}` 
               }}>
               {/* Top row: Code + Status + Actions */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <code style={{ fontSize: '16px', fontWeight: '600', color: c.is_used ? '#92400e' : (c.is_active ? '#166534' : '#9ca3af'), letterSpacing: '0.1em' }}>{c.code}</code>
+                  <code style={{ fontSize: '16px', fontWeight: '600', color: c.is_used ? '#92400e' : (c.is_expired ? '#991b1b' : (c.is_active ? '#166534' : '#9ca3af')), letterSpacing: '0.1em' }}>{c.code}</code>
                   <span style={{ 
                     fontSize: '11px', 
                     padding: '3px 10px', 
@@ -176,11 +177,8 @@ const InviteCodesSection = ({ token }) => {
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  {c.is_active && !c.is_used && (
-                    <>
-                      <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>
-                      <button onClick={() => disableCode(c.code)} style={{ padding: '6px 12px', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', color: '#dc2626' }}>Disable</button>
-                    </>
+                  {isAvailable && (
+                    <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>
                   )}
                 </div>
               </div>
@@ -205,10 +203,10 @@ const InviteCodesSection = ({ token }) => {
                 </div>
               )}
               
-              {/* Disabled state message */}
-              {!c.is_active && !c.is_used && (
-                <div style={{ marginTop: '8px', fontSize: '12px', color: '#6b7280', fontStyle: 'italic' }}>
-                  This code has been disabled and cannot be used.
+              {/* Expired state message */}
+              {c.is_expired && !c.is_used && (
+                <div style={{ marginTop: '8px', fontSize: '12px', color: '#991b1b', fontStyle: 'italic' }}>
+                  This code has expired and can no longer be used.
                 </div>
               )}
             </div>
