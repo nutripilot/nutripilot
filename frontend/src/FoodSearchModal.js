@@ -72,6 +72,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
 
   const searchFoods = async (query) => {
     setLoading(true);
+    setLimitError(null);
     try {
       const response = await fetch(
         `${API_URL}/api/foods?query=${encodeURIComponent(query)}&limit=50`,
@@ -82,6 +83,12 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       if (response.ok) {
         const data = await response.json();
         setFoods(data);
+      } else if (response.status === 429) {
+        // Rate limit or lookup limit reached
+        const errorData = await response.json();
+        const detail = errorData.detail || {};
+        setLimitError(detail.message || 'Daily limit reached. Upgrade to Advanced for unlimited quick lookups.');
+        setFoods([]);
       }
     } catch (err) {
       console.error('Error searching foods:', err);
