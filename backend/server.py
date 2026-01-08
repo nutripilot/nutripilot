@@ -6810,6 +6810,7 @@ QUICK_LOOKUP_LIMIT = 20  # max lookups per 24h for FREE users
 QUICK_ADD_LIMIT = 5      # max add-to-daily from quick lookup per 24h for FREE users
 RATE_LIMIT_WINDOW = 2    # seconds between requests
 RATE_LIMIT_BURST = 5     # max burst requests
+DUPLICATE_WINDOW = 3     # seconds to detect duplicate entries
 
 async def is_free_plan(user_id: str) -> bool:
     """Check if user is on FREE plan (not Pro or Advanced)"""
