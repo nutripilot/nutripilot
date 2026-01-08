@@ -6934,6 +6934,85 @@ async def check_quick_add_limit(user_id: str) -> dict:
     return {"allowed": True, "remaining": remaining}
 
 
+# ==================== DIARY WRITE RATE LIMITING (FREE TIER) ====================
+
+async def check_diary_write_rate_limit(user_id: str) -> dict:
+    """Check rate limit for diary write operations (Free users only). 1 req/2s, burst 5."""
+    now = datetime.now(timezone.utc)
+    
+    rate_doc = await db.diary_write_limits.find_one({"user_id": user_id})
+    
+    if not rate_doc:
+        rate_doc = {
+            "user_id": user_id,
+            "last_request_at": now.isoformat(),
+            "burst_count": 1
+        }
+        await db.diary_write_limits.insert_one(rate_doc)
+        return {"allowed": True}
+    
+    # Check rate limit (1 req / 2 sec with burst 5)
+    last_request = datetime.fromisoformat(rate_doc.get("last_request_at", "2020-01-01T00:00:00+00:00").replace('Z', '+00:00'))
+    time_since_last = (now - last_request).total_seconds()
+    
+    if time_since_last < RATE_LIMIT_WINDOW:
+        burst = rate_doc.get("burst_count", 0) + 1
+        if burst > RATE_LIMIT_BURST:
+            logger.warning(f"[RATE_LIMIT] Diary write rate limit exceeded for user {user_id}")
+            return {"allowed": False, "reason": "RATE_LIMIT_WRITE", "message": "Too many requests. Please wait a moment."}
+        rate_doc["burst_count"] = burst
+    else:
+        rate_doc["burst_count"] = 1
+    
+    rate_doc["last_request_at"] = now.isoformat()
+    
+    await db.diary_write_limits.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "last_request_at": rate_doc["last_request_at"],
+            "burst_count": rate_doc["burst_count"]
+        }},
+        upsert=True
+    )
+    
+    return {"allowed": True}
+
+
+async def check_duplicate_diary_entry(user_id: str, date: str, food_id: str, grams: float, meal_type: str) -> dict:
+    """Detect duplicate diary entry within DUPLICATE_WINDOW seconds."""
+    now = datetime.now(timezone.utc)
+    window_start = now - timedelta(seconds=DUPLICATE_WINDOW)
+    
+    # Create a unique key for this entry
+    entry_key = f"{user_id}:{date}:{food_id or 'custom'}:{grams}:{meal_type}"
+    
+    # Check for recent duplicate
+    recent = await db.diary_entry_dedup.find_one({
+        "entry_key": entry_key,
+        "created_at": {"$gte": window_start.isoformat()}
+    })
+    
+    if recent:
+        logger.warning(f"[DEDUP] Duplicate entry detected for user {user_id}: {entry_key}")
+        return {"is_duplicate": True, "reason": "DUPLICATE_ENTRY", "message": "Duplicate entry detected. This item was just added."}
+    
+    # Record this entry for dedup
+    await db.diary_entry_dedup.insert_one({
+        "entry_key": entry_key,
+        "user_id": user_id,
+        "created_at": now.isoformat()
+    })
+    
+    # Clean up old dedup records (older than 1 minute) - do this asynchronously
+    try:
+        cleanup_time = (now - timedelta(minutes=1)).isoformat()
+        await db.diary_entry_dedup.delete_many({"created_at": {"$lt": cleanup_time}})
+    except Exception:
+        pass  # Cleanup is best-effort
+    
+    return {"is_duplicate": False}
+
+
 async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict:
     """
     Generate a complete monthly report snapshot.
