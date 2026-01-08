@@ -6421,11 +6421,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         toast.success(`Moved to ${newMealType.charAt(0).toUpperCase() + newMealType.slice(1)}`);
         setEditingMealEntry(null);
         loadDiary(selectedDate);
+      } else if (response.status === 403 || response.status === 429) {
+        // Rate limit reached
+        const errorData = await response.json();
+        toast.error(getLimitErrorMessage(errorData));
       } else {
         toast.error('Failed to update meal type');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please try again.');
     }
   };
 
