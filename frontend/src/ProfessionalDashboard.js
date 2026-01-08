@@ -160,26 +160,6 @@ const InviteCodesSection = ({ token }) => {
             </div>
             );
           })}
-          
-          {/* Load More Button */}
-          {hasMore && (
-            <button 
-              onClick={() => loadCodes(true)} 
-              disabled={loadingMore}
-              style={{ 
-                marginTop: '12px', 
-                padding: '10px 20px', 
-                background: 'white', 
-                border: '1px solid #d1d5db', 
-                borderRadius: '8px', 
-                cursor: loadingMore ? 'wait' : 'pointer', 
-                fontSize: '14px',
-                color: 'var(--text-secondary)',
-                width: '100%'
-              }}>
-              {loadingMore ? 'Loading...' : 'Load More'}
-            </button>
-          )}
         </div>
       )}
     </Card>
