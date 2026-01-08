@@ -1902,9 +1902,9 @@ async def process_google_session(request: Request):
 
 # Onboarding calorie calculation endpoint (server-side source of truth)
 class OnboardingCalcRequest(BaseModel):
-    age: int
-    height: float
-    weight: float
+    age: int = Field(..., ge=13, le=100, description="Age must be between 13 and 100")
+    height: float = Field(..., ge=120, le=230, description="Height must be between 120 and 230 cm")
+    weight: float = Field(..., ge=35, le=300, description="Weight must be between 35 and 300 kg")
     goal: str
     gender: str = "male"
     activity_level: str = "moderate"
@@ -1912,6 +1912,14 @@ class OnboardingCalcRequest(BaseModel):
 @app.post("/api/onboarding/calculate-target")
 async def calculate_onboarding_target(request: OnboardingCalcRequest, current_user: dict = Depends(get_current_user)):
     """Calculate calorie target during onboarding - server is single source of truth"""
+    # Additional server-side validation
+    if request.age < 13 or request.age > 100:
+        raise HTTPException(status_code=400, detail="Age must be between 13 and 100")
+    if request.height < 120 or request.height > 230:
+        raise HTTPException(status_code=400, detail="Height must be between 120 and 230 cm")
+    if request.weight < 35 or request.weight > 300:
+        raise HTTPException(status_code=400, detail="Weight must be between 35 and 300 kg")
+    
     bmr = calculate_bmr(request.weight, request.height, request.age, request.gender)
     tdee = calculate_tdee(bmr, request.activity_level)
     calorie_target = calculate_calorie_target(tdee, request.goal)
