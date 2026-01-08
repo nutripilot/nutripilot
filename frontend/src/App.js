@@ -4362,6 +4362,8 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
     const clientRequestId = crypto.randomUUID();
     const clientTs = new Date().toISOString();
     
+    let shouldResetState = false;  // Track if we need to reset button state
+    
     try {
       // Always use today's date for food lookup entries
       const today = new Date().toISOString().split('T')[0];
@@ -4395,22 +4397,35 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           duration: 4000
         });
         console.log('Added to daily:', data);
+        // Keep submitted state on success (prevents re-adding same item)
       } else if (response.status === 403) {
-        // Quick lookup add limit reached
+        // Quick lookup add limit reached (FREE_QUICKADD_LIMIT)
+        shouldResetState = true;
         const errorData = await response.json();
         const detail = errorData.detail || {};
-        toast.error(detail.message || "Daily limit reached. Upgrade to Advanced for unlimited 'Add to Daily'.");
+        toast.error(detail.message || "Free limit reached: 5 Quick Adds per day. Upgrade for unlimited.");
+      } else if (response.status === 429) {
+        // Rate limited
+        shouldResetState = true;
+        const errorData = await response.json();
+        const detail = errorData.detail || {};
+        toast.error(detail.message || "Too many requests. Please wait a moment.");
       } else {
+        shouldResetState = true;
         const errorData = await response.json();
         toast.error(errorData.detail || 'Failed to add to daily');
       }
     } catch (err) {
       console.error('Error adding to daily:', err);
-      toast.error('Network error');
+      shouldResetState = true;
+      toast.error('Network error. Please check your connection.');
     } finally {
-      // Keep the item as submitted (don't allow re-adding the same item)
-      // This prevents rapid re-clicks even after the request completes
-      // The state will reset when a new search is performed
+      // Reset button state on error so user can retry
+      if (shouldResetState) {
+        submittingRef.current[itemKey] = false;
+        setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
+      }
+      // On success, keep submitted state to prevent re-adding same item
     }
   };
 
