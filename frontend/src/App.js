@@ -1589,7 +1589,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
           }}
           onClick={onUpgrade}
         >
-          Upgrade to Professional
+          Upgrade to Advanced
         </button>
 
         {/* Secondary Action */}
@@ -8664,7 +8664,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
       });
 
       if (response.ok) {
-        const planLabel = planType === 'professional' ? 'Professional' : 'Pro';
+        const planLabel = planType === 'professional' ? 'Advanced' : 'Pro';
         toast.success(`${planLabel} activated! (Demo Mode)`);
         
         // Clear pending report from localStorage after successful activation
@@ -8730,7 +8730,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
 
   // Show current plan status for Pro/Professional users
   if (subscription?.isPro === true) {
-    const planLabel = currentPlan === 'professional' ? 'Professional' : 'Pro';
+    const planLabel = currentPlan === 'professional' ? 'Advanced' : 'Pro';
     const canUpgradeToProfessional = currentPlan === 'pro';
     
     return (
@@ -8744,7 +8744,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
         
         {canUpgradeToProfessional && (
           <div style={{marginBottom: '24px', padding: '20px', border: '2px solid #6366f1', borderRadius: '12px', background: 'linear-gradient(135deg, #f0f0ff 0%, #fff 100%)'}}>
-            <h3 style={{fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#4338ca'}}>Upgrade to Professional</h3>
+            <h3 style={{fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#4338ca'}}>Upgrade to Advanced</h3>
             <p style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px'}}>
               Get data exports (PDF/CSV) and share reports with your nutritionist.
             </p>
@@ -8754,7 +8754,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
               onClick={() => handleUpgrade('professional_monthly')}
               disabled={creating}
             >
-              {creating ? 'Processing...' : 'Upgrade to Professional - $19.99/mo'}
+              {creating ? 'Processing...' : 'Upgrade to Advanced - $19.99/mo'}
             </button>
             <button 
               className="btn-secondary" 
@@ -8882,13 +8882,13 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
           </button>
         </div>
 
-        {/* Professional Plan */}
+        {/* Advanced Plan */}
         <div data-testid="plan-card-professional" style={{border: '2px solid #6366f1', borderRadius: '12px', padding: '28px', background: 'linear-gradient(135deg, #fafafe 0%, #fff 100%)', position: 'relative'}}>
           <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
             FULL ACCESS
           </div>
           
-          <h3 className="heading-3" style={{marginBottom: '8px', color: '#4338ca'}}>Professional</h3>
+          <h3 className="heading-3" style={{marginBottom: '8px', color: '#4338ca'}}>Advanced</h3>
           <div style={{fontSize: '32px', fontWeight: '700', marginBottom: '24px', color: '#4338ca'}}>$19.99<span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span></div>
           
           <div style={{marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)'}}>
@@ -8924,7 +8924,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             onClick={() => handleUpgrade('professional_monthly')}
             disabled={creating}
           >
-            {creating ? 'Processing...' : 'Upgrade to Professional'}
+            {creating ? 'Processing...' : 'Upgrade to Advanced'}
           </button>
           
           <button 
@@ -8934,7 +8934,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             onClick={() => handleDemoActivation('professional')}
             disabled={creating}
           >
-            Demo Activate Professional
+            Demo Activate Advanced
           </button>
         </div>
       </div>
@@ -9294,16 +9294,16 @@ function ExportView({ token, user, subscription, setCurrentView }) {
           marginBottom: '24px'
         }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
-          <h2 className="heading-3" style={{ marginBottom: '12px' }}>Professional Feature</h2>
+          <h2 className="heading-3" style={{ marginBottom: '12px' }}>Advanced Feature</h2>
           <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-            Data export is available to Professional subscribers. Upgrade to download your data as CSV or PDF reports.
+            Data export is available to Advanced subscribers. Upgrade to download your data as CSV or PDF reports.
           </p>
           <button 
             className="btn-primary"
             onClick={() => setCurrentView('pricing')}
             style={{ padding: '12px 32px' }}
           >
-            Upgrade to Professional
+            Upgrade to Advanced
           </button>
         </div>
       </div>
