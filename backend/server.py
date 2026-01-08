@@ -2604,20 +2604,6 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
     # Support both 'q' and 'query' parameters for backward compatibility
     query = q or query
     
-    # Check FREE tier limits (only when actually searching)
-    if query:
-        user_id = current_user["user_id"]
-        if await is_free_plan(user_id):
-            limit_check = await check_quick_lookup_limit(user_id)
-            if not limit_check["allowed"]:
-                raise HTTPException(
-                    status_code=403, 
-                    detail={
-                        "code": limit_check["reason"],
-                        "message": limit_check["message"]
-                    }
-                )
-    
     # Check if query contains pork keywords
     if query and contains_pork(query):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
