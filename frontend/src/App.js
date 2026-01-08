@@ -1509,7 +1509,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Professional Badge */}
+        {/* Advanced Badge */}
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -1523,7 +1523,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
           marginBottom: '20px',
           letterSpacing: '0.5px'
         }}>
-          PROFESSIONAL
+          ADVANCED
         </div>
 
         {/* Title */}
