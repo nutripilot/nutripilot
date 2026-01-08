@@ -133,11 +133,6 @@ const InviteCodesSection = ({ token }) => {
           style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
           Generate 5 Codes
         </button>
-        
-        <button onClick={() => createBulkCodes(10)} disabled={creating}
-          style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
-          Generate 10 Codes
-        </button>
       </div>
 
       {codes.length === 0 ? (
