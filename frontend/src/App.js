@@ -8931,7 +8931,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
           </div>
 
           <button 
-            data-testid="plan-btn-professional-upgrade"
+            data-testid="plan-btn-advanced-upgrade"
             className="btn-primary" 
             style={{width: '100%', marginBottom: '12px', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', borderColor: '#4338ca'}} 
             onClick={() => handleUpgrade('professional_monthly')}
@@ -8941,7 +8941,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
           </button>
           
           <button 
-            data-testid="plan-btn-professional-demo"
+            data-testid="plan-btn-advanced-demo"
             className="btn-secondary" 
             style={{width: '100%', fontSize: '13px'}} 
             onClick={() => handleDemoActivation('professional')}
