@@ -122,16 +122,11 @@ const InviteCodesSection = ({ token }) => {
         Each code can only be used once.
       </p>
       
-      {/* Code Generation Actions */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <button data-testid="create-invite-code-btn" onClick={createCode} disabled={creating}
-          style={{ padding: '10px 20px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: creating ? 'wait' : 'pointer', fontWeight: '500' }}>
-          {creating ? 'Creating...' : '+ Create Code'}
-        </button>
-        
+      {/* Code Generation Action */}
+      <div style={{ marginBottom: '16px' }}>
         <button onClick={() => createBulkCodes(5)} disabled={creating}
-          style={{ padding: '8px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '6px', cursor: creating ? 'wait' : 'pointer', fontSize: '13px', fontWeight: '500' }}>
-          Generate 5 Codes
+          style={{ padding: '10px 20px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '8px', cursor: creating ? 'wait' : 'pointer', fontWeight: '500' }}>
+          {creating ? 'Generating...' : 'Generate 5 Codes'}
         </button>
       </div>
 
