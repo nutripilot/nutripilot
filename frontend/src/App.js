@@ -3822,7 +3822,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
-    // Export requires Professional plan - show Professional paywall
+    // Export requires Advanced plan - show Advanced paywall
     if (reportView === 'export') {
       if (isProfessional) {
         setCurrentView(reportView);
@@ -3832,7 +3832,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
       }
       return;
     }
-    // Other reports require Pro or Professional - show Pro paywall
+    // Other reports require Pro or Advanced - show Pro paywall
     if (isPro) {
       setCurrentView(reportView);
     } else {
@@ -3986,7 +3986,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
             >
               Year
             </button>
-            {/* Export Data - visible to ALL users, but Professional-only access */}
+            {/* Export Data - visible to ALL users, but Advanced-only access */}
             <div style={{ borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
             <button
               data-testid="reports-export-data"
@@ -5726,7 +5726,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [savedNote, setSavedNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   
-  // Water Intake state (Pro/Professional only)
+  // Water Intake state (Pro/Advanced only)
   const [waterMl, setWaterMl] = useState(0);
   const [waterGoalMl, setWaterGoalMl] = useState(2000);
   const [waterGoalIsCustom, setWaterGoalIsCustom] = useState(false);
@@ -5932,7 +5932,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
-  // Save water intake (Pro and Professional) - supports increment or direct set
+  // Save water intake (Pro and Advanced) - supports increment or direct set
   const saveWater = async (amount, isDirect = false) => {
     if (!isPro) return;
     setSavingWater(true);
@@ -6987,7 +6987,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
-            {/* Water Intake Card - Pro and Professional */}
+            {/* Water Intake Card - Pro and Advanced */}
             {isPro && (() => {
               // Conversion: 1 ml = 0.033814 fl oz
               const mlToFlOz = (ml) => (ml * 0.033814).toFixed(1);
@@ -8728,10 +8728,10 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
     }
   };
 
-  // Show current plan status for Pro/Professional users
+  // Show current plan status for Pro/Advanced users
   if (subscription?.isPro === true) {
     const planLabel = currentPlan === 'professional' ? 'Advanced' : 'Pro';
-    const canUpgradeToProfessional = currentPlan === 'pro';
+    const canUpgradeToAdvanced = currentPlan === 'pro';
     
     return (
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
@@ -8742,7 +8742,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             : 'You have access to AI meal plans, auto-generate meals, and weekly statistics.'}
         </p>
         
-        {canUpgradeToProfessional && (
+        {canUpgradeToAdvanced && (
           <div style={{marginBottom: '24px', padding: '20px', border: '2px solid #6366f1', borderRadius: '12px', background: 'linear-gradient(135deg, #f0f0ff 0%, #fff 100%)'}}>
             <h3 style={{fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#4338ca'}}>Upgrade to Advanced</h3>
             <p style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px'}}>
@@ -9110,7 +9110,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     setPdfMonth(today.toISOString().slice(0, 7));
   }, []);
   
-  // Load available snapshots for Professional users
+  // Load available snapshots for Advanced users
   useEffect(() => {
     if (isProfessional) {
       loadSnapshots();
@@ -9279,7 +9279,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     }
   };
   
-  // Non-Professional: Show upgrade prompt
+  // Non-Advanced: Show upgrade prompt
   if (!isProfessional) {
     return (
       <div className="reports-container" style={{ maxWidth: '600px', margin: '0 auto', padding: '40px 20px', textAlign: 'center' }}>
@@ -10357,7 +10357,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
           )}
         </div>
 
-        {/* Allergies Section - Pro/Professional only */}
+        {/* Allergies Section - Pro/Advanced only */}
         {isPro && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
@@ -10412,7 +10412,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
             ))}
           </div>
           
-          {/* Extended allergens - Pro/Professional */}
+          {/* Extended allergens - Pro/Advanced */}
           <div style={{ marginBottom: '12px' }}>
             <button
               type="button"
@@ -10478,7 +10478,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
         </div>
         )}
 
-        {/* Share with Professional Section - Professional only */}
+        {/* Share with Professional Section - Advanced only */}
         {isProfessional && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
