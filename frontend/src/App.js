@@ -4353,14 +4353,25 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         const data = await response.json();
         setQueryResult(data);
-      } else if (response.status === 403 || response.status === 429) {
-        // Rate limit or lookup limit reached
+      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
+        // Limit reached, rate limited, or duplicate
         const errorData = await response.json();
-        toast.error(getLimitErrorMessage(errorData));
+        const mappedMessage = getLimitErrorMessage(errorData);
+        toast.error(mappedMessage || 'Failed to process query');
+      } else if (response.status >= 500) {
+        // Server error - try to get reason_code, fallback to network error
+        try {
+          const errorData = await response.json();
+          const mappedMessage = getLimitErrorMessage(errorData);
+          toast.error(mappedMessage || 'Network error. Please check your connection.');
+        } catch {
+          toast.error('Network error. Please check your connection.');
+        }
       } else {
         toast.error('Failed to process query');
       }
     } catch (err) {
+      // Fetch threw - true network error
       toast.error('Network error. Please check your connection.');
     } finally {
       setQueryLoading(false);
