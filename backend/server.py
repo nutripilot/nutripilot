@@ -3270,6 +3270,18 @@ async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user
     """
     user_id = current_user["user_id"]
     
+    # Technical rate limit for diary writes (Free users only)
+    if await is_free_plan(user_id):
+        rate_check = await check_diary_write_rate_limit(user_id)
+        if not rate_check["allowed"]:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "code": rate_check["reason"],
+                    "message": rate_check["message"]
+                }
+            )
+    
     # First check if entry exists at all
     entry = await db.diary_entries.find_one({"entry_id": entry_id})
     
