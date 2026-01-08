@@ -4418,18 +4418,11 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         });
         console.log('Added to daily:', data);
         // Keep submitted state on success (prevents re-adding same item)
-      } else if (response.status === 403) {
-        // Quick lookup add limit reached (FREE_QUICKADD_LIMIT)
+      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
+        // Limit reached, rate limited, or duplicate
         shouldResetState = true;
         const errorData = await response.json();
-        const detail = errorData.detail || {};
-        toast.error(detail.message || "Free limit reached: 5 Quick Adds per day. Upgrade for unlimited.");
-      } else if (response.status === 429) {
-        // Rate limited
-        shouldResetState = true;
-        const errorData = await response.json();
-        const detail = errorData.detail || {};
-        toast.error(detail.message || "Too many requests. Please wait a moment.");
+        toast.error(getLimitErrorMessage(errorData));
       } else {
         shouldResetState = true;
         const errorData = await response.json();
