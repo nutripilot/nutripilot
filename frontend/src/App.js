@@ -107,6 +107,28 @@ const UnitConversions = {
   displayMacro: (val) => `${parseFloat((val || 0).toFixed(1))}g`
 };
 
+// ==================== FREE TIER LIMIT ERROR MESSAGE HELPER ====================
+// Maps backend error codes to user-friendly messages for Free tier limits
+const getLimitErrorMessage = (errorData) => {
+  const detail = errorData?.detail || {};
+  const code = detail.code || detail.reason_code || '';
+  
+  switch (code) {
+    case 'FREE_LOOKUP_LIMIT':
+      return 'Daily limit reached (20 Quick Lookups). Upgrade to continue.';
+    case 'FREE_QUICKADD_LIMIT':
+      return 'Daily limit reached (5 Add to Daily from Quick Lookup). Upgrade to continue.';
+    case 'RATE_LIMIT':
+    case 'RATE_LIMITED':
+    case 'RATE_LIMIT_WRITE':
+      return 'Too many requests. Please wait a moment and try again.';
+    case 'DUPLICATE_ENTRY':
+      return 'Already added. Duplicate entry prevented.';
+    default:
+      return detail.message || 'An error occurred. Please try again.';
+  }
+};
+
 // ==================== DATE/TIME FORMATTING HELPERS ====================
 // All timestamps are stored in UTC. Display always converts to user's local timezone.
 // Uses browser timezone as the single source of truth.
