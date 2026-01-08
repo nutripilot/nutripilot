@@ -4262,10 +4262,22 @@ async def get_invite_codes(
     ).sort("created_at", -1).skip(skip).limit(limit)
     codes = await codes_cursor.to_list(length=limit)
     
+    now = datetime.now(timezone.utc)
+    
     # Return display_code or uppercase code for display, include usage info
     for c in codes:
         c["code"] = c.get("display_code", c.get("code", "").upper())
         c["is_used"] = c.get("used_at") is not None or c.get("used_by_user_id") is not None
+        
+        # Check expiration for unused codes
+        c["is_expired"] = False
+        if not c["is_used"] and c.get("expires_at"):
+            try:
+                expires_at = datetime.fromisoformat(c["expires_at"].replace('Z', '+00:00'))
+                if now > expires_at:
+                    c["is_expired"] = True
+            except:
+                pass
         
         # If used, fetch client name
         if c["is_used"] and c.get("used_by_user_id"):
