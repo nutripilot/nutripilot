@@ -126,7 +126,8 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       magnesium: selectedFood.magnesium_per_100g ? selectedFood.magnesium_per_100g * ratio : null,
       vitamin_c: selectedFood.vitamin_c_per_100g ? selectedFood.vitamin_c_per_100g * ratio : null,
       vitamin_d: selectedFood.vitamin_d_per_100g ? selectedFood.vitamin_d_per_100g * ratio : null,
-      vitamin_b12: selectedFood.vitamin_b12_per_100g ? selectedFood.vitamin_b12_per_100g * ratio : null
+      vitamin_b12: selectedFood.vitamin_b12_per_100g ? selectedFood.vitamin_b12_per_100g * ratio : null,
+      source: 'quick_lookup'  // Mark as quick lookup for rate limiting
     };
 
     onAddFood(foodData);
@@ -134,6 +135,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
     setSelectedFood(null);
     setAmount(unitsSystem === 'imperial' ? 3.5 : 100); // Reset to default
     setSearchQuery('');
+    setLimitError(null);
   };
 
   if (!isOpen) return null;
