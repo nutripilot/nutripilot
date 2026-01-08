@@ -3520,6 +3520,18 @@ async def delete_meal_entry(entry_id: str, date: str = None, current_user: dict 
     """
     user_id = current_user["user_id"]
     
+    # Technical rate limit for diary writes (Free users only)
+    if await is_free_plan(user_id):
+        rate_check = await check_diary_write_rate_limit(user_id)
+        if not rate_check["allowed"]:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "code": rate_check["reason"],
+                    "message": rate_check["message"]
+                }
+            )
+    
     # First fetch the entry to verify ownership and get date
     entry = await db.diary_entries.find_one({"entry_id": entry_id})
     
