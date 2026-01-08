@@ -61,17 +61,13 @@ const InviteCodesSection = ({ token }) => {
     }
   };
 
-  const createBulkCodes = async () => {
-    if (bulkCount < 1 || bulkCount > 50) {
-      toast.error('Please enter a number between 1 and 50');
-      return;
-    }
+  const createBulkCodes = async (count) => {
     setCreating(true);
     try {
       const response = await fetch(`${API_URL}/api/professional/invite-codes/bulk`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count: bulkCount })
+        body: JSON.stringify({ count })
       });
       if (response.ok) {
         const data = await response.json();
