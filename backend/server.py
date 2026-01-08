@@ -4153,12 +4153,16 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     else:
         raise HTTPException(status_code=500, detail="Unable to generate unique code. Please try again.")
     
+    created_at = datetime.now(timezone.utc)
+    expires_at = created_at + timedelta(days=3)
+    
     invite_code_doc = {
         "code": code.lower(),  # Store lowercase for case-insensitive matching
         "display_code": code,  # Store original uppercase for display
         "professional_user_id": current_user["user_id"],
         "is_active": True,
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": created_at.isoformat(),
+        "expires_at": expires_at.isoformat()
     }
     
     await db.professional_invite_codes.insert_one(invite_code_doc)
@@ -4167,7 +4171,8 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     return {
         "code": code,  # Return uppercase for display
         "is_active": True,
-        "created_at": invite_code_doc["created_at"]
+        "created_at": invite_code_doc["created_at"],
+        "expires_at": invite_code_doc["expires_at"]
     }
 
 
