@@ -14,6 +14,19 @@ import ProfessionalDashboard from './ProfessionalDashboard';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
+// ==================== PERSONAL TIER DISPLAY LABELS ====================
+// Single source of truth for personal subscription tier names
+// Backend uses: 'free', 'pro', 'professional' (unchanged)
+// UI displays: 'Free', 'Pro', 'Advanced' (user-friendly labels)
+const PERSONAL_TIER_LABELS = {
+  free: 'Free',
+  pro: 'Pro',
+  professional: 'Advanced'
+};
+
+// Helper to get display label for a tier
+const getTierLabel = (tier) => PERSONAL_TIER_LABELS[tier] || tier;
+
 // ==================== UNIT CONVERSION HELPERS ====================
 // All conversions to/from metric base units (kg, g, ml)
 // Backend ALWAYS stores: weight in kg, food in grams, liquids in ml
