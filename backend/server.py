@@ -4258,6 +4258,15 @@ async def get_invite_codes(
     for c in codes:
         c["code"] = c.get("display_code", c.get("code", "").upper())
         c["is_used"] = c.get("used_at") is not None or c.get("used_by_user_id") is not None
+        
+        # If used, fetch client name
+        if c["is_used"] and c.get("used_by_user_id"):
+            client = await db.users.find_one(
+                {"user_id": c["used_by_user_id"]},
+                {"_id": 0, "name": 1, "email": 1}
+            )
+            if client:
+                c["used_by_name"] = client.get("name") or client.get("email", "Unknown")
     
     return {
         "codes": codes,
