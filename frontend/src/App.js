@@ -6386,11 +6386,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         setEditingEntry(null);
         setEditGrams('');
         loadDiary(selectedDate);
+      } else if (response.status === 403 || response.status === 429) {
+        // Rate limit reached
+        const errorData = await response.json();
+        toast.error(getLimitErrorMessage(errorData));
       } else {
         toast.error('Failed to update entry');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please try again.');
     } finally {
       setIsSavingEdit(false);
     }
