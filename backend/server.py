@@ -516,9 +516,9 @@ class UserLogin(BaseModel):
     password: str
 
 class UserProfile(BaseModel):
-    weight: float  # kg (stored in metric)
-    height: float  # cm (stored in metric)
-    age: int
+    weight: float = Field(..., ge=35, le=300, description="Weight must be between 35 and 300 kg")
+    height: float = Field(..., ge=120, le=230, description="Height must be between 120 and 230 cm")
+    age: int = Field(..., ge=13, le=100, description="Age must be between 13 and 100")
     gender: str  # male/female/other
     goal: str  # lose/maintain/gain
     activity_level: str  # sedentary/light/moderate/active/very_active
