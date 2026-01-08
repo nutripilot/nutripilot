@@ -422,6 +422,24 @@ const ExportTab = ({ token, clientId, clientName }) => {
 
   return (
     <div>
+      {/* Informational text for professionals */}
+      <div style={{ 
+        background: '#f0f9ff', 
+        border: '1px solid #bae6fd', 
+        borderRadius: '8px', 
+        padding: '12px 16px', 
+        marginBottom: '16px',
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '10px'
+      }}>
+        <span style={{ fontSize: '16px' }}>ℹ️</span>
+        <p style={{ fontSize: '13px', color: '#0369a1', margin: 0, lineHeight: '1.5' }}>
+          All exports update automatically with the latest client logs.<br />
+          Access them anytime for an up-to-date overview.
+        </p>
+      </div>
+
       <Card title="📄 Export PDF Reports">
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client reports as PDF files.</p>
         <div>
