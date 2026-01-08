@@ -122,7 +122,6 @@ const InviteCodesSection = ({ token }) => {
             </div>
             );
           })}
-          ))}
         </div>
       )}
     </Card>
