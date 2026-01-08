@@ -103,25 +103,26 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       if (response.ok) {
         const data = await response.json();
         setFoods(data);
-      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
-        // Limit reached, rate limited, or duplicate
-        const errorData = await response.json();
-        const mappedMessage = getLimitErrorMessage(errorData);
-        setLimitError(mappedMessage || 'An error occurred. Please try again.');
-        setFoods([]);
-      } else if (response.status >= 500) {
-        // Server error
+      } else {
+        // Server responded with error - parse JSON for reason_code
+        let errorData = null;
         try {
-          const errorData = await response.json();
-          const mappedMessage = getLimitErrorMessage(errorData);
-          setLimitError(mappedMessage || 'Network error. Please check your connection.');
+          errorData = await response.json();
         } catch {
-          setLimitError('Network error. Please check your connection.');
+          // JSON parse failed
+        }
+        const mappedMessage = getLimitErrorMessage(errorData);
+        if (mappedMessage) {
+          setLimitError(mappedMessage);
+        } else if (response.status >= 500) {
+          setLimitError('Something went wrong. Please try again.');
+        } else {
+          setLimitError('Failed to search foods. Please try again.');
         }
         setFoods([]);
       }
     } catch (err) {
-      // Fetch threw - true network error
+      // Fetch threw - true network error (offline, timeout, DNS failure)
       setLimitError('Network error. Please check your connection.');
       setFoods([]);
     } finally {
