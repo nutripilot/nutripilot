@@ -73,7 +73,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   // Helper to get user-friendly error messages for limit errors
   const getLimitErrorMessage = (errorData) => {
     const detail = errorData?.detail || {};
-    const code = detail.code || detail.reason_code || '';
+    const code = detail.reason_code || detail.code || '';
     
     switch (code) {
       case 'FREE_LOOKUP_LIMIT':
@@ -81,13 +81,12 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       case 'FREE_QUICKADD_LIMIT':
         return 'Daily limit reached (5 Add to Daily from Quick Lookup). Upgrade to continue.';
       case 'RATE_LIMIT':
-      case 'RATE_LIMITED':
       case 'RATE_LIMIT_WRITE':
-        return 'Too many requests. Please wait a moment and try again.';
+        return 'Too many requests. Please wait 2 seconds and try again.';
       case 'DUPLICATE_ENTRY':
         return 'Already added. Duplicate entry prevented.';
       default:
-        return detail.message || 'An error occurred. Please try again.';
+        return null; // Return null for unmapped codes
     }
   };
 
@@ -104,14 +103,27 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       if (response.ok) {
         const data = await response.json();
         setFoods(data);
-      } else if (response.status === 403 || response.status === 429) {
-        // Rate limit or lookup limit reached
+      } else if (response.status === 403 || response.status === 429 || response.status === 409) {
+        // Limit reached, rate limited, or duplicate
         const errorData = await response.json();
-        setLimitError(getLimitErrorMessage(errorData));
+        const mappedMessage = getLimitErrorMessage(errorData);
+        setLimitError(mappedMessage || 'An error occurred. Please try again.');
+        setFoods([]);
+      } else if (response.status >= 500) {
+        // Server error
+        try {
+          const errorData = await response.json();
+          const mappedMessage = getLimitErrorMessage(errorData);
+          setLimitError(mappedMessage || 'Network error. Please check your connection.');
+        } catch {
+          setLimitError('Network error. Please check your connection.');
+        }
         setFoods([]);
       }
     } catch (err) {
-      console.error('Error searching foods:', err);
+      // Fetch threw - true network error
+      setLimitError('Network error. Please check your connection.');
+      setFoods([]);
     } finally {
       setLoading(false);
     }
