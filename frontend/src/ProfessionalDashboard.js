@@ -526,16 +526,34 @@ const ExportTab = ({ token, clientId, clientName }) => {
         a.download = `${clientName}_${type}_report.pdf`;
         a.click();
         setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
-        toast.success('PDF downloaded');
+        toast.success('PDF downloaded successfully');
       } else if (response.status === 404) {
-        toast.error(type === 'daily' ? 'No data for this date' : 'Report not generated yet');
+        // Provide clear, specific feedback for no-data scenarios
+        const periodMessages = {
+          daily: 'No food entries logged for this date. The client needs to log meals first.',
+          weekly: 'No data available for this week. The client has not logged any entries during this period.',
+          monthly: 'No data available for this month. The client has not logged any entries during this period.',
+          yearly: 'No data available for this year. The client needs to log entries to generate a yearly report.'
+        };
+        toast.error(periodMessages[type] || 'No data available for the selected period.');
+      } else if (response.status === 401) {
+        toast.error('Session expired. Please log in again.');
+      } else if (response.status === 403) {
+        toast.error('You do not have access to export this client\'s data.');
       } else {
-        const data = await response.json().catch(() => ({}));
-        toast.error(data.detail || 'Export failed');
+        // Try to get detail from response, but handle gracefully
+        let errorMessage = 'Export failed. Please try again.';
+        try {
+          const data = await response.json();
+          if (data.detail) errorMessage = data.detail;
+        } catch (e) {
+          // Response body wasn't JSON, use default message
+        }
+        toast.error(errorMessage);
       }
     } catch (err) {
       console.error('[PDF Export] Exception:', err);
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection and try again.');
     } finally {
       setExporting(false);
     }
