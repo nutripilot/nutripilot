@@ -2775,7 +2775,8 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
     """
     user_id = current_user["user_id"]
     
-    # Check FREE tier limits for quick_lookup source
+    # Check FREE tier limits ONLY for quick_lookup source
+    # Normal Add Food (source != "quick_lookup") remains unlimited
     if entry.source == "quick_lookup":
         if await is_free_plan(user_id):
             limit_check = await check_quick_add_limit(user_id)
@@ -2783,7 +2784,7 @@ async def add_meal_entry(entry: MealEntryCreate, current_user: dict = Depends(ge
                 raise HTTPException(
                     status_code=403,
                     detail={
-                        "code": limit_check["reason"],
+                        "code": "FREE_QUICKADD_LIMIT",
                         "message": limit_check["message"]
                     }
                 )
