@@ -6771,6 +6771,119 @@ async def check_professional_status(user_id: str) -> bool:
     return plan == "professional"
 
 
+# ==================== QUICK LOOKUP RATE LIMITING (FREE TIER) ====================
+QUICK_LOOKUP_LIMIT = 20  # max lookups per 24h for FREE users
+QUICK_ADD_LIMIT = 5      # max add-to-daily from quick lookup per 24h for FREE users
+RATE_LIMIT_WINDOW = 2    # seconds between requests
+RATE_LIMIT_BURST = 5     # max burst requests
+
+async def is_free_plan(user_id: str) -> bool:
+    """Check if user is on FREE plan (not Pro or Advanced)"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1})
+    if not user:
+        return True  # Default to free if no user found
+    # Professional role users are not subject to these limits
+    if user.get("role") == "professional":
+        return False
+    plan = await get_user_plan(user_id)
+    return plan not in ["pro", "professional"]
+
+async def check_quick_lookup_limit(user_id: str) -> dict:
+    """Check and update quick lookup counter for FREE users. Returns status."""
+    now = datetime.now(timezone.utc)
+    
+    # Get or create rate limit record
+    rate_doc = await db.quick_lookup_limits.find_one({"user_id": user_id})
+    
+    if not rate_doc:
+        # Create new record
+        rate_doc = {
+            "user_id": user_id,
+            "lookup_count": 0,
+            "lookup_reset_at": (now + timedelta(hours=24)).isoformat(),
+            "add_count": 0,
+            "add_reset_at": (now + timedelta(hours=24)).isoformat(),
+            "last_request_at": now.isoformat(),
+            "burst_count": 0
+        }
+        await db.quick_lookup_limits.insert_one(rate_doc)
+    
+    # Check if counters need reset
+    lookup_reset = datetime.fromisoformat(rate_doc.get("lookup_reset_at", now.isoformat()).replace('Z', '+00:00'))
+    if now > lookup_reset:
+        rate_doc["lookup_count"] = 0
+        rate_doc["lookup_reset_at"] = (now + timedelta(hours=24)).isoformat()
+    
+    # Check rate limit (1 req / 2 sec with burst)
+    last_request = datetime.fromisoformat(rate_doc.get("last_request_at", "2020-01-01T00:00:00+00:00").replace('Z', '+00:00'))
+    time_since_last = (now - last_request).total_seconds()
+    
+    if time_since_last < RATE_LIMIT_WINDOW:
+        burst = rate_doc.get("burst_count", 0) + 1
+        if burst > RATE_LIMIT_BURST:
+            return {"allowed": False, "reason": "RATE_LIMITED", "message": "Too many requests. Please wait a moment."}
+        rate_doc["burst_count"] = burst
+    else:
+        rate_doc["burst_count"] = 1
+    
+    # Check lookup count limit
+    if rate_doc["lookup_count"] >= QUICK_LOOKUP_LIMIT:
+        return {"allowed": False, "reason": "LOOKUP_LIMIT_REACHED", "message": "Daily limit reached. Upgrade to Advanced for unlimited quick lookups."}
+    
+    # Increment counter and update
+    rate_doc["lookup_count"] += 1
+    rate_doc["last_request_at"] = now.isoformat()
+    
+    await db.quick_lookup_limits.update_one(
+        {"user_id": user_id},
+        {"$set": rate_doc},
+        upsert=True
+    )
+    
+    remaining = QUICK_LOOKUP_LIMIT - rate_doc["lookup_count"]
+    return {"allowed": True, "remaining": remaining}
+
+async def check_quick_add_limit(user_id: str) -> dict:
+    """Check and update quick add counter for FREE users. Returns status."""
+    now = datetime.now(timezone.utc)
+    
+    rate_doc = await db.quick_lookup_limits.find_one({"user_id": user_id})
+    
+    if not rate_doc:
+        rate_doc = {
+            "user_id": user_id,
+            "lookup_count": 0,
+            "lookup_reset_at": (now + timedelta(hours=24)).isoformat(),
+            "add_count": 0,
+            "add_reset_at": (now + timedelta(hours=24)).isoformat(),
+            "last_request_at": now.isoformat(),
+            "burst_count": 0
+        }
+        await db.quick_lookup_limits.insert_one(rate_doc)
+    
+    # Check if add counter needs reset
+    add_reset = datetime.fromisoformat(rate_doc.get("add_reset_at", now.isoformat()).replace('Z', '+00:00'))
+    if now > add_reset:
+        rate_doc["add_count"] = 0
+        rate_doc["add_reset_at"] = (now + timedelta(hours=24)).isoformat()
+    
+    # Check add count limit
+    if rate_doc["add_count"] >= QUICK_ADD_LIMIT:
+        return {"allowed": False, "reason": "ADD_LIMIT_REACHED", "message": "Daily limit reached. Upgrade to Advanced for unlimited 'Add to Daily'."}
+    
+    # Increment counter
+    rate_doc["add_count"] += 1
+    
+    await db.quick_lookup_limits.update_one(
+        {"user_id": user_id},
+        {"$set": rate_doc},
+        upsert=True
+    )
+    
+    remaining = QUICK_ADD_LIMIT - rate_doc["add_count"]
+    return {"allowed": True, "remaining": remaining}
+
+
 async def generate_monthly_report_snapshot(user_id: str, month_str: str) -> dict:
     """
     Generate a complete monthly report snapshot.
