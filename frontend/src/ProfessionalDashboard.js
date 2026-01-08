@@ -222,6 +222,7 @@ const InviteCodesSection = ({ token }) => {
 const ClientsSection = ({ token, onViewClient }) => {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const loadClients = async () => {
@@ -242,16 +243,51 @@ const ClientsSection = ({ token, onViewClient }) => {
 
   if (loading) return <Card title="👥 Your Clients"><p>Loading...</p></Card>;
 
+  // Filter clients based on search query
+  const filteredClients = searchQuery.trim() 
+    ? clients.filter(client => {
+        const query = searchQuery.toLowerCase();
+        const name = (client.name || '').toLowerCase();
+        const email = (client.email || '').toLowerCase();
+        return name.includes(query) || email.includes(query);
+      })
+    : clients;
+
   return (
     <Card title="👥 Your Clients">
+      {/* Search Input */}
+      {clients.length > 0 && (
+        <div style={{ marginBottom: '16px' }}>
+          <input
+            type="text"
+            placeholder="Search clients (name or email)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 14px',
+              border: '1px solid #d1d5db',
+              borderRadius: '8px',
+              fontSize: '14px',
+              outline: 'none',
+              boxSizing: 'border-box'
+            }}
+          />
+        </div>
+      )}
+
       {clients.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
           <p>No clients linked yet.</p>
           <p style={{ fontSize: '13px', marginTop: '8px' }}>Share your invite code with clients during their signup.</p>
         </div>
+      ) : filteredClients.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+          <p>No clients found</p>
+        </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {clients.map((client) => (
+          {filteredClients.map((client) => (
             <div key={client.client_user_id} data-testid={`client-${client.client_user_id}`}
               style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'white', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
               <div>
@@ -268,7 +304,9 @@ const ClientsSection = ({ token, onViewClient }) => {
           ))}
         </div>
       )}
-      <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-secondary)' }}>Total: {clients.length} client{clients.length !== 1 ? 's' : ''}</div>
+      <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+        {searchQuery ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`}
+      </div>
     </Card>
   );
 };
