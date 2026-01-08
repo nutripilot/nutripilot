@@ -608,11 +608,10 @@ const ExportTab = ({ token, clientId, clientName }) => {
   );
 };
 
-// Client Detail View (Read-Only) with Reports Tabs
+// Client Detail View (Read-Only) - Simplified for Professionals
 const ClientDetailView = ({ token, client, onBack }) => {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('day');
 
   useEffect(() => {
     const loadDetail = async () => {
@@ -659,21 +658,8 @@ const ClientDetailView = ({ token, client, onBack }) => {
         </div>
       </Card>
 
-      {/* Report Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        <TabButton active={activeTab === 'day'} onClick={() => setActiveTab('day')}>📅 Day</TabButton>
-        <TabButton active={activeTab === 'week'} onClick={() => setActiveTab('week')}>📊 Week</TabButton>
-        <TabButton active={activeTab === 'month'} onClick={() => setActiveTab('month')}>📈 Month</TabButton>
-        <TabButton active={activeTab === 'year'} onClick={() => setActiveTab('year')}>📉 Year</TabButton>
-        <TabButton active={activeTab === 'export'} onClick={() => setActiveTab('export')}>📥 Export</TabButton>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'day' && <DailyReportTab token={token} clientId={client.client_user_id} unitsSystem={unitsSystem} />}
-      {activeTab === 'week' && <WeeklyReportTab token={token} clientId={client.client_user_id} unitsSystem={unitsSystem} />}
-      {activeTab === 'month' && <MonthlyReportTab token={token} clientId={client.client_user_id} />}
-      {activeTab === 'year' && <YearlyReportTab token={token} clientId={client.client_user_id} />}
-      {activeTab === 'export' && <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} />}
+      {/* Export Section - Primary action for professionals */}
+      <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} />
     </div>
   );
 };
