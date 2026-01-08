@@ -6313,13 +6313,24 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
       } else if (response.status === 403 || response.status === 429 || response.status === 409) {
-        // Rate limit, add limit, or duplicate
+        // Limit reached, rate limited, or duplicate
         const errorData = await response.json();
-        toast.error(getLimitErrorMessage(errorData));
+        const mappedMessage = getLimitErrorMessage(errorData);
+        toast.error(mappedMessage || 'Failed to add food');
+      } else if (response.status >= 500) {
+        // Server error - check for reason_code
+        try {
+          const errorData = await response.json();
+          const mappedMessage = getLimitErrorMessage(errorData);
+          toast.error(mappedMessage || 'Network error. Please check your connection.');
+        } catch {
+          toast.error('Network error. Please check your connection.');
+        }
       } else {
         toast.error('Failed to add food');
       }
     } catch (err) {
+      // Fetch threw - true network error
       toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[itemKey] = false;
