@@ -2611,7 +2611,7 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
             limit_check = await check_quick_lookup_limit(user_id)
             if not limit_check["allowed"]:
                 raise HTTPException(
-                    status_code=429, 
+                    status_code=403, 
                     detail={
                         "code": limit_check["reason"],
                         "message": limit_check["message"]
