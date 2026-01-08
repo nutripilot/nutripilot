@@ -6250,6 +6250,11 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         toast.success('Food added to daily!');
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
+      } else if (response.status === 429) {
+        // Rate limit or add limit reached
+        const errorData = await response.json();
+        const detail = errorData.detail || {};
+        toast.error(detail.message || "Daily limit reached. Upgrade to Advanced for unlimited 'Add to Daily'.");
       } else {
         toast.error('Failed to add food');
       }
