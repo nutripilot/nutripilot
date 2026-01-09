@@ -108,10 +108,16 @@ const UnitConversions = {
 };
 
 // ==================== FREE TIER LIMIT ERROR MESSAGE HELPER ====================
-// Maps backend reason_code to user-friendly messages for Free tier limits
+// Maps backend error codes to user-friendly messages for Free tier limits
+// Backend returns: { detail: { code: "FREE_LOOKUP_LIMIT", message: "..." } }
 const getLimitErrorMessage = (errorData) => {
-  const detail = errorData?.detail || {};
-  const code = detail.reason_code || detail.code || '';
+  if (!errorData) return null;
+  
+  // Handle both { detail: { code: "..." } } and { code: "..." } structures
+  const detail = errorData.detail || errorData;
+  const code = (typeof detail === 'object') 
+    ? (detail.code || detail.reason_code || '') 
+    : '';
   
   switch (code) {
     case 'FREE_LOOKUP_LIMIT':
@@ -119,6 +125,7 @@ const getLimitErrorMessage = (errorData) => {
     case 'FREE_QUICKADD_LIMIT':
       return 'Daily limit reached (5 Add to Daily from Quick Lookup). Upgrade to continue.';
     case 'RATE_LIMIT':
+    case 'RATE_LIMITED':
     case 'RATE_LIMIT_WRITE':
       return 'Too many requests. Please wait 2 seconds and try again.';
     case 'DUPLICATE_ENTRY':
