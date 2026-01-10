@@ -33,7 +33,7 @@ const getFoodAllergens = (foodName) => {
   return [];
 };
 
-export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric', userAllergies = [] }) {
+export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric', userAllergies = [], onLimitReached = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [foods, setFoods] = useState([]);
   const [selectedFood, setSelectedFood] = useState(null);
