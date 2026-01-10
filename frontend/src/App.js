@@ -6342,20 +6342,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
       } else {
-        // Server responded with error - parse JSON for detail.code
-        let errorData = null;
-        try {
-          errorData = await response.json();
-        } catch {
-          // JSON parse failed
-        }
-        const mappedMessage = getLimitErrorMessage(errorData);
-        if (mappedMessage) {
-          toast.error(mappedMessage);
-        } else if (response.status >= 500) {
-          toast.error('Network error. Please check your connection.');
-        } else {
-          toast.error('Request failed. Please try again.');
+        // Parse error using raw text first
+        const { message, code } = await parseApiError(response);
+        toast.error(message);
+        
+        // If Free plan limit, open pricing/upgrade
+        if (isFreePlanLimit(code)) {
+          setCurrentView('pricing');
         }
       }
     } catch (err) {
