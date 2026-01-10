@@ -1018,11 +1018,16 @@ function App() {
             toast.info('Already in favorites');
             loadGlobalFavorites(); // Sync state
           } else {
-            toast.error(errorData.detail || 'Failed to add to favorites');
+            const detail = errorData?.detail;
+const msg =
+  typeof detail === 'string'
+    ? detail
+    : detail?.message || errorData?.message || 'Request failed. Please try again.';
+toast.error(msg);
           }
         }
       } catch (err) {
-        toast.error('Network error');
+        toast.error(err?.message || 'Network error. Please try again.');
       }
     }
   };
@@ -4332,13 +4337,21 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         toast.success('Meal added to daily!');
       } else {
-        let errorData = null;
-        try {
-          errorData = await response.json();
-        } catch {}
-        const errorMsg = getErrorMessage(errorData);
-        toast.error(errorMsg || 'Request failed. Please try again.');
-      }
+  let errorData = null;
+  let raw = '';
+
+  try {
+    raw = await response.text();
+    try { errorData = JSON.parse(raw); } catch {}
+  } catch {}
+
+  const errorMsg =
+  getErrorMessage(errorData) ||
+  raw?.trim() ||
+  `Request failed (${response.status} ${response.statusText}).`;
+
+  toast.error(errorMsg);
+}
     } catch (err) {
       toast.error('Network error. Please check your connection.');
     }
