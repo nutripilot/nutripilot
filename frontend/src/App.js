@@ -4467,20 +4467,14 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         // Server responded with error - reset button state
         submittingRef.current[itemKey] = false;
         setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
-        // Parse JSON for detail.code
-        let errorData = null;
-        try {
-          errorData = await response.json();
-        } catch {
-          // JSON parse failed
-        }
-        const mappedMessage = getLimitErrorMessage(errorData);
-        if (mappedMessage) {
-          toast.error(mappedMessage);
-        } else if (response.status >= 500) {
-          toast.error('Network error. Please check your connection.');
-        } else {
-          toast.error('Request failed. Please try again.');
+        
+        // Parse error using raw text first
+        const { message, code } = await parseApiError(response);
+        toast.error(message);
+        
+        // If Free plan limit, open pricing/upgrade
+        if (isFreePlanLimit(code)) {
+          setCurrentView('pricing');
         }
       }
     } catch (err) {
