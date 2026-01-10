@@ -6555,20 +6555,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         });
 
         if (!response.ok) {
-          // Parse error response for backend message
-          let errorData = null;
-          try {
-            errorData = await response.json();
-          } catch {
-            // JSON parse failed
-          }
-          const errorMsg = getErrorMessage(errorData);
-          if (errorMsg) {
-            toast.error(errorMsg);
-          } else if (response.status >= 500) {
-            toast.error('Network error. Please check your connection.');
-          } else {
-            toast.error('Request failed. Please try again.');
+          // Parse error using raw text first
+          const { message, code } = await parseApiError(response);
+          toast.error(message);
+          
+          // If Free plan limit, open pricing/upgrade
+          if (isFreePlanLimit(code)) {
+            setCurrentView('pricing');
           }
           return; // Stop adding more foods on error
         }
