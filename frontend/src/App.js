@@ -4358,20 +4358,20 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         const data = await response.json();
         setQueryResult(data);
       } else {
-        // Server responded with error - parse JSON for reason_code
+        // Server responded with error - parse JSON for detail.code
         let errorData = null;
         try {
           errorData = await response.json();
         } catch {
-          // JSON parse failed - use status-based fallback
+          // JSON parse failed
         }
         const mappedMessage = getLimitErrorMessage(errorData);
         if (mappedMessage) {
           toast.error(mappedMessage);
         } else if (response.status >= 500) {
-          toast.error('Something went wrong. Please try again.');
+          toast.error('Network error. Please check your connection.');
         } else {
-          toast.error('Failed to process query');
+          toast.error('Request failed. Please try again.');
         }
       }
     } catch (err) {
