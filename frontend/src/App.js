@@ -110,17 +110,21 @@ const UnitConversions = {
 // ==================== FREE TIER LIMIT ERROR MESSAGE HELPER ====================
 // Maps backend error codes to user-friendly messages for Free tier limits
 // Backend returns: { "detail": { "code": "FREE_LOOKUP_LIMIT", "message": "..." } }
-const getLimitErrorMessage = (data) => {
+const getErrorMessage = (data) => {
   if (!data) return null;
   
-  // Extract code from: data.detail.code OR data.reason_code OR data.code
+  // First: use backend's message if available
+  const backendMessage = data?.detail?.message;
+  if (backendMessage) return backendMessage;
+  
+  // Second: map known codes to user-friendly messages
   const code = data?.detail?.code || data?.reason_code || data?.code || '';
   
   switch (code) {
     case 'FREE_LOOKUP_LIMIT':
-      return 'Daily limit reached (20 Quick Lookups). Upgrade to continue.';
+      return 'Daily lookup limit reached. Upgrade to Pro/Advanced to continue.';
     case 'FREE_QUICKADD_LIMIT':
-      return 'Daily limit reached (5 Add to Daily from Quick Lookup). Upgrade to continue.';
+      return 'Daily Quick Add limit reached. Upgrade to Pro/Advanced to continue.';
     case 'RATE_LIMIT':
     case 'RATE_LIMITED':
     case 'RATE_LIMIT_WRITE':
@@ -131,6 +135,9 @@ const getLimitErrorMessage = (data) => {
       return null;
   }
 };
+
+// Alias for backward compatibility
+const getLimitErrorMessage = getErrorMessage;
 
 // ==================== DATE/TIME FORMATTING HELPERS ====================
 // All timestamps are stored in UTC. Display always converts to user's local timezone.
