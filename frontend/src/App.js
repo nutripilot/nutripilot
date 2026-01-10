@@ -109,15 +109,12 @@ const UnitConversions = {
 
 // ==================== FREE TIER LIMIT ERROR MESSAGE HELPER ====================
 // Maps backend error codes to user-friendly messages for Free tier limits
-// Backend returns: { detail: { code: "FREE_LOOKUP_LIMIT", message: "..." } }
-const getLimitErrorMessage = (errorData) => {
-  if (!errorData) return null;
+// Backend returns: { "detail": { "code": "FREE_LOOKUP_LIMIT", "message": "..." } }
+const getLimitErrorMessage = (data) => {
+  if (!data) return null;
   
-  // Handle both { detail: { code: "..." } } and { code: "..." } structures
-  const detail = errorData.detail || errorData;
-  const code = (typeof detail === 'object') 
-    ? (detail.code || detail.reason_code || '') 
-    : '';
+  // Extract code from: data.detail.code OR data.reason_code OR data.code
+  const code = data?.detail?.code || data?.reason_code || data?.code || '';
   
   switch (code) {
     case 'FREE_LOOKUP_LIMIT':
@@ -131,7 +128,7 @@ const getLimitErrorMessage = (errorData) => {
     case 'DUPLICATE_ENTRY':
       return 'Already added. Duplicate entry prevented.';
     default:
-      return null; // Return null for unmapped codes - caller decides fallback
+      return null;
   }
 };
 
