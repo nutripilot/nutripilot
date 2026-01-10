@@ -107,36 +107,50 @@ const UnitConversions = {
   displayMacro: (val) => `${parseFloat((val || 0).toFixed(1))}g`
 };
 
-// ==================== FREE TIER LIMIT ERROR MESSAGE HELPER ====================
-// Maps backend error codes to user-friendly messages for Free tier limits
+// ==================== API ERROR HANDLING HELPERS ====================
 // Backend returns: { "detail": { "code": "FREE_LOOKUP_LIMIT", "message": "..." } }
-const getErrorMessage = (data) => {
-  if (!data) return null;
+
+// Parse error response and build user-facing message
+const parseApiError = async (response) => {
+  const raw = await response.text();
+  let errorData = null;
+  try {
+    errorData = JSON.parse(raw);
+  } catch {}
   
-  // First: use backend's message if available
-  const backendMessage = data?.detail?.message;
-  if (backendMessage) return backendMessage;
-  
-  // Second: map known codes to user-friendly messages
-  const code = data?.detail?.code || data?.reason_code || data?.code || '';
-  
-  switch (code) {
-    case 'FREE_LOOKUP_LIMIT':
-      return 'Daily lookup limit reached. Upgrade to Pro/Advanced to continue.';
-    case 'FREE_QUICKADD_LIMIT':
-      return 'Daily Quick Add limit reached. Upgrade to Pro/Advanced to continue.';
-    case 'RATE_LIMIT':
-    case 'RATE_LIMITED':
-    case 'RATE_LIMIT_WRITE':
-      return 'Too many requests. Please wait 2 seconds and try again.';
-    case 'DUPLICATE_ENTRY':
-      return 'Already added. Duplicate entry prevented.';
-    default:
-      return null;
+  // Build message with priority
+  let message = null;
+  if (errorData?.detail?.message) {
+    message = errorData.detail.message;
+  } else if (typeof errorData?.detail === 'string') {
+    message = errorData.detail;
+  } else if (errorData?.message) {
+    message = errorData.message;
+  } else if (raw.trim()) {
+    message = raw.trim();
+  } else {
+    message = `Request failed (${response.status} ${response.statusText})`;
   }
+  
+  // Extract code for limit gating
+  const code = errorData?.detail?.code || errorData?.code || null;
+  
+  return { message, code, errorData };
 };
 
-// Alias for backward compatibility
+// Check if error code is a Free plan limit
+const isFreePlanLimit = (code) => {
+  return code === 'FREE_LOOKUP_LIMIT' || code === 'FREE_QUICKADD_LIMIT';
+};
+
+// Legacy alias
+const getErrorMessage = (data) => {
+  if (!data) return null;
+  if (data?.detail?.message) return data.detail.message;
+  if (typeof data?.detail === 'string') return data.detail;
+  if (data?.message) return data.message;
+  return null;
+};
 const getLimitErrorMessage = getErrorMessage;
 
 // ==================== DATE/TIME FORMATTING HELPERS ====================
