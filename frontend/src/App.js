@@ -6308,7 +6308,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         loadDiary(selectedDate);
         dismissFirstFoodHint(); // Dismiss onboarding hint after first food
       } else {
-        // Server responded with error - parse JSON for reason_code
+        // Server responded with error - parse JSON for detail.code
         let errorData = null;
         try {
           errorData = await response.json();
@@ -6319,9 +6319,9 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         if (mappedMessage) {
           toast.error(mappedMessage);
         } else if (response.status >= 500) {
-          toast.error('Something went wrong. Please try again.');
+          toast.error('Network error. Please check your connection.');
         } else {
-          toast.error(errorData?.detail || 'Failed to add food');
+          toast.error('Request failed. Please try again.');
         }
       }
     } catch (err) {
