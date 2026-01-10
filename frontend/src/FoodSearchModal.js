@@ -108,7 +108,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
         const data = await response.json();
         setFoods(data);
       } else {
-        // Server responded with error - parse JSON for reason_code
+        // Server responded with error - parse JSON for detail.code
         let errorData = null;
         try {
           errorData = await response.json();
@@ -119,9 +119,9 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
         if (mappedMessage) {
           setLimitError(mappedMessage);
         } else if (response.status >= 500) {
-          setLimitError('Something went wrong. Please try again.');
+          setLimitError('Network error. Please check your connection.');
         } else {
-          setLimitError('Failed to search foods. Please try again.');
+          setLimitError('Request failed. Please try again.');
         }
         setFoods([]);
       }
