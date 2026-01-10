@@ -4435,7 +4435,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         // Server responded with error - reset button state
         submittingRef.current[itemKey] = false;
         setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
-        // Parse JSON for reason_code
+        // Parse JSON for detail.code
         let errorData = null;
         try {
           errorData = await response.json();
@@ -4446,9 +4446,9 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         if (mappedMessage) {
           toast.error(mappedMessage);
         } else if (response.status >= 500) {
-          toast.error('Something went wrong. Please try again.');
+          toast.error('Network error. Please check your connection.');
         } else {
-          toast.error(errorData?.detail || 'Failed to add to daily');
+          toast.error('Request failed. Please try again.');
         }
       }
     } catch (err) {
