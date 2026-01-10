@@ -6535,7 +6535,22 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         });
 
         if (!response.ok) {
-          throw new Error('Failed to add food');
+          // Parse error response for backend message
+          let errorData = null;
+          try {
+            errorData = await response.json();
+          } catch {
+            // JSON parse failed
+          }
+          const errorMsg = getErrorMessage(errorData);
+          if (errorMsg) {
+            toast.error(errorMsg);
+          } else if (response.status >= 500) {
+            toast.error('Network error. Please check your connection.');
+          } else {
+            toast.error('Request failed. Please try again.');
+          }
+          return; // Stop adding more foods on error
         }
       }
 
@@ -6543,7 +6558,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       setShowSmartMealModal(false);
       loadDiary(selectedDate);
     } catch (err) {
-      toast.error('Failed to add meal to daily');
+      // True network error (fetch threw)
+      toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[mealKey] = false;
       setSubmittingItems(prev => ({ ...prev, [mealKey]: false }));
