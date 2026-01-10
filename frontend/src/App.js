@@ -4595,11 +4595,15 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         toast.success(`Added ${food.name} to Today!`);
       } else {
-        const errorData = await response.json();
-        toast.error(errorData.detail || 'Failed to add food');
+        let errorData = null;
+        try {
+          errorData = await response.json();
+        } catch {}
+        const errorMsg = getErrorMessage(errorData);
+        toast.error(errorMsg || 'Request failed. Please try again.');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[itemKey] = false;
       setSubmittingItems(prev => ({ ...prev, [itemKey]: false }));
