@@ -4332,10 +4332,15 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       if (response.ok) {
         toast.success('Meal added to daily!');
       } else {
-        toast.error('Failed to add to daily');
+        let errorData = null;
+        try {
+          errorData = await response.json();
+        } catch {}
+        const errorMsg = getErrorMessage(errorData);
+        toast.error(errorMsg || 'Request failed. Please try again.');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection.');
     }
   };
 
