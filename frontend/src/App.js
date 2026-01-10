@@ -6583,13 +6583,19 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         });
 
         if (!response.ok) {
-          // Parse error using raw text first
+          // Parse error using raw text first (never throws)
           const { message, code } = await parseApiError(response);
-          toast.error(message);
           
-          // If Free plan limit, open pricing/upgrade
+          // Handle based on error code
           if (isFreePlanLimit(code)) {
+            toast.error(message);
             setCurrentView('pricing');
+          } else if (isRateLimit(code)) {
+            toast.info('Please wait a moment before trying again.');
+          } else if (isDuplicateEntry(code)) {
+            toast.info('Already added.');
+          } else {
+            toast.error(message);
           }
           return; // Stop adding more foods on error
         }
