@@ -6758,10 +6758,15 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         setShowProductResult(false);
         setScannedProduct(null);
       } else {
-        toast.error('Failed to add to daily');
+        let errorData = null;
+        try {
+          errorData = await response.json();
+        } catch {}
+        const errorMsg = getErrorMessage(errorData);
+        toast.error(errorMsg || 'Request failed. Please try again.');
       }
     } catch (err) {
-      toast.error('Network error');
+      toast.error('Network error. Please check your connection.');
     } finally {
       submittingRef.current[productKey] = false;
       setSubmittingItems(prev => ({ ...prev, [productKey]: false }));
