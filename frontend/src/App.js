@@ -138,9 +138,19 @@ const parseApiError = async (response) => {
   return { message, code, errorData };
 };
 
-// Check if error code is a Free plan limit
+// Check if error code is a Free plan limit (triggers paywall)
 const isFreePlanLimit = (code) => {
   return code === 'FREE_LOOKUP_LIMIT' || code === 'FREE_QUICKADD_LIMIT';
+};
+
+// Check if error is rate limit
+const isRateLimit = (code) => {
+  return code === 'RATE_LIMIT' || code === 'RATE_LIMIT_WRITE' || code === 'RATE_LIMITED';
+};
+
+// Check if error is duplicate
+const isDuplicateEntry = (code) => {
+  return code === 'DUPLICATE_ENTRY';
 };
 
 // Legacy alias
