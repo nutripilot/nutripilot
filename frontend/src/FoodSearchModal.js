@@ -71,15 +71,12 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
   }, [isOpen]);
 
   // Helper to get user-friendly error messages for limit errors
-  // Backend returns: { detail: { code: "FREE_LOOKUP_LIMIT", message: "..." } }
-  const getLimitErrorMessage = (errorData) => {
-    if (!errorData) return null;
+  // Backend returns: { "detail": { "code": "FREE_LOOKUP_LIMIT", "message": "..." } }
+  const getLimitErrorMessage = (data) => {
+    if (!data) return null;
     
-    // Handle both { detail: { code: "..." } } and { code: "..." } structures
-    const detail = errorData.detail || errorData;
-    const code = (typeof detail === 'object') 
-      ? (detail.code || detail.reason_code || '') 
-      : '';
+    // Extract code from: data.detail.code OR data.reason_code OR data.code
+    const code = data?.detail?.code || data?.reason_code || data?.code || '';
     
     switch (code) {
       case 'FREE_LOOKUP_LIMIT':
@@ -93,7 +90,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       case 'DUPLICATE_ENTRY':
         return 'Already added. Duplicate entry prevented.';
       default:
-        return null; // Return null for unmapped codes
+        return null;
     }
   };
 
