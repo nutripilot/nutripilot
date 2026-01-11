@@ -88,7 +88,6 @@ const Brand = ({
     </div>
   );
 };
-};
 
 /**
  * Responsive Brand for header - switches between full and icon based on screen size
