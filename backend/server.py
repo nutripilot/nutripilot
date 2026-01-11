@@ -61,6 +61,13 @@ limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="Nutripilot API")
 app.state.limiter = limiter
 
+# Import and add custom middleware
+from middleware import RequestLoggingMiddleware, RateLimitMiddleware
+
+# Add middleware (order matters - logging should be outermost)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(RateLimitMiddleware)
+
 # Rate limit exception handler
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
