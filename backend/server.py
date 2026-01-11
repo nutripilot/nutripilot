@@ -11172,6 +11172,10 @@ async def export_pdf(
     doc.build(story, onFirstPage=pdf_footer_callback, onLaterPages=pdf_footer_callback)
     buffer.seek(0)
     
+    # Cache idempotency key if provided (5 min TTL)
+    if client_request_id:
+        await set_pdf_idempotency(user_id, client_request_id, {"filename": filename, "type": type})
+    
     return StreamingResponse(
         buffer,
         media_type="application/pdf",
