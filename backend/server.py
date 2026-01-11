@@ -10477,20 +10477,22 @@ async def export_pdf(
         raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
     
     # Handle daily PDF export separately
-        if type == "daily":
-            print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
-            result = await generate_daily_pdf(date, target_user)
-            return result
-        
-        snapshot = None
-        period_label = ""
-        filename = ""
-        
-        # For professional client exports, always use live data (skip snapshot lookup)
-        use_live_data = is_professional_role and clientId
-        
-        if type == "weekly":
+    if type == "daily":
+        print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
+        result = await generate_daily_pdf(date, target_user)
+        release_pdf_lock(lock_key)
+        return result
+    
+    snapshot = None
+    period_label = ""
+    filename = ""
+    
+    # For professional client exports, always use live data (skip snapshot lookup)
+    use_live_data = is_professional_role and clientId
+    
+    if type == "weekly":
         if not weekStart:
+            release_pdf_lock(lock_key)
             raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
         if not use_live_data:
             snapshot = await db.weekly_report_snapshots.find_one({
@@ -10502,6 +10504,7 @@ async def export_pdf(
     
     elif type == "monthly":
         if not month:
+            release_pdf_lock(lock_key)
             raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
         if not use_live_data:
             snapshot = await db.monthly_report_snapshots.find_one({
