@@ -11288,7 +11288,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
                   lineHeight: '1.5'
                 }}>
                   <p style={{ margin: '0 0 10px 0' }}>
-                    Body fat is optional. NutriPilot works normally without it.
+                    Body fat is optional. Metrya works normally without it.
                   </p>
                   <p style={{ margin: '0 0 6px 0', fontWeight: '500', color: 'var(--text-primary)' }}>
                     Methods overview:
@@ -11300,7 +11300,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription }) {
                     <li><strong>Estimate</strong> – self-reported, least accurate</li>
                   </ul>
                   <p style={{ margin: 0, fontStyle: 'italic' }}>
-                    NutriPilot does not guess body fat.
+                    Metrya does not guess body fat.
                   </p>
                 </div>
               )}
