@@ -2828,6 +2828,13 @@ async def add_meal_entry(entry: MealEntryCreate, request: Request, current_user:
             limit_check = await check_quick_add_limit(user_id)
             if not limit_check["allowed"]:
                 logger.warning(f"[RATE_LIMIT] Quick add limit blocked for user {user_id}")
+                # Audit log: limit blocked
+                log_limit_blocked(
+                    user_id=user_id,
+                    reason_code="FREE_QUICKADD_LIMIT",
+                    route="/api/diary/entry",
+                    plan="free"
+                )
                 raise HTTPException(
                     status_code=403,
                     detail={
