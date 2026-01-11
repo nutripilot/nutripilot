@@ -142,3 +142,109 @@ def require_db(func):
         return await func(*args, **kwargs)
     
     return wrapper
+
+
+# ============================================================================
+# SLOW QUERY LOGGING
+# ============================================================================
+
+async def execute_with_logging(
+    conn,
+    query: str,
+    params: tuple = None,
+    route_name: str = "unknown",
+    query_name: str = "query"
+) -> Any:
+    """
+    Execute query with slow-query logging.
+    Logs queries taking longer than SLOW_QUERY_THRESHOLD_MS.
+    """
+    start_time = time.time()
+    
+    try:
+        if params:
+            result = await conn.fetch(query, *params)
+        else:
+            result = await conn.fetch(query)
+        
+        duration_ms = (time.time() - start_time) * 1000
+        rows = len(result) if result else 0
+        
+        if duration_ms > SLOW_QUERY_THRESHOLD_MS:
+            logger.warning(
+                f"[SLOW_QUERY] route={route_name} query={query_name} "
+                f"duration_ms={duration_ms:.1f} rows={rows}"
+            )
+        
+        return result
+        
+    except Exception as e:
+        duration_ms = (time.time() - start_time) * 1000
+        logger.error(
+            f"[QUERY_ERROR] route={route_name} query={query_name} "
+            f"duration_ms={duration_ms:.1f} error={str(e)}"
+        )
+        raise
+
+
+async def execute_one_with_logging(
+    conn,
+    query: str,
+    params: tuple = None,
+    route_name: str = "unknown",
+    query_name: str = "query"
+) -> Any:
+    """
+    Execute query and return single row with slow-query logging.
+    """
+    start_time = time.time()
+    
+    try:
+        if params:
+            result = await conn.fetchrow(query, *params)
+        else:
+            result = await conn.fetchrow(query)
+        
+        duration_ms = (time.time() - start_time) * 1000
+        
+        if duration_ms > SLOW_QUERY_THRESHOLD_MS:
+            logger.warning(
+                f"[SLOW_QUERY] route={route_name} query={query_name} "
+                f"duration_ms={duration_ms:.1f} rows={1 if result else 0}"
+            )
+        
+        return result
+        
+    except Exception as e:
+        duration_ms = (time.time() - start_time) * 1000
+        logger.error(
+            f"[QUERY_ERROR] route={route_name} query={query_name} "
+            f"duration_ms={duration_ms:.1f} error={str(e)}"
+        )
+        raise
+
+
+# ============================================================================
+# QUERY VERIFICATION (EXPLAIN helper for debugging)
+# ============================================================================
+
+async def explain_query(conn, query: str, params: tuple = None) -> Dict[str, Any]:
+    """
+    Run EXPLAIN ANALYZE on a query to verify index usage.
+    For development/debugging only - do not use in production code paths.
+    """
+    explain_query = f"EXPLAIN (ANALYZE, FORMAT JSON) {query}"
+    
+    try:
+        if params:
+            result = await conn.fetchval(explain_query, *params)
+        else:
+            result = await conn.fetchval(explain_query)
+        
+        return {
+            "plan": result,
+            "uses_index": "Index" in str(result),
+            "seq_scan": "Seq Scan" in str(result)
+        }
+    except Exception as e:
+        return {"error": str(e)}
