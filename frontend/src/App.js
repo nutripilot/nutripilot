@@ -2283,7 +2283,7 @@ function RegisterView({ setToken, setCurrentView }) {
           const loginData = await loginResponse.json();
           localStorage.setItem('token', loginData.token);
           setToken(loginData.token);
-          toast.success('Account created! Welcome to NutriPilot 🎉');
+          toast.success('Account created! Welcome to Metrya 🎉');
         } else {
           // Fallback: if auto-login fails, redirect to login
           toast.success('Account created! Please sign in.');
