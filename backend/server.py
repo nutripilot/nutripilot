@@ -1354,6 +1354,15 @@ async def register(user_data: UserRegister, request: Request):
             }
             await db.client_professional_links.insert_one(link)
             logger.info(f"[REGISTER] Client-professional link created: {user_id} -> {professional_user_id}")
+            
+            # Audit log: invite code used and client linked
+            log_professional_invite(
+                action="use",
+                professional_id=professional_user_id,
+                client_id=user_id,
+                code=normalized_code
+            )
+            log_client_link(professional_id=professional_user_id, client_id=user_id)
         
         logger.info(f"[REGISTER] Success for: {user_data.email}")
         
