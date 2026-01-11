@@ -1,10 +1,11 @@
 import React from 'react';
+import { BRAND_NAME } from '../constants/brand';
 
 // Logo path - using public assets folder
-const LOGO_PATH = '/nutripilot.svg';
+const LOGO_PATH = '/metrya-logo.svg';
 
 /**
- * NutriPilot Brand Component - Single reusable logo component
+ * Brand Component - Single reusable logo component
  * 
  * Props:
  * - variant: 'full' (icon + text) | 'icon' (icon only)
@@ -68,7 +69,7 @@ const Brand = ({
       <div style={containerStyle} className={className}>
         <img 
           src={LOGO_PATH} 
-          alt="NutriPilot" 
+          alt={BRAND_NAME} 
           style={logoImageStyle}
         />
       </div>
@@ -80,12 +81,13 @@ const Brand = ({
     <div style={containerStyle} className={className}>
       <img 
         src={LOGO_PATH} 
-        alt="NutriPilot" 
+        alt={BRAND_NAME} 
         style={logoImageStyle}
       />
-      <span style={textStyle}>Nutripilot</span>
+      <span style={textStyle}>{BRAND_NAME}</span>
     </div>
   );
+};
 };
 
 /**
