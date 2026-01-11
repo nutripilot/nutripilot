@@ -10464,27 +10464,28 @@ async def export_pdf(
                 print(f"[PDF Export] Ownership DENIED: {e.detail}")
                 raise
         elif is_professional_role and not clientId:
-        # Professional role users don't have personal data, require clientId
-        raise HTTPException(status_code=400, detail="clientId required for professional accounts")
-    
-    # Validate type and get snapshot
-    valid_types = ["daily", "weekly", "monthly", "yearly"]
-    if type not in valid_types:
-        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
-    
-    # Handle daily PDF export separately
-    if type == "daily":
-        print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
-        return await generate_daily_pdf(date, target_user)
-    
-    snapshot = None
-    period_label = ""
-    filename = ""
-    
-    # For professional client exports, always use live data (skip snapshot lookup)
-    use_live_data = is_professional_role and clientId
-    
-    if type == "weekly":
+            # Professional role users don't have personal data, require clientId
+            raise HTTPException(status_code=400, detail="clientId required for professional accounts")
+        
+        # Validate type and get snapshot
+        valid_types = ["daily", "weekly", "monthly", "yearly"]
+        if type not in valid_types:
+            raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+        
+        # Handle daily PDF export separately
+        if type == "daily":
+            print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
+            result = await generate_daily_pdf(date, target_user)
+            return result
+        
+        snapshot = None
+        period_label = ""
+        filename = ""
+        
+        # For professional client exports, always use live data (skip snapshot lookup)
+        use_live_data = is_professional_role and clientId
+        
+        if type == "weekly":
         if not weekStart:
             raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
         if not use_live_data:
