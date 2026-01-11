@@ -5092,16 +5092,7 @@ async def export_client_pdf(
     """
     user_id = current_user["user_id"]
     
-    # Rate limit: max 3 exports per 60 seconds per user
-    allowed, remaining = check_pdf_rate_limit(user_id)
-    if not allowed:
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "code": "PDF_RATE_LIMIT",
-                "message": "Too many exports. Please wait a minute."
-            }
-        )
+    # Note: Rate limiting is handled by export_pdf() to avoid double-counting
     
     print(f"[Prof PDF Export] Request: requesterUserId={user_id}, clientId={client_id}, type={type}")
     print(f"[Prof PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
