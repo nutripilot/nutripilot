@@ -5003,6 +5003,7 @@ async def export_client_pdf(
     weekStart: str = None,
     month: str = None,
     year: int = None,
+    client_request_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     """Export client report as PDF (Professional only, read-only).
@@ -5010,16 +5011,29 @@ async def export_client_pdf(
     This endpoint verifies ownership and then forwards to the main PDF export
     endpoint with clientId to reuse the same generation logic.
     """
-    print(f"[Prof PDF Export] Request: requesterUserId={current_user['user_id']}, clientId={client_id}, type={type}")
+    user_id = current_user["user_id"]
+    
+    # Rate limit: max 3 exports per 60 seconds per user
+    allowed, remaining = check_pdf_rate_limit(user_id)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": "PDF_RATE_LIMIT",
+                "message": "Too many exports. Please wait a minute."
+            }
+        )
+    
+    print(f"[Prof PDF Export] Request: requesterUserId={user_id}, clientId={client_id}, type={type}")
     print(f"[Prof PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
     
-    is_professional = await check_professional_status(current_user["user_id"])
+    is_professional = await check_professional_status(user_id)
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
     # Verify ownership
     try:
-        client = await verify_client_ownership(current_user["user_id"], client_id)
+        client = await verify_client_ownership(user_id, client_id)
         print(f"[Prof PDF Export] Ownership verified for client: {client.get('name', 'Unknown')}")
     except HTTPException as e:
         print(f"[Prof PDF Export] Ownership DENIED: {e.detail}")
@@ -5035,6 +5049,7 @@ async def export_client_pdf(
         year=year,
         date=date,
         clientId=client_id,
+        client_request_id=client_request_id,
         current_user=current_user
     )
 
