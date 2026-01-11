@@ -49,7 +49,18 @@ from cache_utils import (
 )
 from rate_limit_utils import check_pdf_rate_limit
 
+# Monitoring (safe imports - disabled if DSN not set)
+from sentry_config import init_sentry, set_user_context, capture_error
+from audit_log import (
+    log_auth_signup, log_auth_login, log_diary_entry,
+    log_quick_lookup, log_limit_blocked, log_export,
+    log_professional_invite, log_client_link
+)
+
 load_dotenv()
+
+# Initialize Sentry (safe - disabled if DSN not set)
+init_sentry()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
