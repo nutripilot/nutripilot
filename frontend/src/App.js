@@ -9450,7 +9450,10 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     }
   };
   
-  const handlePdfDownload = async () => {
+  const handlePdfDownload = async (retryCount = 0) => {
+    const MAX_RETRIES = 3;
+    const RETRY_DELAY_MS = 2000;
+    
     setPdfLoading(true);
     try {
       let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
@@ -9491,12 +9494,34 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         credentials: 'include'
       });
       
+      // Handle 202 "in_progress" - PDF is being generated, retry after delay
+      if (response.status === 202) {
+        const data = await response.json().catch(() => ({}));
+        if (data.status === 'in_progress') {
+          if (retryCount < MAX_RETRIES) {
+            toast.info('Preparing PDF, please wait...');
+            setTimeout(() => {
+              handlePdfDownload(retryCount + 1);
+            }, RETRY_DELAY_MS);
+            return; // Don't set loading=false yet
+          } else {
+            toast.error('PDF generation is taking too long. Please try again in a moment.');
+          }
+        }
+        setPdfLoading(false);
+        return;
+      }
+      
       if (!response.ok) {
         if (response.status === 404) {
           toast.error(pdfType === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
+        } else if (response.status === 429) {
+          const data = await response.json().catch(() => ({}));
+          toast.error(data.detail?.message || 'Too many export requests. Please wait a moment.');
         } else {
           const data = await response.json().catch(() => ({}));
-          toast.error(data.detail || 'Failed to download PDF');
+          const errorMsg = typeof data.detail === 'string' ? data.detail : (data.detail?.message || 'Failed to download PDF');
+          toast.error(errorMsg);
         }
         return;
       }
@@ -9508,11 +9533,11 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       const newWindow = window.open(blobUrl, '_blank');
       if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
         // Popup blocked - fallback to download
-        let filename = 'nutripilot_report.pdf';
-        if (pdfType === 'daily') filename = `nutripilot_daily_${pdfDate}.pdf`;
-        else if (pdfType === 'weekly') filename = `nutripilot_weekly_${pdfWeekStart}.pdf`;
-        else if (pdfType === 'monthly') filename = `nutripilot_monthly_${pdfMonth}.pdf`;
-        else if (pdfType === 'yearly') filename = `nutripilot_yearly_${pdfYear}.pdf`;
+        let filename = 'metrya_report.pdf';
+        if (pdfType === 'daily') filename = `metrya_daily_${pdfDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `metrya_weekly_${pdfWeekStart}.pdf`;
+        else if (pdfType === 'monthly') filename = `metrya_monthly_${pdfMonth}.pdf`;
+        else if (pdfType === 'yearly') filename = `metrya_yearly_${pdfYear}.pdf`;
         
         const a = document.createElement('a');
         a.href = blobUrl;
