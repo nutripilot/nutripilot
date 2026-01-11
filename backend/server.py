@@ -10516,6 +10516,7 @@ async def export_pdf(
     
     elif type == "yearly":
         if not year:
+            release_pdf_lock(lock_key)
             raise HTTPException(status_code=400, detail="year parameter required for yearly export")
         if not use_live_data:
             snapshot = await db.yearly_report_snapshots.find_one({
