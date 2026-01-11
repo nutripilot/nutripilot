@@ -10451,19 +10451,19 @@ async def export_pdf(
         # If professional role and clientId provided, verify ownership and use client's data
         if is_professional_role and clientId:
             print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
-        try:
-            client = await verify_client_ownership(current_user["user_id"], clientId)
-            target_user_id = clientId
-            target_user = {
-                "user_id": clientId,
-                "email": client.get("email"),
-                "name": client.get("name")
-            }
-            print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
-        except HTTPException as e:
-            print(f"[PDF Export] Ownership DENIED: {e.detail}")
-            raise
-    elif is_professional_role and not clientId:
+            try:
+                client = await verify_client_ownership(current_user["user_id"], clientId)
+                target_user_id = clientId
+                target_user = {
+                    "user_id": clientId,
+                    "email": client.get("email"),
+                    "name": client.get("name")
+                }
+                print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
+            except HTTPException as e:
+                print(f"[PDF Export] Ownership DENIED: {e.detail}")
+                raise
+        elif is_professional_role and not clientId:
         # Professional role users don't have personal data, require clientId
         raise HTTPException(status_code=400, detail="clientId required for professional accounts")
     
