@@ -4331,6 +4331,13 @@ async def create_invite_code(current_user: dict = Depends(get_current_user)):
     await db.professional_invite_codes.insert_one(invite_code_doc)
     logger.info(f"[INVITE] Code created: {code} for professional {current_user['user_id']}")
     
+    # Audit log: invite code created
+    log_professional_invite(
+        action="create",
+        professional_id=current_user["user_id"],
+        code=code
+    )
+    
     return {
         "code": code,  # Return uppercase for display
         "is_active": True,
@@ -9531,6 +9538,15 @@ async def export_csv(
     output.close()
     
     filename = f"nutripilot_{type}_{from_date}_{to_date}.csv"
+    
+    # Audit log: CSV export
+    log_export(
+        export_type="csv",
+        user_id=current_user["user_id"],
+        role=current_user.get("role"),
+        report_type=type,
+        status_code=200
+    )
     
     return StreamingResponse(
         io.BytesIO(csv_content.encode('utf-8')),
