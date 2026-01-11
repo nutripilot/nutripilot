@@ -14,7 +14,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://weekly-summary.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://nutrilog-65.preview.emergentagent.com')
 
 # Test credentials
 TEST_EMAIL = "logotest@test.com"

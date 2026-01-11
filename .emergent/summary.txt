@@ -1,27 +1,38 @@
 <analysis>**original_problem_statement:**
 The user initiated a session to fix a persistent issue with the Professional PDF export, where it was perceived as broken due to silent frontend failures on 404 errors. Following the resolution of this primary issue, the user provided a rapid succession of tasks to iteratively refactor and enhance the Professional Dashboard, invite code system, and implement usage limits for Free tier personal users.
 
+The scope then expanded to production-readiness, including designing a complete PostgreSQL database schema to replace MongoDB, implementing backend performance and safety guardrails (caching, rate limiting), and adding observability through Sentry and structured audit logs.
+
 **PRODUCT REQUIREMENTS:**
 - Resolve the Professional PDF export bug by providing clear user feedback on the frontend when data is unavailable for a report.
-- Iteratively simplify the Professional Dashboard UI by removing and streamlining features like period-based views and invite code generation.
-- Rename the personal Professional subscription plan to Advanced to avoid confusion with the Professional user role.
-- Harden the application by adding input validation (onboarding) and ensuring data exports use live data.
-- Implement a complete system of backend-enforced usage limits for Free tier users on the Quick Food Lookup and Add to Daily features, including daily caps and rate limiting.
-- Improve UI error messaging to provide clear, specific feedback when these Free-tier limits are encountered, preventing generic Network error messages and stuck UI states.
+- Iteratively simplify the Professional Dashboard UI by removing and streamlining features.
+- Harden the application by adding input validation and ensuring data exports use live data.
+- Implement a complete system of backend-enforced usage limits for Free tier users, including daily caps and rate limiting, with clear UI error messaging.
+- Design a production-ready PostgreSQL database schema (including tables, indexes, and RLS policies) to replace the existing MongoDB implementation.
+- Implement backend performance safeguards: connection pooling, caching for expensive queries (food search, PDF reports), and global rate limiting for auth, write, and export endpoints.
+- Integrate Sentry for error tracking and performance monitoring on both frontend and backend.
+- Implement structured audit logs for critical backend events.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application now has a clear distinction between the Professional user role (for coaches) and the Advanced personal subscription plan. The Professional Dashboard has been significantly simplified, focusing on core client management and export features. The invite code system is streamlined, with a single Generate 5 Codes button, a clean UI showing the latest 5 codes with their status (Available, Used, Expired), and automatic 24-hour expiration.
+The application's frontend error handling has been completely overhauled. It now correctly parses specific error codes from the backend (, , etc.) and displays user-friendly toast messages instead of generic Network errors. For paywalled features, hitting a limit now also triggers an upgrade modal.
 
-Crucially, a comprehensive set of backend-enforced limits for Free tier users is now in place for the Quick Food Lookup and Add to Daily features. This includes daily usage caps and technical rate limits. The frontend has been updated to handle the specific error codes from these limits, providing users with clear, actionable messages instead of generic errors.
+A comprehensive, production-ready PostgreSQL schema (v5) has been designed and saved in , with corresponding RLS policies in . This schema is ready for migration from the current MongoDB setup.
+
+The backend has been enhanced with several performance and safety guardrails that do not depend on the new database. These include:
+- A global rate-limiting middleware for auth, write, and export endpoints.
+- Redis/in-memory LRU caching for the food search API ().
+- Caching and in-flight locks for PDF report generation to reduce redundant computation.
+- Configuration for a pooled database connection.
+- Initial setup for Sentry error monitoring and structured audit logging on the backend.
 
 **Last working item**:
-- **Last item agent was working:** The agent finished updating the frontend error handlers to map specific backend error codes (, , , ) to clear, user-friendly toast messages. This prevents generic Network error messages and ensures buttons do not get stuck in a loading state.
-- **Status:** COMPLETED
-- **Agent Testing Done:** Y
-- **Which testing method agent to use?** NA
-- **User Testing Done:** Y
+- **Last item agent was working:** The agent was tasked with adding observability to the application by integrating Sentry for error/performance monitoring and implementing structured audit logs for critical events. It successfully installed the , created configuration files (, ), and updated  to initialize these services.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** backend testing agent
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
 - **Issue 1:** Inefficient Consistency Summary calculation on the Daily view (P1)
@@ -47,10 +58,22 @@ frontend: started.
     -   **Should Test frontend/backend/both after fix?** Frontend
 
 **In progress Task List**:
-None.
+-   **Task 1:** Complete Sentry and Audit Log Integration (P0)
+
+**Task Detail:**
+-   **Task 1:**
+    -   **Where to resume:**
+        1.  **Backend:** Integrate the  function from  into all required API handlers in  (e.g., login, signup, diary CUD, limit hits, exports, invite code actions). Also, ensure Sentry captures handled exceptions with context.
+        2.  **Frontend:** Install the Sentry browser SDK () and initialize it in  or , guarded by a  environment variable. Set user context upon login.
+        3.  **Documentation:** Create the  file explaining DSN configuration, logged events, and suggested Sentry alerts.
+    -   **What will be achieved with this?** Full-stack observability, enabling proactive error detection, performance monitoring, and security auditing.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
+  - **P0:** Migrate Database from MongoDB to PostgreSQL using the schema in .
   - **P1:** Implement Forgot Password Backend Emailing.
   - **P2:** Add professional notes on client records.
 - **Future Tasks:**
@@ -63,24 +86,14 @@ None.
   - **P4:** End-to-End Google OAuth Verification.
 
 **Completed work in this session**
-- **Professional PDF Export UX Fixed:** Implemented frontend toast notifications in  to provide clear error messages when PDF exports fail due to no data (404), resolving the primary user complaint.
-- **Professional Plan Renamed to Advanced:** Updated all relevant UI text in  to change the personal subscription tier's name, eliminating confusion with the Professional user role.
-- **Professional Dashboard UI Simplified:** Refactored  to remove Day/Week/Month/Year tabs and macro cards, focusing the view on client management and exports.
-- **Invite Code System Overhauled:**
-  - Simplified the UI in  to a single Generate 5 Codes button.
-  - The backend () was updated to only allow generating 5 or 10 codes, and then the UI was simplified further.
-  - Implemented logic to only show the 5 most recent codes.
-  - Added rich status display (Available, Used, Expired) with client linkage details.
-  - Implemented automatic 24-hour code expiration in .
-- **Free Tier Usage Limits Implemented:**
-  - Added backend logic in  to enforce limits for Free users:
-    - Max 20 lookups/day and rate-limiting on .
-    - Max 5 Add to Daily/day from quick lookup via .
-    - Rate-limiting and duplicate detection on general diary write endpoints.
-  - Updated frontend files (, ) to tag requests with .
-- **User-Friendly Error Messaging:** Enhanced frontend error handlers in  and  to display specific messages for all new Free tier limits, preventing generic Network error toasts and stuck UI states.
-- **Live Data for Exports:** Modified  in  to ensure professional exports always use fresh client data, bypassing pre-computed snapshots.
-- **Input Validation Added:** Implemented frontend and backend validation for Age, Height, and Weight in the personal onboarding flow ( and ).
+- **Robust UI Error Handling:** Completely refactored frontend error handling in  and  to parse backend JSON responses and display specific, user-friendly toast messages for limits and errors, replacing generic Network error fallbacks.
+- **Paywall UX Improvement:** Implemented logic to automatically open the upgrade modal when a user hits a free-tier usage limit.
+- **PostgreSQL Database Design:** Created a complete, production-ready v5 PostgreSQL schema () and corresponding RLS policies () for a future migration from MongoDB.
+- **Backend Performance & Safety Guardrails:**
+    - Implemented global rate limiting via FastAPI middleware for auth, write, and export endpoints ().
+    - Added Redis/in-memory LRU caching for food search and PDF export endpoints ().
+    - Configured a reusable, pooled database connection pattern ().
+- **Observability Foundation:** Installed  and created initial backend modules for Sentry integration () and structured audit logging ().
 
 **Earlier issues found/mentioned but not fixed**
 - **Issue 1:** The Consistency Summary component on the Daily view makes 7 separate API calls, causing slow performance.
@@ -88,65 +101,78 @@ None.
 
 **Known issue recurrence from previous fork**
 - **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
-- **Recurrence count:** 3
+- **Recurrence count:** 4
 - **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Backend Tiered Limitations:** Implemented logic in FastAPI () to enforce usage limits (rate limits, daily caps) based on user subscription plans. This involved creating helper functions to check plan status and storing usage counters in the database.
-- **Frontend State-Driven UI:** Sequentially simplified the UI based on user requests by modifying React component rendering logic and state management ().
-- **Robust Error Handling:** Mapped specific backend error codes (e.g., , ) to user-friendly frontend toast notifications, providing a much better UX than generic network errors.
-- **API Hardening:** Added backend validation for user inputs (Pydantic models) and implemented rate limiting and duplicate entry prevention to protect write endpoints.
+- **Iterative Error Handling:** The agent progressively refined frontend error logic based on user feedback, moving from simple message mapping to robust parsing of raw API responses to provide a superior user experience.
+- **Infrastructure-as-Code:** A complete PostgreSQL database schema and RLS policies were designed and stored in SQL files, preparing for an automated migration.
+- **Production Readiness Patterns:** The focus shifted to non-functional requirements, implementing caching (Redis/LRU), rate limiting, connection pooling, and observability (Sentry/Audit Logs) in a way that is resilient to missing configurations.
+- **FastAPI Middleware:** Leveraged middleware to apply cross-cutting concerns like request logging and global rate limiting without cluttering endpoint logic.
 
 **key DB schema**
-- **users:** Added fields to track Free tier usage: , , , , .
-- **professional_invite_codes:** Added  field to handle automatic expiration. The status is now derived from , , and .
+A full PostgreSQL schema has been designed in . Key tables include:
+- **public.users:** User profiles, roles, and plans. Linked to .
+- **public.foods:** Master food database with nutrition info.
+- **public.diary_entries:** Daily food log entries. Indexed for fast date-based lookups.
+- **public.favorites:** User-saved favorite foods.
+- **public.weights:** Historical weight tracking.
+- **public.water_logs:** Hydration tracking.
+- **public.professional_invite_codes:** System for professionals to invite clients.
 
 **changes in tech stack**
-- None.
+- **Planned:** Migration from MongoDB to PostgreSQL (Supabase).
+- **Added (Backend):** , , .
+- **Planned (Frontend):** .
 
 **All files of reference**
-- **/app/backend/server.py**: Contains all new backend logic for invite codes, Free tier limitations, and data validation.
-- **/app/frontend/src/ProfessionalDashboard.js**: Contains the simplified UI for professionals, including the redesigned invite code section and new client search.
-- **/app/frontend/src/App.js**: Contains the logic for the Advanced plan name change and the error handling for Quick Food Lookup limits.
-- **/app/frontend/src/FoodSearchModal.js**: Contains error handling for the food search component.
+- : Core application logic, now integrates multiple new utility modules.
+- : The main monolithic frontend component, now with robust error handling.
+- : **Critical.** The target state for the PostgreSQL database.
+- : **Critical.** The security policies for the new database.
+- : Caching logic for Redis and in-memory fallback.
+- : Global middleware for logging and rate limiting.
+-  and : Foundation for observability.
 
 **Areas that need refactoring**:
-- **CRITICAL: **: Its monolithic nature is a significant risk. Many new features and logic paths were added, making it increasingly complex and difficult to maintain.
-- **CRITICAL: **: This file has grown substantially with the addition of numerous endpoints, validation rules, and tiered business logic. It urgently needs to be broken down into separate routers/modules.
+- **CRITICAL: **: Its monolithic nature is a significant risk and makes maintenance difficult.
+- **CRITICAL: **: Although helper modules have been added, this file still contains excessive endpoint logic and should be broken into separate routers.
 
 **key api endpoints**
-- **POST /api/professional/invite-codes/bulk**: Creates multiple invite codes (now restricted to 5 or 10 on the backend).
-- **GET /api/professional/invite-codes**: Fetches invite codes, now includes expiration and client usage data.
-- **POST /api/auth/register**: Updated to validate invite code expiration.
-- **POST /api/onboarding/calculate-target**: Added backend validation for age, height, weight.
-- **GET /api/export/pdf**: Modified to always use live data for professional exports.
-- **POST /api/foods/query**: **NEW LIMITS:** Added rate limiting and a daily lookup cap for Free users.
-- **POST /api/diary/entry**: **NEW LIMITS:** Added a daily cap for entries from quick lookup, plus general rate-limiting and duplicate detection for Free users.
-- **PUT/DELETE /api/diary/entry/{id}**: **NEW LIMITS:** Added rate-limiting for Free users.
+- **POST /api/foods/query**: Now has caching to improve performance.
+- **GET /api/export/pdf**: Now has caching and rate-limiting to prevent abuse and reduce server load.
+- All auth, write, and export endpoints are now protected by a new global rate-limiting middleware.
 
 **Critical Info for New Agent**
-- The application has a complex set of business rules for Free tier users enforced on the backend (). Any changes to the food lookup or diary entry process must consider these limits (, , rate limits).
-- The user makes rapid, iterative changes. Expect small, focused tasks. Prioritize the user's immediate request.
-- The monolithic nature of  and  is a major technical debt. Be extra cautious when modifying these files. Proposing a refactoring task for these files should be considered a high-priority future task.
-- The agent successfully created test accounts that can be used for further testing.
+- The project is at a major inflection point, preparing to migrate from MongoDB to PostgreSQL. The complete SQL schema is designed and located in . This migration is the next big-ticket item.
+- The user is highly iterative and specific. Expect to work on focused tasks and refine implementations based on detailed feedback.
+- The backend has several new production-ready utility modules for caching, rate-limiting, and DB pooling. You must understand how these modules in  are configured and integrated into .
+- The current task is to finish the Sentry/Audit Log integration. This involves work on both the backend (instrumenting API calls) and the frontend (installing and configuring the Sentry SDK).
 
 **documents and test reports created in this job**
--  (updated once)
+- 
+- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-All recent user messages were  directives that have been completed by the agent. The last set of tasks focused on implementing and refining the usage limits for Free-tier users and ensuring the UI provides clear feedback when those limits are hit. All are marked as 'DONE'.
+- A series of  directives focused on iteratively fixing frontend error handling.
+- A series of  directives to design and refine the PostgreSQL database schema.
+-  which led to the creation of caching and rate-limiting.
+-  another iteration on the performance safeguards.
+-  the last, in-progress task. All are marked as 'DONE' by the agent, but the last one is not fully complete.
 
 **Project Health Check:**
-- **Broken:** None.
+- **Broken:** None
 - **Mocked:**
-  - Reset Password Emailing (logs to console).
-  - Stripe Payments (uses demo mode).
+    - Reset Password Emailing (logs to console).
+    - Stripe Payments (uses demo mode).
 - **At-Risk:**
-  - : **CRITICAL**.
-  - : **CRITICAL**.
+    -  (Monolithic, critical).
+    -  (Monolithic, critical).
+- **Designed but not Implemented:**
+    - The entire PostgreSQL database migration.
 
 **3rd Party Integrations**
 - **OpenAI:** For AI meal generation. Uses **Emergent LLM Key**.
@@ -154,21 +180,22 @@ All recent user messages were  directives that have been completed by the agent.
 - **Emergent-managed Google Auth:** For social login.
 - **reportlab:** Python library used for backend PDF generation.
 - **Open Food Facts:** Used as an API fallback for barcode scanning.
+- **Sentry:** **(In Progress)** For error tracking and performance monitoring. Requires User DSN.
+- **Redis:** **(Optional)** For caching. Requires User Redis URL.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES (Used once, followed by extensive manual testing).
+- **Testing agent used after significant changes:** NO
 - **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None.
-- **Known regressions:** None.
+- **Test files created:** None
+- **Known regressions:** None
 
 **Credentials to test flow:**
 - **Professional User:**  / 
 - **Client User (linked to testpro):**  / 
-- **Professional User (from previous sessions):**  / 
 - **Standard (Free) User:**  / 
 
 **What agent forgot to execute**
-The agent correctly prioritized the user's explicit stream of tasks and did not address the two lower-priority issues from the initial handoff summary:
-1. The inefficient Consistency Summary calculation.
-2. The recurring CSS hot reload/caching problem.
-These remain as pending issues.</analysis>
+The agent has only partially completed the last task (Add Monitoring + Alerts).
+- It did not integrate the  function into the required backend endpoints in .
+- It did not add the Sentry SDK to the frontend.
+- It did not create the  documentation file.</analysis>
