@@ -761,7 +761,7 @@ function SharedNutritionistView({ shareToken }) {
         fontSize: '11px',
         color: 'var(--text-muted)'
       }}>
-        Powered by NutriPilot · This is a read-only view
+        Powered by Metrya · This is a read-only view
       </div>
     </div>
   );
