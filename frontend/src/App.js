@@ -1779,7 +1779,7 @@ function AuthCallback({ setToken, setUser, setCurrentView }) {
 
         // Show success message
         if (data.is_new_user) {
-          toast.success('Account created! Welcome to NutriPilot');
+          toast.success('Account created! Welcome to Metrya');
           setCurrentView('onboarding');
         } else {
           toast.success('Welcome back!');
