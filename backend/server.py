@@ -39,6 +39,14 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
+# Infra utilities (safe imports - work even without DB/Redis)
+from cache_utils import (
+    init_redis, close_redis,
+    get_cached_food_query, set_cached_food_query,
+    get_pdf_idempotency, set_pdf_idempotency
+)
+from rate_limit_utils import check_pdf_rate_limit
+
 load_dotenv()
 
 # Configure logging
