@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="metryaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2DD4BF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#10B981;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect x="5" y="15" width="20" height="70" rx="6" fill="url(#metryaGrad)"/>
+  <rect x="75" y="15" width="20" height="70" rx="6" fill="url(#metryaGrad)"/>
+  <path d="M15 85 L50 35 L85 85" stroke="url(#metryaGrad)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
