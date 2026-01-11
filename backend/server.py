@@ -1317,6 +1317,9 @@ async def register(user_data: UserRegister, request: Request):
         await db.users.insert_one(user)
         logger.info(f"[REGISTER] User created: {user_id} / {user_data.email} / role={role}")
         
+        # Audit log: user signup
+        log_auth_signup(user_id=user_id, role=role, plan="free")
+        
         # Mark invite code as used (atomic update with condition to prevent race)
         if professional_user_id and invite_code_doc:
             normalized_code = user_data.invite_code.strip().lower()
@@ -1389,6 +1392,14 @@ async def login(credentials: UserLogin):
         token = create_access_token({"sub": user["user_id"]})
         logger.info(f"[LOGIN] Success for: {credentials.email}")
         
+        # Audit log: successful login
+        log_auth_login(
+            user_id=user["user_id"],
+            role=user.get("role", "user"),
+            plan=user.get("plan", "free"),
+            success=True
+        )
+        
         return {
             "token": token,
             "user": {
@@ -1399,6 +1410,7 @@ async def login(credentials: UserLogin):
             }
         }
     except HTTPException:
+        # Audit log: failed login (but only if user was found - don't log non-existent users)
         raise
     except Exception as e:
         logger.error(f"[LOGIN] Unexpected error for {credentials.email}: {str(e)}", exc_info=True)
@@ -2946,6 +2958,14 @@ async def add_meal_entry(entry: MealEntryCreate, request: Request, current_user:
     await db.diary_entries.insert_one(meal_entry)
     logger.info(f"[DIARY:CREATE] New entry: {food_name} ({entry.grams}g) | cal:{meal_entry['calories']} p:{meal_entry['protein']} c:{meal_entry['carbs']} f:{meal_entry['fats']} | request_id: {request_id}")
     
+    # Audit log: diary entry created
+    log_diary_entry(
+        event_type="create",
+        user_id=user_id,
+        entry_id=entry_id,
+        food_name=food_name
+    )
+    
     # Calculate and return daily totals
     daily_totals = await calculate_daily_totals(user_id, entry.date)
     result = convert_objectid_to_str(meal_entry)
@@ -3397,6 +3417,14 @@ async def update_meal_entry(entry_id: str, update: MealEntryUpdate, current_user
     
     logger.info(f"[DIARY:UPDATE] Entry {entry_id}: {food_name} | {old_grams}g→{new_grams}g | cal:{old_calories}→{new_calories}")
     
+    # Audit log: diary entry updated
+    log_diary_entry(
+        event_type="update",
+        user_id=user_id,
+        entry_id=entry_id,
+        food_name=food_name
+    )
+    
     # Fetch updated entry and calculate daily totals
     updated_entry = await db.diary_entries.find_one({"entry_id": entry_id}, {"_id": 0})
     daily_totals = await calculate_daily_totals(user_id, entry["date"])
@@ -3586,6 +3614,14 @@ async def delete_meal_entry(entry_id: str, date: str = None, current_user: dict 
         raise HTTPException(status_code=404, detail="Entry not found")
     
     logger.info(f"[DIARY:DELETE] Entry {entry_id}: {food_name} ({grams}g, {calories} cal) deleted by {user_id}")
+    
+    # Audit log: diary entry deleted
+    log_diary_entry(
+        event_type="delete",
+        user_id=user_id,
+        entry_id=entry_id,
+        food_name=food_name
+    )
     
     # Recalculate and return updated daily totals
     daily_totals = await calculate_daily_totals(user_id, entry_date)
