@@ -10332,7 +10332,6 @@ async def generate_daily_pdf(date: str, current_user: dict):
 
 
 @app.get("/api/export/pdf")
-@limiter.limit("5/minute")
 async def export_pdf(
     request: Request,
     type: str,
@@ -10341,6 +10340,7 @@ async def export_pdf(
     year: int = None,
     date: str = None,
     clientId: str = None,  # Optional: for professionals exporting client data
+    client_request_id: str = None,  # Optional: for idempotency
     current_user: dict = Depends(get_current_user)
 ):
     """
@@ -10348,11 +10348,39 @@ async def export_pdf(
     Types: daily, weekly, monthly, yearly
     For professionals: pass clientId to export a linked client's data.
     """
+    user_id = current_user["user_id"]
+    
+    # Rate limit: max 3 exports per 60 seconds per user
+    allowed, remaining = check_pdf_rate_limit(user_id)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "code": "PDF_RATE_LIMIT",
+                "message": "Too many exports. Please wait a minute."
+            }
+        )
+    
+    # Idempotency check: if client_request_id provided, check cache
+    if client_request_id:
+        cached_response, cache_hit = await get_pdf_idempotency(user_id, client_request_id)
+        if cache_hit and cached_response:
+            logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
+            # Return cached metadata indicating already processed
+            return JSONResponse(
+                content={
+                    "status": "already_processed",
+                    "message": "This export request was already processed. Please download from your previous request.",
+                    "client_request_id": client_request_id
+                },
+                status_code=200
+            )
+    
     # DEBUG LOGGING
-    print(f"[PDF Export] Request: userId={current_user['user_id']}, type={type}, clientId={clientId}")
+    print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
     
     # Professional-only check
-    is_professional = await check_professional_status(current_user["user_id"])
+    is_professional = await check_professional_status(user_id)
     is_professional_role = current_user.get("role") == "professional"
     print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
     
@@ -10360,7 +10388,7 @@ async def export_pdf(
         raise HTTPException(status_code=403, detail="Upgrade to Professional")
     
     # Determine target user for PDF generation
-    target_user_id = current_user["user_id"]
+    target_user_id = user_id
     target_user = current_user
     
     # If professional role and clientId provided, verify ownership and use client's data
