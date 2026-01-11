@@ -22,7 +22,7 @@ _redis_client = None
 _redis_initialized = False
 _memory_cache: Optional["LRUCache"] = None
 _binary_cache: Optional["LRUCache"] = None  # Separate cache for binary data (PDFs)
-_inflight_locks: Set[str] = set()  # Track in-flight PDF generations
+_inflight_locks: dict = {}  # {lock_key: timestamp} - Track in-flight PDF generations with timeout
 
 # Default settings
 DEFAULT_TTL = 60  # 60 seconds for food search
