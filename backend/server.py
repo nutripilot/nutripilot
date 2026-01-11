@@ -10637,6 +10637,7 @@ async def export_pdf(
             entries = []
         
         if not entries:
+            release_pdf_lock(lock_key)
             raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
         
         # Calculate aggregated data (including micronutrients)
