@@ -10416,18 +10416,18 @@ async def export_pdf(
             status_code=202
         )
     
-    try:
-        # Idempotency check: if client_request_id provided, check cache
-        if client_request_id:
-            cached_response, idem_hit = await get_pdf_idempotency(user_id, client_request_id)
-            if idem_hit and cached_response:
-                logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
-                return JSONResponse(
-                    content={
-                        "status": "already_processed",
-                        "message": "This export request was already processed. Please download from your previous request.",
-                        "client_request_id": client_request_id
-                    },
+    # Idempotency check: if client_request_id provided, check cache
+    if client_request_id:
+        cached_response, idem_hit = await get_pdf_idempotency(user_id, client_request_id)
+        if idem_hit and cached_response:
+            logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
+            release_pdf_lock(lock_key)
+            return JSONResponse(
+                content={
+                    "status": "already_processed",
+                    "message": "This export request was already processed. Please download from your previous request.",
+                    "client_request_id": client_request_id
+                },
                     status_code=200
                 )
         
