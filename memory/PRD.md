@@ -421,5 +421,7 @@ Tracked micronutrients:
 - Stripe Payments (uses demo mode)
 
 ## Test Accounts
+- Professional User: `testpro@test.com` / `Test123456`
+- Client User: `testclient@test.com` / `Test123456`
+- Free User: `nonpro@test.com` / `Test123456`
 - Pro User: `logotest@test.com` / `Test123456`
-- Non-Pro User: `nonpro@test.com` / `Test123456`
