@@ -7,9 +7,10 @@ import json
 import time
 import hashlib
 import logging
-from typing import Optional, Any
+import asyncio
+import base64
+from typing import Optional, Any, Set
 from collections import OrderedDict
-from functools import wraps
 
 logger = logging.getLogger(__name__)
 
@@ -20,10 +21,15 @@ REDIS_URL = os.environ.get("REDIS_URL")
 _redis_client = None
 _redis_initialized = False
 _memory_cache: Optional["LRUCache"] = None
+_binary_cache: Optional["LRUCache"] = None  # Separate cache for binary data (PDFs)
+_inflight_locks: Set[str] = set()  # Track in-flight PDF generations
 
 # Default settings
-DEFAULT_TTL = 43200  # 12 hours in seconds
+DEFAULT_TTL = 60  # 60 seconds for food search
 MEMORY_CACHE_MAX_SIZE = 1000
+BINARY_CACHE_MAX_SIZE = 100  # Smaller for PDFs (larger items)
+PDF_CACHE_TTL = 600  # 10 minutes
+REPORT_VERSION = "v1"  # Bump this when PDF layout changes
 
 
 class LRUCache:
