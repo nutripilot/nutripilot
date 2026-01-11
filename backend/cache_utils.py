@@ -223,6 +223,8 @@ async def cache_delete(key: str):
 # FOOD SEARCH CACHE HELPERS
 # ============================================================================
 
+FOOD_QUERY_CACHE_TTL = 60  # 60 seconds
+
 def make_food_query_cache_key(query: str, limit: int = 10, locale: str = "en", unit_system: str = "metric") -> str:
     """Create cache key for food query."""
     return _make_cache_key("foods", "query", query, limit, locale, unit_system)
@@ -237,10 +239,117 @@ async def get_cached_food_query(query: str, limit: int = 10, locale: str = "en",
     return await cache_get(key)
 
 
-async def set_cached_food_query(query: str, result: Any, limit: int = 10, locale: str = "en", unit_system: str = "metric", ttl: int = 43200):
-    """Cache food query result (TTL default 12 hours)."""
+async def set_cached_food_query(query: str, result: Any, limit: int = 10, locale: str = "en", unit_system: str = "metric", ttl: int = FOOD_QUERY_CACHE_TTL):
+    """Cache food query result (TTL default 60 seconds)."""
     key = make_food_query_cache_key(query, limit, locale, unit_system)
     await cache_set(key, result, ttl)
+
+
+# ============================================================================
+# PDF BINARY CACHE (caches generated PDF bytes)
+# ============================================================================
+
+def make_pdf_cache_key(
+    user_id: str,
+    report_type: str,
+    date_param: str,
+    unit_system: str = "metric",
+    client_id: str = None
+) -> str:
+    """Create cache key for PDF binary."""
+    target_id = client_id or user_id
+    return _make_cache_key("pdf", "binary", REPORT_VERSION, target_id, report_type, date_param, unit_system)
+
+
+async def get_cached_pdf(
+    user_id: str,
+    report_type: str,
+    date_param: str,
+    unit_system: str = "metric",
+    client_id: str = None
+) -> tuple[Optional[bytes], bool]:
+    """
+    Get cached PDF binary.
+    Returns: (pdf_bytes, cache_hit)
+    """
+    key = make_pdf_cache_key(user_id, report_type, date_param, unit_system, client_id)
+    full_key = _hash_key(key)
+    
+    # Try Redis first
+    if _redis_client:
+        try:
+            value = await _redis_client.get(full_key)
+            if value is not None:
+                # Redis stores as base64 string
+                return base64.b64decode(value), True
+            return None, False
+        except Exception as e:
+            logger.warning(f"Redis PDF get failed: {e}")
+    
+    # Fallback to binary memory cache
+    bin_cache = _get_binary_cache()
+    value = bin_cache.get(full_key)
+    if value is not None:
+        return value, True
+    return None, False
+
+
+async def set_cached_pdf(
+    user_id: str,
+    report_type: str,
+    date_param: str,
+    pdf_bytes: bytes,
+    unit_system: str = "metric",
+    client_id: str = None,
+    ttl: int = PDF_CACHE_TTL
+):
+    """Cache PDF binary (TTL default 10 minutes)."""
+    key = make_pdf_cache_key(user_id, report_type, date_param, unit_system, client_id)
+    full_key = _hash_key(key)
+    
+    # Try Redis first
+    if _redis_client:
+        try:
+            # Store as base64 string in Redis
+            await _redis_client.setex(full_key, ttl, base64.b64encode(pdf_bytes).decode())
+            return
+        except Exception as e:
+            logger.warning(f"Redis PDF set failed: {e}")
+    
+    # Fallback to binary memory cache
+    bin_cache = _get_binary_cache()
+    bin_cache.set(full_key, pdf_bytes, ttl)
+
+
+# ============================================================================
+# IN-FLIGHT LOCK (prevents duplicate concurrent PDF generations)
+# ============================================================================
+
+def acquire_pdf_lock(lock_key: str) -> bool:
+    """
+    Try to acquire lock for PDF generation.
+    Returns True if acquired, False if already in-flight.
+    """
+    if lock_key in _inflight_locks:
+        return False
+    _inflight_locks.add(lock_key)
+    return True
+
+
+def release_pdf_lock(lock_key: str):
+    """Release PDF generation lock."""
+    _inflight_locks.discard(lock_key)
+
+
+def make_pdf_lock_key(
+    user_id: str,
+    report_type: str,
+    date_param: str,
+    client_id: str = None
+) -> str:
+    """Create lock key for PDF generation."""
+    target_id = client_id or user_id
+    return f"pdf_lock:{target_id}:{report_type}:{date_param}"
 
 
 # ============================================================================
