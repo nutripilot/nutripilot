@@ -327,7 +327,10 @@ const ExportTab = ({ token, clientId, clientName }) => {
   const weekStart = getMonday(new Date());
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  const exportPDF = async (type, params) => {
+  const exportPDF = async (type, params, retryCount = 0) => {
+    const MAX_RETRIES = 3;
+    const RETRY_DELAY_MS = 2000;
+    
     setExporting(true);
     
     // Use SAME endpoint pattern as CSV: /api/professional/clients/{clientId}/export/pdf
@@ -343,7 +346,7 @@ const ExportTab = ({ token, clientId, clientName }) => {
       url += `&year=${params.year}`;
     }
     
-    console.log('[PDF Export] Request:', { type, clientId, url });
+    console.log('[PDF Export] Request:', { type, clientId, url, retryCount });
     
     try {
       // Use EXACT same auth as CSV export
@@ -352,6 +355,24 @@ const ExportTab = ({ token, clientId, clientName }) => {
       });
       
       console.log('[PDF Export] Response:', { status: response.status, ok: response.ok });
+      
+      // Handle 202 "in_progress" - PDF is being generated, retry after delay
+      if (response.status === 202) {
+        const data = await response.json().catch(() => ({}));
+        if (data.status === 'in_progress') {
+          if (retryCount < MAX_RETRIES) {
+            toast.info('Preparing PDF, please wait...');
+            setTimeout(() => {
+              exportPDF(type, params, retryCount + 1);
+            }, RETRY_DELAY_MS);
+            return; // Don't set exporting=false yet
+          } else {
+            toast.error('PDF generation is taking too long. Please try again in a moment.');
+          }
+        }
+        setExporting(false);
+        return;
+      }
       
       if (response.ok) {
         const blob = await response.blob();
@@ -375,12 +396,16 @@ const ExportTab = ({ token, clientId, clientName }) => {
         toast.error('Session expired. Please log in again.');
       } else if (response.status === 403) {
         toast.error('You do not have access to export this client\'s data.');
+      } else if (response.status === 429) {
+        toast.error('Too many export requests. Please wait a moment and try again.');
       } else {
         // Try to get detail from response, but handle gracefully
         let errorMessage = 'Export failed. Please try again.';
         try {
           const data = await response.json();
-          if (data.detail) errorMessage = data.detail;
+          if (data.detail) {
+            errorMessage = typeof data.detail === 'string' ? data.detail : data.detail.message || errorMessage;
+          }
         } catch (e) {
           // Response body wasn't JSON, use default message
         }
