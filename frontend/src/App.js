@@ -3511,7 +3511,7 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
           <div style={{ marginBottom: '28px' }}>
             <Brand variant="full" size="auth" centered />
           </div>
-          <h1 style={titleStyle}>Welcome to NutriPilot</h1>
+          <h1 style={titleStyle}>Welcome to Metrya</h1>
           <p style={subtitleStyle}>Track calories & macros without guessing</p>
           <button 
             style={buttonStyle}
