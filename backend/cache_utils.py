@@ -369,6 +369,26 @@ def release_pdf_lock(lock_key: str):
         logger.debug(f"[PDF Lock] Release called but lock not found: {lock_key}")
 
 
+def force_clear_all_pdf_locks():
+    """Force clear all PDF locks. Use for recovery from stuck state."""
+    count = len(_inflight_locks)
+    _inflight_locks.clear()
+    logger.warning(f"[PDF Lock] Force cleared {count} locks")
+    return count
+
+
+def get_active_pdf_locks() -> dict:
+    """Get info about currently active locks (for debugging)."""
+    now = time.time()
+    return {
+        key: {
+            "age_seconds": round(now - timestamp, 1),
+            "key": key
+        }
+        for key, timestamp in _inflight_locks.items()
+    }
+
+
 def make_pdf_lock_key(
     user_id: str,
     report_type: str,
