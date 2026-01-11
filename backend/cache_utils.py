@@ -91,6 +91,15 @@ def _get_memory_cache() -> LRUCache:
     return _memory_cache
 
 
+def _get_binary_cache() -> LRUCache:
+    """Get or create the binary cache (for PDFs)."""
+    global _binary_cache
+    if _binary_cache is None:
+        _binary_cache = LRUCache(max_size=BINARY_CACHE_MAX_SIZE)
+        logger.info(f"Binary LRU cache initialized (max_size={BINARY_CACHE_MAX_SIZE})")
+    return _binary_cache
+
+
 async def init_redis():
     """Initialize Redis client if REDIS_URL is configured."""
     global _redis_client, _redis_initialized
