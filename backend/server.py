@@ -5474,6 +5474,14 @@ async def query_food_calories(request: FoodQueryRequest, current_user: dict = De
     if not query:
         raise HTTPException(status_code=400, detail="Query cannot be empty")
     
+    # Check cache first (12h TTL)
+    cached_result, cache_hit = await get_cached_food_query(query)
+    if cache_hit and cached_result:
+        logger.info(f"[FOOD_QUERY] cache_hit=true query=\"{query[:50]}\"")
+        return cached_result
+    
+    logger.info(f"[FOOD_QUERY] cache_hit=false query=\"{query[:50]}\"")
+    
     # Check if query contains pork keywords
     if contains_pork(query.lower()):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
