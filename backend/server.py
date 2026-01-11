@@ -2450,6 +2450,9 @@ async def seed_food_database():
 # Initialize food database on startup
 @app.on_event("startup")
 async def startup_event():
+    # Initialize cache (Redis or in-memory fallback)
+    await init_redis()
+    
     await seed_food_database()
     
     # Create unique indexes for idempotency (prevents duplicate entries)
