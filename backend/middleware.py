@@ -113,12 +113,16 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 role = request.state.role
             
             # Log request (minimal, no PII)
+            user_display = "anon"
+            if user_id and user_id != "anon":
+                user_display = user_id[:8] + "..." if len(user_id) > 8 else user_id
+            
             log_data = {
                 "route": path,
                 "method": method,
                 "status": response.status_code,
                 "duration_ms": round(duration_ms, 1),
-                "user": user_id[:8] + "..." if len(user_id) > 8 and user_id != "anon" else user_id,
+                "user": user_display,
             }
             
             if response_size is not None:
