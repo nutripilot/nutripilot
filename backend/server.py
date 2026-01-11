@@ -11325,6 +11325,17 @@ async def export_pdf(
     if client_request_id:
         await set_pdf_idempotency(user_id, client_request_id, {"filename": filename, "type": type})
     
+    # Audit log: PDF export
+    log_export(
+        export_type="pdf",
+        user_id=user_id,
+        role=current_user.get("role"),
+        report_type=type,
+        status_code=200,
+        cache_hit=False,
+        client_id=clientId
+    )
+    
     # Reset buffer position for streaming
     buffer.seek(0)
     
