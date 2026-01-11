@@ -325,8 +325,6 @@ async def set_cached_pdf(
 # IN-FLIGHT LOCK (prevents duplicate concurrent PDF generations)
 # ============================================================================
 
-# Store locks with timestamps for timeout cleanup
-_inflight_locks: dict = {}  # {lock_key: timestamp}
 _LOCK_TIMEOUT_SECONDS = 60  # Auto-clear locks older than this
 
 
