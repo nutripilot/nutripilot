@@ -11258,6 +11258,9 @@ async def export_pdf(
     # Reset buffer position for streaming
     buffer.seek(0)
     
+    # Release lock before returning
+    release_pdf_lock(lock_key)
+    
     return StreamingResponse(
         buffer,
         media_type="application/pdf",
@@ -11267,10 +11270,6 @@ async def export_pdf(
             "X-Cache": "MISS"
         }
     )
-    
-    finally:
-        # Always release the lock
-        release_pdf_lock(lock_key)
 
 
 if __name__ == "__main__":
