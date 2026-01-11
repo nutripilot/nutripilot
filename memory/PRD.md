@@ -371,6 +371,19 @@ Tracked micronutrients:
   - Export tab: PDF reports (Daily/Weekly/Monthly/Yearly), CSV data (Daily Totals/Food Logs/Weight)
   - All data respects client's unit system preference
   - Professional cannot edit any client data (strict read-only)
+- ✅ **Sentry & Audit Log Integration** (completed Jan 11, 2026)
+  - Backend Sentry integration (`/app/backend/sentry_config.py`) - env-guarded with `SENTRY_DSN_BACKEND`
+  - Frontend Sentry integration (`/app/frontend/src/sentry.js`) - env-guarded with `REACT_APP_SENTRY_DSN_FRONTEND`
+  - Structured audit logs (`/app/backend/audit_log.py`) for critical events:
+    - `auth.signup`, `auth.login` - Authentication events
+    - `diary.create`, `diary.update`, `diary.delete` - Diary CRUD operations
+    - `professional.invite_create`, `professional.invite_use`, `professional.client_link` - Invite code events
+    - `limit.blocked` - Rate limit and usage limit hits
+    - `export.pdf`, `export.csv` - Export operations
+  - Logs are JSON-formatted to stderr for log aggregators (CloudWatch, Datadog, etc.)
+  - Privacy: User IDs truncated to 8 chars, food names truncated to 50 chars, no PII logged
+  - Documentation at `/app/docs/monitoring.md`
+  - Graceful degradation: If DSN not set, Sentry disabled without breaking app
 
 ## How to Use Invite Codes
 
