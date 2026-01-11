@@ -3,8 +3,9 @@ Database connection configuration - Pooler-ready for Supabase.
 Safe to import even when DATABASE_URL is not configured.
 """
 import os
+import time
 import logging
-from typing import Optional
+from typing import Optional, Any, Dict
 from contextlib import asynccontextmanager
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,13 @@ POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "5"))
 POOL_MAX_OVERFLOW = int(os.environ.get("DB_POOL_MAX_OVERFLOW", "10"))
 POOL_TIMEOUT = int(os.environ.get("DB_POOL_TIMEOUT", "30"))
 POOL_RECYCLE = int(os.environ.get("DB_POOL_RECYCLE", "1800"))  # 30 minutes
+
+# Query timeout settings (in seconds)
+STATEMENT_TIMEOUT = int(os.environ.get("DB_STATEMENT_TIMEOUT", "30"))  # 30 seconds
+IDLE_TRANSACTION_TIMEOUT = int(os.environ.get("DB_IDLE_TRANSACTION_TIMEOUT", "60"))  # 60 seconds
+
+# Slow query threshold (ms)
+SLOW_QUERY_THRESHOLD_MS = int(os.environ.get("SLOW_QUERY_THRESHOLD_MS", "500"))
 
 # Global pool instance (lazy initialized)
 _pool = None
@@ -55,6 +63,11 @@ async def init_db_pool():
         # Lazy import to avoid dependency issues when DB not needed
         import asyncpg
         
+        async def init_connection(conn):
+            """Set connection-level timeouts."""
+            await conn.execute(f"SET statement_timeout = '{STATEMENT_TIMEOUT * 1000}'")  # Convert to ms
+            await conn.execute(f"SET idle_in_transaction_session_timeout = '{IDLE_TRANSACTION_TIMEOUT * 1000}'")
+        
         _pool = await asyncpg.create_pool(
             DATABASE_URL,
             min_size=2,
@@ -62,8 +75,9 @@ async def init_db_pool():
             max_inactive_connection_lifetime=POOL_RECYCLE,
             timeout=POOL_TIMEOUT,
             command_timeout=60,
+            init=init_connection,
         )
-        logger.info(f"Database pool initialized (pool_size={POOL_SIZE})")
+        logger.info(f"Database pool initialized (pool_size={POOL_SIZE}, statement_timeout={STATEMENT_TIMEOUT}s)")
         _pool_initialized = True
         return _pool
         
