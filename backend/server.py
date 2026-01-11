@@ -5688,7 +5688,8 @@ Return ONLY the JSON, no other text."""
             
             results.append(result_item)
         
-        return {
+        # Build response
+        response_data = {
             "query": query,
             "items": results,
             "totals": {
@@ -5699,6 +5700,11 @@ Return ONLY the JSON, no other text."""
                 "fiber": totals.get("fiber", 0)
             }
         }
+        
+        # Cache successful response (12h TTL)
+        await set_cached_food_query(query, response_data)
+        
+        return response_data
         
     except json.JSONDecodeError as e:
         logger.error(f"[NUTRIPILOT] JSON parse error: {str(e)}")
