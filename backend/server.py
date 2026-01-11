@@ -11229,18 +11229,39 @@ async def export_pdf(
     doc.build(story, onFirstPage=pdf_footer_callback, onLaterPages=pdf_footer_callback)
     buffer.seek(0)
     
+    # Get PDF bytes for caching
+    pdf_bytes = buffer.getvalue()
+    
+    # Cache the generated PDF (10 min TTL)
+    await set_cached_pdf(
+        user_id=user_id,
+        report_type=type,
+        date_param=date_param,
+        pdf_bytes=pdf_bytes,
+        unit_system=unit_system,
+        client_id=clientId
+    )
+    
     # Cache idempotency key if provided (5 min TTL)
     if client_request_id:
         await set_pdf_idempotency(user_id, client_request_id, {"filename": filename, "type": type})
+    
+    # Reset buffer position for streaming
+    buffer.seek(0)
     
     return StreamingResponse(
         buffer,
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
-            "Access-Control-Expose-Headers": "Content-Disposition"
+            "Access-Control-Expose-Headers": "Content-Disposition",
+            "X-Cache": "MISS"
         }
     )
+    
+    finally:
+        # Always release the lock
+        release_pdf_lock(lock_key)
 
 
 if __name__ == "__main__":
