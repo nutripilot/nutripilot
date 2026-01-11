@@ -264,7 +264,7 @@ export function ProductResult({ product, onAddToDiary, onClose, onAddManually, o
                 textAlign: 'right'
               }}>
                 Source: {product.source === 'open_food_facts' ? 'Open Food Facts' : 
-                         product.source === 'internal' ? 'NutriPilot Database' :
+                         product.source === 'internal' ? 'Metrya Database' :
                          product.source === 'user_custom' ? 'Custom' :
                          product.source === 'barcode' ? 'Barcode' :
                          product.source}
