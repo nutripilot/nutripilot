@@ -325,20 +325,50 @@ async def set_cached_pdf(
 # IN-FLIGHT LOCK (prevents duplicate concurrent PDF generations)
 # ============================================================================
 
+# Store locks with timestamps for timeout cleanup
+_inflight_locks: dict = {}  # {lock_key: timestamp}
+_LOCK_TIMEOUT_SECONDS = 60  # Auto-clear locks older than this
+
+
+def _cleanup_stale_locks():
+    """Remove any locks older than timeout threshold."""
+    now = time.time()
+    stale_keys = [
+        key for key, timestamp in _inflight_locks.items()
+        if now - timestamp > _LOCK_TIMEOUT_SECONDS
+    ]
+    for key in stale_keys:
+        logger.warning(f"[PDF Lock] Auto-clearing stale lock: {key} (age: {now - _inflight_locks[key]:.1f}s)")
+        del _inflight_locks[key]
+
+
 def acquire_pdf_lock(lock_key: str) -> bool:
     """
     Try to acquire lock for PDF generation.
     Returns True if acquired, False if already in-flight.
+    Automatically clears stale locks older than 60s.
     """
+    # First, cleanup any stale locks
+    _cleanup_stale_locks()
+    
     if lock_key in _inflight_locks:
+        age = time.time() - _inflight_locks[lock_key]
+        logger.info(f"[PDF Lock] Lock exists for {lock_key}, age: {age:.1f}s")
         return False
-    _inflight_locks.add(lock_key)
+    
+    _inflight_locks[lock_key] = time.time()
+    logger.info(f"[PDF Lock] Acquired: {lock_key}")
     return True
 
 
 def release_pdf_lock(lock_key: str):
     """Release PDF generation lock."""
-    _inflight_locks.discard(lock_key)
+    if lock_key in _inflight_locks:
+        age = time.time() - _inflight_locks[lock_key]
+        logger.info(f"[PDF Lock] Released: {lock_key} (held for {age:.1f}s)")
+        del _inflight_locks[lock_key]
+    else:
+        logger.debug(f"[PDF Lock] Release called but lock not found: {lock_key}")
 
 
 def make_pdf_lock_key(
