@@ -10366,6 +10366,7 @@ async def export_pdf(
     For professionals: pass clientId to export a linked client's data.
     """
     user_id = current_user["user_id"]
+    unit_system = current_user.get("unit_system", "metric")
     
     # Rate limit: max 3 exports per 60 seconds per user
     allowed, remaining = check_pdf_rate_limit(user_id)
@@ -10378,39 +10379,78 @@ async def export_pdf(
             }
         )
     
-    # Idempotency check: if client_request_id provided, check cache
-    if client_request_id:
-        cached_response, cache_hit = await get_pdf_idempotency(user_id, client_request_id)
-        if cache_hit and cached_response:
-            logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
-            # Return cached metadata indicating already processed
-            return JSONResponse(
-                content={
-                    "status": "already_processed",
-                    "message": "This export request was already processed. Please download from your previous request.",
-                    "client_request_id": client_request_id
-                },
-                status_code=200
-            )
+    # Build date_param for caching
+    date_param = date or weekStart or month or str(year) or "unknown"
     
-    # DEBUG LOGGING
-    print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
+    # Check PDF cache first (10 min TTL)
+    cached_pdf, cache_hit = await get_cached_pdf(
+        user_id=user_id,
+        report_type=type,
+        date_param=date_param,
+        unit_system=unit_system,
+        client_id=clientId
+    )
+    if cache_hit and cached_pdf:
+        logger.info(f"[PDF Export] cache_hit=true user={user_id} type={type}")
+        # Determine filename
+        filename = f"nutripilot_{type}_{date_param}.pdf"
+        return StreamingResponse(
+            iter([cached_pdf]),
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition",
+                "X-Cache": "HIT"
+            }
+        )
     
-    # Professional-only check
-    is_professional = await check_professional_status(user_id)
-    is_professional_role = current_user.get("role") == "professional"
-    print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
+    # Acquire lock to prevent duplicate concurrent generations
+    lock_key = make_pdf_lock_key(user_id, type, date_param, clientId)
+    if not acquire_pdf_lock(lock_key):
+        logger.info(f"[PDF Export] Generation in-flight for {lock_key}")
+        return JSONResponse(
+            content={
+                "status": "in_progress",
+                "message": "PDF generation already in progress. Please wait a moment.",
+            },
+            status_code=202
+        )
     
-    if not is_professional:
-        raise HTTPException(status_code=403, detail="Upgrade to Professional")
-    
-    # Determine target user for PDF generation
-    target_user_id = user_id
-    target_user = current_user
-    
-    # If professional role and clientId provided, verify ownership and use client's data
-    if is_professional_role and clientId:
-        print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
+    try:
+        # Idempotency check: if client_request_id provided, check cache
+        if client_request_id:
+            cached_response, idem_hit = await get_pdf_idempotency(user_id, client_request_id)
+            if idem_hit and cached_response:
+                logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
+                return JSONResponse(
+                    content={
+                        "status": "already_processed",
+                        "message": "This export request was already processed. Please download from your previous request.",
+                        "client_request_id": client_request_id
+                    },
+                    status_code=200
+                )
+        
+        logger.info(f"[PDF Export] cache_hit=false user={user_id} type={type}")
+        
+        # DEBUG LOGGING
+        print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
+        
+        # Professional-only check
+        is_professional = await check_professional_status(user_id)
+        is_professional_role = current_user.get("role") == "professional"
+        print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
+        
+        if not is_professional:
+            raise HTTPException(status_code=403, detail="Upgrade to Professional")
+        
+        # Determine target user for PDF generation
+        target_user_id = user_id
+        target_user = current_user
+        
+        # If professional role and clientId provided, verify ownership and use client's data
+        if is_professional_role and clientId:
+            print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
         try:
             client = await verify_client_ownership(current_user["user_id"], clientId)
             target_user_id = clientId
