@@ -496,11 +496,26 @@ const ExportTab = ({ token, clientId, clientName }) => {
   };
 
   const exportCSV = async (type) => {
+    // Don't allow export during cooldown
+    if (cooldownSeconds > 0) {
+      toast.info(`Please wait ${cooldownSeconds}s before exporting again.`);
+      return;
+    }
+    
     setExporting(true);
     try {
       const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/csv?type=${type}&from_date=${monthAgo}&to_date=${today}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      
+      // Check for rate limit
+      if (response.status === 429) {
+        const parsed = await parseApiResponse(response);
+        toast.info('Too many export requests. Please wait a moment and try again.');
+        startCooldown(30);
+        return;
+      }
+      
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -509,11 +524,19 @@ const ExportTab = ({ token, clientId, clientName }) => {
         a.download = `${clientName}_${type}.csv`;
         a.click();
         toast.success('CSV downloaded');
+        setCooldownSeconds(0); // Clear cooldown on success
       } else {
-        toast.error('Export failed');
+        const parsed = await parseApiResponse(response);
+        if (parsed.isRateLimited) {
+          toast.info('Too many export requests. Please wait a moment and try again.');
+          startCooldown(30);
+        } else {
+          toast.error(parsed.data?.detail || 'Export failed');
+        }
       }
     } catch (err) {
-      toast.error('Export error');
+      console.error('[CSV Export] Error:', err);
+      toast.error('Network error. Please try again.');
     } finally {
       setExporting(false);
     }
