@@ -10516,23 +10516,21 @@ async def export_pdf(
         # DEBUG LOGGING
         print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
     
-    # Professional-only check
-    is_professional = await check_professional_status(user_id)
-    is_professional_role = current_user.get("role") == "professional"
-    print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
-    
-    if not is_professional:
-        release_pdf_lock(lock_key)
-        raise HTTPException(status_code=403, detail="Upgrade to Professional")
-    
-    # Determine target user for PDF generation
-    target_user_id = user_id
-    target_user = current_user
-    
-    # If professional role and clientId provided, verify ownership and use client's data
-    if is_professional_role and clientId:
-        print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
-        try:
+        # Professional-only check
+        is_professional = await check_professional_status(user_id)
+        is_professional_role = current_user.get("role") == "professional"
+        print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
+        
+        if not is_professional:
+            raise HTTPException(status_code=403, detail="Upgrade to Professional")
+        
+        # Determine target user for PDF generation
+        target_user_id = user_id
+        target_user = current_user
+        
+        # If professional role and clientId provided, verify ownership and use client's data
+        if is_professional_role and clientId:
+            print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
             client = await verify_client_ownership(current_user["user_id"], clientId)
             target_user_id = clientId
             target_user = {
@@ -10541,33 +10539,25 @@ async def export_pdf(
                 "name": client.get("name")
             }
             print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
-        except HTTPException as e:
-            print(f"[PDF Export] Ownership DENIED: {e.detail}")
-            release_pdf_lock(lock_key)
-            raise
-    elif is_professional_role and not clientId:
-        # Professional role users don't have personal data, require clientId
-        release_pdf_lock(lock_key)
-        raise HTTPException(status_code=400, detail="clientId required for professional accounts")
-    
-    # Validate type and get snapshot
-    valid_types = ["daily", "weekly", "monthly", "yearly"]
-    if type not in valid_types:
-        release_pdf_lock(lock_key)
-        raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
-    
-    # Handle daily PDF export separately
-    if type == "daily":
-        print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
-        result = await generate_daily_pdf(date, target_user)
-        release_pdf_lock(lock_key)
-        return result
-    
-    snapshot = None
-    period_label = ""
-    filename = ""
-    
-    # For professional client exports, always use live data (skip snapshot lookup)
+        elif is_professional_role and not clientId:
+            # Professional role users don't have personal data, require clientId
+            raise HTTPException(status_code=400, detail="clientId required for professional accounts")
+        
+        # Validate type and get snapshot
+        valid_types = ["daily", "weekly", "monthly", "yearly"]
+        if type not in valid_types:
+            raise HTTPException(status_code=400, detail=f"Invalid export type. Valid types: {', '.join(valid_types)}")
+        
+        # Handle daily PDF export separately
+        if type == "daily":
+            print(f"[PDF Export] Generating daily PDF for date={date}, target_user_id={target_user_id}")
+            return await generate_daily_pdf(date, target_user)
+        
+        snapshot = None
+        period_label = ""
+        filename = ""
+        
+        # For professional client exports, always use live data (skip snapshot lookup)
     use_live_data = is_professional_role and clientId
     
     if type == "weekly":
