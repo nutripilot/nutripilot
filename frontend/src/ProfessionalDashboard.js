@@ -428,13 +428,18 @@ const ClientsSection = ({ token, onViewClient }) => {
 
 // Professional Note Tab - Professional writes notes for clients, clients read them
 // SECURITY: Professional can only access notes for clients linked to them
+// Daily Professional Note Tab - Visible to client, with edit window and archive
 const CoachNoteTab = ({ token, clientId }) => {
   const today = new Date().toISOString().split('T')[0];
   const [noteDate, setNoteDate] = useState(today);
   const [noteText, setNoteText] = useState('');
   const [originalText, setOriginalText] = useState('');
+  const [noteId, setNoteId] = useState(null);
+  const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
   
   // Load note for selected date
   useEffect(() => {
@@ -449,9 +454,13 @@ const CoachNoteTab = ({ token, clientId }) => {
           const data = await response.json();
           setNoteText(data.text || '');
           setOriginalText(data.text || '');
+          setNoteId(data.note_id || null);
+          setCanEdit(data.can_edit || false);
         } else {
           setNoteText('');
           setOriginalText('');
+          setNoteId(null);
+          setCanEdit(true); // Can create new
         }
       } catch (err) {
         console.error('Error loading note:', err);
@@ -488,8 +497,11 @@ const CoachNoteTab = ({ token, clientId }) => {
         }
       );
       if (response.ok) {
+        const data = await response.json();
         toast.success('Note saved');
         setOriginalText(trimmed);
+        setNoteId(data.note_id);
+        setCanEdit(data.can_edit);
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to save note');
@@ -502,8 +514,43 @@ const CoachNoteTab = ({ token, clientId }) => {
     }
   };
   
+  const handleArchive = async () => {
+    setArchiving(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/professional/clients/${clientId}/note/archive`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ date: noteDate })
+        }
+      );
+      if (response.ok) {
+        toast.success('Note archived');
+        setNoteText('');
+        setOriginalText('');
+        setNoteId(null);
+        setCanEdit(true);
+        setShowArchiveModal(false);
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to archive note');
+      }
+    } catch (err) {
+      console.error('Error archiving note:', err);
+      toast.error('Failed to archive note');
+    } finally {
+      setArchiving(false);
+    }
+  };
+  
   const hasChanges = noteText.trim() !== originalText;
   const charCount = noteText.length;
+  const hasExistingNote = !!noteId && !!originalText;
+  const isEditDisabled = hasExistingNote && !canEdit;
   
   const inputStyle = {
     width: '100%',
@@ -543,6 +590,21 @@ const CoachNoteTab = ({ token, clientId }) => {
         />
       </div>
       
+      {/* Edit locked message */}
+      {isEditDisabled && (
+        <div style={{ 
+          background: '#fef3c7', 
+          border: '1px solid #f59e0b', 
+          borderRadius: '8px', 
+          padding: '10px 14px', 
+          marginBottom: '16px',
+          fontSize: '13px',
+          color: '#92400e'
+        }}>
+          ⏱️ Editing locked after 15 minutes
+        </div>
+      )}
+      
       {/* Note textarea */}
       <div style={{ marginBottom: '16px', position: 'relative' }}>
         <label style={labelStyle}>Note ({charCount}/500)</label>
@@ -563,49 +625,137 @@ const CoachNoteTab = ({ token, clientId }) => {
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Write a note for your client..."
             maxLength={500}
+            disabled={isEditDisabled}
             style={{
               ...inputStyle,
               minHeight: '120px',
               resize: 'vertical',
-              fontFamily: 'inherit'
+              fontFamily: 'inherit',
+              background: isEditDisabled ? '#f3f4f6' : 'var(--bg-card, #fff)',
+              cursor: isEditDisabled ? 'not-allowed' : 'text'
             }}
             data-testid="coach-note-textarea"
           />
         )}
       </div>
       
-      {/* Save button */}
-      <button
-        onClick={handleSave}
-        disabled={saving || loading || !hasChanges || !noteText.trim()}
-        style={{
-          width: '100%',
-          padding: '12px',
-          background: (saving || loading || !hasChanges || !noteText.trim()) ? '#9ca3af' : '#10b981',
-          color: 'white',
-          border: 'none',
-          borderRadius: '8px',
-          fontSize: '14px',
-          fontWeight: '500',
-          cursor: (saving || loading || !hasChanges || !noteText.trim()) ? 'not-allowed' : 'pointer',
-          opacity: (saving || loading || !hasChanges || !noteText.trim()) ? 0.6 : 1
-        }}
-        data-testid="coach-note-save-btn"
-      >
-        {saving ? 'Saving...' : hasChanges ? 'Save Note' : 'No Changes'}
-      </button>
+      {/* Action buttons */}
+      <div style={{ display: 'flex', gap: '12px' }}>
+        <button
+          onClick={handleSave}
+          disabled={saving || loading || !hasChanges || !noteText.trim() || isEditDisabled}
+          style={{
+            flex: 1,
+            padding: '12px',
+            background: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? '#9ca3af' : '#10b981',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: '500',
+            cursor: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 'not-allowed' : 'pointer',
+            opacity: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 0.6 : 1
+          }}
+          data-testid="coach-note-save-btn"
+        >
+          {saving ? 'Saving...' : canEdit && hasChanges ? 'Save Note (15 min window)' : hasChanges ? 'Save Note' : 'No Changes'}
+        </button>
+        
+        {hasExistingNote && (
+          <button
+            onClick={() => setShowArchiveModal(true)}
+            disabled={archiving || loading}
+            style={{
+              padding: '12px 20px',
+              background: '#fee2e2',
+              color: '#dc2626',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+            }}
+            data-testid="coach-note-archive-btn"
+          >
+            Archive
+          </button>
+        )}
+      </div>
+      
+      {/* Archive Confirmation Modal */}
+      {showArchiveModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            maxWidth: '400px',
+            width: '90%'
+          }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px' }}>Archive Note?</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '14px' }}>
+              This note will be archived and hidden, not permanently deleted. The client will no longer see it.
+            </p>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                onClick={() => setShowArchiveModal(false)}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#f3f4f6',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleArchive}
+                disabled={archiving}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: archiving ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {archiving ? 'Archiving...' : 'Archive'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   );
 };
 
-// Professional Notes Section - Append-only notes history for clients
-// FEATURES: Create notes, mark as important, view history (important first, then newest)
+// Internal Professional Notes Section - Private, with edit window and archive
 const ProfessionalNotesSection = ({ token, clientId }) => {
   const [notes, setNotes] = useState([]);
   const [noteText, setNoteText] = useState('');
   const [isImportant, setIsImportant] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const [editImportant, setEditImportant] = useState(false);
+  const [archivingNoteId, setArchivingNoteId] = useState(null);
+  const [showArchiveModal, setShowArchiveModal] = useState(null);
   
   // Load notes on mount
   useEffect(() => {
