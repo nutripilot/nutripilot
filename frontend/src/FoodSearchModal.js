@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo, useCallback } from 'react';
 import './FoodSearchModal.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
