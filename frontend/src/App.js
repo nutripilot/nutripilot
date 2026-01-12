@@ -9350,6 +9350,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   const [pdfMonth, setPdfMonth] = useState('');
   const [pdfYear, setPdfYear] = useState(new Date().getFullYear());
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfCooldownSeconds, setPdfCooldownSeconds] = useState(0);
   
   // Available options
   const [weeklySnapshots, setWeeklySnapshots] = useState([]);
