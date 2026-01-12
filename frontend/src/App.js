@@ -14,6 +14,10 @@ import ProfessionalDashboard from './ProfessionalDashboard';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
+// ==================== EXPORT COOLDOWN CONSTANT ====================
+// Unified cooldown duration for all exports (PDF + CSV) - 30 seconds
+const EXPORT_COOLDOWN_SECONDS = 30;
+
 // ==================== PERSONAL TIER DISPLAY LABELS ====================
 // Single source of truth for personal subscription tier names
 // Backend uses: 'free', 'pro', 'professional' (unchanged)
