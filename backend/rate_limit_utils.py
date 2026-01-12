@@ -181,3 +181,26 @@ def reset_pdf_rate_limit(user_id: str):
     """Reset PDF export rate limit for a user (for testing)."""
     key = f"pdf_export:{user_id}"
     _rate_limiter.reset(key)
+
+
+# CSV Export Rate Limiting (matching PDF protection)
+CSV_RATE_LIMIT_MAX = 1  # 1 request per window
+CSV_RATE_LIMIT_WINDOW = 10  # 10 second window
+
+
+def check_csv_rate_limit(user_id: str) -> Tuple[bool, int]:
+    """
+    Check CSV export rate limit for a user.
+    1 request per 10 seconds per user.
+    
+    Returns:
+        (allowed: bool, remaining: int)
+    """
+    key = f"csv_export:{user_id}"
+    return _rate_limiter.is_allowed(key, CSV_RATE_LIMIT_MAX, CSV_RATE_LIMIT_WINDOW)
+
+
+def reset_csv_rate_limit(user_id: str):
+    """Reset CSV export rate limit for a user (for testing)."""
+    key = f"csv_export:{user_id}"
+    _rate_limiter.reset(key)
