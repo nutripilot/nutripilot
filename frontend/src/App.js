@@ -9569,9 +9569,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         credentials: 'include'
       });
       
-      // Clone response immediately to handle potential body stream issues
-      const responseClone = response.clone();
-      
       // DEBUG: Log response details
       const contentType = response.headers.get('content-type') || '';
       console.log('[Personal PDF Export] Response status:', response.status);
@@ -9579,7 +9576,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       
       // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
       if (response.status === 202 || response.status === 409) {
-        const data = await responseClone.json().catch(() => ({}));
+        let data = {};
+        try {
+          data = await response.json();
+        } catch (e) {
+          // Body might be consumed by middleware
+        }
         console.log('[Personal PDF Export] In-progress response:', data);
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
@@ -9599,17 +9601,37 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       
       // Handle non-2xx responses (errors)
       if (!response.ok) {
-        let errorData = {};
-        
-        try {
-          // Use cloned response for JSON parsing
-          errorData = await responseClone.json();
-          console.log('[Personal PDF Export] Error JSON:', errorData);
-        } catch (e) {
-          console.log('[Personal PDF Export] Could not parse error as JSON:', e.message);
-        }
-        
+        // Show user-friendly error based on status code
         if (response.status === 404) {
+          toast.error(pdfType === 'daily' ? 'No data logged for this date' : 'No data found for this period');
+        } else if (response.status === 429) {
+          toast.error('Too many export requests. Please wait 30 seconds.');
+        } else if (response.status === 403) {
+          toast.error('Export requires Professional subscription');
+        } else {
+          toast.error(`Export failed (${response.status}). Please try again.`);
+        }
+        return;
+      }
+      
+      // SUCCESS: 2xx response - download PDF
+      console.log('[Personal PDF Export] Success! Downloading...');
+      
+      let blob;
+      try {
+        blob = await response.blob();
+      } catch (e) {
+        console.error('[Personal PDF Export] Failed to read blob:', e);
+        toast.error('Failed to download PDF. Please try again.');
+        return;
+      }
+      
+      console.log('[Personal PDF Export] Blob size:', blob.size, 'type:', blob.type);
+      
+      if (blob.size === 0) {
+        toast.error('PDF generation failed. Please try again.');
+        return;
+      }
           // Check if there's a helpful message about date range
           const detail = errorData.detail || '';
           if (typeof detail === 'string' && detail.includes('entries from')) {
