@@ -498,17 +498,18 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         a.click();
         setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
         toast.success('PDF downloaded successfully');
-        setCooldownSeconds(0);
+        clearCooldown(type); // Clear cooldown on success
         return;
       }
       
       // Non-success responses - parse body once
       const parsed = await parseApiResponse(response);
       
-      // Handle rate limit / in-progress
+      // Handle rate limit / in-progress - SET COOLDOWN IN LOCALSTORAGE
       if (response.status === 429 || response.status === 202 || response.status === 409 || parsed.isRateLimited || parsed.isInProgress) {
+        const cooldownDuration = parsed.retryAfter || 30;
         toast.info('Too many export requests. Please wait a moment and try again.');
-        startCooldown(30);
+        setCooldown(type, cooldownDuration); // Persist to localStorage
         return;
       }
       
