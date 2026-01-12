@@ -10683,8 +10683,14 @@ async def export_pdf(
             else:
                 print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
             
+            # Enhanced debug logging for diary entry queries
+            if DEBUG_MODE:
+                logger.info(f"[PDF Export DEBUG] Querying diary_entries for user_id={target_user_id}")
+            
             if type == "weekly":
                 week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+                if DEBUG_MODE:
+                    logger.info(f"[PDF Export DEBUG] Weekly query: date >= {weekStart} AND date <= {week_end}")
                 entries = await db.diary_entries.find({
                     "user_id": target_user_id,
                     "date": {"$gte": weekStart, "$lte": week_end}
@@ -10695,6 +10701,8 @@ async def export_pdf(
                 last_day = monthrange(year_m, month_m)[1]
                 start_date = f"{month}-01"
                 end_date = f"{month}-{last_day:02d}"
+                if DEBUG_MODE:
+                    logger.info(f"[PDF Export DEBUG] Monthly query: date >= {start_date} AND date <= {end_date}")
                 entries = await db.diary_entries.find({
                     "user_id": target_user_id,
                     "date": {"$gte": start_date, "$lte": end_date}
@@ -10702,12 +10710,29 @@ async def export_pdf(
             elif type == "yearly":
                 start_date = f"{year}-01-01"
                 end_date = f"{year}-12-31"
+                if DEBUG_MODE:
+                    logger.info(f"[PDF Export DEBUG] Yearly query: date >= {start_date} AND date <= {end_date}")
                 entries = await db.diary_entries.find({
                     "user_id": target_user_id,
                     "date": {"$gte": start_date, "$lte": end_date}
                 }).to_list(10000)
             else:
                 entries = []
+            
+            # Debug: Log query results
+            if DEBUG_MODE:
+                logger.info(f"[PDF Export DEBUG] Query returned {len(entries)} entries")
+                if entries:
+                    sample_dates = sorted(set(e.get("date") for e in entries[:5] if e.get("date")))
+                    logger.info(f"[PDF Export DEBUG] Sample entry dates: {sample_dates}")
+                else:
+                    # Extra debug: check if ANY entries exist for this user
+                    total_entries = await db.diary_entries.count_documents({"user_id": target_user_id})
+                    logger.info(f"[PDF Export DEBUG] NO entries found in range. Total entries for user: {total_entries}")
+                    if total_entries > 0:
+                        first_entry = await db.diary_entries.find_one({"user_id": target_user_id}, {"_id": 0, "date": 1})
+                        last_entry = await db.diary_entries.find_one({"user_id": target_user_id}, {"_id": 0, "date": 1}, sort=[("date", -1)])
+                        logger.info(f"[PDF Export DEBUG] User's date range: first={first_entry}, last={last_entry}")
             
             if not entries:
                 raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
