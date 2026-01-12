@@ -4812,6 +4812,85 @@ async def get_client_coach_note(date: str, current_user: dict = Depends(get_curr
     }
 
 
+# ==================== PROFESSIONAL NOTES (APPEND-ONLY HISTORY) ====================
+# Professional can create notes for clients with history support
+# Notes are append-only (no edit/delete), sorted by important first, then newest
+
+@app.get("/api/professional/clients/{client_id}/notes")
+async def get_professional_notes(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Get all professional notes for a client (Professional only). 
+    Returns notes sorted: important first, then newest first."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Get notes sorted: important first, then newest first
+    # Using aggregation to sort by is_important DESC, created_at DESC
+    notes_cursor = db.professional_notes.find(
+        {
+            "professional_user_id": current_user["user_id"],
+            "client_user_id": client_id
+        },
+        {"_id": 0}
+    ).sort([("is_important", -1), ("created_at", -1)])
+    
+    notes = await notes_cursor.to_list(length=100)
+    
+    return {"notes": notes}
+
+
+@app.post("/api/professional/clients/{client_id}/notes")
+async def create_professional_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """Create a new professional note for a client (append-only)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    body = await request.json()
+    note_text = body.get("note_text", "").strip()
+    is_important = body.get("is_important", False)
+    
+    # Validate note_text
+    if not note_text:
+        raise HTTPException(status_code=400, detail="Note text cannot be empty")
+    if len(note_text) > 2000:
+        raise HTTPException(status_code=400, detail="Note text cannot exceed 2000 characters")
+    
+    now = datetime.utcnow()
+    note_id = str(uuid.uuid4())
+    
+    note = {
+        "note_id": note_id,
+        "client_user_id": client_id,
+        "professional_user_id": current_user["user_id"],
+        "note_text": note_text,
+        "is_important": bool(is_important),
+        "created_at": now
+    }
+    
+    await db.professional_notes.insert_one(note)
+    
+    # Return without _id
+    return {
+        "note_id": note_id,
+        "client_user_id": client_id,
+        "professional_user_id": current_user["user_id"],
+        "note_text": note_text,
+        "is_important": bool(is_important),
+        "created_at": now.isoformat()
+    }
+
+
 async def verify_client_ownership(professional_user_id: str, client_id: str) -> dict:
     """Verify a professional has access to a client. Returns client data or raises 403."""
     client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "password": 0})
