@@ -424,6 +424,15 @@ Tracked micronutrients:
   - Button shows "Wait {Xs}" and is disabled during cooldown
   - Countdown timer auto-decrements and re-enables button at 0s (no page refresh needed)
   - Frontend-only change - no backend modifications
+- ✅ **Add Food Modal iOS Jumping Fix** (completed Jan 12, 2026)
+  - Fixed modal layout shift ("jumping") on iOS Safari when keyboard is open
+  - Search input pinned in fixed header section (does not scroll)
+  - Results area now uses fixed-height scroll region (max-height: 40vh, overflow-y: auto)
+  - Loading indicator rendered as absolute overlay (no layout push)
+  - Modal content wrapper uses `contain: layout style` and `overflow: hidden`
+  - Memoized FoodItem component prevents unnecessary re-renders during typing
+  - Mobile-specific CSS for smaller screens (max-height: 35vh for results)
+  - Frontend-only change - no API/search logic modifications
 
 ## How to Use Invite Codes
 
