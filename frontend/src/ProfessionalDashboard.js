@@ -1971,6 +1971,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
 const ClientDetailView = ({ token, client, onBack, userId }) => {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showArchivedModal, setShowArchivedModal] = useState(false);
 
   useEffect(() => {
     const loadDetail = async () => {
