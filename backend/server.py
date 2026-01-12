@@ -4910,11 +4910,11 @@ async def get_client_coach_note(date: str, current_user: dict = Depends(get_curr
 # When creating for same date: update if within edit window, else archive old and create new
 
 @app.get("/api/professional/clients/{client_id}/notes")
-async def get_professional_notes(client_id: str, date: str = None, current_user: dict = Depends(get_current_user)):
+async def get_professional_notes(client_id: str, date: str = None, archived: bool = False, current_user: dict = Depends(get_current_user)):
     """Get professional notes for a client (Professional only). 
     If date provided, returns single note for that date.
-    If no date, returns all active notes sorted by date desc.
-    Excludes archived notes."""
+    If no date, returns all notes sorted by date desc.
+    Set archived=true to fetch archived notes instead of active ones."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4926,9 +4926,14 @@ async def get_professional_notes(client_id: str, date: str = None, current_user:
     
     query = {
         "professional_user_id": current_user["user_id"],
-        "client_user_id": client_id,
-        "archived": {"$ne": True}
+        "client_user_id": client_id
     }
+    
+    # Filter by archived status
+    if archived:
+        query["archived"] = True
+    else:
+        query["archived"] = {"$ne": True}
     
     if date:
         query["note_date"] = date
