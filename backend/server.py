@@ -5113,6 +5113,14 @@ async def export_client_pdf(
     
     # Note: Rate limiting is handled by export_pdf() to avoid double-counting
     
+    # Enhanced debug logging (env-guarded)
+    if DEBUG_MODE:
+        logger.info(f"[Prof PDF Export DEBUG] === START ===")
+        logger.info(f"[Prof PDF Export DEBUG] professional_user_id={user_id}")
+        logger.info(f"[Prof PDF Export DEBUG] client_id_from_path={client_id}")
+        logger.info(f"[Prof PDF Export DEBUG] report_type={type}")
+        logger.info(f"[Prof PDF Export DEBUG] params: date={date}, weekStart={weekStart}, month={month}, year={year}")
+    
     print(f"[Prof PDF Export] Request: requesterUserId={user_id}, clientId={client_id}, type={type}")
     print(f"[Prof PDF Export] Params: date={date}, weekStart={weekStart}, month={month}, year={year}")
     
@@ -5123,10 +5131,46 @@ async def export_client_pdf(
     # Verify ownership
     try:
         client = await verify_client_ownership(user_id, client_id)
+        if DEBUG_MODE:
+            logger.info(f"[Prof PDF Export DEBUG] Ownership verified: client_name={client.get('name')}, client_email={client.get('email')}")
+            logger.info(f"[Prof PDF Export DEBUG] client.user_id={client.get('user_id')}, client.professional_user_id={client.get('professional_user_id')}")
         print(f"[Prof PDF Export] Ownership verified for client: {client.get('name', 'Unknown')}")
     except HTTPException as e:
         print(f"[Prof PDF Export] Ownership DENIED: {e.detail}")
         raise
+    
+    # Pre-check: Query diary entries to see what we're working with (debug only)
+    if DEBUG_MODE:
+        # Calculate date range for debug
+        start_d, end_d = None, None
+        if type == "daily" and date:
+            start_d = end_d = date
+        elif type == "weekly" and weekStart:
+            start_d = weekStart
+            end_d = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+        elif type == "monthly" and month:
+            year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+            from calendar import monthrange
+            last_day = monthrange(year_m, month_m)[1]
+            start_d = f"{month}-01"
+            end_d = f"{month}-{last_day:02d}"
+        elif type == "yearly" and year:
+            start_d = f"{year}-01-01"
+            end_d = f"{year}-12-31"
+        
+        if start_d and end_d:
+            debug_count = await db.diary_entries.count_documents({
+                "user_id": client_id,
+                "date": {"$gte": start_d, "$lte": end_d}
+            })
+            debug_sample = await db.diary_entries.find({
+                "user_id": client_id,
+                "date": {"$gte": start_d, "$lte": end_d}
+            }, {"_id": 0, "date": 1}).limit(2).to_list(2)
+            sample_dates = [e.get("date") for e in debug_sample]
+            logger.info(f"[Prof PDF Export DEBUG] date_range={start_d} to {end_d}")
+            logger.info(f"[Prof PDF Export DEBUG] diary_entry_count={debug_count}")
+            logger.info(f"[Prof PDF Export DEBUG] sample_entry_dates={sample_dates}")
     
     # Forward to the main PDF export endpoint logic with clientId
     # This reuses the exact same PDF generation as Personal
