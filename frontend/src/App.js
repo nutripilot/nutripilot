@@ -6102,6 +6102,25 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         setDailyNote('');
         setSavedNote('');
       }
+      
+      // Load coach note for this date (read-only for clients)
+      try {
+        const coachNoteResponse = await fetch(`${API_URL}/api/client/coach-note?date=${date}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (coachNoteResponse.ok) {
+          const coachNoteData = await coachNoteResponse.json();
+          setCoachNote(coachNoteData.text || null);
+          setHasCoach(coachNoteData.has_coach || false);
+        } else {
+          setCoachNote(null);
+          setHasCoach(false);
+        }
+      } catch (coachErr) {
+        console.error('Error loading coach note:', coachErr);
+        setCoachNote(null);
+        setHasCoach(false);
+      }
     } catch (err) {
       console.error('Error loading diary:', err);
     } finally {
