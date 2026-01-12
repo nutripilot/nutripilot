@@ -396,6 +396,13 @@ Tracked micronutrients:
     - Unified cooldown duration to 30 seconds via `EXPORT_COOLDOWN_SECONDS` constant
     - localStorage key pattern: `exportCooldown:${userId}:${clientId}:${exportType}`
   - Verified: Timer counts down properly, banner disappears, buttons re-enable automatically
+- ✅ **PDF Export Debug Logging & Diagnostics** (completed Jan 12, 2026)
+  - Added `DEBUG_MODE` flag (env-guarded) for detailed PDF export logging
+  - Enhanced logging in Professional PDF export: shows professional_user_id, client_id, ownership verification, date range, entry counts
+  - Enhanced logging in main PDF export: shows query parameters, entry counts, sample dates
+  - Added dev-only endpoint `GET /api/dev/export-debug`: returns resolved client info, date range, counts, sample data
+  - Improved error messages: When "no data" error occurs but user has data in different date range, message now includes available date range hint
+  - Root cause identified: "No data" errors are correct behavior when requested date range doesn't match client's actual data dates
 
 ## How to Use Invite Codes
 
