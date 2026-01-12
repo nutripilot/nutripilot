@@ -633,13 +633,19 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   };
 
   // CSV export - with same cooldown protection as PDF
-  const exportCSV = async (type) => {
-    const cooldownKey = `csv_${type}`;
+  const exportCSV = async () => {
+    const cooldownKey = `csv_${csvType}`;
+    
+    // Validate date inputs
+    if (!csvFromDate || !csvToDate) {
+      toast.error('Please select both From and To dates');
+      return;
+    }
     
     // Check localStorage cooldown BEFORE making any request
     const storedCooldown = getStoredCooldown(cooldownKey);
     if (storedCooldown > 0) {
-      toast.info(`Please wait ${storedCooldown}s before exporting ${type} CSV again.`);
+      toast.info(`Please wait ${storedCooldown}s before exporting ${csvType} CSV again.`);
       setCooldownSeconds(storedCooldown);
       setCooldownType(cooldownKey);
       return; // DO NOT call fetch
@@ -647,10 +653,10 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     
     setExporting(true);
     
-    console.log('[CSV Export] Request:', { type, clientId });
+    console.log('[CSV Export] Request:', { type: csvType, clientId, from: csvFromDate, to: csvToDate });
     
     try {
-      const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/csv?type=${type}&from_date=${monthAgo}&to_date=${today}`, {
+      const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/csv?type=${csvType}&from_date=${csvFromDate}&to_date=${csvToDate}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -662,9 +668,11 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${clientName}_${type}.csv`;
+        a.download = `${clientName}_${csvType}_${csvFromDate}_${csvToDate}.csv`;
+        document.body.appendChild(a);
         a.click();
-        setTimeout(() => window.URL.revokeObjectURL(url), 100);
+        a.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
         toast.success('CSV downloaded successfully');
         clearCooldown(cooldownKey); // Clear cooldown on success
         return;
