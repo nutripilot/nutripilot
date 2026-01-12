@@ -545,26 +545,13 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     }
   };
 
+  // CSV export - independent of PDF cooldown
   const exportCSV = async (type) => {
-    // Don't allow export during cooldown
-    if (cooldownSeconds > 0) {
-      toast.info(`Please wait ${cooldownSeconds}s before exporting again.`);
-      return;
-    }
-    
     setExporting(true);
     try {
       const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/csv?type=${type}&from_date=${monthAgo}&to_date=${today}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
-      // Check for rate limit
-      if (response.status === 429) {
-        const parsed = await parseApiResponse(response);
-        toast.info('Too many export requests. Please wait a moment and try again.');
-        startCooldown(30);
-        return;
-      }
       
       if (response.ok) {
         const blob = await response.blob();
@@ -574,15 +561,16 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         a.download = `${clientName}_${type}.csv`;
         a.click();
         toast.success('CSV downloaded');
-        setCooldownSeconds(0); // Clear cooldown on success
+      } else if (response.status === 429) {
+        toast.error('Too many requests. Please wait a moment.');
       } else {
-        const parsed = await parseApiResponse(response);
-        if (parsed.isRateLimited) {
-          toast.info('Too many export requests. Please wait a moment and try again.');
-          startCooldown(30);
-        } else {
-          toast.error(parsed.data?.detail || 'Export failed');
-        }
+        const text = await response.text();
+        let errorMsg = 'Export failed';
+        try {
+          const data = JSON.parse(text);
+          errorMsg = data.detail || errorMsg;
+        } catch {}
+        toast.error(errorMsg);
       }
     } catch (err) {
       console.error('[CSV Export] Error:', err);
@@ -592,7 +580,8 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     }
   };
 
-  const btnStyle = { 
+  // Button styles - PDF buttons disabled during cooldown, CSV always enabled (unless exporting)
+  const pdfBtnStyle = { 
     padding: '10px 16px', 
     background: 'white', 
     border: '1px solid #d1d5db', 
@@ -605,7 +594,21 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     transition: 'opacity 0.2s'
   };
   
-  const isDisabled = exporting || cooldownSeconds > 0;
+  const csvBtnStyle = { 
+    padding: '10px 16px', 
+    background: 'white', 
+    border: '1px solid #d1d5db', 
+    borderRadius: '6px', 
+    cursor: exporting ? 'not-allowed' : 'pointer', 
+    fontSize: '13px', 
+    marginRight: '8px', 
+    marginBottom: '8px',
+    opacity: exporting ? 0.6 : 1,
+    transition: 'opacity 0.2s'
+  };
+  
+  const isPdfDisabled = exporting || cooldownSeconds > 0;
+  const isCsvDisabled = exporting;
 
   return (
     <div>
