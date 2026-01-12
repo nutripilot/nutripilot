@@ -5918,7 +5918,10 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
 function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
-  const isProfessional = plan === 'professional';
+  // isProfessional: true ONLY for professional role (not just professional plan)
+  // This ensures Personal users with professional subscription don't see Professional Note
+  const isProfessionalRole = user?.role === 'professional';
+  const isProfessional = isProfessionalRole;
   const unitsSystem = user?.units_system || 'metric';
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
