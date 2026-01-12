@@ -9497,20 +9497,18 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         localStorage.removeItem(cooldownKey);
         setCsvCooldownSeconds(0);
       } else if (response.status === 429) {
-        // Rate limited - set cooldown
-        const cooldownDuration = 30;
-        const nextAllowedAt = Date.now() + (cooldownDuration * 1000);
+        // Rate limited - set cooldown using unified constant
+        const nextAllowedAt = Date.now() + (EXPORT_COOLDOWN_SECONDS * 1000);
         localStorage.setItem(cooldownKey, nextAllowedAt.toString());
-        setCsvCooldownSeconds(cooldownDuration);
+        setCsvCooldownSeconds(EXPORT_COOLDOWN_SECONDS);
         toast.info('Too many export requests. Please wait a moment and try again.');
       } else {
         const data = await response.json().catch(() => ({}));
         // Check for rate limit in response body
         if (data.detail?.code === 'RATE_LIMIT' || data.detail?.code === 'RATE_LIMIT_WRITE') {
-          const cooldownDuration = 30;
-          const nextAllowedAt = Date.now() + (cooldownDuration * 1000);
+          const nextAllowedAt = Date.now() + (EXPORT_COOLDOWN_SECONDS * 1000);
           localStorage.setItem(cooldownKey, nextAllowedAt.toString());
-          setCsvCooldownSeconds(cooldownDuration);
+          setCsvCooldownSeconds(EXPORT_COOLDOWN_SECONDS);
           toast.info('Too many export requests. Please wait a moment and try again.');
         } else {
           toast.error(data.detail || 'Failed to download CSV');
