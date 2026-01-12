@@ -4903,16 +4903,17 @@ async def get_client_coach_note(date: str, current_user: dict = Depends(get_curr
     }
 
 
-# ==================== PROFESSIONAL NOTES (APPEND-ONLY HISTORY) ====================
-# Professional can create notes for clients with history support
+# ==================== PROFESSIONAL NOTES (SINGLE NOTE PER DATE) ====================
+# Professional can create ONE note per client per date
 # EDIT: Allowed within 15 minutes of creation
 # DELETE: Soft delete only (archived = true)
-# Sorted by important first, then newest
+# When creating for same date: update if within edit window, else archive old and create new
 
 @app.get("/api/professional/clients/{client_id}/notes")
-async def get_professional_notes(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Get all professional notes for a client (Professional only). 
-    Returns notes sorted: important first, then newest first.
+async def get_professional_notes(client_id: str, date: str = None, current_user: dict = Depends(get_current_user)):
+    """Get professional notes for a client (Professional only). 
+    If date provided, returns single note for that date.
+    If no date, returns all active notes sorted by date desc.
     Excludes archived notes."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
@@ -4923,15 +4924,20 @@ async def get_professional_notes(client_id: str, current_user: dict = Depends(ge
     if not client or client.get("professional_user_id") != current_user["user_id"]:
         raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
     
-    # Get notes sorted: important first, then newest first (exclude archived)
+    query = {
+        "professional_user_id": current_user["user_id"],
+        "client_user_id": client_id,
+        "archived": {"$ne": True}
+    }
+    
+    if date:
+        query["note_date"] = date
+    
+    # Get notes sorted: by date desc, then important first
     notes_cursor = db.professional_notes.find(
-        {
-            "professional_user_id": current_user["user_id"],
-            "client_user_id": client_id,
-            "archived": {"$ne": True}
-        },
+        query,
         {"_id": 0}
-    ).sort([("is_important", -1), ("created_at", -1)])
+    ).sort([("note_date", -1), ("is_important", -1), ("created_at", -1)])
     
     notes = await notes_cursor.to_list(length=100)
     
@@ -4957,7 +4963,10 @@ async def get_professional_notes(client_id: str, current_user: dict = Depends(ge
 
 @app.post("/api/professional/clients/{client_id}/notes")
 async def create_professional_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
-    """Create a new professional note for a client."""
+    """Create or update professional note for a client.
+    SINGLE NOTE PER DATE: If note exists for same date:
+    - Within 15 min edit window: update existing
+    - After 15 min: archive old note and create new"""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4970,6 +4979,7 @@ async def create_professional_note(client_id: str, request: Request, current_use
     body = await request.json()
     note_text = body.get("note_text", "").strip()
     is_important = body.get("is_important", False)
+    note_date = body.get("note_date", datetime.utcnow().strftime("%Y-%m-%d"))
     
     # Validate note_text
     if not note_text:
@@ -4978,6 +4988,55 @@ async def create_professional_note(client_id: str, request: Request, current_use
         raise HTTPException(status_code=400, detail="Note text cannot exceed 2000 characters")
     
     now = datetime.utcnow()
+    
+    # Check if note already exists for this date (single note per date)
+    existing = await db.professional_notes.find_one({
+        "professional_user_id": current_user["user_id"],
+        "client_user_id": client_id,
+        "note_date": note_date,
+        "archived": {"$ne": True}
+    })
+    
+    if existing:
+        # Note exists for this date - check edit window
+        created_at = existing.get("created_at")
+        can_edit = False
+        if created_at:
+            if isinstance(created_at, str):
+                created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+            elapsed = (now - created_at.replace(tzinfo=None)).total_seconds() / 60
+            can_edit = elapsed <= EDIT_WINDOW_MINUTES
+        
+        if can_edit:
+            # Within edit window - update existing note
+            await db.professional_notes.update_one(
+                {"note_id": existing["note_id"]},
+                {"$set": {
+                    "note_text": note_text,
+                    "is_important": bool(is_important),
+                    "updated_at": now
+                }}
+            )
+            return {
+                "note_id": existing["note_id"],
+                "client_user_id": client_id,
+                "professional_user_id": current_user["user_id"],
+                "note_text": note_text,
+                "is_important": bool(is_important),
+                "note_date": note_date,
+                "created_at": existing.get("created_at").isoformat() if isinstance(existing.get("created_at"), datetime) else existing.get("created_at"),
+                "updated_at": now.isoformat(),
+                "can_edit": True,
+                "updated": True
+            }
+        else:
+            # Outside edit window - archive old note and create new
+            await db.professional_notes.update_one(
+                {"note_id": existing["note_id"]},
+                {"$set": {"archived": True, "archived_at": now}}
+            )
+    
+    # Create new note
     note_id = str(uuid.uuid4())
     
     note = {
@@ -4986,6 +5045,7 @@ async def create_professional_note(client_id: str, request: Request, current_use
         "professional_user_id": current_user["user_id"],
         "note_text": note_text,
         "is_important": bool(is_important),
+        "note_date": note_date,
         "created_at": now,
         "updated_at": now,
         "archived": False
@@ -5000,6 +5060,7 @@ async def create_professional_note(client_id: str, request: Request, current_use
         "professional_user_id": current_user["user_id"],
         "note_text": note_text,
         "is_important": bool(is_important),
+        "note_date": note_date,
         "created_at": now.isoformat(),
         "updated_at": now.isoformat(),
         "can_edit": True
