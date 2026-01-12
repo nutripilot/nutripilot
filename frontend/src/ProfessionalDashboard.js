@@ -315,11 +315,36 @@ const ClientsSection = ({ token, onViewClient }) => {
 };
 
 // Export Tab - Uses EXPORT_COOLDOWN_SECONDS from top of file
+// REGRESSION CHECKLIST:
+// - Professional: PDF daily opens for selected date; weekly/monthly/yearly opens for selected range
+// - Professional: CSV downloads for selected range/type
+// - Personal exports unchanged (App.js ExportView)
 const ExportTab = ({ token, clientId, clientName, userId }) => {
   const [exporting, setExporting] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [cooldownType, setCooldownType] = useState(null);
   const today = new Date().toISOString().split('T')[0];
+  
+  // PDF selection state
+  const [pdfType, setPdfType] = useState('daily');
+  const [pdfDate, setPdfDate] = useState(today);
+  const [pdfWeekStart, setPdfWeekStart] = useState(() => {
+    // Default to current week's Monday
+    const now = new Date();
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(now.setDate(diff)).toISOString().split('T')[0];
+  });
+  const [pdfMonth, setPdfMonth] = useState(today.slice(0, 7));
+  const [pdfYear, setPdfYear] = useState(new Date().getFullYear());
+  
+  // CSV selection state
+  const [csvType, setCsvType] = useState('dailyTotals');
+  const [csvFromDate, setCsvFromDate] = useState(() => {
+    // Default: 30 days ago
+    return new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  });
+  const [csvToDate, setCsvToDate] = useState(today);
   
   // Ref to track interval for proper cleanup
   const intervalRef = useRef(null);
