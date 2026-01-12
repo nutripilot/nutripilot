@@ -417,6 +417,13 @@ Tracked micronutrients:
   - Smart defaults on type change: Weekly=7 days, Monthly=30 days, Yearly=365 days
   - Download button disabled when From/To dates not set (non-daily types)
   - Frontend-only change - no backend endpoint modifications
+- ✅ **Personal PDF Cooldown UI Parity** (completed Jan 12, 2026)
+  - Personal PDF export now shows the same cooldown banner as CSV when rate-limited
+  - On HTTP 429/409 or in_progress status: sets 30s cooldown in localStorage
+  - Yellow banner displays: "Export available in {Xs} (PDF {reportType})"
+  - Button shows "Wait {Xs}" and is disabled during cooldown
+  - Countdown timer auto-decrements and re-enables button at 0s (no page refresh needed)
+  - Frontend-only change - no backend modifications
 
 ## How to Use Invite Codes
 
