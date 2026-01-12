@@ -4747,6 +4747,73 @@ async def get_professional_client_note(client_id: str, date: str, current_user: 
     }
 
 
+@app.get("/api/professional/clients/{client_id}/notes/archived")
+async def get_archived_notes(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Get all archived notes for a client (both daily and internal). Professional only."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    archived_notes = []
+    
+    # Get archived Daily Professional Notes
+    daily_cursor = db.professional_client_notes.find(
+        {
+            "professional_id": current_user["user_id"],
+            "client_id": client_id,
+            "archived": True
+        },
+        {"_id": 0}
+    ).sort([("note_date", -1), ("archived_at", -1)])
+    
+    daily_notes = await daily_cursor.to_list(length=100)
+    for note in daily_notes:
+        archived_notes.append({
+            "note_id": note.get("note_id"),
+            "note_type": "daily",
+            "note_type_label": "Daily Professional Note (archived)",
+            "note_date": note.get("note_date"),
+            "text": note.get("text"),
+            "created_at": note.get("created_at").isoformat() if isinstance(note.get("created_at"), datetime) else note.get("created_at"),
+            "updated_at": note.get("updated_at").isoformat() if isinstance(note.get("updated_at"), datetime) else note.get("updated_at"),
+            "archived_at": note.get("archived_at").isoformat() if isinstance(note.get("archived_at"), datetime) else note.get("archived_at")
+        })
+    
+    # Get archived Internal Professional Notes
+    internal_cursor = db.professional_notes.find(
+        {
+            "professional_user_id": current_user["user_id"],
+            "client_user_id": client_id,
+            "archived": True
+        },
+        {"_id": 0}
+    ).sort([("note_date", -1), ("archived_at", -1)])
+    
+    internal_notes = await internal_cursor.to_list(length=100)
+    for note in internal_notes:
+        archived_notes.append({
+            "note_id": note.get("note_id"),
+            "note_type": "internal",
+            "note_type_label": "Internal Professional Note (archived)",
+            "note_date": note.get("note_date"),
+            "text": note.get("note_text"),
+            "is_important": note.get("is_important", False),
+            "created_at": note.get("created_at").isoformat() if isinstance(note.get("created_at"), datetime) else note.get("created_at"),
+            "updated_at": note.get("updated_at").isoformat() if isinstance(note.get("updated_at"), datetime) else note.get("updated_at"),
+            "archived_at": note.get("archived_at").isoformat() if isinstance(note.get("archived_at"), datetime) else note.get("archived_at")
+        })
+    
+    # Sort all by note_date desc, then archived_at desc
+    archived_notes.sort(key=lambda x: (x.get("note_date") or "", x.get("archived_at") or ""), reverse=True)
+    
+    return {"archived_notes": archived_notes}
+
+
 @app.post("/api/professional/clients/{client_id}/note")
 async def upsert_professional_client_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
     """Create or update professional note for a client (Professional only).
