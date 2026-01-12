@@ -1212,6 +1212,183 @@ const ProfessionalNotesSection = ({ token, clientId }) => {
   );
 };
 
+// Notes History Preview - Shows last 3 notes (combined Daily + Internal) for quick context
+const NotesHistoryPreview = ({ token, clientId, onViewAll }) => {
+  const [notes, setNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    const loadRecentNotes = async () => {
+      setLoading(true);
+      try {
+        const combinedNotes = [];
+        
+        // Fetch Daily Professional Notes (last few dates)
+        const today = new Date().toISOString().split('T')[0];
+        const dailyResponse = await fetch(
+          `${API_URL}/api/professional/clients/${clientId}/note?date=${today}`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
+        if (dailyResponse.ok) {
+          const dailyNote = await dailyResponse.json();
+          if (dailyNote && dailyNote.text) {
+            combinedNotes.push({
+              type: 'daily',
+              icon: '👁️',
+              label: 'Daily Note',
+              date: dailyNote.date || today,
+              text: dailyNote.text,
+              is_important: false,
+              created_at: dailyNote.created_at
+            });
+          }
+        }
+        
+        // Fetch Internal Professional Notes (active ones)
+        const internalResponse = await fetch(
+          `${API_URL}/api/professional/clients/${clientId}/notes`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
+        if (internalResponse.ok) {
+          const data = await internalResponse.json();
+          const internalNotes = (data.notes || []).map(n => ({
+            type: 'internal',
+            icon: '🔒',
+            label: 'Internal Note',
+            date: n.note_date || (n.created_at ? n.created_at.split('T')[0] : null),
+            text: n.note_text,
+            is_important: n.is_important || false,
+            created_at: n.created_at
+          }));
+          combinedNotes.push(...internalNotes);
+        }
+        
+        // Sort by created_at descending and take last 3
+        combinedNotes.sort((a, b) => {
+          const dateA = new Date(a.created_at || 0);
+          const dateB = new Date(b.created_at || 0);
+          return dateB - dateA;
+        });
+        
+        setNotes(combinedNotes.slice(0, 3));
+      } catch (err) {
+        console.error('Error loading notes preview:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadRecentNotes();
+  }, [token, clientId]);
+  
+  // Truncate text to ~2 lines (roughly 100 chars)
+  const truncateText = (text, maxLen = 100) => {
+    if (!text) return '—';
+    if (text.length <= maxLen) return text;
+    return text.substring(0, maxLen).trim() + '…';
+  };
+  
+  return (
+    <Card title="📝 Notes History">
+      {loading ? (
+        <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '12px 0', fontSize: '13px' }}>
+          Loading...
+        </div>
+      ) : notes.length === 0 ? (
+        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '12px 0', fontSize: '13px', fontStyle: 'italic' }}>
+          No previous notes
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {notes.map((note, idx) => (
+            <div
+              key={`${note.type}-${note.date}-${idx}`}
+              data-testid={`notes-preview-item-${idx}`}
+              style={{
+                padding: '10px 12px',
+                background: '#f9fafb',
+                border: '1px solid #e5e7eb',
+                borderRadius: '6px',
+                borderLeft: note.is_important ? '3px solid #dc2626' : '3px solid #d1d5db'
+              }}
+            >
+              {/* Header row: icon, label, date, important badge */}
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '6px', 
+                marginBottom: '4px',
+                flexWrap: 'wrap'
+              }}>
+                <span style={{ fontSize: '12px' }}>{note.icon}</span>
+                <span style={{ 
+                  fontSize: '10px', 
+                  fontWeight: '600', 
+                  color: note.type === 'daily' ? '#1d4ed8' : '#7c3aed',
+                  textTransform: 'uppercase'
+                }}>
+                  {note.label}
+                </span>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  {note.date || '—'}
+                </span>
+                {note.is_important && (
+                  <span style={{
+                    fontSize: '9px',
+                    fontWeight: '700',
+                    padding: '1px 5px',
+                    borderRadius: '3px',
+                    background: '#fecaca',
+                    color: '#dc2626',
+                    marginLeft: 'auto'
+                  }}>
+                    IMPORTANT
+                  </span>
+                )}
+              </div>
+              {/* Content preview */}
+              <p style={{
+                margin: 0,
+                fontSize: '12px',
+                color: 'var(--text-secondary)',
+                lineHeight: '1.4',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical'
+              }}>
+                {truncateText(note.text)}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+      
+      {/* View all button */}
+      <button
+        onClick={onViewAll}
+        data-testid="notes-preview-view-all"
+        style={{
+          marginTop: '12px',
+          padding: '8px 14px',
+          background: 'transparent',
+          color: 'var(--brand-primary)',
+          border: '1px solid var(--brand-primary)',
+          borderRadius: '6px',
+          fontSize: '13px',
+          fontWeight: '500',
+          cursor: 'pointer',
+          width: '100%',
+          textAlign: 'center'
+        }}
+      >
+        View all notes →
+      </button>
+    </Card>
+  );
+};
+
 // Archived Notes Modal - Read-only view of archived notes for professionals
 const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
   const [archivedNotes, setArchivedNotes] = useState([]);
