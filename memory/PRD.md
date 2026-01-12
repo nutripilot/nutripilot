@@ -403,6 +403,13 @@ Tracked micronutrients:
   - Added dev-only endpoint `GET /api/dev/export-debug`: returns resolved client info, date range, counts, sample data
   - Improved error messages: When "no data" error occurs but user has data in different date range, message now includes available date range hint
   - Root cause identified: "No data" errors are correct behavior when requested date range doesn't match client's actual data dates
+- ✅ **PDF Header Date Format Consistency** (verified Jan 12, 2026)
+  - Professional PDF header now shows consistent date format for all report types
+  - Daily reports: Single date (e.g., "Period: Daily · 2026-01-08")
+  - Weekly reports: From/To range (e.g., "Period: Weekly · From: 2026-01-06 To: 2026-01-12")
+  - Monthly reports: From/To range (e.g., "Period: Monthly · From: 2026-01-01 To: 2026-01-31")
+  - Yearly reports: From/To range (e.g., "Period: Yearly · From: 2026-01-01 To: 2026-12-31")
+  - Matches CSV export date range format for consistency
 
 ## How to Use Invite Codes
 
