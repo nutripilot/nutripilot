@@ -9495,15 +9495,16 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         credentials: 'include'
       });
       
-      // Handle 202 "in_progress" - PDF is being generated, retry after delay
-      if (response.status === 202) {
+      // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
+      if (response.status === 202 || response.status === 409) {
         const data = await response.json().catch(() => ({}));
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
-            toast.info('Preparing PDF, please wait...');
+            const delay = getRetryDelay(retryCount);
+            toast.info(`PDF is generating, retrying in ${delay/1000}s...`);
             setTimeout(() => {
               handlePdfDownload(retryCount + 1);
-            }, RETRY_DELAY_MS);
+            }, delay);
             return; // Don't set loading=false yet
           } else {
             toast.error('PDF generation is taking too long. Please try again in a moment.');
