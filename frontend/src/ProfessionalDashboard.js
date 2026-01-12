@@ -951,53 +951,37 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
                 onChange={(e) => setPdfDate(e.target.value)}
                 max={today}
                 style={inputStyle}
+                data-testid="pdf-date-picker"
               />
             </>
           )}
           
-          {pdfType === 'weekly' && (
-            <>
-              <label style={labelStyle}>Week Start (Monday)</label>
-              <input
-                type="date"
-                value={pdfWeekStart}
-                onChange={(e) => setPdfWeekStart(e.target.value)}
-                max={today}
-                style={inputStyle}
-              />
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                Report covers 7 days from selected date
-              </p>
-            </>
-          )}
-          
-          {pdfType === 'monthly' && (
-            <>
-              <label style={labelStyle}>Select Month</label>
-              <input
-                type="month"
-                value={pdfMonth}
-                onChange={(e) => setPdfMonth(e.target.value)}
-                max={today.slice(0, 7)}
-                style={inputStyle}
-              />
-            </>
-          )}
-          
-          {pdfType === 'yearly' && (
-            <>
-              <label style={labelStyle}>Select Year</label>
-              <select
-                value={pdfYear}
-                onChange={(e) => setPdfYear(parseInt(e.target.value))}
-                style={inputStyle}
-              >
-                {[...Array(5)].map((_, i) => {
-                  const year = new Date().getFullYear() - i;
-                  return <option key={year} value={year}>{year}</option>;
-                })}
-              </select>
-            </>
+          {pdfType !== 'daily' && (
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <div style={{ flex: 1 }}>
+                <label style={labelStyle}>From</label>
+                <input
+                  type="date"
+                  value={pdfFromDate}
+                  onChange={(e) => setPdfFromDate(e.target.value)}
+                  max={pdfToDate || today}
+                  style={inputStyle}
+                  data-testid="pdf-from-date"
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label style={labelStyle}>To</label>
+                <input
+                  type="date"
+                  value={pdfToDate}
+                  onChange={(e) => setPdfToDate(e.target.value)}
+                  min={pdfFromDate}
+                  max={today}
+                  style={inputStyle}
+                  data-testid="pdf-to-date"
+                />
+              </div>
+            </div>
           )}
         </div>
         
