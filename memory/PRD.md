@@ -464,6 +464,19 @@ Tracked micronutrients:
     - Timestamps displayed for each note
   - Security: Only linked professional can access; clients blocked with 403
   - No regression to exports (PDF/CSV), client search, profile summary
+- ✅ **Edit & Archive for Professional Notes** (completed Jan 12, 2026)
+  - **15-minute edit window**: Notes can only be edited within 15 minutes of creation
+    - Backend enforces with 403 error: "Editing locked after 15 minutes"
+    - Frontend shows "⏱️ Editing locked after 15 minutes" message and disables textarea
+    - Edit button shows "Edit (15 min window)" or "Edit locked" after window expires
+  - **Soft delete (Archive)**: NO hard delete - notes are archived, not permanently deleted
+    - `archived: true` flag hides note from views
+    - Confirmation modal: "This note will be archived and hidden, not permanently deleted"
+    - Archived notes stored for audit/history
+  - Applied to BOTH note types:
+    - Daily Professional Note (visible to client)
+    - Internal Professional Notes (private)
+  - Security: `can_edit` flag returned by backend for each note
 
 ## How to Use Invite Codes
 
