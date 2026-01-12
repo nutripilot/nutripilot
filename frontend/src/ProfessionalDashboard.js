@@ -472,9 +472,12 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     return result;
   };
   
+  // Helper to build localStorage key
+  const buildCooldownKey = (exportType) => `exportCooldown:${userId}:${clientId}:${exportType}`;
+  
   // Set cooldown in localStorage and state, then start timer
   const setCooldown = (exportType, seconds = EXPORT_COOLDOWN_SECONDS) => {
-    const key = getCooldownKey(exportType);
+    const key = buildCooldownKey(exportType);
     const nextAllowedAt = Date.now() + (seconds * 1000);
     localStorage.setItem(key, nextAllowedAt.toString());
     setCooldownSeconds(seconds);
@@ -485,15 +488,15 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   
   // Clear cooldown from localStorage
   const clearCooldown = (exportType) => {
-    const key = getCooldownKey(exportType);
+    const key = buildCooldownKey(exportType);
     localStorage.removeItem(key);
-    // Check if there are other active cooldowns
+    // Re-check if there are other active cooldowns
     tick();
   };
   
   // Check if specific export type is on cooldown (from localStorage)
   const getStoredCooldown = (exportType) => {
-    const key = getCooldownKey(exportType);
+    const key = buildCooldownKey(exportType);
     const stored = localStorage.getItem(key);
     if (stored) {
       const nextAllowedAt = parseInt(stored, 10);
