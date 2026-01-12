@@ -9337,6 +9337,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   const [csvFromDate, setCsvFromDate] = useState('');
   const [csvToDate, setCsvToDate] = useState('');
   const [csvLoading, setCsvLoading] = useState(false);
+  const [csvCooldownSeconds, setCsvCooldownSeconds] = useState(0);
   
   // PDF Export state
   const [pdfType, setPdfType] = useState('daily');
