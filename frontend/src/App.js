@@ -9632,32 +9632,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         toast.error('PDF generation failed. Please try again.');
         return;
       }
-          // Check if there's a helpful message about date range
-          const detail = errorData.detail || '';
-          if (typeof detail === 'string' && detail.includes('entries from')) {
-            toast.error(detail);
-          } else {
-            toast.error(pdfType === 'daily' ? 'No data logged for this date' : 'No data found for this period');
-          }
-        } else if (response.status === 429) {
-          const msg = errorData.detail?.message || errorData.detail || 'Too many export requests. Please wait 30 seconds.';
-          toast.error(typeof msg === 'string' ? msg : 'Too many export requests. Please wait 30 seconds.');
-        } else if (response.status === 403) {
-          toast.error(errorData.detail || 'Export requires Professional subscription');
-        } else {
-          const errorMsg = typeof errorData.detail === 'string' 
-            ? errorData.detail 
-            : (errorData.detail?.message || errorData.message || `Export failed (${response.status})`);
-          toast.error(errorMsg);
-        }
-        return;
-      }
-      
-      // SUCCESS: 2xx response - download PDF
-      console.log('[Personal PDF Export] Success! Content-Type:', contentType);
-      
-      const blob = await response.blob();
-      console.log('[Personal PDF Export] Blob size:', blob.size, 'type:', blob.type);
       
       // Build filename
       let filename = 'metrya_report.pdf';
