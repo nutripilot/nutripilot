@@ -9657,9 +9657,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       else if (pdfType === 'yearly') filename = `metrya-yearly-${pdfYear}.pdf`;
       
       // Forced download flow (iOS Safari compatible - no window.open)
-      const url = URL.createObjectURL(blob);
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = blobUrl;
       a.download = filename;
       // iOS Safari needs the element in DOM
       document.body.appendChild(a);
@@ -9667,7 +9667,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       a.remove();
       
       // Cleanup after delay
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
       toast.success('PDF downloaded successfully!');
       
     } catch (err) {
