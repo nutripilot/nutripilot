@@ -45,7 +45,8 @@ from cache_utils import (
     get_cached_food_query, set_cached_food_query,
     get_pdf_idempotency, set_pdf_idempotency,
     get_cached_pdf, set_cached_pdf,
-    acquire_pdf_lock, release_pdf_lock, make_pdf_lock_key
+    acquire_pdf_lock, release_pdf_lock, make_pdf_lock_key,
+    force_clear_pdf_lock, get_active_pdf_locks
 )
 from rate_limit_utils import check_pdf_rate_limit
 
