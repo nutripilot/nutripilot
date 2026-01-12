@@ -9627,7 +9627,17 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       console.log('[Personal PDF Export] Response status:', response.status);
       console.log('[Personal PDF Export] Content-Type:', contentType);
       
-      // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
+      // Helper to set PDF cooldown
+      const setPdfCooldown = () => {
+        // Check Retry-After header, fallback to EXPORT_COOLDOWN_SECONDS
+        const retryAfter = response.headers.get('Retry-After');
+        const cooldownSecs = retryAfter ? parseInt(retryAfter, 10) : EXPORT_COOLDOWN_SECONDS;
+        const nextAllowedAt = Date.now() + (cooldownSecs * 1000);
+        localStorage.setItem(cooldownKey, nextAllowedAt.toString());
+        setPdfCooldownSeconds(cooldownSecs);
+      };
+      
+      // Handle 202 "in_progress" or 409 conflict - PDF is being generated or rate limited
       if (response.status === 202 || response.status === 409) {
         let data = {};
         try {
@@ -9637,17 +9647,15 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         }
         console.log('[Personal PDF Export] In-progress response:', data);
         if (data.status === 'in_progress') {
-          if (retryCount < MAX_RETRIES) {
-            const delay = getRetryDelay(retryCount);
-            toast.info(`PDF is generating, retrying in ${delay/1000}s...`);
-            setTimeout(() => {
-              handlePdfDownload(retryCount + 1);
-            }, delay);
-            return; // Don't set loading=false yet
-          } else {
-            toast.error('PDF generation is taking too long. Please try again in a moment.');
-          }
+          // Set cooldown and show banner instead of retrying
+          setPdfCooldown();
+          toast.info('PDF is generating. Please wait a moment.');
+          setPdfLoading(false);
+          return;
         }
+        // Generic 409 - set cooldown
+        setPdfCooldown();
+        toast.info('Export temporarily unavailable. Please wait.');
         setPdfLoading(false);
         return;
       }
@@ -9658,7 +9666,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         if (response.status === 404) {
           toast.error(pdfType === 'daily' ? 'No data logged for this date' : 'No data found for this period');
         } else if (response.status === 429) {
-          toast.error('Too many export requests. Please wait 30 seconds.');
+          // Rate limited - set cooldown and show banner
+          setPdfCooldown();
+          toast.info('Too many export requests. Please wait.');
         } else if (response.status === 403) {
           toast.error('Export requires Professional subscription');
         } else {
