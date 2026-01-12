@@ -186,7 +186,8 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
         </div>
 
         <div className="modal-body">
-          <div className="search-section">
+          {/* Search section - pinned at top, never scrolls */}
+          <div className="search-section-fixed">
             <input
               type="text"
               placeholder="Search foods... (e.g., chicken breast, rice)"
@@ -195,7 +196,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
               className="food-search-input"
               autoFocus
             />
-            {!searchQuery && foods.length === 0 && (
+            {!searchQuery && foods.length === 0 && !loading && (
               <p style={{ 
                 fontSize: '12px', 
                 color: 'var(--text-secondary, #6b7280)', 
@@ -207,9 +208,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
             )}
           </div>
 
-          {loading && <div className="loading-spinner">Searching...</div>}
-
-          {/* Limit error message */}
+          {/* Limit error message - fixed position, doesn't push content */}
           {limitError && (
             <div style={{
               background: '#fef2f2',
@@ -228,41 +227,51 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
             </div>
           )}
 
-          <div className="food-list">
-            {foods.map((food) => {
-              const warnings = getAllergenWarnings(food);
-              return (
-                <div
-                  key={food.food_id}
-                  className={`food-item ${selectedFood?.food_id === food.food_id ? 'selected' : ''}`}
-                  onClick={() => {
-                    setSelectedFood(food);
-                    // Reset amount input to default when selecting new food
-                    const defaultVal = unitsSystem === 'imperial' ? '3.5' : '100';
-                    setAmountInput(defaultVal);
-                    setAmount(parseFloat(defaultVal));
-                  }}
-                >
-                  <div className="food-item-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {food.name}
-                    {warnings.length > 0 && (
-                      <span 
-                        title={`Contains: ${warnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
-                        style={{ fontSize: '12px', cursor: 'help' }}
-                      >
-                        ⚠️
-                      </span>
-                    )}
+          {/* Results container - fixed height scroll region */}
+          <div className="food-results-container">
+            {/* Loading overlay - absolute positioned, doesn't shift layout */}
+            {loading && (
+              <div className="loading-overlay">
+                <span>Searching...</span>
+              </div>
+            )}
+
+            <div className="food-list">
+              {foods.map((food) => {
+                const warnings = getAllergenWarnings(food);
+                return (
+                  <div
+                    key={food.food_id}
+                    className={`food-item ${selectedFood?.food_id === food.food_id ? 'selected' : ''}`}
+                    onClick={() => {
+                      setSelectedFood(food);
+                      // Reset amount input to default when selecting new food
+                      const defaultVal = unitsSystem === 'imperial' ? '3.5' : '100';
+                      setAmountInput(defaultVal);
+                      setAmount(parseFloat(defaultVal));
+                    }}
+                  >
+                    <div className="food-item-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {food.name}
+                      {warnings.length > 0 && (
+                        <span 
+                          title={`Contains: ${warnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
+                          style={{ fontSize: '12px', cursor: 'help' }}
+                        >
+                          ⚠️
+                        </span>
+                      )}
+                    </div>
+                    <div className="food-item-macros">
+                      <span>{food.calories_per_100g} cal</span>
+                      <span>P: {food.protein_per_100g}g</span>
+                      <span>C: {food.carbs_per_100g}g</span>
+                      <span>F: {food.fats_per_100g}g</span>
+                    </div>
                   </div>
-                  <div className="food-item-macros">
-                    <span>{food.calories_per_100g} cal</span>
-                    <span>P: {food.protein_per_100g}g</span>
-                    <span>C: {food.carbs_per_100g}g</span>
-                    <span>F: {food.fats_per_100g}g</span>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {selectedFood && (
