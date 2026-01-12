@@ -433,6 +433,12 @@ Tracked micronutrients:
   - Memoized FoodItem component prevents unnecessary re-renders during typing
   - Mobile-specific CSS for smaller screens (max-height: 35vh for results)
   - Frontend-only change - no API/search logic modifications
+- ✅ **Fiber in Personal Add Food Modal** (completed Jan 12, 2026)
+  - Search result rows now show Fiber: "389 cal P: 16.9g C: 66.3g F: 6.9g Fi: 10.6g"
+  - Selected food macro preview also shows Fiber after amount input
+  - Fiber rounded to 1 decimal, shows 0g if null/missing
+  - Personal-only change - Professional dashboard unaffected
+  - No backend/API changes
 
 ## How to Use Invite Codes
 
