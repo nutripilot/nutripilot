@@ -4761,6 +4761,19 @@ async def get_archived_notes(client_id: str, current_user: dict = Depends(get_cu
     
     archived_notes = []
     
+    # Helper to derive note_date from created_at if missing
+    def get_note_date(note):
+        if note.get("note_date"):
+            return note.get("note_date")
+        # Fallback: derive from created_at
+        created_at = note.get("created_at")
+        if created_at:
+            if isinstance(created_at, datetime):
+                return created_at.strftime("%Y-%m-%d")
+            elif isinstance(created_at, str):
+                return created_at[:10]  # YYYY-MM-DD from ISO string
+        return None
+    
     # Get archived Daily Professional Notes
     daily_cursor = db.professional_client_notes.find(
         {
@@ -4777,7 +4790,7 @@ async def get_archived_notes(client_id: str, current_user: dict = Depends(get_cu
             "note_id": note.get("note_id"),
             "note_type": "daily",
             "note_type_label": "Daily Professional Note (archived)",
-            "note_date": note.get("note_date"),
+            "note_date": get_note_date(note),
             "text": note.get("text"),
             "created_at": note.get("created_at").isoformat() if isinstance(note.get("created_at"), datetime) else note.get("created_at"),
             "updated_at": note.get("updated_at").isoformat() if isinstance(note.get("updated_at"), datetime) else note.get("updated_at"),
@@ -4800,7 +4813,7 @@ async def get_archived_notes(client_id: str, current_user: dict = Depends(get_cu
             "note_id": note.get("note_id"),
             "note_type": "internal",
             "note_type_label": "Internal Professional Note (archived)",
-            "note_date": note.get("note_date"),
+            "note_date": get_note_date(note),
             "text": note.get("note_text"),
             "is_important": note.get("is_important", False),
             "created_at": note.get("created_at").isoformat() if isinstance(note.get("created_at"), datetime) else note.get("created_at"),
