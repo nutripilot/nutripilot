@@ -410,6 +410,13 @@ Tracked micronutrients:
   - Monthly reports: From/To range (e.g., "Period: Monthly · From: 2026-01-01 To: 2026-01-31")
   - Yearly reports: From/To range (e.g., "Period: Yearly · From: 2026-01-01 To: 2026-12-31")
   - Matches CSV export date range format for consistency
+- ✅ **Professional PDF Date Selectors Match CSV** (completed Jan 12, 2026)
+  - PDF export section in Professional dashboard now uses same From/To date picker UI as CSV section
+  - Daily PDF: Shows single date picker ("Select Date")
+  - Weekly/Monthly/Yearly PDF: Shows From and To date pickers (same styling as CSV)
+  - Smart defaults on type change: Weekly=7 days, Monthly=30 days, Yearly=365 days
+  - Download button disabled when From/To dates not set (non-daily types)
+  - Frontend-only change - no backend endpoint modifications
 
 ## How to Use Invite Codes
 
