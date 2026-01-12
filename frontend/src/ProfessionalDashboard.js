@@ -1097,6 +1097,210 @@ const ProfessionalNotesSection = ({ token, clientId }) => {
   );
 };
 
+// Archived Notes Modal - Read-only view of archived notes for professionals
+const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
+  const [archivedNotes, setArchivedNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const loadArchivedNotes = async () => {
+      setLoading(true);
+      try {
+        const response = await fetch(
+          `${API_URL}/api/professional/clients/${clientId}/notes/archived`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setArchivedNotes(data.archived_notes || []);
+        }
+      } catch (err) {
+        console.error('Error loading archived notes:', err);
+        toast.error('Failed to load archived notes');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadArchivedNotes();
+  }, [isOpen, token, clientId]);
+  
+  if (!isOpen) return null;
+  
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'N/A';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+  
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      background: 'rgba(0,0,0,0.5)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1000,
+      padding: '20px'
+    }}>
+      <div style={{
+        background: 'white',
+        borderRadius: '12px',
+        maxWidth: '600px',
+        width: '100%',
+        maxHeight: '80vh',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
+      }}>
+        {/* Header */}
+        <div style={{
+          padding: '20px 24px',
+          borderBottom: '1px solid #e5e7eb',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
+            📦 Archived Notes
+          </h2>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '24px',
+              cursor: 'pointer',
+              color: '#6b7280',
+              padding: '0',
+              lineHeight: 1
+            }}
+          >
+            ×
+          </button>
+        </div>
+        
+        {/* Content */}
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '20px 24px'
+        }}>
+          {loading ? (
+            <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>
+              Loading archived notes...
+            </div>
+          ) : archivedNotes.length === 0 ? (
+            <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0', fontStyle: 'italic' }}>
+              No archived notes yet.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {archivedNotes.map((note, index) => (
+                <div
+                  key={note.note_id || index}
+                  style={{
+                    padding: '16px',
+                    background: '#f9fafb',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    borderLeft: note.is_important ? '4px solid #dc2626' : '4px solid #9ca3af'
+                  }}
+                >
+                  {/* Note header */}
+                  <div style={{ marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                      <span style={{
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        background: note.note_type === 'daily' ? '#dbeafe' : '#f3e8ff',
+                        color: note.note_type === 'daily' ? '#1d4ed8' : '#7c3aed'
+                      }}>
+                        {note.note_type_label}
+                      </span>
+                      {note.is_important && (
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                          background: '#fecaca',
+                          color: '#dc2626'
+                        }}>
+                          IMPORTANT
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                      📅 {note.note_date || 'No date'}
+                    </div>
+                  </div>
+                  
+                  {/* Note content */}
+                  <p style={{
+                    margin: '0 0 12px 0',
+                    fontSize: '14px',
+                    color: 'var(--text-primary)',
+                    lineHeight: '1.5',
+                    whiteSpace: 'pre-wrap'
+                  }}>
+                    {note.text}
+                  </p>
+                  
+                  {/* Timestamps */}
+                  <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                    {note.archived_at ? (
+                      <span>Archived on: {formatDate(note.archived_at)}</span>
+                    ) : note.updated_at ? (
+                      <span>Last updated: {formatDate(note.updated_at)}</span>
+                    ) : (
+                      <span>Created: {formatDate(note.created_at)}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        
+        {/* Footer */}
+        <div style={{
+          padding: '16px 24px',
+          borderTop: '1px solid #e5e7eb',
+          textAlign: 'right'
+        }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: '10px 20px',
+              background: '#f3f4f6',
+              border: 'none',
+              borderRadius: '8px',
+              fontSize: '14px',
+              cursor: 'pointer'
+            }}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Export Tab - Uses EXPORT_COOLDOWN_SECONDS from top of file
 // REGRESSION CHECKLIST:
 // - Professional: PDF daily opens for selected date; weekly/monthly/yearly opens for selected range
