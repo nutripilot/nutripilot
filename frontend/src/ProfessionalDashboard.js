@@ -630,7 +630,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         </p>
       </div>
 
-      {/* Cooldown indicator */}
+      {/* Cooldown indicator - only for PDF exports */}
       {cooldownSeconds > 0 && (
         <div style={{ 
           background: '#fef3c7', 
@@ -644,7 +644,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         }}>
           <span style={{ fontSize: '14px' }}>⏳</span>
           <span style={{ fontSize: '13px', color: '#92400e' }}>
-            Export available in {cooldownSeconds}s
+            PDF export available in {cooldownSeconds}s {cooldownType ? `(${cooldownType})` : ''}
           </span>
         </div>
       )}
@@ -652,16 +652,16 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       <Card title="📄 Export PDF Reports">
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client reports as PDF files.</p>
         <div>
-          <button onClick={() => exportPDF('daily', { date: today })} disabled={isDisabled} style={btnStyle}>
+          <button onClick={() => exportPDF('daily', { date: today })} disabled={isPdfDisabled} style={pdfBtnStyle}>
             {exporting ? 'Exporting...' : 'Daily (Today)'}
           </button>
-          <button onClick={() => exportPDF('weekly', { weekStart: weekStart })} disabled={isDisabled} style={btnStyle}>
+          <button onClick={() => exportPDF('weekly', { weekStart: weekStart })} disabled={isPdfDisabled} style={pdfBtnStyle}>
             {exporting ? 'Exporting...' : 'Weekly'}
           </button>
-          <button onClick={() => exportPDF('monthly', { month: today.slice(0, 7) })} disabled={isDisabled} style={btnStyle}>
+          <button onClick={() => exportPDF('monthly', { month: today.slice(0, 7) })} disabled={isPdfDisabled} style={pdfBtnStyle}>
             {exporting ? 'Exporting...' : 'Monthly'}
           </button>
-          <button onClick={() => exportPDF('yearly', { year: new Date().getFullYear() })} disabled={isDisabled} style={btnStyle}>
+          <button onClick={() => exportPDF('yearly', { year: new Date().getFullYear() })} disabled={isPdfDisabled} style={pdfBtnStyle}>
             {exporting ? 'Exporting...' : 'Yearly'}
           </button>
         </div>
@@ -670,9 +670,9 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       <Card title="📊 Export CSV Data">
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client data as CSV (last 30 days).</p>
         <div>
-          <button onClick={() => exportCSV('dailyTotals')} disabled={isDisabled} style={btnStyle}>Daily Totals</button>
-          <button onClick={() => exportCSV('foodLogs')} disabled={isDisabled} style={btnStyle}>Food Logs</button>
-          <button onClick={() => exportCSV('weight')} disabled={isDisabled} style={btnStyle}>Weight History</button>
+          <button onClick={() => exportCSV('dailyTotals')} disabled={isCsvDisabled} style={csvBtnStyle}>Daily Totals</button>
+          <button onClick={() => exportCSV('foodLogs')} disabled={isCsvDisabled} style={csvBtnStyle}>Food Logs</button>
+          <button onClick={() => exportCSV('weight')} disabled={isCsvDisabled} style={csvBtnStyle}>Weight History</button>
         </div>
       </Card>
     </div>
