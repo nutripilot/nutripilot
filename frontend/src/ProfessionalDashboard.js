@@ -314,10 +314,7 @@ const ClientsSection = ({ token, onViewClient }) => {
   );
 };
 
-// Export Tab
-// EXPORT_COOLDOWN_SECONDS: Unified cooldown for both PDF and CSV exports
-const EXPORT_COOLDOWN_SECONDS = 30;
-
+// Export Tab - Uses EXPORT_COOLDOWN_SECONDS from top of file
 const ExportTab = ({ token, clientId, clientName, userId }) => {
   const [exporting, setExporting] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
@@ -331,41 +328,40 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   const ALL_EXPORT_TYPES = ['daily', 'weekly', 'monthly', 'yearly', 'csv_dailyTotals', 'csv_foodLogs', 'csv_weight'];
   
   // LocalStorage key helper
-  const getCooldownKey = (exportType) => `exportCooldown:${userId}:${clientId}:${exportType}`;
+  const getCooldownKey = useCallback((exportType) => {
+    return `exportCooldown:${userId}:${clientId}:${exportType}`;
+  }, [userId, clientId]);
   
-  // Calculate remaining seconds from stored timestamp
-  const getRemainingSeconds = (nextAllowedAt) => {
-    const now = Date.now();
-    if (now >= nextAllowedAt) return 0;
-    return Math.ceil((nextAllowedAt - now) / 1000);
-  };
-  
-  // Tick function - uses timestamps to avoid stale closure issues
+  // Tick function - recalculates from timestamp each tick (single source of truth)
   const tick = useCallback(() => {
     const now = Date.now();
-    let foundActive = false;
+    let maxRemaining = 0;
+    let activeType = null;
     
+    // Check all export types for any active cooldown
     for (const type of ALL_EXPORT_TYPES) {
-      const key = getCooldownKey(type);
+      const key = `exportCooldown:${userId}:${clientId}:${type}`;
       const stored = localStorage.getItem(key);
       if (stored) {
         const nextAllowedAt = parseInt(stored, 10);
-        const remaining = getRemainingSeconds(nextAllowedAt);
+        const remaining = Math.max(0, Math.ceil((nextAllowedAt - now) / 1000));
         
-        if (remaining > 0) {
-          setCooldownSeconds(remaining);
-          setCooldownType(type);
-          foundActive = true;
-          break; // Found active cooldown
-        } else {
+        if (remaining > 0 && remaining > maxRemaining) {
+          maxRemaining = remaining;
+          activeType = type;
+        } else if (remaining <= 0) {
           // Expired - remove from localStorage
           localStorage.removeItem(key);
         }
       }
     }
     
-    // No active cooldown found - clear state and stop interval
-    if (!foundActive) {
+    // Update state based on what we found
+    if (maxRemaining > 0) {
+      setCooldownSeconds(maxRemaining);
+      setCooldownType(activeType);
+    } else {
+      // No active cooldown - clear state and stop interval
       setCooldownSeconds(0);
       setCooldownType(null);
       if (intervalRef.current) {
@@ -377,32 +373,42 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   
   // Start countdown timer
   const startCountdownTimer = useCallback(() => {
-    // Clear any existing interval
+    // Clear any existing interval first
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
-    // Start new interval
-    intervalRef.current = setInterval(tick, 1000);
-    // Also tick immediately
+    // Tick immediately, then start interval
     tick();
+    intervalRef.current = setInterval(tick, 1000);
   }, [tick]);
   
   // Check for existing cooldowns on mount and when dependencies change
   useEffect(() => {
-    tick(); // Initial check
-    
-    // If there's an active cooldown, start the timer
+    // Initial check
     const now = Date.now();
+    let hasActiveCooldown = false;
+    
     for (const type of ALL_EXPORT_TYPES) {
-      const key = getCooldownKey(type);
+      const key = `exportCooldown:${userId}:${clientId}:${type}`;
       const stored = localStorage.getItem(key);
       if (stored) {
         const nextAllowedAt = parseInt(stored, 10);
         if (now < nextAllowedAt) {
-          startCountdownTimer();
+          hasActiveCooldown = true;
           break;
+        } else {
+          localStorage.removeItem(key);
         }
       }
+    }
+    
+    if (hasActiveCooldown) {
+      startCountdownTimer();
+    } else {
+      // Ensure clean state
+      setCooldownSeconds(0);
+      setCooldownType(null);
     }
     
     // Cleanup on unmount
@@ -412,7 +418,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         intervalRef.current = null;
       }
     };
-  }, [clientId, userId, tick, startCountdownTimer]);
+  }, [clientId, userId, startCountdownTimer]);
   
   // Helper: safely parse API response
   const parseApiResponse = async (response) => {
