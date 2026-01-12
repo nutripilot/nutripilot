@@ -9451,8 +9451,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   };
   
   const handlePdfDownload = async (retryCount = 0) => {
-    const MAX_RETRIES = 3;
-    const RETRY_DELAY_MS = 2000;
+    const MAX_RETRIES = 2;
+    // Exponential backoff: 2s, 4s
+    const getRetryDelay = (attempt) => Math.pow(2, attempt + 1) * 1000;
     
     setPdfLoading(true);
     try {
