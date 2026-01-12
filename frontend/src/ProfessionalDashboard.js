@@ -707,9 +707,9 @@ const ProfessionalNotesSection = ({ token, clientId }) => {
   };
 
   return (
-    <Card title="📋 Professional Notes">
+    <Card title="📋 Internal Professional Notes (private)">
       <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-        Add notes for this client. Notes are saved permanently and cannot be edited or deleted.
+        Private notes for professionals only. Clients cannot see these.
       </p>
       
       {/* Add note form */}
