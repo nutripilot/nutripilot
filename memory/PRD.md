@@ -486,6 +486,23 @@ Tracked micronutrients:
   - Frontend: Date selector added to Internal Professional Notes section
   - No duplicates: Creating multiple notes on same day updates the same note
   - Returns `updated: true` flag when updating existing note
+- ✅ **View Archived Notes Feature** (completed Jan 12, 2026)
+  - New endpoint: GET `/api/professional/clients/{clientId}/notes/archived`
+  - Returns both Daily (client-visible) and Internal (private) archived notes
+  - Note fields: note_id, note_type, note_type_label, note_date, text, is_important, created_at, updated_at, archived_at
+  - ArchivedNotesModal component in ProfessionalDashboard.js displays notes with:
+    - Color-coded badges (blue for Daily, purple for Internal)
+    - "IMPORTANT" badge for important internal notes
+    - Date, content, and "Archived on" timestamp
+  - Access control: Only professionals with linked clients can view (403 for others)
+  - Frontend: "📦 View Archived Notes" button in client detail view
+  - data-testid attributes added for testing
+- ✅ **Daily PDF Header Date Format Fix** (completed Jan 12, 2026)
+  - Fixed date format inconsistency in Daily PDF exports
+  - Changed from "January 08, 2026" to "2026-01-08" for consistency with CSV exports
+  - Affects both: Header line ("Period: Daily · 2026-01-08") and body ("Date: 2026-01-08")
+  - Backend fix at line 10925 of server.py: `strftime("%Y-%m-%d")` instead of `strftime("%B %d, %Y")`
+  - Matches Weekly/Monthly/Yearly PDF format which already used YYYY-MM-DD
 
 ## How to Use Invite Codes
 
