@@ -166,6 +166,15 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
     searchFoods(query);
   };
 
+  // Memoized callback for selecting food - prevents re-creation on each render
+  const handleSelectFood = useCallback((food) => {
+    setSelectedFood(food);
+    // Reset amount input to default when selecting new food
+    const defaultVal = unitsSystem === 'imperial' ? '3.5' : '100';
+    setAmountInput(defaultVal);
+    setAmount(parseFloat(defaultVal));
+  }, [unitsSystem]);
+
   const handleAddFood = () => {
     if (!selectedFood) return;
 
