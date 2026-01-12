@@ -11328,23 +11328,23 @@ async def export_pdf(
             user_id=user_id,
             role=current_user.get("role"),
             report_type=type,
-                status_code=200,
-                cache_hit=False,
-                client_id=clientId
-            )
+            status_code=200,
+            cache_hit=False,
+            client_id=clientId
+        )
         
-            # Reset buffer position for streaming
-            buffer.seek(0)
+        # Reset buffer position for streaming
+        buffer.seek(0)
         
-            return StreamingResponse(
-                buffer,
-                media_type="application/pdf",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{filename}"',
-                    "Access-Control-Expose-Headers": "Content-Disposition",
-                    "X-Cache": "MISS"
-                }
-            )
+        return StreamingResponse(
+            buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition",
+                "X-Cache": "MISS"
+            }
+        )
     
     except HTTPException:
         # Re-raise HTTP exceptions as-is (they have proper status codes)
