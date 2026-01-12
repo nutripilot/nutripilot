@@ -1571,10 +1571,10 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
         </div>
       </Card>
 
-      {/* Professional Note - Professional writes notes for this client */}
+      {/* Daily Professional Note - Visible to client in their Today view */}
       <CoachNoteTab token={token} clientId={client.client_user_id} />
 
-      {/* Professional Notes History - Append-only notes with important flag */}
+      {/* Internal Professional Notes - Private notes only professional can see */}
       <ProfessionalNotesSection token={token} clientId={client.client_user_id} />
 
       {/* Export Section - Primary action for professionals */}
