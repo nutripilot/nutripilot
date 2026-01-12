@@ -10041,17 +10041,41 @@ function ExportView({ token, user, subscription, setCurrentView }) {
           )}
         </div>
         
+        {/* PDF Cooldown indicator - same style as CSV */}
+        {pdfCooldownSeconds > 0 && (
+          <div style={{ 
+            background: '#fef3c7', 
+            border: '1px solid #f59e0b', 
+            borderRadius: '8px', 
+            padding: '10px 16px', 
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span style={{ fontSize: '14px' }}>⏳</span>
+            <span style={{ fontSize: '13px', color: '#92400e' }}>
+              Export available in {pdfCooldownSeconds}s (PDF {pdfType})
+            </span>
+          </div>
+        )}
+        
         <button
           className="btn-primary"
           onClick={handlePdfDownload}
-          disabled={pdfLoading || 
+          disabled={pdfLoading || pdfCooldownSeconds > 0 ||
             (pdfType === 'weekly' && weeklySnapshots.length === 0) ||
             (pdfType === 'monthly' && monthlySnapshots.length === 0) ||
             (pdfType === 'yearly' && yearlySnapshots.length === 0)
           }
-          style={{ width: '100%', padding: '12px' }}
+          style={{ 
+            width: '100%', 
+            padding: '12px',
+            opacity: pdfLoading || pdfCooldownSeconds > 0 ? 0.6 : 1,
+            cursor: pdfLoading || pdfCooldownSeconds > 0 ? 'not-allowed' : 'pointer'
+          }}
         >
-          {pdfLoading ? 'Downloading...' : 'Download PDF'}
+          {pdfLoading ? 'Downloading...' : pdfCooldownSeconds > 0 ? `Wait ${pdfCooldownSeconds}s` : 'Download PDF'}
         </button>
       </div>
     </div>
