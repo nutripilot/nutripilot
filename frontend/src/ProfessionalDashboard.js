@@ -603,13 +603,18 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         
         // Forced download (iOS Safari compatible)
         const blobUrl = URL.createObjectURL(blob);
+        console.log('[Prof PDF Export] Blob created:', { size: blob.size, type: blob.type, blobUrl: blobUrl.substring(0, 50) });
         const a = document.createElement('a');
         a.href = blobUrl;
         a.download = filename;
         document.body.appendChild(a);
+        console.log('[Prof PDF Export] Triggering download:', filename);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        setTimeout(() => {
+          URL.revokeObjectURL(blobUrl);
+          console.log('[Prof PDF Export] ObjectURL revoked');
+        }, 1000);
         
         toast.success('PDF downloaded successfully');
         clearCooldown(pdfType); // Clear cooldown on success
