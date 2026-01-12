@@ -185,7 +185,7 @@ def reset_pdf_rate_limit(user_id: str):
 
 # CSV Export Rate Limiting (matching PDF protection)
 CSV_RATE_LIMIT_MAX = 1  # 1 request per window
-CSV_RATE_LIMIT_WINDOW = 10  # 10 second window
+CSV_RATE_LIMIT_WINDOW = 30  # 30 second window (unified with frontend EXPORT_COOLDOWN_SECONDS)
 
 
 def check_csv_rate_limit(user_id: str) -> Tuple[bool, int]:
