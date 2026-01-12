@@ -930,8 +930,26 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
           <label style={labelStyle}>Report Type</label>
           <select
             value={pdfType}
-            onChange={(e) => setPdfType(e.target.value)}
+            onChange={(e) => {
+              const newType = e.target.value;
+              setPdfType(newType);
+              // Set smart defaults for From/To based on type
+              if (newType === 'weekly') {
+                // Last 7 days
+                setPdfFromDate(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+                setPdfToDate(today);
+              } else if (newType === 'monthly') {
+                // Last 30 days
+                setPdfFromDate(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+                setPdfToDate(today);
+              } else if (newType === 'yearly') {
+                // Last 365 days
+                setPdfFromDate(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+                setPdfToDate(today);
+              }
+            }}
             style={inputStyle}
+            data-testid="pdf-type-selector"
           >
             <option value="daily">Daily Report</option>
             <option value="weekly">Weekly Report</option>
