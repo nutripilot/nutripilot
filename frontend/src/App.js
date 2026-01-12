@@ -9570,8 +9570,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       });
       
       // DEBUG: Log response details
+      const contentType = response.headers.get('content-type') || '';
       console.log('[Personal PDF Export] Response status:', response.status);
-      console.log('[Personal PDF Export] Content-Type:', response.headers.get('content-type'));
+      console.log('[Personal PDF Export] Content-Type:', contentType);
       
       // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
       if (response.status === 202 || response.status === 409) {
@@ -9593,17 +9594,33 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         return;
       }
       
-      // Handle non-2xx responses
+      // Handle non-2xx responses (errors)
       if (!response.ok) {
-        const responseText = await response.text();
-        console.log('[Personal PDF Export] Error response text:', responseText);
-        
         let errorData = {};
-        try {
-          errorData = JSON.parse(responseText);
-        } catch (e) {
-          // Not JSON
+        
+        // For JSON responses, parse as JSON
+        if (contentType.includes('application/json')) {
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            console.log('[Personal PDF Export] Failed to parse JSON error:', e);
+          }
+        } else {
+          // For non-JSON, try to read as text
+          try {
+            const text = await response.text();
+            console.log('[Personal PDF Export] Error response text:', text);
+            try {
+              errorData = JSON.parse(text);
+            } catch (e) {
+              // Not JSON
+            }
+          } catch (e) {
+            console.log('[Personal PDF Export] Failed to read error text:', e);
+          }
         }
+        
+        console.log('[Personal PDF Export] Error data:', errorData);
         
         if (response.status === 404) {
           // Check if there's a helpful message about date range
