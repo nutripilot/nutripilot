@@ -318,16 +318,18 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   const [cooldownType, setCooldownType] = useState(null); // Track which export type is on cooldown
   const today = new Date().toISOString().split('T')[0];
   
+  // All export types (PDF + CSV)
+  const ALL_EXPORT_TYPES = ['daily', 'weekly', 'monthly', 'yearly', 'csv_dailyTotals', 'csv_foodLogs', 'csv_weight'];
+  
   // LocalStorage key helper
   const getCooldownKey = (exportType) => `exportCooldown:${userId}:${clientId}:${exportType}`;
   
   // Check localStorage for existing cooldown on mount and periodically
   useEffect(() => {
     const checkAllCooldowns = () => {
-      const types = ['daily', 'weekly', 'monthly', 'yearly'];
       const now = Date.now();
       
-      for (const type of types) {
+      for (const type of ALL_EXPORT_TYPES) {
         const key = getCooldownKey(type);
         const stored = localStorage.getItem(key);
         if (stored) {
