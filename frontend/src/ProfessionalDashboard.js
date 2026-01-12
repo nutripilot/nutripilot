@@ -525,9 +525,9 @@ const CoachNoteTab = ({ token, clientId }) => {
   };
 
   return (
-    <Card title="📝 Professional Note">
+    <Card title="📝 Daily Professional Note (visible to client)">
       <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-        Write a note for this client. They will see it read-only on their Today view.
+        The client can see this note in their Today view.
       </p>
       
       {/* Date selector */}
