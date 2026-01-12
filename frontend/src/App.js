@@ -9628,30 +9628,46 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       
       console.log('[Personal PDF Export] Blob size:', blob.size, 'type:', blob.type);
       
-      if (blob.size === 0) {
-        toast.error('PDF generation failed. Please try again.');
+      // Validate blob - check size and content type
+      if (blob.size < 1000 || !blob.type.includes('pdf')) {
+        console.error('[Personal PDF Export] Invalid blob:', { size: blob.size, type: blob.type });
+        // Try to read as text to get error message
+        try {
+          const text = await blob.text();
+          console.error('[Personal PDF Export] Blob text:', text);
+          let errorMsg = 'PDF generation failed';
+          try {
+            const errorData = JSON.parse(text);
+            errorMsg = errorData.detail || errorData.message || errorMsg;
+          } catch (e) {
+            // Not JSON
+          }
+          toast.error(typeof errorMsg === 'string' ? errorMsg : 'PDF generation failed. Please try again.');
+        } catch (e) {
+          toast.error('PDF generation failed. Please try again.');
+        }
         return;
       }
       
-      // Build filename
-      let filename = 'metrya_report.pdf';
-      if (pdfType === 'daily') filename = `metrya_daily_${pdfDate}.pdf`;
-      else if (pdfType === 'weekly') filename = `metrya_weekly_${pdfWeekStart}.pdf`;
-      else if (pdfType === 'monthly') filename = `metrya_monthly_${pdfMonth}.pdf`;
-      else if (pdfType === 'yearly') filename = `metrya_yearly_${pdfYear}.pdf`;
+      // Build filename with date range
+      let filename = 'metrya-report.pdf';
+      if (pdfType === 'daily') filename = `metrya-daily-${pdfDate}.pdf`;
+      else if (pdfType === 'weekly') filename = `metrya-weekly-${pdfWeekStart}.pdf`;
+      else if (pdfType === 'monthly') filename = `metrya-monthly-${pdfMonth}.pdf`;
+      else if (pdfType === 'yearly') filename = `metrya-yearly-${pdfYear}.pdf`;
       
-      // Always use download link approach (more reliable than window.open)
-      const blobUrl = window.URL.createObjectURL(blob);
+      // Forced download flow (iOS Safari compatible - no window.open)
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = blobUrl;
+      a.href = url;
       a.download = filename;
-      a.style.display = 'none';
+      // iOS Safari needs the element in DOM
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
+      a.remove();
       
       // Cleanup after delay
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success('PDF downloaded successfully!');
       
     } catch (err) {
