@@ -2420,28 +2420,12 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
       {/* Internal Professional Notes - Private notes only professional can see */}
       <ProfessionalNotesSection token={token} clientId={client.client_user_id} />
 
-      {/* View Archived Notes Button */}
-      <div style={{ marginBottom: '24px' }}>
-        <button
-          onClick={() => setShowArchivedModal(true)}
-          data-testid="view-archived-notes-btn"
-          style={{
-            padding: '10px 16px',
-            background: '#f3f4f6',
-            color: '#374151',
-            border: '1px solid #d1d5db',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: '500',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          📦 View Archived Notes
-        </button>
-      </div>
+      {/* Notes History Preview - Shows last 3 notes for quick context */}
+      <NotesHistoryPreview 
+        token={token} 
+        clientId={client.client_user_id} 
+        onViewAll={() => setShowArchivedModal(true)}
+      />
 
       {/* Archived Notes Modal */}
       <ArchivedNotesModal
