@@ -484,17 +484,42 @@ const ClientsSection = ({ token, onViewClient }) => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Filter clients based on debounced search query (memoized, preserves original order)
-  const filteredClients = useMemo(() => {
-    if (!debouncedSearch.trim()) return clients;
-    const query = debouncedSearch.toLowerCase();
-    // Filter without sorting to preserve original order and prevent reorder jumps
-    return clients.filter(client => {
-      const name = (client.name || '').toLowerCase();
-      const email = (client.email || '').toLowerCase();
-      return name.includes(query) || email.includes(query);
+  // Calculate status counts for filter chips (memoized)
+  const statusCounts = useMemo(() => {
+    const counts = { all: clients.length, active: 0, at_risk: 0, inactive: 0 };
+    clients.forEach(client => {
+      const status = getClientStatus(client.last_log_date).status.toLowerCase().replace(' ', '_');
+      if (status === 'active') counts.active++;
+      else if (status === 'at_risk') counts.at_risk++;
+      else counts.inactive++;
     });
-  }, [clients, debouncedSearch]);
+    return counts;
+  }, [clients]);
+
+  // Filter clients based on debounced search query AND status filter (memoized)
+  const filteredClients = useMemo(() => {
+    let result = clients;
+    
+    // Apply status filter first
+    if (statusFilter !== 'all') {
+      result = result.filter(client => {
+        const status = getClientStatus(client.last_log_date).status.toLowerCase().replace(' ', '_');
+        return status === statusFilter;
+      });
+    }
+    
+    // Then apply search filter
+    if (debouncedSearch.trim()) {
+      const query = debouncedSearch.toLowerCase();
+      result = result.filter(client => {
+        const name = (client.name || '').toLowerCase();
+        const email = (client.email || '').toLowerCase();
+        return name.includes(query) || email.includes(query);
+      });
+    }
+    
+    return result;
+  }, [clients, debouncedSearch, statusFilter]);
 
   // Stable callback ref - never changes
   const handleSearchChange = useCallback((e) => {
@@ -505,6 +530,107 @@ const ClientsSection = ({ token, onViewClient }) => {
   const handleViewClient = useCallback((client) => {
     onViewClient(client);
   }, [onViewClient]);
+
+  // Toggle client selection for bulk actions
+  const handleToggleSelect = useCallback((clientId) => {
+    setSelectedClients(prev => {
+      const next = new Set(prev);
+      if (next.has(clientId)) {
+        next.delete(clientId);
+      } else {
+        next.add(clientId);
+      }
+      return next;
+    });
+  }, []);
+
+  // Select/deselect all filtered clients
+  const handleSelectAll = useCallback(() => {
+    const filteredIds = filteredClients.map(c => c.client_user_id).filter(Boolean);
+    const allSelected = filteredIds.every(id => selectedClients.has(id));
+    
+    if (allSelected) {
+      // Deselect all
+      setSelectedClients(new Set());
+    } else {
+      // Select all filtered
+      setSelectedClients(new Set(filteredIds));
+    }
+  }, [filteredClients, selectedClients]);
+
+  // Bulk export handler
+  const handleBulkExport = useCallback(async (format) => {
+    if (selectedClients.size === 0) {
+      toast.error('No clients selected');
+      return;
+    }
+    
+    setBulkExporting(true);
+    setShowBulkActions(false);
+    
+    const clientIds = Array.from(selectedClients);
+    let successCount = 0;
+    let failCount = 0;
+    
+    toast.info(`Exporting ${format.toUpperCase()} for ${clientIds.length} client(s)...`);
+    
+    for (const clientId of clientIds) {
+      try {
+        const endpoint = format === 'pdf' 
+          ? `${API_URL}/api/export/pdf?type=weekly&clientId=${clientId}`
+          : `${API_URL}/api/export/csv?range=week&clientId=${clientId}`;
+        
+        const response = await fetch(endpoint, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          const blob = await response.blob();
+          const client = clients.find(c => c.client_user_id === clientId);
+          const clientName = (client?.name || 'client').replace(/\s+/g, '_');
+          const filename = `${clientName}_weekly.${format}`;
+          
+          // Trigger download
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          
+          successCount++;
+        } else {
+          failCount++;
+        }
+      } catch (err) {
+        console.error(`Export failed for client ${clientId}:`, err);
+        failCount++;
+      }
+      
+      // Small delay between exports to respect rate limits
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    setBulkExporting(false);
+    
+    if (successCount > 0 && failCount === 0) {
+      toast.success(`Exported ${successCount} ${format.toUpperCase()} file(s)`);
+    } else if (successCount > 0 && failCount > 0) {
+      toast.warning(`Exported ${successCount}, failed ${failCount}`);
+    } else {
+      toast.error('Export failed for all clients');
+    }
+    
+    setSelectedClients(new Set());
+  }, [selectedClients, token, clients]);
+
+  // Check if all filtered clients are selected
+  const allFilteredSelected = useMemo(() => {
+    const filteredIds = filteredClients.map(c => c.client_user_id).filter(Boolean);
+    return filteredIds.length > 0 && filteredIds.every(id => selectedClients.has(id));
+  }, [filteredClients, selectedClients]);
 
   if (loading) {
     return (
