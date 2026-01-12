@@ -9563,6 +9563,22 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     // Exponential backoff: 2s, 4s
     const getRetryDelay = (attempt) => Math.pow(2, attempt + 1) * 1000;
     
+    // Check localStorage cooldown BEFORE making any request
+    const cooldownKey = `exportCooldown:personal:${user?.user_id}:pdf_${pdfType}`;
+    const stored = localStorage.getItem(cooldownKey);
+    if (stored) {
+      const nextAllowedAt = parseInt(stored, 10);
+      const now = Date.now();
+      if (now < nextAllowedAt) {
+        const remaining = Math.ceil((nextAllowedAt - now) / 1000);
+        toast.info(`Please wait ${remaining}s before exporting ${pdfType} PDF again.`);
+        setPdfCooldownSeconds(remaining);
+        return; // DO NOT call fetch
+      } else {
+        localStorage.removeItem(cooldownKey);
+      }
+    }
+    
     setPdfLoading(true);
     try {
       let url = `${API_URL}/api/export/pdf?type=${pdfType}`;
