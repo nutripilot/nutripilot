@@ -2534,6 +2534,20 @@ async def startup_event():
         logger.info("[STARTUP] Created legacy idempotency_key index for diary_entries")
     except Exception as e:
         logger.warning(f"[STARTUP] Could not create idempotency_key index: {e}")
+    
+    # Create indexes for professional_notes collection
+    try:
+        await db.professional_notes.create_index(
+            [("professional_user_id", 1), ("client_user_id", 1), ("created_at", -1)],
+            name="prof_notes_client_created_idx"
+        )
+        await db.professional_notes.create_index(
+            [("professional_user_id", 1), ("client_user_id", 1), ("is_important", -1), ("created_at", -1)],
+            name="prof_notes_important_created_idx"
+        )
+        logger.info("[STARTUP] Created indexes for professional_notes")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create professional_notes indexes: {e}")
 
 # Food Search API
 # English synonym mappings (bidirectional)
