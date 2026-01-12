@@ -9420,6 +9420,24 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       return;
     }
     
+    // Cooldown key for personal CSV exports
+    const cooldownKey = `exportCooldown:personal:${user?.user_id}:csv_${csvType}`;
+    
+    // Check localStorage cooldown BEFORE making any request
+    const stored = localStorage.getItem(cooldownKey);
+    if (stored) {
+      const nextAllowedAt = parseInt(stored, 10);
+      const now = Date.now();
+      if (now < nextAllowedAt) {
+        const remaining = Math.ceil((nextAllowedAt - now) / 1000);
+        toast.info(`Please wait ${remaining}s before exporting ${csvType} CSV again.`);
+        setCsvCooldownSeconds(remaining);
+        return; // DO NOT call fetch
+      } else {
+        localStorage.removeItem(cooldownKey);
+      }
+    }
+    
     setCsvLoading(true);
     try {
       const response = await fetch(
@@ -9434,15 +9452,34 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `nutripilot_${csvType}_${csvFromDate}_${csvToDate}.csv`;
+        a.download = `metrya_${csvType}_${csvFromDate}_${csvToDate}.csv`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
         toast.success('CSV downloaded successfully!');
+        // Clear cooldown on success
+        localStorage.removeItem(cooldownKey);
+        setCsvCooldownSeconds(0);
+      } else if (response.status === 429) {
+        // Rate limited - set cooldown
+        const cooldownDuration = 30;
+        const nextAllowedAt = Date.now() + (cooldownDuration * 1000);
+        localStorage.setItem(cooldownKey, nextAllowedAt.toString());
+        setCsvCooldownSeconds(cooldownDuration);
+        toast.info('Too many export requests. Please wait a moment and try again.');
       } else {
-        const data = await response.json();
-        toast.error(data.detail || 'Failed to download CSV');
+        const data = await response.json().catch(() => ({}));
+        // Check for rate limit in response body
+        if (data.detail?.code === 'RATE_LIMIT' || data.detail?.code === 'RATE_LIMIT_WRITE') {
+          const cooldownDuration = 30;
+          const nextAllowedAt = Date.now() + (cooldownDuration * 1000);
+          localStorage.setItem(cooldownKey, nextAllowedAt.toString());
+          setCsvCooldownSeconds(cooldownDuration);
+          toast.info('Too many export requests. Please wait a moment and try again.');
+        } else {
+          toast.error(data.detail || 'Failed to download CSV');
+        }
       }
     } catch (err) {
       toast.error('Network error. Please try again.');
