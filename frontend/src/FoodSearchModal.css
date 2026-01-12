@@ -88,19 +88,49 @@
   box-shadow: 0 0 0 3px rgba(0, 128, 255, 0.1);
 }
 
+/* Loading overlay - absolute positioned inside results container */
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+  z-index: 5;
+  border-radius: 8px;
+}
+
 .loading-spinner {
   text-align: center;
   padding: 20px;
   color: var(--text-secondary);
 }
 
+/* Results container - fixed height scroll region */
+.food-results-container {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  max-height: 40vh;
+  overflow: hidden;
+  contain: layout style;
+}
+
 .food-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 300px;
+  height: 100%;
+  max-height: 40vh;
   overflow-y: auto;
-  margin-bottom: 16px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .food-item {
