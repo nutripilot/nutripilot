@@ -1005,15 +1005,20 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   if (!detail) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Client not found</p></div>;
 
   // Use client's unit system preference (not professional's)
+  // Backend sends: units_system = 'metric' | 'us'
   const unitsSystem = detail.profile?.units_system || 'metric';
+  const isImperial = unitsSystem === 'us';
+  
+  // Debug log (temporary)
+  console.log('[Prof Client Profile] height_cm:', detail.profile?.height, 'units_system:', unitsSystem, 'isImperial:', isImperial);
   
   // Format weight based on client's unit preference
-  const formatWeight = (kg) => kg ? (unitsSystem === 'imperial' ? `${(kg * 2.20462).toFixed(1)} lbs` : `${kg} kg`) : 'N/A';
+  const formatWeight = (kg) => kg ? (isImperial ? `${(kg * 2.20462).toFixed(1)} lbs` : `${kg} kg`) : 'N/A';
   
-  // Format height based on client's unit preference (cm to ft'in" for imperial)
+  // Format height based on client's unit preference (cm to ft'in" for imperial/us)
   const formatHeight = (cm) => {
-    if (!cm) return 'N/A';
-    if (unitsSystem === 'imperial') {
+    if (!cm && cm !== 0) return 'N/A';
+    if (isImperial) {
       const totalInches = cm / 2.54;
       const ft = Math.floor(totalInches / 12);
       const inches = Math.round(totalInches % 12);
