@@ -744,43 +744,52 @@ const CoachNoteTab = ({ token, clientId }) => {
   );
 };
 
-// Internal Professional Notes Section - Private, with edit window and archive
+// Internal Professional Notes Section - Single note per date, with edit window and archive
 const ProfessionalNotesSection = ({ token, clientId }) => {
-  const [notes, setNotes] = useState([]);
+  const today = new Date().toISOString().split('T')[0];
+  const [noteDate, setNoteDate] = useState(today);
+  const [currentNote, setCurrentNote] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [isImportant, setIsImportant] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [editingNoteId, setEditingNoteId] = useState(null);
-  const [editText, setEditText] = useState('');
-  const [editImportant, setEditImportant] = useState(false);
-  const [archivingNoteId, setArchivingNoteId] = useState(null);
-  const [showArchiveModal, setShowArchiveModal] = useState(null);
+  const [archiving, setArchiving] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
   
-  // Load notes on mount
+  // Load note for selected date
   useEffect(() => {
-    const loadNotes = async () => {
+    const loadNote = async () => {
       setLoading(true);
       try {
         const response = await fetch(
-          `${API_URL}/api/professional/clients/${clientId}/notes`,
+          `${API_URL}/api/professional/clients/${clientId}/notes?date=${noteDate}`,
           { headers: { 'Authorization': `Bearer ${token}` } }
         );
         if (response.ok) {
           const data = await response.json();
-          setNotes(data.notes || []);
+          const notes = data.notes || [];
+          if (notes.length > 0) {
+            const note = notes[0]; // Single note per date
+            setCurrentNote(note);
+            setNoteText(note.note_text || '');
+            setIsImportant(note.is_important || false);
+          } else {
+            setCurrentNote(null);
+            setNoteText('');
+            setIsImportant(false);
+          }
         }
       } catch (err) {
-        console.error('Error loading notes:', err);
-        toast.error('Failed to load notes');
+        console.error('Error loading note:', err);
+        toast.error('Failed to load note');
       } finally {
         setLoading(false);
       }
     };
-    loadNotes();
-  }, [token, clientId]);
+    loadNote();
+  }, [token, clientId, noteDate]);
   
-  const handleAddNote = async () => {
+  const handleSaveNote = async () => {
     const trimmed = noteText.trim();
     if (!trimmed) {
       toast.error('Note cannot be empty');
@@ -801,49 +810,292 @@ const ProfessionalNotesSection = ({ token, clientId }) => {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ note_text: trimmed, is_important: isImportant })
+          body: JSON.stringify({ 
+            note_text: trimmed, 
+            is_important: isImportant,
+            note_date: noteDate
+          })
         }
       );
       if (response.ok) {
-        const newNote = await response.json();
-        // Optimistic add: insert at correct position (important first, then newest)
-        setNotes(prev => {
-          const updated = [newNote, ...prev];
-          // Re-sort: important first, then by created_at desc
-          return updated.sort((a, b) => {
-            if (a.is_important !== b.is_important) {
-              return b.is_important ? 1 : -1;
-            }
-            return new Date(b.created_at) - new Date(a.created_at);
-          });
-        });
-        setNoteText('');
-        setIsImportant(false);
-        toast.success('Note added');
+        const savedNote = await response.json();
+        setCurrentNote(savedNote);
+        toast.success(savedNote.updated ? 'Note updated' : 'Note saved');
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to add note');
+        toast.error(error.detail || 'Failed to save note');
       }
     } catch (err) {
-      console.error('Error adding note:', err);
-      toast.error('Failed to add note');
+      console.error('Error saving note:', err);
+      toast.error('Failed to save note');
     } finally {
       setSubmitting(false);
     }
   };
   
-  const formatDate = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+  const handleArchive = async () => {
+    if (!currentNote) return;
+    
+    setArchiving(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/professional/clients/${clientId}/notes/${currentNote.note_id}/archive`,
+        {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
+      if (response.ok) {
+        toast.success('Note archived');
+        setCurrentNote(null);
+        setNoteText('');
+        setIsImportant(false);
+        setShowArchiveModal(false);
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to archive');
+      }
+    } catch (err) {
+      toast.error('Failed to archive note');
+    } finally {
+      setArchiving(false);
+    }
   };
   
   const charCount = noteText.length;
+  const hasExistingNote = !!currentNote;
+  const canEdit = currentNote?.can_edit !== false;
+  const hasChanges = currentNote 
+    ? (noteText.trim() !== (currentNote.note_text || '') || isImportant !== currentNote.is_important)
+    : noteText.trim().length > 0;
+  const isEditDisabled = hasExistingNote && !canEdit;
+  
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--border-light, #e5e7eb)',
+    background: 'var(--bg-card, #fff)',
+    color: 'var(--text-primary)',
+    fontSize: '14px',
+    boxSizing: 'border-box'
+  };
+  
+  const labelStyle = {
+    display: 'block',
+    fontSize: '13px',
+    fontWeight: '500',
+    color: 'var(--text-secondary)',
+    marginBottom: '6px'
+  };
+
+  return (
+    <Card title="📋 Internal Professional Notes (private)">
+      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+        Private notes for professionals only. Clients cannot see these. One note per date.
+      </p>
+      
+      {/* Date selector */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={labelStyle}>Date</label>
+        <input
+          type="date"
+          value={noteDate}
+          onChange={(e) => setNoteDate(e.target.value)}
+          max={today}
+          style={inputStyle}
+          data-testid="internal-note-date"
+        />
+      </div>
+      
+      {/* Edit locked message */}
+      {isEditDisabled && (
+        <div style={{ 
+          background: '#fef3c7', 
+          border: '1px solid #f59e0b', 
+          borderRadius: '8px', 
+          padding: '10px 14px', 
+          marginBottom: '16px',
+          fontSize: '13px',
+          color: '#92400e'
+        }}>
+          ⏱️ Editing locked after 15 minutes. Submit new note to replace.
+        </div>
+      )}
+      
+      {/* Note form */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={labelStyle}>Note ({charCount}/2000)</label>
+        {loading ? (
+          <div style={{ 
+            ...inputStyle, 
+            minHeight: '120px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            color: 'var(--text-secondary)'
+          }}>
+            Loading...
+          </div>
+        ) : (
+          <textarea
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Write a private note about this client..."
+            maxLength={2000}
+            disabled={isEditDisabled}
+            style={{
+              ...inputStyle,
+              minHeight: '120px',
+              resize: 'vertical',
+              fontFamily: 'inherit',
+              background: isEditDisabled ? '#f3f4f6' : 'var(--bg-card, #fff)',
+              cursor: isEditDisabled ? 'not-allowed' : 'text'
+            }}
+            data-testid="internal-note-textarea"
+          />
+        )}
+      </div>
+      
+      {/* Important checkbox */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: isEditDisabled ? 'not-allowed' : 'pointer', fontSize: '14px' }}>
+          <input
+            type="checkbox"
+            checked={isImportant}
+            onChange={(e) => setIsImportant(e.target.checked)}
+            disabled={isEditDisabled}
+            style={{ width: '16px', height: '16px', cursor: isEditDisabled ? 'not-allowed' : 'pointer' }}
+          />
+          <span style={{ color: isImportant ? '#dc2626' : 'var(--text-secondary)' }}>
+            ⚠️ Mark as Important
+          </span>
+        </label>
+      </div>
+      
+      {/* Note metadata */}
+      {hasExistingNote && (
+        <div style={{ 
+          fontSize: '12px', 
+          color: 'var(--text-secondary)', 
+          marginBottom: '16px',
+          padding: '8px 12px',
+          background: currentNote.is_important ? '#fef2f2' : '#f9fafb',
+          borderRadius: '6px',
+          borderLeft: currentNote.is_important ? '3px solid #dc2626' : '3px solid #e5e7eb'
+        }}>
+          {currentNote.is_important && <span style={{ color: '#dc2626', fontWeight: '600' }}>IMPORTANT · </span>}
+          Created: {new Date(currentNote.created_at).toLocaleString()}
+          {currentNote.updated_at && currentNote.updated_at !== currentNote.created_at && (
+            <span> · Edited: {new Date(currentNote.updated_at).toLocaleString()}</span>
+          )}
+        </div>
+      )}
+      
+      {/* Action buttons */}
+      <div style={{ display: 'flex', gap: '12px' }}>
+        <button
+          onClick={handleSaveNote}
+          disabled={submitting || loading || !hasChanges || !noteText.trim()}
+          style={{
+            flex: 1,
+            padding: '12px',
+            background: (submitting || loading || !hasChanges || !noteText.trim()) ? '#9ca3af' : '#2563eb',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: '500',
+            cursor: (submitting || loading || !hasChanges || !noteText.trim()) ? 'not-allowed' : 'pointer',
+            opacity: (submitting || loading || !hasChanges || !noteText.trim()) ? 0.6 : 1
+          }}
+          data-testid="internal-note-save-btn"
+        >
+          {submitting ? 'Saving...' : isEditDisabled ? 'Replace Note (archives old)' : hasChanges ? 'Save Note' : 'No Changes'}
+        </button>
+        
+        {hasExistingNote && (
+          <button
+            onClick={() => setShowArchiveModal(true)}
+            disabled={archiving || loading}
+            style={{
+              padding: '12px 20px',
+              background: '#fee2e2',
+              color: '#dc2626',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+            }}
+            data-testid="internal-note-archive-btn"
+          >
+            Archive
+          </button>
+        )}
+      </div>
+      
+      {/* Archive Confirmation Modal */}
+      {showArchiveModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            maxWidth: '400px',
+            width: '90%'
+          }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px' }}>Archive Note?</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '14px' }}>
+              This note will be archived and hidden, not permanently deleted.
+            </p>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                onClick={() => setShowArchiveModal(false)}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#f3f4f6',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleArchive}
+                disabled={archiving}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: archiving ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {archiving ? 'Archiving...' : 'Archive'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+};
   
   const inputStyle = {
     width: '100%',
