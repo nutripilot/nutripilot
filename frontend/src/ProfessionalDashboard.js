@@ -1141,7 +1141,9 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
   };
   
   return (
-    <div style={{
+    <div 
+      data-testid="archived-notes-modal-overlay"
+      style={{
       position: 'fixed',
       top: 0,
       left: 0,
@@ -1154,7 +1156,9 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
       zIndex: 1000,
       padding: '20px'
     }}>
-      <div style={{
+      <div 
+        data-testid="archived-notes-modal"
+        style={{
         background: 'white',
         borderRadius: '12px',
         maxWidth: '600px',
@@ -1177,6 +1181,7 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
           </h2>
           <button
             onClick={onClose}
+            data-testid="archived-notes-close-btn"
             style={{
               background: 'none',
               border: 'none',
