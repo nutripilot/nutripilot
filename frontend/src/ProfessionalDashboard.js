@@ -297,8 +297,8 @@ const InviteCodesSection = ({ token }) => {
   );
 };
 
-// Memoized Client Row component to prevent unnecessary rerenders
-const ClientRow = React.memo(({ client, onViewClient }) => {
+// Memoized Client Row component with checkbox for bulk selection
+const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect, showCheckbox }) => {
   // Generate stable key with fallback
   const stableKey = client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`;
   
@@ -319,13 +319,31 @@ const ClientRow = React.memo(({ client, onViewClient }) => {
         justifyContent: 'space-between', 
         alignItems: 'center', 
         padding: '14px 16px', 
-        background: 'white', 
+        background: isSelected ? '#eff6ff' : 'white', 
         borderRadius: '8px', 
-        border: '1px solid #e5e7eb',
+        border: isSelected ? '1px solid #3b82f6' : '1px solid #e5e7eb',
+        transition: 'background 0.15s, border 0.15s',
         // Prevent layout shift during filter
         contain: 'layout'
       }}
     >
+      {/* Checkbox for bulk selection */}
+      {showCheckbox && (
+        <div style={{ marginRight: '12px', flexShrink: 0 }}>
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onToggleSelect(client.client_user_id)}
+            data-testid={`client-checkbox-${stableKey}`}
+            style={{
+              width: '18px',
+              height: '18px',
+              cursor: 'pointer',
+              accentColor: '#3b82f6'
+            }}
+          />
+        </div>
+      )}
       <div style={{ flex: 1, minWidth: 0 }}>
         {/* Client name + Status badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -391,12 +409,54 @@ const ClientRow = React.memo(({ client, onViewClient }) => {
 
 ClientRow.displayName = 'ClientRow';
 
-// Clients List Section - optimized to prevent iOS Safari scroll jumps
+// Filter chip component for status filtering
+const FilterChip = React.memo(({ label, value, isActive, onClick, count }) => (
+  <button
+    data-testid={`filter-chip-${value}`}
+    onClick={() => onClick(value)}
+    style={{
+      padding: '6px 12px',
+      borderRadius: '16px',
+      border: isActive ? '1px solid #3b82f6' : '1px solid #d1d5db',
+      background: isActive ? '#eff6ff' : 'white',
+      color: isActive ? '#1d4ed8' : '#6b7280',
+      fontSize: '12px',
+      fontWeight: '500',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      transition: 'all 0.15s',
+      whiteSpace: 'nowrap'
+    }}
+  >
+    {label}
+    {count !== undefined && (
+      <span style={{
+        background: isActive ? '#dbeafe' : '#f3f4f6',
+        padding: '1px 6px',
+        borderRadius: '10px',
+        fontSize: '10px',
+        fontWeight: '600'
+      }}>
+        {count}
+      </span>
+    )}
+  </button>
+));
+
+FilterChip.displayName = 'FilterChip';
+
+// Clients List Section - optimized with filters and bulk actions
 const ClientsSection = ({ token, onViewClient }) => {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'active', 'at_risk', 'inactive'
+  const [selectedClients, setSelectedClients] = useState(new Set());
+  const [bulkExporting, setBulkExporting] = useState(false);
+  const [showBulkActions, setShowBulkActions] = useState(false);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
