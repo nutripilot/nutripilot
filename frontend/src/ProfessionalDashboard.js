@@ -598,6 +598,235 @@ const CoachNoteTab = ({ token, clientId }) => {
   );
 };
 
+// Professional Notes Section - Append-only notes history for clients
+// FEATURES: Create notes, mark as important, view history (important first, then newest)
+const ProfessionalNotesSection = ({ token, clientId }) => {
+  const [notes, setNotes] = useState([]);
+  const [noteText, setNoteText] = useState('');
+  const [isImportant, setIsImportant] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  
+  // Load notes on mount
+  useEffect(() => {
+    const loadNotes = async () => {
+      setLoading(true);
+      try {
+        const response = await fetch(
+          `${API_URL}/api/professional/clients/${clientId}/notes`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setNotes(data.notes || []);
+        }
+      } catch (err) {
+        console.error('Error loading notes:', err);
+        toast.error('Failed to load notes');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadNotes();
+  }, [token, clientId]);
+  
+  const handleAddNote = async () => {
+    const trimmed = noteText.trim();
+    if (!trimmed) {
+      toast.error('Note cannot be empty');
+      return;
+    }
+    if (trimmed.length > 2000) {
+      toast.error('Note cannot exceed 2000 characters');
+      return;
+    }
+    
+    setSubmitting(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/professional/clients/${clientId}/notes`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ note_text: trimmed, is_important: isImportant })
+        }
+      );
+      if (response.ok) {
+        const newNote = await response.json();
+        // Optimistic add: insert at correct position (important first, then newest)
+        setNotes(prev => {
+          const updated = [newNote, ...prev];
+          // Re-sort: important first, then by created_at desc
+          return updated.sort((a, b) => {
+            if (a.is_important !== b.is_important) {
+              return b.is_important ? 1 : -1;
+            }
+            return new Date(b.created_at) - new Date(a.created_at);
+          });
+        });
+        setNoteText('');
+        setIsImportant(false);
+        toast.success('Note added');
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to add note');
+      }
+    } catch (err) {
+      console.error('Error adding note:', err);
+      toast.error('Failed to add note');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  
+  const formatDate = (dateStr) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+  
+  const charCount = noteText.length;
+  
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--border-light, #e5e7eb)',
+    background: 'var(--bg-card, #fff)',
+    color: 'var(--text-primary)',
+    fontSize: '14px',
+    boxSizing: 'border-box'
+  };
+
+  return (
+    <Card title="📋 Professional Notes">
+      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+        Add notes for this client. Notes are saved permanently and cannot be edited or deleted.
+      </p>
+      
+      {/* Add note form */}
+      <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
+        <div style={{ marginBottom: '12px' }}>
+          <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+            New Note ({charCount}/2000)
+          </label>
+          <textarea
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Write a note about this client..."
+            maxLength={2000}
+            rows={3}
+            style={{
+              ...inputStyle,
+              resize: 'vertical',
+              fontFamily: 'inherit',
+              minHeight: '80px'
+            }}
+            data-testid="prof-note-textarea"
+          />
+        </div>
+        
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px' }}>
+            <input
+              type="checkbox"
+              checked={isImportant}
+              onChange={(e) => setIsImportant(e.target.checked)}
+              style={{ width: '16px', height: '16px', cursor: 'pointer' }}
+              data-testid="prof-note-important-checkbox"
+            />
+            <span style={{ color: isImportant ? '#dc2626' : 'var(--text-secondary)' }}>
+              ⚠️ Mark as Important
+            </span>
+          </label>
+          
+          <button
+            onClick={handleAddNote}
+            disabled={submitting || !noteText.trim()}
+            style={{
+              padding: '10px 20px',
+              background: (submitting || !noteText.trim()) ? '#9ca3af' : '#2563eb',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: (submitting || !noteText.trim()) ? 'not-allowed' : 'pointer',
+              opacity: (submitting || !noteText.trim()) ? 0.6 : 1
+            }}
+            data-testid="prof-note-add-btn"
+          >
+            {submitting ? 'Adding...' : 'Add Note'}
+          </button>
+        </div>
+      </div>
+      
+      {/* Notes list */}
+      <div style={{ minHeight: '100px' }}>
+        {loading ? (
+          <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '20px' }}>
+            Loading notes...
+          </div>
+        ) : notes.length === 0 ? (
+          <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '20px', fontStyle: 'italic' }}>
+            No notes yet
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {notes.map((note) => (
+              <div
+                key={note.note_id}
+                style={{
+                  padding: '12px 16px',
+                  background: note.is_important ? '#fef2f2' : 'white',
+                  border: `1px solid ${note.is_important ? '#fecaca' : '#e5e7eb'}`,
+                  borderRadius: '8px',
+                  borderLeft: note.is_important ? '4px solid #dc2626' : '4px solid #e5e7eb'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  {note.is_important && (
+                    <span style={{
+                      background: '#dc2626',
+                      color: 'white',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      padding: '2px 8px',
+                      borderRadius: '4px'
+                    }}>
+                      IMPORTANT
+                    </span>
+                  )}
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {formatDate(note.created_at)}
+                  </span>
+                </div>
+                <p style={{
+                  margin: 0,
+                  fontSize: '14px',
+                  color: 'var(--text-primary)',
+                  lineHeight: '1.5',
+                  whiteSpace: 'pre-wrap'
+                }}>
+                  {note.note_text}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+};
+
 // Export Tab - Uses EXPORT_COOLDOWN_SECONDS from top of file
 // REGRESSION CHECKLIST:
 // - Professional: PDF daily opens for selected date; weekly/monthly/yearly opens for selected range
