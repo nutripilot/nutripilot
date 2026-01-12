@@ -1,69 +1,83 @@
 <analysis>**original_problem_statement:**
-The user initiated a session to fix a series of bugs and add features related to the application's PDF/CSV export functionality and the Professional dashboard UI.
-
-The initial task was to fix a UI bug where the export cooldown timer would freeze. Subsequently, the user requested debugging for a PDF export that was failing for a specific client, which led to the implementation of enhanced backend logging and a new diagnostic endpoint. Following this, the work involved unifying backend rate-limiting for all exports, fixing a broken personal PDF export, and improving the frontend download mechanism for better mobile compatibility.
-
-The scope then expanded to UI enhancements, including adding date-range selectors to the Professional dashboard's export section to match the Personal view. Finally, a series of rapid-fire UI bug fixes were addressed in the Professional dashboard: correcting the display of client height/weight to respect their chosen unit system, stabilizing a jumping client search input that had poor performance on iOS, and making the date header in generated PDFs consistent.
+The user's initial goal was to fix bugs related to PDF/CSV exports and the Professional Dashboard UI. This evolved into a series of major feature additions. The work included:
+1.  Fixing a frozen export cooldown timer.
+2.  Improving backend export logic, debugging, and rate-limiting.
+3.  Fixing a broken personal PDF export flow.
+4.  Adding date-range selectors to the Professional PDF export UI to match the CSV section.
+5.  Fixing multiple UI bugs in the Professional dashboard (unit formatting, jumping search input on iOS).
+6.  A request to fix the PDF date header format.
+7.  A multi-phase implementation of two distinct Professional Note systems:
+    *   A daily note written by a professional, visible to their client (read-only).
+    *   A private, internal, append-only note history for professionals.
+8.  Refining the note systems to clarify UI labels and add edit (with a 15-min window) and archive (soft-delete) functionality.
+9.  Enforcing a single active note per-client, per-day for both note types.
+10. Adding a feature to view all archived notes.
 
 **PRODUCT REQUIREMENTS:**
-- Resolve all export-related bugs, including UI timers, backend authorization, response handling, and data consistency.
-- Add enhanced debugging and diagnostics for the export pipeline.
-- Achieve UI parity for export controls between the Personal and Professional dashboards.
-- Fix UI bugs in the Professional dashboard related to unit formatting and input stability.
-- Ensure all fixes are robust and tested, especially for mobile (iOS Safari) compatibility.
+- Resolve all export-related bugs.
+- Achieve UI parity for export controls between Personal and Professional dashboards.
+- Fix UI bugs in the Professional dashboard.
+- Implement a comprehensive, two-tiered professional notes system with features for creation, editing (time-limited), and safe archiving (soft-delete).
+- Ensure new features are secure, with correct role-based access control.
+- Ensure all fixes are robust and tested, especially for mobile compatibility.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application's export functionality is now significantly more robust and user-friendly. A critical bug with the frontend cooldown timer has been fixed. The Professional dashboard features new UI controls for selecting export types and date ranges, mirroring the Personal dashboard's capabilities.
+The application now features two complete and distinct note-taking systems for professional users, accessible from the client detail view in the Professional Dashboard.
+1.  **Daily Professional Note (Visible to Client):** A professional can write/update one note per client per day. This note is visible to the client in their Today view as a read-only Coach Note.
+2.  **Internal Professional Notes (Private):** A professional can write/update one private note per client per day. These notes are only visible to the professional.
 
-Multiple bugs in the Professional dashboard have been resolved:
-- The client Profile Summary now correctly displays height and weight according to the client's preferred unit system ( or ), with proper formatting.
-- The client search input is now stable and performant, with debouncing and UI stabilization techniques implemented to prevent the jumping layout issue, particularly on mobile devices.
+Both systems have a 15-minute window to edit a note after creation; after that, it becomes read-only. Both systems also use a soft-delete (archive) mechanism instead of permanent deletion.
 
-Backend export logic has been improved with better error handling, more descriptive error messages, and a developer-only diagnostic endpoint. The Personal PDF export flow, which was broken, has been fully restored on both the backend (authorization) and frontend (response handling). The date header within the generated PDF files is now formatted consistently to show a date range.
+Additionally, many UI bugs have been fixed, including stabilizing the Add Food modal on iOS to prevent jumping, showing Fiber in food search results, and adding a countdown banner for rate-limited personal PDF exports.
 
 **Last working item**:
-- **Last item agent was working:** The agent was making the date header in Professional PDFs consistent with CSV exports by displaying a full date range (From: YYYY-MM-DD To: YYYY-MM-DD) for non-daily reports.
+- **Last item agent was working:** Implementing a View Archived Notes feature. This involved creating backend endpoints to fetch archived notes and a frontend modal in the Professional Dashboard to display them.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Manual testing by . The agent will need to download the generated PDFs for different report types (daily, weekly, monthly) and inspect their text content to verify the header format. A tool like  is recommended for inspection.
+- **Which testing method agent to use?** both
+  - **Backend:** Use  to test the new endpoints ( and ) to ensure they return only archived notes.
+  - **Frontend:** Use the  to log in as a professional, navigate to a client's detail page, click the View Archived Notes button, and verify the modal appears with a correctly formatted list of all archived notes (both daily and internal types).
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1:** Verify the PDF header date format fix (P0)
+- **Issue 1:** Finalize and test the View Archived Notes feature. (P0)
+- **Issue 2:** Fix inconsistent date format in daily PDF export headers. (P1)
 
 **Issues Detail:**
 - **Issue 1:**
-    - **Description:** The date range displayed in the header of generated Professional PDFs was inconsistent (e.g., showing just the month name for monthly reports). The goal is to make it show a From: YYYY-MM-DD To: YYYY-MM-DD format for all non-daily reports to match CSV behavior.
-    - **Attempted fixes:** The agent modified the  string construction logic within the  function in . Initial testing was inconclusive due to API rate-limiting.
+    - **Description:** The feature to view archived notes was implemented on both the backend (API endpoints) and frontend (modal component), but the final integration was never tested.
+    - **Attempted fixes:** Code has been written and placed in  and .
     - **Next debug checklist:**
-        1. Wait for the rate-limit cooldown to expire.
-        2. Re-run the test script that generates daily, weekly, and monthly PDFs.
-        3. Use a reliable tool like  to inspect the header content of the output files.
-        4. Confirm that the daily report shows a single date and that weekly/monthly reports show the full From ... To ... date range.
-    - **Why fix this issue and what will be achieved with the fix?** This will provide clear date context within the PDF report itself and ensure consistency across different export formats.
+        1.  Start by testing the backend endpoints with  to confirm they correctly return a list of documents where .
+        2.  Test the frontend by clicking the View Archived Notes button and ensuring the modal opens and populates with data from the API calls.
+        3.  Verify the modal displays both Daily and Internal archived notes, sorted by date, with correct content and timestamps.
+    - **Why fix this issue and what will be achieved with the fix?** This is the final piece of the professional notes feature set, providing professionals with a complete audit trail of note history.
     - **Status:** IN PROGRESS
+    - **Is recurring issue?** N
+    - **Should Test frontend/backend/both after fix?** both
+- **Issue 2:**
+    - **Description:** During initial testing, the agent discovered that the header for *daily* PDF reports shows the date in a long format (e.g., January 08, 2026) instead of the required short format (2026-01-08) for consistency. The agent incorrectly marked this as fixed and moved on.
+    - **Attempted fixes:** None. The agent identified the bug but did not act on it.
+    - **Next debug checklist:**
+        1.  Locate the PDF generation logic in  for professional exports.
+        2.  Find where the  or  string is constructed for the  case.
+        3.  Modify the date formatting to use .
+        4.  Generate a daily PDF and use  to verify the header format is correct.
+    - **Why fix this issue and what will be achieved with the fix?** It ensures all exported documents have a consistent and machine-readable date format in the header.
+    - **Status:** NOT STARTED
     - **Is recurring issue?** N
     - **Should Test frontend/backend/both after fix?** Backend
 
 **In progress Task List**:
-- **Task 1:** Verify and Finalize the PDF Header Date Format Fix (P0)
-
-**Task Detail:**
-- **Task 1:**
-    - **Where to resume:** The code changes in  are complete. The next step is to resume testing, which was previously blocked by API rate limits.
-    - **What will be achieved with this?** Professional PDF reports will have clear and consistent date range information in their headers.
-    - **Status:** IN PROGRESS
-    - **Should Test frontend/backend/both after fix?** Backend
-    - **Blocked on something:** None (previous rate-limit block should have expired).
+None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
   - **P0:** Migrate Database from MongoDB to PostgreSQL using the schema in .
   - **P1:** Address inefficient Consistency Summary calculation on the Daily view by creating a new backend endpoint.
   - **P1:** Implement Forgot Password Backend Emailing.
-  - **P2:** Add professional notes on client records.
   - **P2:** Investigate and fix the recurring CSS hot reload/caching problem.
 - **Future Tasks:**
   - **P0:** Refactor Monolithic Frontend ().
@@ -75,17 +89,28 @@ Backend export logic has been improved with better error handling, more descript
   - **P4:** End-to-End Google OAuth Verification.
 
 **Completed work in this session**
-- **Export Cooldown Timer:** Fixed the UI bug where the timer would freeze at 1s and unified the cooldown period to 30 seconds.
-- **PDF Export Debuggability & Robustness:** Added a dev-only diagnostic endpoint, enhanced debug logging, and improved error messages for date-range mismatches.
-- **Unified Export Rate-Limiting:** Aligned the backend CSV export cooldown to 30 seconds to match the PDF cooldown.
-- **Personal PDF Export Restoration:** Fixed a critical backend authorization bug and a frontend response-handling bug () that were preventing personal PDF exports. The download flow was also hardened for mobile compatibility.
-- **Professional Dashboard UI Parity:** Added date-range and report-type selectors to the Professional export section.
-- **Client Profile Unit Formatting Fix:** Corrected the Professional client view to display weight and height based on the client's own unit system preference (imperial/metric), with proper rounding.
-- **Client Search Input Lag Fix:** Stabilized the jumping client search input by implementing debouncing, memoization, stable component keys, and CSS containment to prevent layout shifts.
+- **Professional Notes System (Full Implementation):**
+  - Implemented two distinct note types: a client-visible Daily Note and a private Internal Note.
+  - Enforced a single active note per-client, per-day, with create/update logic.
+  - Added a 15-minute edit window for all notes.
+  - Implemented a safe Archive (soft-delete) feature instead of hard deletion.
+  - Created backend APIs and frontend UI in the Professional Dashboard for all note functionalities.
+  - Clarified UI labels to distinguish between the two note systems.
+- **Personal PDF Cooldown UI Parity:** Added a countdown banner for rate-limited PDF exports, matching the CSV behavior.
+- **Add Food Modal iOS Jumping Fix:** Stabilized the modal layout by creating a fixed-height scrollable area for results and memoizing list items.
+- **Fiber in Add Food Modal:** Added fiber nutritional information to personal food search results and the selected item preview.
+- **Removed Professional Note from Personal UI:** Corrected a logic error where personal users with a professional plan (but not role) would incorrectly see the professional note editor.
+- **Professional PDF Date Selectors:** Added From and To date pickers to the Professional dashboard for non-daily PDF exports, matching the UI of the CSV section.
+- **PDF Header Date Format Verification:** Verified that Weekly and Monthly PDF reports have the correct From...To... date range format.
 
 **Earlier issues found/mentioned but not fixed**
-- **Issue 1:** The Consistency Summary component on the Daily view makes 7 separate API calls, causing slow performance.
-- **Issue 2:** Frontend CSS changes do not reliably apply on hot reload, requiring manual restarts.
+- **Issue 1: Inconsistent Daily PDF Header Date Format**
+   - **Debug checklist:** See Issue 2 in the All Pending/In progress Issue list section above.
+   - **Why to solve this issue and what will be achieved with this?** To ensure date format consistency across all generated reports.
+   - **Should Test frontend/backend/both after fix:** Backend
+   - **Is recurring issue?** N
+- **Issue 2: Inefficient Consistency Summary component.** Makes 7 separate API calls, causing slow performance on the Daily view.
+- **Issue 3: Frontend CSS hot reload issue.** Changes do not reliably apply, requiring manual restarts.
 
 **Known issue recurrence from previous fork**
 - **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
@@ -96,53 +121,73 @@ Backend export logic has been improved with better error handling, more descript
 
 
 **Key Technical Concepts**
-- **Frontend Performance Optimization:** Using , , , and debouncing to prevent expensive re-renders and stabilize UI components during user input.
-- **Layout Shift Prevention:** Applying CSS techniques like , , , and the  property to create stable containers that don't jump when content changes.
-- **Robust  Handling:** Correctly managing  API responses, especially when dealing with potential errors (JSON body) versus successful downloads (blob body), and resolving body stream already read errors.
-- **Backend PDF Generation:** Modifying the content of PDF files generated on the server using the  library.
+- **Complex CRUD with Business Rules:** Implemented APIs that go beyond simple CRUD, enforcing rules like a 15-minute edit window and single-active-record-per-day.
+- **Soft Deletion:** Implemented an archive feature by toggling an  boolean flag instead of permanently deleting database records.
+- **Time-Based Logic:** Used  and  on the backend to enforce the 15-minute edit window.
+- **Conditional UI Rendering:** Extensively used conditional rendering in React to manage complex states (e.g., view vs. edit mode, active vs. archived, cooldown banners, role-based element visibility).
+- **Frontend Performance (Mobile):** Applied CSS (, ) and React patterns (, ) to fix layout jumping and improve perceived performance on mobile devices.
+- **API Design:** Evolved API endpoints from simple append-only logic to update-or-create (upsert-like) logic based on business requirements.
 
 **key DB schema**
-No changes made to the database schema.
+The following collections are now used in MongoDB:
+- **coach_notes**:
+  - , ,  (unique compound key for active notes)
+  - , , , 
+- **professional_notes**:
+  -  (uuid)
+  - , , 
+  - , , , , 
 
 **changes in tech stack**
-No new dependencies were added.
+None.
 
 **All files of reference**
-- : Central file for the last attempted fix (PDF header) and numerous other backend fixes.
-- : Contains the recent UI fixes for client search, unit display, and export selectors.
-- : Contains the fixes for the Personal PDF export flow.
-- : Contains the unified 30-second rate limit configuration.
+- : Contains all backend logic for the new note systems.
+- : Contains all frontend UI for the new note systems and other professional-facing features.
+- : Contains the client-side display for the Coach Note and personal export UI fixes.
+- : Contains the fix for the jumping modal and the addition of Fiber.
 
 **Areas that need refactoring**:
-- **CRITICAL: **: Remains a large, monolithic component that is difficult to maintain.
-- **CRITICAL: **: Contains excessive logic that should be broken out into separate FastAPI routers for better organization.
+- **CRITICAL: ** has become extremely large and complex due to the addition of multiple tabs and modals for the two note systems. It should be broken down into smaller, feature-specific components.
+- **CRITICAL: **: Remains a large, monolithic component.
+- **CRITICAL: **: Contains excessive logic that should be broken out into separate FastAPI routers.
 
 **key api endpoints**
-- **GET /api/dev/export-debug**: NEW (dev-only) endpoint for diagnosing export issues.
-- **GET /api/export/pdf**: MODIFIED to fix an authorization bug for personal users and resolve a server-side .
-- **GET /api/professional/clients/{client_id}/export/csv**: Backend rate-limit updated.
-- **GET /api/export/csv**: Backend rate-limit updated.
+- **Daily Professional Note (Client-Visible):**
+  - : Get the daily note for a client on a specific date.
+  - : Create/update the daily note.
+  - : Archive the daily note.
+  - : Get all archived daily notes for a client.
+  - : Endpoint for clients to read their daily note.
+- **Internal Professional Notes (Private):**
+  - : Get internal notes (active or archived) for a client.
+  - : Create/update an internal note for a specific date.
+  - : Edit an internal note (within 15 min window).
+  - : Archive an internal note.
 
 **Critical Info for New Agent**
-- **Resume In-Progress Task:** Your first action is to verify the last fix made by the previous agent. The code to make Professional PDF headers display a consistent date range is already written in . You need to test it thoroughly, as the previous agent was blocked by API rate-limiting. Use  or a similar tool to inspect the generated PDFs' content.
-- **Context of Recent Changes:** This session involved many fixes to both the frontend and backend, heavily concentrated on export functionality and the Professional dashboard UI. Be cautious of regressions in these areas. Key modified files are , , and .
+- **Your first task is to finish the View Archived Notes feature.** The code is mostly written, but it needs to be tested end-to-end. Start by testing the new backend endpoints with , then verify the frontend modal works as expected with a screenshot.
+- **There is a pending bug:** The daily PDF export header has the wrong date format (January 01, 2026 instead of 2026-01-01). The previous agent identified this but forgot to fix it. This should be your next task after finishing the archived notes feature.
+- **Understand the two note systems:** Be aware that there are two separate note features implemented in  and : one is a daily note visible to the client, and the other is a private, internal history for the professional. They have similar but distinct logic and APIs.
 
 **documents and test reports created in this job**
-- 
+None.
 
 **Last 10 User Messages and any pending HUMAN messages**
-- **User:** Fix the jumping client search input on iOS Safari. (COMPLETED)
-- **User:** Make the Professional PDF date header consistent with the CSV format. (IN PROGRESS)
-- **(No further user messages)** The session concluded while the agent was preparing to re-test the final task after being rate-limited.
+- User requested adding Edit and Archive logic to notes. (COMPLETED)
+- User requested enforcing a single active note per client per day. (COMPLETED)
+- User requested adding a View Archived Notes feature. (IN PROGRESS)
+- *(No further user messages)*
 
 **Project Health Check:**
-- **Broken:** No features are critically broken, but the most recent fix (PDF header format) is unverified.
+- **Broken:** The View Archived Notes feature is incomplete and untested.
 - **Mocked:**
     - Reset Password Emailing (logs to console).
     - Stripe Payments (uses demo mode).
 - **At-Risk:**
     -  (Monolithic, high maintenance burden).
     -  (Monolithic, high maintenance burden).
+    -  (Has become monolithic).
 - **Designed but not Implemented:**
     - The entire PostgreSQL database migration.
 
@@ -156,10 +201,10 @@ No new dependencies were added.
 - **Redis:** (Optional) For caching. Requires User Redis URL.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES
+- **Testing agent used after significant changes:** NO (Agent self-tested features incrementally).
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** None have been identified.
+- **Known regressions:** None identified.
 
 **Credentials to test flow:**
 - **Professional User:**  / 
@@ -168,4 +213,5 @@ No new dependencies were added.
 - **User with 'professional' plan (not role):**  / 
 
 **What agent forgot to execute**
-The agent did not complete the verification of the final task. The implementation to fix the PDF header date format is complete, but the agent was blocked by API rate-limiting before it could confirm the fix was working correctly.</analysis>
+- The agent did not test the final implementation of the View Archived Notes feature.
+- The agent discovered a bug in the daily PDF export header format (showing January 08, 2026 instead of 2026-01-08) but then incorrectly reported it as fixed and never actually implemented the correction.</analysis>
