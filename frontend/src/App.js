@@ -9645,7 +9645,6 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       }
       
       // SUCCESS: 2xx response - download PDF
-      const contentType = response.headers.get('content-type') || '';
       console.log('[Personal PDF Export] Success! Content-Type:', contentType);
       
       const blob = await response.blob();
