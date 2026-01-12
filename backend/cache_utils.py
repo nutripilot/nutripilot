@@ -377,6 +377,48 @@ def force_clear_all_pdf_locks():
     return count
 
 
+def force_clear_pdf_lock(client_id: str = None, report_type: str = None) -> dict:
+    """
+    Force clear specific PDF locks matching criteria.
+    
+    Args:
+        client_id: If provided, clear locks for this client only
+        report_type: If provided, clear locks for this report type only
+    
+    Returns:
+        Dict with cleared count and details
+    """
+    cleared = []
+    keys_to_clear = []
+    
+    for key in list(_inflight_locks.keys()):
+        # Parse key: pdf_lock:{target_id}:{report_type}:{date_param}
+        parts = key.split(":")
+        if len(parts) >= 3:
+            key_target_id = parts[1]
+            key_report_type = parts[2]
+            
+            match = True
+            if client_id and key_target_id != client_id:
+                match = False
+            if report_type and key_report_type != report_type:
+                match = False
+            
+            if match:
+                keys_to_clear.append(key)
+    
+    for key in keys_to_clear:
+        age = time.time() - _inflight_locks[key]
+        cleared.append({"key": key, "age_seconds": round(age, 1)})
+        del _inflight_locks[key]
+        logger.warning(f"[PDF Lock] Force cleared: {key}")
+    
+    return {
+        "cleared_count": len(cleared),
+        "cleared_locks": cleared
+    }
+
+
 def get_active_pdf_locks() -> dict:
     """Get info about currently active locks (for debugging)."""
     now = time.time()
