@@ -10490,29 +10490,31 @@ async def export_pdf(
             content={
                 "status": "in_progress",
                 "message": "PDF generation already in progress. Please wait a moment.",
+                "lock_key": lock_key
             },
             status_code=202
         )
     
-    # Idempotency check: if client_request_id provided, check cache
-    if client_request_id:
-        cached_response, idem_hit = await get_pdf_idempotency(user_id, client_request_id)
-        if idem_hit and cached_response:
-            logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
-            release_pdf_lock(lock_key)
-            return JSONResponse(
-                content={
-                    "status": "already_processed",
-                "message": "This export request was already processed. Please download from your previous request.",
-                "client_request_id": client_request_id
-            },
-            status_code=200
-        )
-    
-    logger.info(f"[PDF Export] cache_hit=false user={user_id} type={type}")
-    
-    # DEBUG LOGGING
-    print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
+    # CRITICAL: Wrap entire PDF generation in try/finally to ALWAYS release lock
+    try:
+        # Idempotency check: if client_request_id provided, check cache
+        if client_request_id:
+            cached_response, idem_hit = await get_pdf_idempotency(user_id, client_request_id)
+            if idem_hit and cached_response:
+                logger.info(f"[PDF Export] Idempotency hit for user={user_id}, request_id={client_request_id}")
+                return JSONResponse(
+                    content={
+                        "status": "already_processed",
+                    "message": "This export request was already processed. Please download from your previous request.",
+                    "client_request_id": client_request_id
+                },
+                status_code=200
+            )
+        
+        logger.info(f"[PDF Export] cache_hit=false user={user_id} type={type}")
+        
+        # DEBUG LOGGING
+        print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
     
     # Professional-only check
     is_professional = await check_professional_status(user_id)
