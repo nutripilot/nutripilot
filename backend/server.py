@@ -4697,6 +4697,10 @@ async def get_client_diary(client_id: str, date: str, current_user: dict = Depen
 # ==================== PROFESSIONAL CLIENT NOTES ====================
 # Professional can write/read notes for specific client + date
 # Client can only read notes from their linked professional
+# EDIT: Allowed within 15 minutes of creation
+# DELETE: Soft delete only (archived = true)
+
+EDIT_WINDOW_MINUTES = 15  # Notes can only be edited within this window
 
 @app.get("/api/professional/clients/{client_id}/note")
 async def get_professional_client_note(client_id: str, date: str, current_user: dict = Depends(get_current_user)):
@@ -4710,22 +4714,43 @@ async def get_professional_client_note(client_id: str, date: str, current_user: 
     if not client or client.get("professional_user_id") != current_user["user_id"]:
         raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
     
-    # Find note
+    # Find note (exclude archived)
     note = await db.professional_client_notes.find_one(
         {
             "professional_id": current_user["user_id"],
             "client_id": client_id,
-            "note_date": date
+            "note_date": date,
+            "archived": {"$ne": True}
         },
         {"_id": 0}
     )
     
-    return {"date": date, "text": note.get("text") if note else None}
+    if not note:
+        return {"date": date, "text": None, "note_id": None, "created_at": None, "can_edit": False}
+    
+    # Check if within edit window
+    created_at = note.get("created_at")
+    can_edit = False
+    if created_at:
+        if isinstance(created_at, str):
+            created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+        elapsed = (datetime.utcnow() - created_at.replace(tzinfo=None)).total_seconds() / 60
+        can_edit = elapsed <= EDIT_WINDOW_MINUTES
+    
+    return {
+        "date": date, 
+        "text": note.get("text"),
+        "note_id": note.get("note_id"),
+        "created_at": note.get("created_at").isoformat() if isinstance(note.get("created_at"), datetime) else note.get("created_at"),
+        "updated_at": note.get("updated_at").isoformat() if isinstance(note.get("updated_at"), datetime) else note.get("updated_at"),
+        "can_edit": can_edit
+    }
 
 
 @app.post("/api/professional/clients/{client_id}/note")
 async def upsert_professional_client_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
-    """Create or update professional note for a client (Professional only)."""
+    """Create or update professional note for a client (Professional only).
+    UPDATE: Only allowed within 15 minutes of creation."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4750,35 +4775,49 @@ async def upsert_professional_client_note(client_id: str, request: Request, curr
     
     now = datetime.utcnow()
     
-    # Upsert by (professional_id, client_id, note_date)
-    await db.professional_client_notes.update_one(
-        {
+    # Check if note already exists (for edit window enforcement)
+    existing = await db.professional_client_notes.find_one({
+        "professional_id": current_user["user_id"],
+        "client_id": client_id,
+        "note_date": date,
+        "archived": {"$ne": True}
+    })
+    
+    if existing:
+        # Editing existing note - check 15-min window
+        created_at = existing.get("created_at")
+        if created_at:
+            if isinstance(created_at, str):
+                created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+            elapsed = (now - created_at.replace(tzinfo=None)).total_seconds() / 60
+            if elapsed > EDIT_WINDOW_MINUTES:
+                raise HTTPException(status_code=403, detail="Editing locked after 15 minutes")
+        
+        # Update existing
+        await db.professional_client_notes.update_one(
+            {"note_id": existing["note_id"]},
+            {"$set": {"text": text, "updated_at": now}}
+        )
+        return {"success": True, "date": date, "text": text, "note_id": existing["note_id"], "can_edit": True}
+    else:
+        # Create new
+        note_id = str(uuid.uuid4())
+        await db.professional_client_notes.insert_one({
+            "note_id": note_id,
             "professional_id": current_user["user_id"],
             "client_id": client_id,
-            "note_date": date
-        },
-        {
-            "$set": {
-                "text": text,
-                "updated_at": now
-            },
-            "$setOnInsert": {
-                "note_id": str(uuid.uuid4()),
-                "professional_id": current_user["user_id"],
-                "client_id": client_id,
-                "note_date": date,
-                "created_at": now
-            }
-        },
-        upsert=True
-    )
-    
-    return {"success": True, "date": date, "text": text}
+            "note_date": date,
+            "text": text,
+            "created_at": now,
+            "updated_at": now,
+            "archived": False
+        })
+        return {"success": True, "date": date, "text": text, "note_id": note_id, "can_edit": True}
 
 
-@app.delete("/api/professional/clients/{client_id}/note")
-async def delete_professional_client_note(client_id: str, date: str, current_user: dict = Depends(get_current_user)):
-    """Delete professional note for a client (Professional only)."""
+@app.post("/api/professional/clients/{client_id}/note/archive")
+async def archive_professional_client_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """Archive (soft delete) professional note for a client (Professional only)."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4788,13 +4827,50 @@ async def delete_professional_client_note(client_id: str, date: str, current_use
     if not client or client.get("professional_user_id") != current_user["user_id"]:
         raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
     
-    result = await db.professional_client_notes.delete_one({
-        "professional_id": current_user["user_id"],
-        "client_id": client_id,
-        "note_date": date
-    })
+    body = await request.json()
+    date = body.get("date")
     
-    return {"success": True, "deleted": result.deleted_count > 0}
+    if not date:
+        raise HTTPException(status_code=400, detail="Date is required")
+    
+    # Soft delete by setting archived = true
+    result = await db.professional_client_notes.update_one(
+        {
+            "professional_id": current_user["user_id"],
+            "client_id": client_id,
+            "note_date": date,
+            "archived": {"$ne": True}
+        },
+        {"$set": {"archived": True, "archived_at": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "archived": result.modified_count > 0}
+
+
+@app.delete("/api/professional/clients/{client_id}/note")
+async def delete_professional_client_note(client_id: str, date: str, current_user: dict = Depends(get_current_user)):
+    """DEPRECATED: Use archive instead. This now performs soft delete."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Soft delete instead of hard delete
+    result = await db.professional_client_notes.update_one(
+        {
+            "professional_id": current_user["user_id"],
+            "client_id": client_id,
+            "note_date": date,
+            "archived": {"$ne": True}
+        },
+        {"$set": {"archived": True, "archived_at": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "deleted": result.modified_count > 0}
 
 
 @app.get("/api/client/coach-note")
@@ -4809,12 +4885,13 @@ async def get_client_coach_note(date: str, current_user: dict = Depends(get_curr
     
     professional_id = user["professional_user_id"]
     
-    # Find note from linked professional
+    # Find note from linked professional (exclude archived)
     note = await db.professional_client_notes.find_one(
         {
             "professional_id": professional_id,
             "client_id": user_id,
-            "note_date": date
+            "note_date": date,
+            "archived": {"$ne": True}
         },
         {"_id": 0}
     )
@@ -4828,12 +4905,15 @@ async def get_client_coach_note(date: str, current_user: dict = Depends(get_curr
 
 # ==================== PROFESSIONAL NOTES (APPEND-ONLY HISTORY) ====================
 # Professional can create notes for clients with history support
-# Notes are append-only (no edit/delete), sorted by important first, then newest
+# EDIT: Allowed within 15 minutes of creation
+# DELETE: Soft delete only (archived = true)
+# Sorted by important first, then newest
 
 @app.get("/api/professional/clients/{client_id}/notes")
 async def get_professional_notes(client_id: str, current_user: dict = Depends(get_current_user)):
     """Get all professional notes for a client (Professional only). 
-    Returns notes sorted: important first, then newest first."""
+    Returns notes sorted: important first, then newest first.
+    Excludes archived notes."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4843,24 +4923,41 @@ async def get_professional_notes(client_id: str, current_user: dict = Depends(ge
     if not client or client.get("professional_user_id") != current_user["user_id"]:
         raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
     
-    # Get notes sorted: important first, then newest first
-    # Using aggregation to sort by is_important DESC, created_at DESC
+    # Get notes sorted: important first, then newest first (exclude archived)
     notes_cursor = db.professional_notes.find(
         {
             "professional_user_id": current_user["user_id"],
-            "client_user_id": client_id
+            "client_user_id": client_id,
+            "archived": {"$ne": True}
         },
         {"_id": 0}
     ).sort([("is_important", -1), ("created_at", -1)])
     
     notes = await notes_cursor.to_list(length=100)
     
+    # Add can_edit flag to each note
+    now = datetime.utcnow()
+    for note in notes:
+        created_at = note.get("created_at")
+        can_edit = False
+        if created_at:
+            if isinstance(created_at, str):
+                created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+            elapsed = (now - created_at.replace(tzinfo=None)).total_seconds() / 60
+            can_edit = elapsed <= EDIT_WINDOW_MINUTES
+        note["can_edit"] = can_edit
+        # Convert datetime to ISO string for JSON
+        if isinstance(note.get("created_at"), datetime):
+            note["created_at"] = note["created_at"].isoformat()
+        if isinstance(note.get("updated_at"), datetime):
+            note["updated_at"] = note["updated_at"].isoformat()
+    
     return {"notes": notes}
 
 
 @app.post("/api/professional/clients/{client_id}/notes")
 async def create_professional_note(client_id: str, request: Request, current_user: dict = Depends(get_current_user)):
-    """Create a new professional note for a client (append-only)."""
+    """Create a new professional note for a client."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -4889,7 +4986,9 @@ async def create_professional_note(client_id: str, request: Request, current_use
         "professional_user_id": current_user["user_id"],
         "note_text": note_text,
         "is_important": bool(is_important),
-        "created_at": now
+        "created_at": now,
+        "updated_at": now,
+        "archived": False
     }
     
     await db.professional_notes.insert_one(note)
@@ -4901,8 +5000,96 @@ async def create_professional_note(client_id: str, request: Request, current_use
         "professional_user_id": current_user["user_id"],
         "note_text": note_text,
         "is_important": bool(is_important),
-        "created_at": now.isoformat()
+        "created_at": now.isoformat(),
+        "updated_at": now.isoformat(),
+        "can_edit": True
     }
+
+
+@app.put("/api/professional/clients/{client_id}/notes/{note_id}")
+async def update_professional_note(client_id: str, note_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """Update a professional note (only within 15-minute edit window)."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Find the note
+    note = await db.professional_notes.find_one({
+        "note_id": note_id,
+        "professional_user_id": current_user["user_id"],
+        "client_user_id": client_id,
+        "archived": {"$ne": True}
+    })
+    
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    
+    # Check 15-minute edit window
+    created_at = note.get("created_at")
+    if created_at:
+        if isinstance(created_at, str):
+            created_at = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+        elapsed = (datetime.utcnow() - created_at.replace(tzinfo=None)).total_seconds() / 60
+        if elapsed > EDIT_WINDOW_MINUTES:
+            raise HTTPException(status_code=403, detail="Editing locked after 15 minutes")
+    
+    body = await request.json()
+    note_text = body.get("note_text", "").strip()
+    is_important = body.get("is_important", note.get("is_important", False))
+    
+    if not note_text:
+        raise HTTPException(status_code=400, detail="Note text cannot be empty")
+    if len(note_text) > 2000:
+        raise HTTPException(status_code=400, detail="Note text cannot exceed 2000 characters")
+    
+    now = datetime.utcnow()
+    
+    await db.professional_notes.update_one(
+        {"note_id": note_id},
+        {"$set": {
+            "note_text": note_text,
+            "is_important": bool(is_important),
+            "updated_at": now
+        }}
+    )
+    
+    return {
+        "success": True,
+        "note_id": note_id,
+        "note_text": note_text,
+        "is_important": bool(is_important),
+        "updated_at": now.isoformat()
+    }
+
+
+@app.post("/api/professional/clients/{client_id}/notes/{note_id}/archive")
+async def archive_professional_note(client_id: str, note_id: str, current_user: dict = Depends(get_current_user)):
+    """Archive (soft delete) a professional note."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify ownership
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0, "professional_user_id": 1})
+    if not client or client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    result = await db.professional_notes.update_one(
+        {
+            "note_id": note_id,
+            "professional_user_id": current_user["user_id"],
+            "client_user_id": client_id,
+            "archived": {"$ne": True}
+        },
+        {"$set": {"archived": True, "archived_at": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "archived": result.modified_count > 0}
 
 
 async def verify_client_ownership(professional_user_id: str, client_id: str) -> dict:
