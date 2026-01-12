@@ -5955,6 +5955,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [nutritionistNoteText, setNutritionistNoteText] = useState('');
   const [savingNutritionistNote, setSavingNutritionistNote] = useState(false);
   
+  // Coach Note state (read-only for clients)
+  const [coachNote, setCoachNote] = useState(null);
+  const [hasCoach, setHasCoach] = useState(false);
+  
   // Week consistency state
   const [weekConsistency, setWeekConsistency] = useState({ daysLogged: 0, totalDays: 7 });
   
