@@ -10599,20 +10599,19 @@ async def export_pdf(
         # DEBUG LOGGING
         print(f"[PDF Export] Request: userId={user_id}, type={type}, clientId={clientId}")
     
-        # Professional-only check
+        # Professional-only check (subscription tier OR professional role)
         is_professional = await check_professional_status(user_id)
         is_professional_role = current_user.get("role") == "professional"
         print(f"[PDF Export] isProfessional={is_professional}, isProfessionalRole={is_professional_role}")
-        
-        if not is_professional:
-            raise HTTPException(status_code=403, detail="Upgrade to Professional")
         
         # Determine target user for PDF generation
         target_user_id = user_id
         target_user = current_user
         
-        # If professional role and clientId provided, verify ownership and use client's data
-        if is_professional_role and clientId:
+        # If professional role user, they MUST provide clientId (they don't have personal data)
+        if is_professional_role:
+            if not clientId:
+                raise HTTPException(status_code=400, detail="clientId required for professional accounts")
             print(f"[PDF Export] Professional requesting client data for clientId={clientId}")
             client = await verify_client_ownership(current_user["user_id"], clientId)
             target_user_id = clientId
@@ -10622,9 +10621,12 @@ async def export_pdf(
                 "name": client.get("name")
             }
             print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
-        elif is_professional_role and not clientId:
-            # Professional role users don't have personal data, require clientId
-            raise HTTPException(status_code=400, detail="clientId required for professional accounts")
+        else:
+            # Personal user - must have professional subscription tier to export
+            if not is_professional:
+                raise HTTPException(status_code=403, detail="Upgrade to Professional")
+            # Personal users export their OWN data, clientId is ignored
+            print(f"[PDF Export] Personal user exporting own data, user_id={user_id}")
         
         # Validate type and get snapshot
         valid_types = ["daily", "weekly", "monthly", "yearly"]
