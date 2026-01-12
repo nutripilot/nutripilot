@@ -646,7 +646,7 @@ const ClientsSection = ({ token, onViewClient }) => {
     <Card title="👥 Your Clients">
       {/* Search Input Container - ALWAYS rendered, stable structure */}
       <div style={{ 
-        marginBottom: '16px', 
+        marginBottom: '12px', 
         minHeight: '44px',
         // Prevent this container from causing layout shifts
         contain: 'layout style'
@@ -662,6 +662,7 @@ const ClientsSection = ({ token, onViewClient }) => {
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck="false"
+          data-testid="client-search-input"
           style={{
             width: '100%',
             padding: '10px 14px',
@@ -676,6 +677,164 @@ const ClientsSection = ({ token, onViewClient }) => {
           }}
         />
       </div>
+
+      {/* Filter Chips Row */}
+      {clients.length > 0 && (
+        <div style={{ 
+          display: 'flex', 
+          gap: '8px', 
+          marginBottom: '12px',
+          flexWrap: 'wrap',
+          alignItems: 'center'
+        }}>
+          <FilterChip 
+            label="All" 
+            value="all" 
+            isActive={statusFilter === 'all'} 
+            onClick={setStatusFilter}
+            count={statusCounts.all}
+          />
+          <FilterChip 
+            label="Active" 
+            value="active" 
+            isActive={statusFilter === 'active'} 
+            onClick={setStatusFilter}
+            count={statusCounts.active}
+          />
+          <FilterChip 
+            label="At Risk" 
+            value="at_risk" 
+            isActive={statusFilter === 'at_risk'} 
+            onClick={setStatusFilter}
+            count={statusCounts.at_risk}
+          />
+          <FilterChip 
+            label="Inactive" 
+            value="inactive" 
+            isActive={statusFilter === 'inactive'} 
+            onClick={setStatusFilter}
+            count={statusCounts.inactive}
+          />
+        </div>
+      )}
+
+      {/* Bulk Actions Bar - shown when clients exist */}
+      {clients.length > 0 && (
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between',
+          marginBottom: '12px',
+          padding: '8px 12px',
+          background: selectedClients.size > 0 ? '#eff6ff' : '#f9fafb',
+          borderRadius: '8px',
+          border: selectedClients.size > 0 ? '1px solid #bfdbfe' : '1px solid #e5e7eb',
+          transition: 'all 0.15s'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Select All Checkbox */}
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+              <input
+                type="checkbox"
+                checked={allFilteredSelected}
+                onChange={handleSelectAll}
+                disabled={filteredClients.length === 0}
+                data-testid="select-all-checkbox"
+                style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#3b82f6' }}
+              />
+              <span style={{ color: '#374151' }}>
+                {selectedClients.size > 0 
+                  ? `${selectedClients.size} selected` 
+                  : 'Select all'}
+              </span>
+            </label>
+          </div>
+          
+          {/* Bulk Actions Dropdown */}
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowBulkActions(!showBulkActions)}
+              disabled={selectedClients.size === 0 || bulkExporting}
+              data-testid="bulk-actions-btn"
+              style={{
+                padding: '6px 12px',
+                background: selectedClients.size > 0 ? '#3b82f6' : '#e5e7eb',
+                color: selectedClients.size > 0 ? 'white' : '#9ca3af',
+                border: 'none',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: '500',
+                cursor: selectedClients.size > 0 ? 'pointer' : 'not-allowed',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              {bulkExporting ? 'Exporting...' : 'Bulk Actions ▾'}
+            </button>
+            
+            {/* Dropdown Menu */}
+            {showBulkActions && selectedClients.size > 0 && (
+              <div style={{
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                marginTop: '4px',
+                background: 'white',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                zIndex: 100,
+                minWidth: '160px',
+                overflow: 'hidden'
+              }}>
+                <button
+                  onClick={() => handleBulkExport('pdf')}
+                  data-testid="bulk-export-pdf"
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    background: 'transparent',
+                    border: 'none',
+                    textAlign: 'left',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#374151'
+                  }}
+                  onMouseEnter={(e) => e.target.style.background = '#f3f4f6'}
+                  onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                >
+                  📄 Export PDF
+                </button>
+                <button
+                  onClick={() => handleBulkExport('csv')}
+                  data-testid="bulk-export-csv"
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    background: 'transparent',
+                    border: 'none',
+                    textAlign: 'left',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#374151'
+                  }}
+                  onMouseEnter={(e) => e.target.style.background = '#f3f4f6'}
+                  onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                >
+                  📊 Export CSV
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Client list - fixed height scrolling container to prevent page-level scroll jumps */}
       <div style={{ 
@@ -696,7 +855,7 @@ const ClientsSection = ({ token, onViewClient }) => {
           </div>
         ) : filteredClients.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', minHeight: '100px' }}>
-            <p>No clients found matching "{debouncedSearch}"</p>
+            <p>No clients found {statusFilter !== 'all' ? `with "${statusFilter.replace('_', ' ')}" status` : ''} {debouncedSearch ? `matching "${debouncedSearch}"` : ''}</p>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -704,7 +863,10 @@ const ClientsSection = ({ token, onViewClient }) => {
               <ClientRow 
                 key={client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`}
                 client={client} 
-                onViewClient={handleViewClient} 
+                onViewClient={handleViewClient}
+                isSelected={selectedClients.has(client.client_user_id)}
+                onToggleSelect={handleToggleSelect}
+                showCheckbox={true}
               />
             ))}
           </div>
@@ -716,12 +878,32 @@ const ClientsSection = ({ token, onViewClient }) => {
         marginTop: '16px', 
         fontSize: '13px', 
         color: 'var(--text-secondary)',
-        minHeight: '20px'
+        minHeight: '20px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
       }}>
-        {debouncedSearch 
-          ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` 
-          : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`
-        }
+        <span>
+          {statusFilter !== 'all' || debouncedSearch 
+            ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` 
+            : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`
+          }
+        </span>
+        {selectedClients.size > 0 && (
+          <button
+            onClick={() => setSelectedClients(new Set())}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#6b7280',
+              fontSize: '12px',
+              cursor: 'pointer',
+              textDecoration: 'underline'
+            }}
+          >
+            Clear selection
+          </button>
+        )}
       </div>
     </Card>
   );
