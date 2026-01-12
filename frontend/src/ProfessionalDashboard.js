@@ -328,8 +328,9 @@ const ExportTab = ({ token, clientId, clientName }) => {
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const exportPDF = async (type, params, retryCount = 0) => {
-    const MAX_RETRIES = 3;
-    const RETRY_DELAY_MS = 2000;
+    const MAX_RETRIES = 2;
+    // Exponential backoff: 2s, 4s
+    const getRetryDelay = (attempt) => Math.pow(2, attempt + 1) * 1000;
     
     setExporting(true);
     
@@ -356,8 +357,8 @@ const ExportTab = ({ token, clientId, clientName }) => {
       
       console.log('[PDF Export] Response:', { status: response.status, ok: response.ok });
       
-      // Handle 202 "in_progress" - PDF is being generated, retry after delay
-      if (response.status === 202) {
+      // Handle 202 "in_progress" OR 409 conflict - PDF is being generated, retry after delay
+      if (response.status === 202 || response.status === 409) {
         const data = await response.json().catch(() => ({}));
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
