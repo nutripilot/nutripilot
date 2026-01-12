@@ -9558,11 +9558,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     }
   };
   
-  const handlePdfDownload = async (retryCount = 0) => {
-    const MAX_RETRIES = 2;
-    // Exponential backoff: 2s, 4s
-    const getRetryDelay = (attempt) => Math.pow(2, attempt + 1) * 1000;
-    
+  const handlePdfDownload = async () => {
     // Check localStorage cooldown BEFORE making any request
     const cooldownKey = `exportCooldown:personal:${user?.user_id}:pdf_${pdfType}`;
     const stored = localStorage.getItem(cooldownKey);
