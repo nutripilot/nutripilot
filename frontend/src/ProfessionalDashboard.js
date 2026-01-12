@@ -226,6 +226,8 @@ const ClientsSection = ({ token, onViewClient }) => {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     const loadClients = async () => {
@@ -244,71 +246,90 @@ const ClientsSection = ({ token, onViewClient }) => {
     loadClients();
   }, [token]);
 
-  if (loading) return <Card title="👥 Your Clients"><p>Loading...</p></Card>;
+  // Debounce search query (200ms delay)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  // Filter clients based on search query
-  const filteredClients = searchQuery.trim() 
-    ? clients.filter(client => {
-        const query = searchQuery.toLowerCase();
-        const name = (client.name || '').toLowerCase();
-        const email = (client.email || '').toLowerCase();
-        return name.includes(query) || email.includes(query);
-      })
-    : clients;
+  // Filter clients based on debounced search query (memoized)
+  const filteredClients = useMemo(() => {
+    if (!debouncedSearch.trim()) return clients;
+    const query = debouncedSearch.toLowerCase();
+    return clients.filter(client => {
+      const name = (client.name || '').toLowerCase();
+      const email = (client.email || '').toLowerCase();
+      return name.includes(query) || email.includes(query);
+    });
+  }, [clients, debouncedSearch]);
+
+  // Handle input change without causing rerender cascade
+  const handleSearchChange = useCallback((e) => {
+    setSearchQuery(e.target.value);
+  }, []);
+
+  if (loading) return <Card title="👥 Your Clients"><p>Loading...</p></Card>;
 
   return (
     <Card title="👥 Your Clients">
-      {/* Search Input */}
-      {clients.length > 0 && (
-        <div style={{ marginBottom: '16px' }}>
-          <input
-            type="text"
-            placeholder="Search clients (name or email)"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '10px 14px',
-              border: '1px solid #d1d5db',
-              borderRadius: '8px',
-              fontSize: '14px',
-              outline: 'none',
-              boxSizing: 'border-box'
-            }}
-          />
-        </div>
-      )}
+      {/* Search Input - always rendered to prevent layout shift */}
+      <div style={{ marginBottom: '16px', minHeight: '44px' }}>
+        <input
+          ref={searchInputRef}
+          type="text"
+          placeholder="Search clients (name or email)"
+          value={searchQuery}
+          onChange={handleSearchChange}
+          disabled={clients.length === 0}
+          style={{
+            width: '100%',
+            padding: '10px 14px',
+            border: '1px solid #d1d5db',
+            borderRadius: '8px',
+            fontSize: '14px',
+            outline: 'none',
+            boxSizing: 'border-box',
+            opacity: clients.length === 0 ? 0.5 : 1
+          }}
+        />
+      </div>
 
-      {clients.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
-          <p>No clients linked yet.</p>
-          <p style={{ fontSize: '13px', marginTop: '8px' }}>Share your invite code with clients during their signup.</p>
-        </div>
-      ) : filteredClients.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
-          <p>No clients found</p>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {filteredClients.map((client) => (
-            <div key={client.client_user_id} data-testid={`client-${client.client_user_id}`}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'white', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
-              <div>
-                <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                  {client.days_logged_last_7 > 0 ? `${client.days_logged_last_7} days logged (last 7 days)` : 'No recent activity'}
-                  {client.last_log_date && ` • Last: ${client.last_log_date}`}
+      {/* Client list container with stable height behavior */}
+      <div style={{ minHeight: '100px' }}>
+        {clients.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
+            <p>No clients linked yet.</p>
+            <p style={{ fontSize: '13px', marginTop: '8px' }}>Share your invite code with clients during their signup.</p>
+          </div>
+        ) : filteredClients.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+            <p>No clients found matching "{debouncedSearch}"</p>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {filteredClients.map((client) => (
+              <div key={client.client_user_id} data-testid={`client-${client.client_user_id}`}
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'white', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                <div>
+                  <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    {client.days_logged_last_7 > 0 ? `${client.days_logged_last_7} days logged (last 7 days)` : 'No recent activity'}
+                    {client.last_log_date && ` • Last: ${client.last_log_date}`}
+                  </div>
                 </div>
+                <button data-testid={`view-client-${client.client_user_id}`} onClick={() => onViewClient(client)}
+                  style={{ padding: '8px 16px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>View</button>
               </div>
-              <button data-testid={`view-client-${client.client_user_id}`} onClick={() => onViewClient(client)}
-                style={{ padding: '8px 16px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>View</button>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
+      
       <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-        {searchQuery ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`}
+        {debouncedSearch ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`}
       </div>
     </Card>
   );
