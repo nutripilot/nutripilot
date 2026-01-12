@@ -987,19 +987,20 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         
         <button
           onClick={handlePdfExport}
-          disabled={isDisabled}
+          disabled={isDisabled || (pdfType !== 'daily' && (!pdfFromDate || !pdfToDate))}
           style={{
             width: '100%',
             padding: '12px',
-            background: isDisabled ? '#9ca3af' : '#2563eb',
+            background: (isDisabled || (pdfType !== 'daily' && (!pdfFromDate || !pdfToDate))) ? '#9ca3af' : '#2563eb',
             color: 'white',
             border: 'none',
             borderRadius: '8px',
             fontSize: '14px',
             fontWeight: '500',
-            cursor: isDisabled ? 'not-allowed' : 'pointer',
-            opacity: isDisabled ? 0.6 : 1
+            cursor: (isDisabled || (pdfType !== 'daily' && (!pdfFromDate || !pdfToDate))) ? 'not-allowed' : 'pointer',
+            opacity: (isDisabled || (pdfType !== 'daily' && (!pdfFromDate || !pdfToDate))) ? 0.6 : 1
           }}
+          data-testid="pdf-download-btn"
         >
           {exporting ? 'Exporting...' : cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s` : 'Download PDF'}
         </button>
