@@ -9365,6 +9365,37 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     setPdfMonth(today.toISOString().slice(0, 7));
   }, []);
   
+  // CSV cooldown timer - check localStorage and countdown
+  useEffect(() => {
+    if (!user?.user_id) return;
+    
+    const checkCsvCooldown = () => {
+      const csvTypes = ['dailyTotals', 'foodLogs', 'weight'];
+      const now = Date.now();
+      
+      for (const type of csvTypes) {
+        const key = `exportCooldown:personal:${user.user_id}:csv_${type}`;
+        const stored = localStorage.getItem(key);
+        if (stored) {
+          const nextAllowedAt = parseInt(stored, 10);
+          if (now < nextAllowedAt) {
+            const remaining = Math.ceil((nextAllowedAt - now) / 1000);
+            setCsvCooldownSeconds(remaining);
+            return;
+          } else {
+            localStorage.removeItem(key);
+          }
+        }
+      }
+      // No active cooldown
+      setCsvCooldownSeconds(0);
+    };
+    
+    checkCsvCooldown();
+    const interval = setInterval(checkCsvCooldown, 1000);
+    return () => clearInterval(interval);
+  }, [user?.user_id]);
+  
   // Load available snapshots for Advanced users
   useEffect(() => {
     if (isProfessional) {
