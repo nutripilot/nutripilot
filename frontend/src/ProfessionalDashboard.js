@@ -312,11 +312,17 @@ const ClientsSection = ({ token, onViewClient }) => {
 };
 
 // Export Tab
+// EXPORT_COOLDOWN_SECONDS: Unified cooldown for both PDF and CSV exports
+const EXPORT_COOLDOWN_SECONDS = 30;
+
 const ExportTab = ({ token, clientId, clientName, userId }) => {
   const [exporting, setExporting] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
-  const [cooldownType, setCooldownType] = useState(null); // Track which export type is on cooldown
+  const [cooldownType, setCooldownType] = useState(null);
   const today = new Date().toISOString().split('T')[0];
+  
+  // Ref to track interval for proper cleanup
+  const intervalRef = useRef(null);
   
   // All export types (PDF + CSV)
   const ALL_EXPORT_TYPES = ['daily', 'weekly', 'monthly', 'yearly', 'csv_dailyTotals', 'csv_foodLogs', 'csv_weight'];
@@ -324,41 +330,86 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   // LocalStorage key helper
   const getCooldownKey = (exportType) => `exportCooldown:${userId}:${clientId}:${exportType}`;
   
-  // Check localStorage for existing cooldown on mount and periodically
-  useEffect(() => {
-    const checkAllCooldowns = () => {
-      const now = Date.now();
-      
-      for (const type of ALL_EXPORT_TYPES) {
-        const key = getCooldownKey(type);
-        const stored = localStorage.getItem(key);
-        if (stored) {
-          const nextAllowedAt = parseInt(stored, 10);
-          if (now < nextAllowedAt) {
-            const remaining = Math.ceil((nextAllowedAt - now) / 1000);
-            setCooldownSeconds(remaining);
-            setCooldownType(type);
-            return; // Found active cooldown
-          } else {
-            // Expired, clean up
-            localStorage.removeItem(key);
-          }
+  // Calculate remaining seconds from stored timestamp
+  const getRemainingSeconds = (nextAllowedAt) => {
+    const now = Date.now();
+    if (now >= nextAllowedAt) return 0;
+    return Math.ceil((nextAllowedAt - now) / 1000);
+  };
+  
+  // Tick function - uses timestamps to avoid stale closure issues
+  const tick = useCallback(() => {
+    const now = Date.now();
+    let foundActive = false;
+    
+    for (const type of ALL_EXPORT_TYPES) {
+      const key = getCooldownKey(type);
+      const stored = localStorage.getItem(key);
+      if (stored) {
+        const nextAllowedAt = parseInt(stored, 10);
+        const remaining = getRemainingSeconds(nextAllowedAt);
+        
+        if (remaining > 0) {
+          setCooldownSeconds(remaining);
+          setCooldownType(type);
+          foundActive = true;
+          break; // Found active cooldown
+        } else {
+          // Expired - remove from localStorage
+          localStorage.removeItem(key);
         }
       }
-      // No active cooldown
-      if (cooldownSeconds > 0) {
-        setCooldownSeconds(0);
-        setCooldownType(null);
+    }
+    
+    // No active cooldown found - clear state and stop interval
+    if (!foundActive) {
+      setCooldownSeconds(0);
+      setCooldownType(null);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
+  }, [clientId, userId]);
+  
+  // Start countdown timer
+  const startCountdownTimer = useCallback(() => {
+    // Clear any existing interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    // Start new interval
+    intervalRef.current = setInterval(tick, 1000);
+    // Also tick immediately
+    tick();
+  }, [tick]);
+  
+  // Check for existing cooldowns on mount and when dependencies change
+  useEffect(() => {
+    tick(); // Initial check
+    
+    // If there's an active cooldown, start the timer
+    const now = Date.now();
+    for (const type of ALL_EXPORT_TYPES) {
+      const key = getCooldownKey(type);
+      const stored = localStorage.getItem(key);
+      if (stored) {
+        const nextAllowedAt = parseInt(stored, 10);
+        if (now < nextAllowedAt) {
+          startCountdownTimer();
+          break;
+        }
+      }
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-    
-    // Check on mount
-    checkAllCooldowns();
-    
-    // Check every second to update countdown
-    const interval = setInterval(checkAllCooldowns, 1000);
-    return () => clearInterval(interval);
-  }, [clientId, userId]);
+  }, [clientId, userId, tick, startCountdownTimer]);
   
   // Helper: safely parse API response
   const parseApiResponse = async (response) => {
