@@ -4945,7 +4945,25 @@ async def export_client_csv(
     current_user: dict = Depends(get_current_user)
 ):
     """Export client data as CSV (Professional only, read-only)."""
-    is_professional = await check_professional_status(current_user["user_id"])
+    user_id = current_user["user_id"]
+    
+    # CSV rate limit: 1 per 10 seconds
+    allowed, remaining = check_csv_rate_limit(user_id)
+    if not allowed:
+        logger.warning(f"[CSV Export] Rate limit exceeded for user {user_id}")
+        return JSONResponse(
+            status_code=429,
+            content={
+                "detail": {
+                    "code": "EXPORT_COOLDOWN",
+                    "message": "Too many export requests. Please wait.",
+                    "retry_after_seconds": 10
+                }
+            },
+            headers={"Retry-After": "10"}
+        )
+    
+    is_professional = await check_professional_status(user_id)
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
