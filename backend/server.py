@@ -10615,69 +10615,68 @@ async def export_pdf(
                 entries = await db.diary_entries.find({
                     "user_id": target_user_id,
                     "date": {"$gte": start_date, "$lte": end_date}
-            }).to_list(5000)
-        elif type == "yearly":
-            start_date = f"{year}-01-01"
-            end_date = f"{year}-12-31"
-            entries = await db.diary_entries.find({
-                "user_id": target_user_id,
-                "date": {"$gte": start_date, "$lte": end_date}
-            }).to_list(10000)
-        else:
-            entries = []
-        
-        if not entries:
-            release_pdf_lock(lock_key)
-            raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
-        
-        # Calculate aggregated data (including micronutrients)
-        daily_data = {}
-        for entry in entries:
-            day = entry.get("date")
-            if not day:
-                continue
-            if day not in daily_data:
-                daily_data[day] = {
-                    "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
-                    "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
-                    "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
-                }
-            daily_data[day]["calories"] += entry.get("calories", 0) or 0
-            daily_data[day]["protein"] += entry.get("protein", 0) or 0
-            daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
-            daily_data[day]["fats"] += entry.get("fats", 0) or 0
-            daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
-            # Micronutrients
-            daily_data[day]["sodium"] += entry.get("sodium", 0) or 0
-            daily_data[day]["potassium"] += entry.get("potassium", 0) or 0
-            daily_data[day]["calcium"] += entry.get("calcium", 0) or 0
-            daily_data[day]["iron"] += entry.get("iron", 0) or 0
-            daily_data[day]["magnesium"] += entry.get("magnesium", 0) or 0
-            daily_data[day]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
-            daily_data[day]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
-            daily_data[day]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
-        
-        days_with_data = len(daily_data)
-        total_cals = sum(d["calories"] for d in daily_data.values())
-        total_protein = sum(d["protein"] for d in daily_data.values())
-        total_carbs = sum(d["carbs"] for d in daily_data.values())
-        total_fats = sum(d["fats"] for d in daily_data.values())
-        total_fiber = sum(d["fiber"] for d in daily_data.values())
-        
-        # Micronutrient totals
-        total_sodium = sum(d["sodium"] for d in daily_data.values())
-        total_potassium = sum(d["potassium"] for d in daily_data.values())
-        total_calcium = sum(d["calcium"] for d in daily_data.values())
-        total_iron = sum(d["iron"] for d in daily_data.values())
-        total_magnesium = sum(d["magnesium"] for d in daily_data.values())
-        total_vitamin_c = sum(d["vitamin_c"] for d in daily_data.values())
-        total_vitamin_d = sum(d["vitamin_d"] for d in daily_data.values())
-        total_vitamin_b12 = sum(d["vitamin_b12"] for d in daily_data.values())
-        
-        # Count days with any micronutrient data
-        days_with_micro = sum(1 for d in daily_data.values() if any([
-            d.get("sodium", 0), d.get("potassium", 0), d.get("calcium", 0), d.get("iron", 0),
-            d.get("magnesium", 0), d.get("vitamin_c", 0), d.get("vitamin_d", 0), d.get("vitamin_b12", 0)
+                }).to_list(5000)
+            elif type == "yearly":
+                start_date = f"{year}-01-01"
+                end_date = f"{year}-12-31"
+                entries = await db.diary_entries.find({
+                    "user_id": target_user_id,
+                    "date": {"$gte": start_date, "$lte": end_date}
+                }).to_list(10000)
+            else:
+                entries = []
+            
+            if not entries:
+                raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
+            
+            # Calculate aggregated data (including micronutrients)
+            daily_data = {}
+            for entry in entries:
+                day = entry.get("date")
+                if not day:
+                    continue
+                if day not in daily_data:
+                    daily_data[day] = {
+                        "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
+                        "sodium": 0, "potassium": 0, "calcium": 0, "iron": 0,
+                        "magnesium": 0, "vitamin_c": 0, "vitamin_d": 0, "vitamin_b12": 0
+                    }
+                daily_data[day]["calories"] += entry.get("calories", 0) or 0
+                daily_data[day]["protein"] += entry.get("protein", 0) or 0
+                daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
+                daily_data[day]["fats"] += entry.get("fats", 0) or 0
+                daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
+                # Micronutrients
+                daily_data[day]["sodium"] += entry.get("sodium", 0) or 0
+                daily_data[day]["potassium"] += entry.get("potassium", 0) or 0
+                daily_data[day]["calcium"] += entry.get("calcium", 0) or 0
+                daily_data[day]["iron"] += entry.get("iron", 0) or 0
+                daily_data[day]["magnesium"] += entry.get("magnesium", 0) or 0
+                daily_data[day]["vitamin_c"] += entry.get("vitamin_c", 0) or 0
+                daily_data[day]["vitamin_d"] += entry.get("vitamin_d", 0) or 0
+                daily_data[day]["vitamin_b12"] += entry.get("vitamin_b12", 0) or 0
+            
+            days_with_data = len(daily_data)
+            total_cals = sum(d["calories"] for d in daily_data.values())
+            total_protein = sum(d["protein"] for d in daily_data.values())
+            total_carbs = sum(d["carbs"] for d in daily_data.values())
+            total_fats = sum(d["fats"] for d in daily_data.values())
+            total_fiber = sum(d["fiber"] for d in daily_data.values())
+            
+            # Micronutrient totals
+            total_sodium = sum(d["sodium"] for d in daily_data.values())
+            total_potassium = sum(d["potassium"] for d in daily_data.values())
+            total_calcium = sum(d["calcium"] for d in daily_data.values())
+            total_iron = sum(d["iron"] for d in daily_data.values())
+            total_magnesium = sum(d["magnesium"] for d in daily_data.values())
+            total_vitamin_c = sum(d["vitamin_c"] for d in daily_data.values())
+            total_vitamin_d = sum(d["vitamin_d"] for d in daily_data.values())
+            total_vitamin_b12 = sum(d["vitamin_b12"] for d in daily_data.values())
+            
+            # Count days with any micronutrient data
+            days_with_micro = sum(1 for d in daily_data.values() if any([
+                d.get("sodium", 0), d.get("potassium", 0), d.get("calcium", 0), d.get("iron", 0),
+                d.get("magnesium", 0), d.get("vitamin_c", 0), d.get("vitamin_d", 0), d.get("vitamin_b12", 0)
         ]))
         
         # Create snapshot structure for PDF generation
