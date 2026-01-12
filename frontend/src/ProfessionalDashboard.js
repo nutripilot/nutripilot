@@ -2120,6 +2120,17 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   // Treat 'us' and 'imperial' as imperial; 'metric' or missing as metric
   const isImperial = unitsSystem === 'us' || unitsSystem === 'imperial';
   
+  // Calculate quick insights from daily_totals
+  const dailyTotals = detail.daily_totals || {};
+  const totalDates = Object.keys(dailyTotals);
+  const avgCalories = totalDates.length > 0 
+    ? Math.round(totalDates.reduce((sum, d) => sum + (dailyTotals[d]?.calories || 0), 0) / totalDates.length)
+    : null;
+  const adherencePercent = detail.days_logged_last_7 ? Math.round((detail.days_logged_last_7 / 7) * 100) : 0;
+  const calorieTrend = getCalorieTrend(dailyTotals);
+  const clientStatus = getClientStatus(client.last_log_date);
+  const lastActivity = getLastActivityLabel(client.last_log_date);
+  
   // Format weight based on client's unit preference (1 decimal, clean formatting)
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return 'N/A';
@@ -2151,9 +2162,69 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
       <button onClick={onBack} style={{ padding: '8px 16px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', marginBottom: '16px' }}>← Back to Clients</button>
       
       <div style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', padding: '24px', borderRadius: '12px', color: 'white', marginBottom: '24px' }}>
-        <span style={{ fontSize: '12px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '4px' }}>READ-ONLY VIEW</span>
-        <h2 style={{ fontSize: '24px', fontWeight: '600', margin: '8px 0 4px' }}>{detail.name || 'Unnamed Client'}</h2>
-        <p style={{ opacity: 0.9, fontSize: '14px' }}>{detail.email}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+          <span style={{ fontSize: '12px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '4px' }}>READ-ONLY VIEW</span>
+          <span 
+            data-testid="client-detail-status"
+            style={{ 
+              fontSize: '10px', 
+              fontWeight: '600', 
+              padding: '2px 8px', 
+              borderRadius: '4px',
+              background: clientStatus.status === 'Active' ? 'rgba(255,255,255,0.3)' : 
+                          clientStatus.status === 'At risk' ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.15)',
+              color: 'white',
+              textTransform: 'uppercase',
+              letterSpacing: '0.3px'
+            }}
+          >
+            {clientStatus.status}
+          </span>
+        </div>
+        <h2 style={{ fontSize: '24px', fontWeight: '600', margin: '0 0 4px' }}>{detail.name || 'Unnamed Client'}</h2>
+        <p style={{ opacity: 0.9, fontSize: '14px', margin: '0 0 12px' }}>{detail.email}</p>
+        
+        {/* Quick Insights Row in Header */}
+        <div 
+          data-testid="client-quick-insights"
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '16px', 
+            flexWrap: 'wrap',
+            fontSize: '13px',
+            opacity: 0.95,
+            paddingTop: '8px',
+            borderTop: '1px solid rgba(255,255,255,0.2)'
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span>📅</span>
+            <span>{lastActivity}</span>
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span>🔥</span>
+            <span>{avgCalories !== null ? `${avgCalories} cal/day avg` : '—'}</span>
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span>📊</span>
+            <span>{adherencePercent}% adherence</span>
+          </span>
+          <span 
+            data-testid="client-trend"
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '4px',
+              fontWeight: '600',
+              fontSize: '15px'
+            }}
+          >
+            <span style={{ color: calorieTrend.arrow === '↑' ? '#86efac' : calorieTrend.arrow === '↓' ? '#fca5a5' : 'rgba(255,255,255,0.7)' }}>
+              {calorieTrend.arrow}
+            </span>
+          </span>
+        </div>
       </div>
 
       {/* Profile Summary */}
