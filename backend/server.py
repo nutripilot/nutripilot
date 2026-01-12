@@ -11362,6 +11362,61 @@ async def export_pdf(
     )
 
 
+# ============================================================================
+# DEV/DEBUG ENDPOINTS (env-guarded - only available in development)
+# ============================================================================
+
+DEBUG_MODE = os.environ.get("DEBUG", "").lower() in ("true", "1", "yes") or os.environ.get("ENV", "development") != "production"
+
+
+class ResetPdfLockRequest(BaseModel):
+    client_id: str = None
+    report_type: str = None  # daily, weekly, monthly, yearly
+
+
+@app.post("/api/dev/reset-pdf-lock")
+async def reset_pdf_lock(request: ResetPdfLockRequest):
+    """
+    DEV ONLY: Force clear stuck PDF locks.
+    Only available when DEBUG=true or ENV != production.
+    
+    Body:
+    - client_id (optional): Clear locks for specific client
+    - report_type (optional): Clear locks for specific report type (daily/weekly/monthly/yearly)
+    - If both omitted, clears ALL PDF locks
+    """
+    if not DEBUG_MODE:
+        raise HTTPException(status_code=403, detail="This endpoint is only available in development mode")
+    
+    logger.warning(f"[DEV] Reset PDF lock requested: client_id={request.client_id}, report_type={request.report_type}")
+    
+    result = force_clear_pdf_lock(
+        client_id=request.client_id,
+        report_type=request.report_type
+    )
+    
+    return {
+        "success": True,
+        "message": f"Cleared {result['cleared_count']} lock(s)",
+        **result
+    }
+
+
+@app.get("/api/dev/pdf-locks")
+async def get_pdf_locks():
+    """
+    DEV ONLY: Get all currently active PDF locks for debugging.
+    """
+    if not DEBUG_MODE:
+        raise HTTPException(status_code=403, detail="This endpoint is only available in development mode")
+    
+    locks = get_active_pdf_locks()
+    return {
+        "active_locks": len(locks),
+        "locks": locks
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
