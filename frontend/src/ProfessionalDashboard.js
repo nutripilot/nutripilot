@@ -730,7 +730,7 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
       </Card>
 
       {/* Export Section - Primary action for professionals */}
-      <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} />
+      <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} userId={userId} />
     </div>
   );
 };
