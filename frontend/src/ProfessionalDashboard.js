@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from './Toast';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+// Unified cooldown duration for all exports (PDF + CSV)
+const EXPORT_COOLDOWN_SECONDS = 30;
 
 // Simple Card component
 const Card = ({ title, children, className = '' }) => (
