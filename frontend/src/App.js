@@ -9560,15 +9560,23 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         url += `&year=${pdfYear}`;
       }
       
-      // Authenticated fetch + blob flow (never direct navigation)
+      // DEBUG: Log request details
+      console.log('[Personal PDF Export] Request URL:', url);
+      
+      // Authenticated fetch + blob flow
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` },
         credentials: 'include'
       });
       
+      // DEBUG: Log response details
+      console.log('[Personal PDF Export] Response status:', response.status);
+      console.log('[Personal PDF Export] Content-Type:', response.headers.get('content-type'));
+      
       // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
       if (response.status === 202 || response.status === 409) {
         const data = await response.json().catch(() => ({}));
+        console.log('[Personal PDF Export] In-progress response:', data);
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
             const delay = getRetryDelay(retryCount);
@@ -9585,47 +9593,71 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         return;
       }
       
+      // Handle non-2xx responses
       if (!response.ok) {
+        const responseText = await response.text();
+        console.log('[Personal PDF Export] Error response text:', responseText);
+        
+        let errorData = {};
+        try {
+          errorData = JSON.parse(responseText);
+        } catch (e) {
+          // Not JSON
+        }
+        
         if (response.status === 404) {
-          toast.error(pdfType === 'daily' ? 'No data for this date' : 'Report not generated yet. Please generate the report first.');
+          // Check if there's a helpful message about date range
+          const detail = errorData.detail || '';
+          if (typeof detail === 'string' && detail.includes('entries from')) {
+            toast.error(detail);
+          } else {
+            toast.error(pdfType === 'daily' ? 'No data logged for this date' : 'No data found for this period');
+          }
         } else if (response.status === 429) {
-          const data = await response.json().catch(() => ({}));
-          toast.error(data.detail?.message || 'Too many export requests. Please wait a moment.');
+          const msg = errorData.detail?.message || errorData.detail || 'Too many export requests. Please wait 30 seconds.';
+          toast.error(typeof msg === 'string' ? msg : 'Too many export requests. Please wait 30 seconds.');
+        } else if (response.status === 403) {
+          toast.error(errorData.detail || 'Export requires Professional subscription');
         } else {
-          const data = await response.json().catch(() => ({}));
-          const errorMsg = typeof data.detail === 'string' ? data.detail : (data.detail?.message || 'Failed to download PDF');
+          const errorMsg = typeof errorData.detail === 'string' 
+            ? errorData.detail 
+            : (errorData.detail?.message || errorData.message || `Export failed (${response.status})`);
           toast.error(errorMsg);
         }
         return;
       }
       
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
+      // SUCCESS: 2xx response - download PDF
+      const contentType = response.headers.get('content-type') || '';
+      console.log('[Personal PDF Export] Success! Content-Type:', contentType);
       
-      // Try window.open first, fallback to download link
-      const newWindow = window.open(blobUrl, '_blank');
-      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-        // Popup blocked - fallback to download
-        let filename = 'metrya_report.pdf';
-        if (pdfType === 'daily') filename = `metrya_daily_${pdfDate}.pdf`;
-        else if (pdfType === 'weekly') filename = `metrya_weekly_${pdfWeekStart}.pdf`;
-        else if (pdfType === 'monthly') filename = `metrya_monthly_${pdfMonth}.pdf`;
-        else if (pdfType === 'yearly') filename = `metrya_yearly_${pdfYear}.pdf`;
-        
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
+      const blob = await response.blob();
+      console.log('[Personal PDF Export] Blob size:', blob.size, 'type:', blob.type);
+      
+      // Build filename
+      let filename = 'metrya_report.pdf';
+      if (pdfType === 'daily') filename = `metrya_daily_${pdfDate}.pdf`;
+      else if (pdfType === 'weekly') filename = `metrya_weekly_${pdfWeekStart}.pdf`;
+      else if (pdfType === 'monthly') filename = `metrya_monthly_${pdfMonth}.pdf`;
+      else if (pdfType === 'yearly') filename = `metrya_yearly_${pdfYear}.pdf`;
+      
+      // Always use download link approach (more reliable than window.open)
+      const blobUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       
       // Cleanup after delay
       setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
-      toast.success('PDF opened successfully!');
+      toast.success('PDF downloaded successfully!');
+      
     } catch (err) {
-      console.error('[PDF Export] Error:', err);
-      toast.error('Network error. Please try again.');
+      console.error('[Personal PDF Export] Network error:', err);
+      toast.error('Network error. Please check your connection and try again.');
     } finally {
       setPdfLoading(false);
     }
