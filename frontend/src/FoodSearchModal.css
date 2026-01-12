@@ -211,8 +211,22 @@
 }
 
 @media (max-width: 809px) {
+  .modal-overlay {
+    padding: 10px;
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+  
   .modal-content {
-    max-height: 95vh;
+    max-height: 85vh;
+  }
+  
+  .food-results-container {
+    max-height: 35vh;
+  }
+  
+  .food-list {
+    max-height: 35vh;
   }
   
   .food-item-macros {
