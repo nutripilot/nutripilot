@@ -327,11 +327,6 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
   // All export types (PDF + CSV)
   const ALL_EXPORT_TYPES = ['daily', 'weekly', 'monthly', 'yearly', 'csv_dailyTotals', 'csv_foodLogs', 'csv_weight'];
   
-  // LocalStorage key helper
-  const getCooldownKey = useCallback((exportType) => {
-    return `exportCooldown:${userId}:${clientId}:${exportType}`;
-  }, [userId, clientId]);
-  
   // Tick function - recalculates from timestamp each tick (single source of truth)
   const tick = useCallback(() => {
     const now = Date.now();
