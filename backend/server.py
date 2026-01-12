@@ -4960,10 +4960,10 @@ async def export_client_csv(
                 "detail": {
                     "code": "EXPORT_COOLDOWN",
                     "message": "Too many export requests. Please wait.",
-                    "retry_after_seconds": 10
+                    "retry_after_seconds": 30
                 }
             },
-            headers={"Retry-After": "10"}
+            headers={"Retry-After": "30"}
         )
     
     is_professional = await check_professional_status(user_id)
@@ -9113,10 +9113,10 @@ async def export_csv(
                 "detail": {
                     "code": "EXPORT_COOLDOWN",
                     "message": "Too many export requests. Please wait.",
-                    "retry_after_seconds": 10
+                    "retry_after_seconds": 30
                 }
             },
-            headers={"Retry-After": "10"}
+            headers={"Retry-After": "30"}
         )
     
     # Professional-only check
