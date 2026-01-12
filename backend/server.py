@@ -5026,7 +5026,7 @@ async def get_professional_notes(client_id: str, date: str = None, archived: boo
     
     notes = await notes_cursor.to_list(length=100)
     
-    # Add can_edit flag to each note
+    # Add can_edit flag and ensure note_date has fallback
     now = datetime.utcnow()
     for note in notes:
         created_at = note.get("created_at")
@@ -5037,6 +5037,16 @@ async def get_professional_notes(client_id: str, date: str = None, archived: boo
             elapsed = (now - created_at.replace(tzinfo=None)).total_seconds() / 60
             can_edit = elapsed <= EDIT_WINDOW_MINUTES
         note["can_edit"] = can_edit
+        
+        # Ensure note_date has fallback from created_at
+        if not note.get("note_date"):
+            ca = note.get("created_at")
+            if ca:
+                if isinstance(ca, datetime):
+                    note["note_date"] = ca.strftime("%Y-%m-%d")
+                elif isinstance(ca, str):
+                    note["note_date"] = ca[:10]
+        
         # Convert datetime to ISO string for JSON
         if isinstance(note.get("created_at"), datetime):
             note["created_at"] = note["created_at"].isoformat()
