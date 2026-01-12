@@ -362,10 +362,11 @@ const ExportTab = ({ token, clientId, clientName }) => {
         const data = await response.json().catch(() => ({}));
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
-            toast.info('Preparing PDF, please wait...');
+            const delay = getRetryDelay(retryCount);
+            toast.info(`PDF is generating, retrying in ${delay/1000}s...`);
             setTimeout(() => {
               exportPDF(type, params, retryCount + 1);
-            }, RETRY_DELAY_MS);
+            }, delay);
             return; // Don't set exporting=false yet
           } else {
             toast.error('PDF generation is taking too long. Please try again in a moment.');
