@@ -2811,30 +2811,107 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
             <span>📅</span>
             <span>{lastActivity}</span>
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span>🔥</span>
-            <span>{avgCalories !== null ? `${avgCalories} cal/day avg` : '—'}</span>
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span>📊</span>
-            <span>{adherencePercent}% adherence</span>
-          </span>
-          <span 
-            data-testid="client-trend"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '4px',
-              fontWeight: '600',
-              fontSize: '15px'
-            }}
-          >
-            <span style={{ color: calorieTrend.arrow === '↑' ? '#86efac' : calorieTrend.arrow === '↓' ? '#fca5a5' : 'rgba(255,255,255,0.7)' }}>
-              {calorieTrend.arrow}
-            </span>
-          </span>
+          {hasEnoughData ? (
+            <>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span>🔥</span>
+                <span>{avgCalories} cal/day avg</span>
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span>📊</span>
+                <span>{adherencePercent}% on target</span>
+              </span>
+              <span 
+                data-testid="client-trend"
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '4px',
+                  fontWeight: '600',
+                  fontSize: '15px'
+                }}
+              >
+                <span style={{ color: trendArrow === '↑' ? '#86efac' : trendArrow === '↓' ? '#fca5a5' : 'rgba(255,255,255,0.7)' }}>
+                  {trendArrow}
+                </span>
+              </span>
+            </>
+          ) : (
+            <span style={{ opacity: 0.7, fontStyle: 'italic' }}>Not enough data</span>
+          )}
+          <span style={{ fontSize: '11px', opacity: 0.7, marginLeft: 'auto' }}>Last 7 days</span>
         </div>
       </div>
+
+      {/* Quick Insights Card - Detailed View */}
+      <Card title="📊 Quick Insights">
+        {hasEnoughData ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '16px' }}>
+            {/* Avg Calories */}
+            <div style={{ 
+              padding: '16px', 
+              background: '#f8fafc', 
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0'
+            }}>
+              <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.5px' }}>Avg Calories</div>
+              <div style={{ fontSize: '28px', fontWeight: '700', color: '#1e293b', marginTop: '4px' }}>{avgCalories}</div>
+              <div style={{ fontSize: '12px', color: '#64748b' }}>cal / day</div>
+            </div>
+            
+            {/* Adherence */}
+            <div style={{ 
+              padding: '16px', 
+              background: adherenceBg, 
+              borderRadius: '10px',
+              border: `1px solid ${adherenceColor}30`
+            }}>
+              <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.5px' }}>Adherence</div>
+              <div style={{ fontSize: '28px', fontWeight: '700', color: adherenceColor, marginTop: '4px' }}>{adherencePercent}%</div>
+              <div style={{ fontSize: '12px', color: '#64748b' }}>within ±10% of target</div>
+            </div>
+            
+            {/* Trend */}
+            <div style={{ 
+              padding: '16px', 
+              background: '#f8fafc', 
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0'
+            }}>
+              <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.5px' }}>Trend</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                <span style={{ fontSize: '32px', color: trendColor }}>{trendArrow}</span>
+                <span style={{ fontSize: '14px', fontWeight: '500', color: trendColor }}>{trendLabel}</span>
+              </div>
+              <div style={{ fontSize: '12px', color: '#64748b' }}>vs previous 7 days</div>
+            </div>
+            
+            {/* Days Logged */}
+            <div style={{ 
+              padding: '16px', 
+              background: '#f8fafc', 
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0'
+            }}>
+              <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.5px' }}>Days Logged</div>
+              <div style={{ fontSize: '28px', fontWeight: '700', color: '#1e293b', marginTop: '4px' }}>{last7WithData.length}<span style={{ fontSize: '16px', fontWeight: '400' }}>/7</span></div>
+              <div style={{ fontSize: '12px', color: '#64748b' }}>last 7 days</div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '24px', 
+            color: '#64748b',
+            background: '#f8fafc',
+            borderRadius: '10px'
+          }}>
+            <div style={{ fontSize: '24px', marginBottom: '8px' }}>📉</div>
+            <div style={{ fontWeight: '500' }}>Not enough data</div>
+            <div style={{ fontSize: '13px', marginTop: '4px' }}>Client needs to log at least 2 days in the past week</div>
+          </div>
+        )}
+      </Card>
 
       {/* Profile Summary */}
       <Card title="📋 Profile Summary">
