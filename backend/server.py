@@ -10901,15 +10901,26 @@ async def export_pdf(
         default_water_goal = calculate_default_water_goal_ml(weight_kg_for_goal)
         water_goal_ml = custom_water_goal if custom_water_goal else default_water_goal
     
-        # Determine date range for header
-        if type == "weekly":
-            week_end_date = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%b %d")
-            week_start_date = datetime.strptime(weekStart, "%Y-%m-%d").strftime("%b %d, %Y")
-            date_range = f"{week_start_date} - {week_end_date}"
+        # Determine date range for header (consistent with CSV export format)
+        if type == "daily":
+            # Daily: show single date
+            date_range = date if date else today
+        elif type == "weekly":
+            # Weekly: show From-To range
+            week_start_dt = datetime.strptime(weekStart, "%Y-%m-%d")
+            week_end_dt = week_start_dt + timedelta(days=6)
+            date_range = f"From: {weekStart}  To: {week_end_dt.strftime('%Y-%m-%d')}"
         elif type == "monthly":
-            date_range = datetime.strptime(month + "-01", "%Y-%m-%d").strftime("%B %Y")
+            # Monthly: show From-To range (first to last day of month)
+            year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+            from calendar import monthrange
+            last_day = monthrange(year_m, month_m)[1]
+            month_start = f"{month}-01"
+            month_end = f"{month}-{last_day:02d}"
+            date_range = f"From: {month_start}  To: {month_end}"
         elif type == "yearly":
-            date_range = str(year)
+            # Yearly: show From-To range (Jan 1 to Dec 31)
+            date_range = f"From: {year}-01-01  To: {year}-12-31"
         else:
             date_range = ""
     
