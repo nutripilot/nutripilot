@@ -384,6 +384,18 @@ Tracked micronutrients:
   - Privacy: User IDs truncated to 8 chars, food names truncated to 50 chars, no PII logged
   - Documentation at `/app/docs/monitoring.md`
   - Graceful degradation: If DSN not set, Sentry disabled without breaking app
+- ✅ **Export Cooldown Timer Bug Fix** (completed Jan 12, 2026)
+  - Fixed bug where cooldown countdown timer would freeze at "1s" instead of counting to 0
+  - Root cause: Timer logic wasn't properly using timestamps as single source of truth
+  - Fix applied to both `ProfessionalDashboard.js` (ExportTab) and `App.js` (ExportView)
+  - Key changes:
+    - Added missing `useRef` and `useCallback` imports to ProfessionalDashboard.js
+    - Timer now recalculates remaining time from localStorage timestamp on each tick
+    - Uses `Math.max(0, remaining)` to ensure countdown never goes negative
+    - Properly clears setInterval when cooldown expires or component unmounts
+    - Unified cooldown duration to 30 seconds via `EXPORT_COOLDOWN_SECONDS` constant
+    - localStorage key pattern: `exportCooldown:${userId}:${clientId}:${exportType}`
+  - Verified: Timer counts down properly, banner disappears, buttons re-enable automatically
 
 ## How to Use Invite Codes
 
