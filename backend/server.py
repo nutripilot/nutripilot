@@ -10522,9 +10522,18 @@ async def export_pdf(
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Export report snapshot as PDF. Professional-only feature.
+    Export report snapshot as PDF.
+    
+    Access control:
+    - Personal users with 'professional' subscription tier: export their OWN data
+    - Professional role users: MUST pass clientId to export linked client data
+    
     Types: daily, weekly, monthly, yearly
-    For professionals: pass clientId to export a linked client's data.
+    
+    REGRESSION TEST CHECKLIST:
+    - Personal: daily/weekly/monthly/yearly PDF opens for users with professional plan
+    - Professional: client PDF opens via /api/professional/clients/{id}/export/pdf
+    - CSV still works for both Personal and Professional
     """
     user_id = current_user["user_id"]
     unit_system = current_user.get("unit_system", "metric")
