@@ -55,6 +55,7 @@ const FoodItem = memo(({ food, isSelected, onSelect, warnings }) => (
       <span>P: {food.protein_per_100g}g</span>
       <span>C: {food.carbs_per_100g}g</span>
       <span>F: {food.fats_per_100g}g</span>
+      <span>Fi: {food.fiber_per_100g ? Math.round(food.fiber_per_100g * 10) / 10 : 0}g</span>
     </div>
   </div>
 ));
