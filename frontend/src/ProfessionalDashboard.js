@@ -680,7 +680,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
 };
 
 // Client Detail View (Read-Only) - Simplified for Professionals
-const ClientDetailView = ({ token, client, onBack }) => {
+const ClientDetailView = ({ token, client, onBack, userId }) => {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
 
