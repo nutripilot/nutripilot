@@ -8027,6 +8027,54 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
+      {/* Coach Note Section (read-only for clients with linked professional) */}
+      {hasCoach && (
+        <div style={{
+          background: coachNote ? '#f0fdf4' : '#f9fafb',
+          border: `1px solid ${coachNote ? '#86efac' : '#E5E7EB'}`,
+          borderRadius: '12px',
+          padding: '16px 20px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          marginTop: '24px'
+        }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '8px'
+          }}>
+            <span style={{ fontSize: '16px' }}>💬</span>
+            <label style={{
+              fontSize: '13px',
+              fontWeight: '600',
+              color: coachNote ? '#166534' : 'var(--text-secondary)'
+            }}>
+              Coach Note
+            </label>
+          </div>
+          {coachNote ? (
+            <p style={{
+              fontSize: '14px',
+              color: '#166534',
+              margin: 0,
+              lineHeight: '1.5',
+              whiteSpace: 'pre-wrap'
+            }}>
+              {coachNote}
+            </p>
+          ) : (
+            <p style={{
+              fontSize: '14px',
+              color: 'var(--text-secondary)',
+              margin: 0,
+              fontStyle: 'italic'
+            }}>
+              No coach note for today
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Daily Notes Section */}
       <div style={{
         background: 'white',
