@@ -9739,13 +9739,37 @@ function ExportView({ token, user, subscription, setCurrentView }) {
           </div>
         </div>
         
+        {/* CSV Cooldown indicator */}
+        {csvCooldownSeconds > 0 && (
+          <div style={{ 
+            background: '#fef3c7', 
+            border: '1px solid #f59e0b', 
+            borderRadius: '8px', 
+            padding: '10px 16px', 
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span style={{ fontSize: '14px' }}>⏳</span>
+            <span style={{ fontSize: '13px', color: '#92400e' }}>
+              Export available in {csvCooldownSeconds}s
+            </span>
+          </div>
+        )}
+        
         <button
           className="btn-primary"
           onClick={handleCsvDownload}
-          disabled={csvLoading || !csvFromDate || !csvToDate}
-          style={{ width: '100%', padding: '12px' }}
+          disabled={csvLoading || csvCooldownSeconds > 0 || !csvFromDate || !csvToDate}
+          style={{ 
+            width: '100%', 
+            padding: '12px',
+            opacity: csvLoading || csvCooldownSeconds > 0 ? 0.6 : 1,
+            cursor: csvLoading || csvCooldownSeconds > 0 ? 'not-allowed' : 'pointer'
+          }}
         >
-          {csvLoading ? 'Downloading...' : 'Download CSV'}
+          {csvLoading ? 'Downloading...' : csvCooldownSeconds > 0 ? `Wait ${csvCooldownSeconds}s` : 'Download CSV'}
         </button>
       </div>
       
