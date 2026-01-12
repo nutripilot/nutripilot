@@ -33,6 +33,32 @@ const getFoodAllergens = (foodName) => {
   return [];
 };
 
+// Memoized food item component to prevent re-renders during typing
+const FoodItem = memo(({ food, isSelected, onSelect, warnings }) => (
+  <div
+    className={`food-item ${isSelected ? 'selected' : ''}`}
+    onClick={onSelect}
+  >
+    <div className="food-item-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+      {food.name}
+      {warnings.length > 0 && (
+        <span 
+          title={`Contains: ${warnings.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(', ')}`}
+          style={{ fontSize: '12px', cursor: 'help' }}
+        >
+          ⚠️
+        </span>
+      )}
+    </div>
+    <div className="food-item-macros">
+      <span>{food.calories_per_100g} cal</span>
+      <span>P: {food.protein_per_100g}g</span>
+      <span>C: {food.carbs_per_100g}g</span>
+      <span>F: {food.fats_per_100g}g</span>
+    </div>
+  </div>
+));
+
 export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, unitsSystem = 'metric', userAllergies = [], onLimitReached = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [foods, setFoods] = useState([]);
