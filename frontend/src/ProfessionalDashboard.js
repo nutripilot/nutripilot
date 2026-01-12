@@ -1009,19 +1009,29 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   const unitsSystem = detail.profile?.units_system || 'metric';
   const isImperial = unitsSystem === 'us';
   
-  // Format weight based on client's unit preference
-  const formatWeight = (kg) => kg ? (isImperial ? `${(kg * 2.20462).toFixed(1)} lbs` : `${kg} kg`) : 'N/A';
+  // Format weight based on client's unit preference (1 decimal, clean formatting)
+  const formatWeight = (kg) => {
+    if (kg === null || kg === undefined) return 'N/A';
+    const numKg = parseFloat(kg);
+    if (isNaN(numKg)) return 'N/A';
+    if (isImperial) {
+      return `${(numKg * 2.20462).toFixed(1)} lbs`;
+    }
+    return `${numKg.toFixed(1)} kg`;
+  };
   
   // Format height based on client's unit preference (cm to ft'in" for imperial/us)
   const formatHeight = (cm) => {
-    if (!cm && cm !== 0) return 'N/A';
+    if (cm === null || cm === undefined) return 'N/A';
+    const numCm = parseFloat(cm);
+    if (isNaN(numCm)) return 'N/A';
     if (isImperial) {
-      const totalInches = cm / 2.54;
+      const totalInches = numCm / 2.54;
       const ft = Math.floor(totalInches / 12);
       const inches = Math.round(totalInches % 12);
       return `${ft}'${inches}"`;
     }
-    return `${Math.round(cm)} cm`;
+    return `${Math.round(numCm)} cm`;
   };
 
   return (
