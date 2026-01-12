@@ -10558,66 +10558,63 @@ async def export_pdf(
         filename = ""
         
         # For professional client exports, always use live data (skip snapshot lookup)
-    use_live_data = is_professional_role and clientId
-    
-    if type == "weekly":
-        if not weekStart:
-            release_pdf_lock(lock_key)
-            raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
-        if not use_live_data:
-            snapshot = await db.weekly_report_snapshots.find_one({
-                "user_id": target_user_id,
-                "week_start": weekStart
-            }, {"_id": 0})
-        period_label = f"Week of {weekStart}"
-        filename = f"nutripilot_weekly_{weekStart}.pdf"
-    
-    elif type == "monthly":
-        if not month:
-            release_pdf_lock(lock_key)
-            raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
-        if not use_live_data:
-            snapshot = await db.monthly_report_snapshots.find_one({
-                "user_id": target_user_id,
-                "month": month
-            }, {"_id": 0})
-        period_label = f"Monthly Report: {month}"
-        filename = f"nutripilot_monthly_{month}.pdf"
-    
-    elif type == "yearly":
-        if not year:
-            release_pdf_lock(lock_key)
-            raise HTTPException(status_code=400, detail="year parameter required for yearly export")
-        if not use_live_data:
-            snapshot = await db.yearly_report_snapshots.find_one({
-                "user_id": target_user_id,
-                "year": year
-            }, {"_id": 0})
-        period_label = f"Yearly Report: {year}"
-        filename = f"nutripilot_yearly_{year}.pdf"
-    
-    if not snapshot:
-        # Generate data directly from diary entries (always for professional client exports, or when snapshot doesn't exist)
-        if use_live_data:
-            print(f"[PDF Export] Professional client export - using live data for {type}")
-        else:
-            print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
+        use_live_data = is_professional_role and clientId
         
         if type == "weekly":
-            week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
-            entries = await db.diary_entries.find({
-                "user_id": target_user_id,
-                "date": {"$gte": weekStart, "$lte": week_end}
-            }).to_list(1000)
+            if not weekStart:
+                raise HTTPException(status_code=400, detail="weekStart parameter required for weekly export")
+            if not use_live_data:
+                snapshot = await db.weekly_report_snapshots.find_one({
+                    "user_id": target_user_id,
+                    "week_start": weekStart
+                }, {"_id": 0})
+            period_label = f"Week of {weekStart}"
+            filename = f"metrya_weekly_{weekStart}.pdf"
+        
         elif type == "monthly":
-            year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
-            from calendar import monthrange
-            last_day = monthrange(year_m, month_m)[1]
-            start_date = f"{month}-01"
-            end_date = f"{month}-{last_day:02d}"
-            entries = await db.diary_entries.find({
-                "user_id": target_user_id,
-                "date": {"$gte": start_date, "$lte": end_date}
+            if not month:
+                raise HTTPException(status_code=400, detail="month parameter required for monthly export (YYYY-MM)")
+            if not use_live_data:
+                snapshot = await db.monthly_report_snapshots.find_one({
+                    "user_id": target_user_id,
+                    "month": month
+                }, {"_id": 0})
+            period_label = f"Monthly Report: {month}"
+            filename = f"metrya_monthly_{month}.pdf"
+        
+        elif type == "yearly":
+            if not year:
+                raise HTTPException(status_code=400, detail="year parameter required for yearly export")
+            if not use_live_data:
+                snapshot = await db.yearly_report_snapshots.find_one({
+                    "user_id": target_user_id,
+                    "year": year
+                }, {"_id": 0})
+            period_label = f"Yearly Report: {year}"
+            filename = f"metrya_yearly_{year}.pdf"
+        
+        if not snapshot:
+            # Generate data directly from diary entries (always for professional client exports, or when snapshot doesn't exist)
+            if use_live_data:
+                print(f"[PDF Export] Professional client export - using live data for {type}")
+            else:
+                print(f"[PDF Export] No snapshot found for {type}, generating from diary entries...")
+            
+            if type == "weekly":
+                week_end = (datetime.strptime(weekStart, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+                entries = await db.diary_entries.find({
+                    "user_id": target_user_id,
+                    "date": {"$gte": weekStart, "$lte": week_end}
+                }).to_list(1000)
+            elif type == "monthly":
+                year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+                from calendar import monthrange
+                last_day = monthrange(year_m, month_m)[1]
+                start_date = f"{month}-01"
+                end_date = f"{month}-{last_day:02d}"
+                entries = await db.diary_entries.find({
+                    "user_id": target_user_id,
+                    "date": {"$gte": start_date, "$lte": end_date}
             }).to_list(5000)
         elif type == "yearly":
             start_date = f"{year}-01-01"
