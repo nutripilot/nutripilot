@@ -9485,13 +9485,18 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
+        console.log('[Personal CSV Export] Blob created:', { size: blob.size, type: blob.type, url: url.substring(0, 50) });
         const a = document.createElement('a');
         a.href = url;
         a.download = `metrya_${csvType}_${csvFromDate}_${csvToDate}.csv`;
         document.body.appendChild(a);
+        console.log('[Personal CSV Export] Triggering download:', a.download);
         a.click();
-        window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
+        setTimeout(() => {
+          window.URL.revokeObjectURL(url);
+          console.log('[Personal CSV Export] ObjectURL revoked');
+        }, 1000);
         toast.success('CSV downloaded successfully!');
         // Clear cooldown on success
         localStorage.removeItem(cooldownKey);
