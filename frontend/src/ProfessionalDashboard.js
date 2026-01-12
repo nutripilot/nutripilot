@@ -530,43 +530,51 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     return 0;
   };
   
-  // Get Monday of current week
-  const getMonday = (date) => {
-    const d = new Date(date);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-    return new Date(d.setDate(diff)).toISOString().split('T')[0];
-  };
-  
-  const weekStart = getMonday(new Date());
-  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-
-  const exportPDF = async (type, params) => {
+  // PDF export handler - uses state variables for selected values
+  const handlePdfExport = async () => {
     // Check localStorage cooldown BEFORE making any request
-    const storedCooldown = getStoredCooldown(type);
+    const storedCooldown = getStoredCooldown(pdfType);
     if (storedCooldown > 0) {
-      toast.info(`Please wait ${storedCooldown}s before exporting ${type} PDF again.`);
+      toast.info(`Please wait ${storedCooldown}s before exporting ${pdfType} PDF again.`);
       setCooldownSeconds(storedCooldown);
-      setCooldownType(type);
+      setCooldownType(pdfType);
       return; // DO NOT call fetch
+    }
+    
+    // Validate required params
+    if (pdfType === 'daily' && !pdfDate) {
+      toast.error('Please select a date');
+      return;
+    }
+    if (pdfType === 'weekly' && !pdfWeekStart) {
+      toast.error('Please select a week start date');
+      return;
+    }
+    if (pdfType === 'monthly' && !pdfMonth) {
+      toast.error('Please select a month');
+      return;
+    }
+    if (pdfType === 'yearly' && !pdfYear) {
+      toast.error('Please select a year');
+      return;
     }
     
     setExporting(true);
     
-    // Build URL
-    let url = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${type}`;
+    // Build URL with selected params
+    let url = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${pdfType}`;
     
-    if (type === 'daily' && params.date) {
-      url += `&date=${params.date}`;
-    } else if (type === 'weekly' && params.weekStart) {
-      url += `&weekStart=${params.weekStart}`;
-    } else if (type === 'monthly' && params.month) {
-      url += `&month=${params.month}`;
-    } else if (type === 'yearly' && params.year) {
-      url += `&year=${params.year}`;
+    if (pdfType === 'daily') {
+      url += `&date=${pdfDate}`;
+    } else if (pdfType === 'weekly') {
+      url += `&weekStart=${pdfWeekStart}`;
+    } else if (pdfType === 'monthly') {
+      url += `&month=${pdfMonth}`;
+    } else if (pdfType === 'yearly') {
+      url += `&year=${pdfYear}`;
     }
     
-    console.log('[PDF Export] Request:', { type, clientId, url });
+    console.log('[PDF Export] Request:', { type: pdfType, clientId, url });
     
     try {
       const response = await fetch(url, {
@@ -578,14 +586,33 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       // Success - download PDF (check this first, before reading body)
       if (response.ok) {
         const blob = await response.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
+        
+        // Validate blob
+        if (blob.size < 1000 || !blob.type.includes('pdf')) {
+          console.error('[PDF Export] Invalid blob:', { size: blob.size, type: blob.type });
+          toast.error('PDF generation failed. Please try again.');
+          return;
+        }
+        
+        // Build filename with date info
+        let filename = `${clientName}_report.pdf`;
+        if (pdfType === 'daily') filename = `${clientName}_daily_${pdfDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `${clientName}_weekly_${pdfWeekStart}.pdf`;
+        else if (pdfType === 'monthly') filename = `${clientName}_monthly_${pdfMonth}.pdf`;
+        else if (pdfType === 'yearly') filename = `${clientName}_yearly_${pdfYear}.pdf`;
+        
+        // Forced download (iOS Safari compatible)
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = blobUrl;
-        a.download = `${clientName}_${type}_report.pdf`;
+        a.download = filename;
+        document.body.appendChild(a);
         a.click();
-        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        
         toast.success('PDF downloaded successfully');
-        clearCooldown(type); // Clear cooldown on success
+        clearCooldown(pdfType); // Clear cooldown on success
         return;
       }
       
@@ -596,7 +623,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       if (response.status === 429 || response.status === 202 || response.status === 409 || parsed.isRateLimited || parsed.isInProgress) {
         const cooldownDuration = parsed.retryAfter || 30;
         toast.info('Too many export requests. Please wait a moment and try again.');
-        setCooldown(type, cooldownDuration); // Persist to localStorage
+        setCooldown(pdfType, cooldownDuration); // Persist to localStorage
         return;
       }
       
@@ -608,7 +635,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
           monthly: 'No data available for this month. The client has not logged any entries during this period.',
           yearly: 'No data available for this year. The client needs to log entries to generate a yearly report.'
         };
-        toast.error(periodMessages[type] || 'No data available for the selected period.');
+        toast.error(periodMessages[pdfType] || 'No data available for the selected period.');
       } else if (response.status === 401) {
         toast.error('Session expired. Please log in again.');
       } else if (response.status === 403) {
