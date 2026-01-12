@@ -6,6 +6,82 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 // Unified cooldown duration for all exports (PDF + CSV)
 const EXPORT_COOLDOWN_SECONDS = 30;
 
+// === CLIENT STATUS HELPERS (Visual Only - No DB Storage) ===
+
+/**
+ * Calculate client status based on last activity date
+ * @param {string|null} lastLogDate - ISO date string (YYYY-MM-DD)
+ * @returns {{ status: string, color: string, bgColor: string }}
+ */
+const getClientStatus = (lastLogDate) => {
+  if (!lastLogDate) {
+    return { status: 'Inactive', color: '#6b7280', bgColor: '#f3f4f6' };
+  }
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastDate = new Date(lastLogDate);
+  lastDate.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
+  
+  if (diffDays <= 3) {
+    return { status: 'Active', color: '#059669', bgColor: '#d1fae5' };
+  } else if (diffDays <= 7) {
+    return { status: 'At risk', color: '#d97706', bgColor: '#fef3c7' };
+  } else {
+    return { status: 'Inactive', color: '#6b7280', bgColor: '#f3f4f6' };
+  }
+};
+
+/**
+ * Get human-readable last activity label
+ * @param {string|null} lastLogDate - ISO date string (YYYY-MM-DD)
+ * @returns {string}
+ */
+const getLastActivityLabel = (lastLogDate) => {
+  if (!lastLogDate) return '—';
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastDate = new Date(lastLogDate);
+  lastDate.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
+  
+  if (diffDays === 0) return 'Active today';
+  if (diffDays === 1) return '1 day ago';
+  if (diffDays <= 7) return `${diffDays} days ago`;
+  return '7+ days';
+};
+
+/**
+ * Calculate trend arrow based on recent calorie data
+ * @param {Object} dailyTotals - Object with date keys and calorie values
+ * @returns {{ arrow: string, color: string }}
+ */
+const getCalorieTrend = (dailyTotals) => {
+  if (!dailyTotals || typeof dailyTotals !== 'object') {
+    return { arrow: '→', color: '#6b7280' };
+  }
+  
+  const dates = Object.keys(dailyTotals).sort().slice(-7);
+  if (dates.length < 2) return { arrow: '→', color: '#6b7280' };
+  
+  // Split into first half and second half
+  const midpoint = Math.floor(dates.length / 2);
+  const firstHalf = dates.slice(0, midpoint);
+  const secondHalf = dates.slice(midpoint);
+  
+  const avgFirst = firstHalf.reduce((sum, d) => sum + (dailyTotals[d]?.calories || 0), 0) / (firstHalf.length || 1);
+  const avgSecond = secondHalf.reduce((sum, d) => sum + (dailyTotals[d]?.calories || 0), 0) / (secondHalf.length || 1);
+  
+  const diff = avgSecond - avgFirst;
+  const threshold = avgFirst * 0.1; // 10% change threshold
+  
+  if (diff > threshold) return { arrow: '↑', color: '#059669' };
+  if (diff < -threshold) return { arrow: '↓', color: '#dc2626' };
+  return { arrow: '→', color: '#6b7280' };
+};
+
 // Simple Card component
 const Card = ({ title, children, className = '' }) => (
   <div className={`card ${className}`} style={{ 
