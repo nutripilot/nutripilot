@@ -454,6 +454,16 @@ Tracked micronutrients:
   - Security: Professionals can only access notes for their linked clients; clients can only read
   - Personal users without coach don't see the Coach Note section
   - Daily Note feature unchanged - separate functionality for personal users
+- ✅ **Professional Notes History (Append-Only)** (completed Jan 12, 2026)
+  - Backend: New `professional_notes` MongoDB collection with indexes for efficient retrieval
+    - GET `/api/professional/clients/{clientId}/notes` - returns all notes sorted (important first, then newest)
+    - POST `/api/professional/clients/{clientId}/notes` - creates new note (append-only, no edit/delete)
+  - Frontend Professional Dashboard: "📋 Professional Notes" section with:
+    - New Note form: textarea (2000 char limit), "Mark as Important" checkbox, "Add Note" button
+    - Notes list: Important notes shown first with red "IMPORTANT" badge and red left border
+    - Timestamps displayed for each note
+  - Security: Only linked professional can access; clients blocked with 403
+  - No regression to exports (PDF/CSV), client search, profile summary
 
 ## How to Use Invite Codes
 
