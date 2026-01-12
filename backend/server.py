@@ -10809,37 +10809,37 @@ async def export_pdf(
             days_with_micro = sum(1 for d in daily_data.values() if any([
                 d.get("sodium", 0), d.get("potassium", 0), d.get("calcium", 0), d.get("iron", 0),
                 d.get("magnesium", 0), d.get("vitamin_c", 0), d.get("vitamin_d", 0), d.get("vitamin_b12", 0)
-        ]))
+            ]))
+            
+            # Create snapshot structure for PDF generation
+            snapshot = {
+                "overview": {
+                    "week_label": f"{weekStart} to {(datetime.strptime(weekStart, '%Y-%m-%d') + timedelta(days=6)).strftime('%Y-%m-%d')}" if type == "weekly" else "",
+                    "days_tracked": days_with_data
+                },
+                "averages": {
+                    "calories": round(total_cals / days_with_data, 1) if days_with_data else 0,
+                    "protein": round(total_protein / days_with_data, 1) if days_with_data else 0,
+                    "carbs": round(total_carbs / days_with_data, 1) if days_with_data else 0,
+                    "fats": round(total_fats / days_with_data, 1) if days_with_data else 0,
+                    "fiber": round(total_fiber / days_with_data, 1) if days_with_data else 0,
+                },
+                "micronutrients": {
+                    "sodium": round(total_sodium / days_with_micro, 1) if days_with_micro else 0,
+                    "potassium": round(total_potassium / days_with_micro, 1) if days_with_micro else 0,
+                    "calcium": round(total_calcium / days_with_micro, 1) if days_with_micro else 0,
+                    "iron": round(total_iron / days_with_micro, 2) if days_with_micro else 0,
+                    "magnesium": round(total_magnesium / days_with_micro, 1) if days_with_micro else 0,
+                    "vitamin_c": round(total_vitamin_c / days_with_micro, 1) if days_with_micro else 0,
+                    "vitamin_d": round(total_vitamin_d / days_with_micro, 2) if days_with_micro else 0,
+                    "vitamin_b12": round(total_vitamin_b12 / days_with_micro, 2) if days_with_micro else 0,
+                    "days_with_data": days_with_micro
+                },
+                "days_logged": days_with_data,
+                "daily_data": daily_data
+            }
+            print(f"[PDF Export] Generated snapshot from {len(entries)} diary entries, {days_with_data} days, {days_with_micro} days with micro")
         
-        # Create snapshot structure for PDF generation
-        snapshot = {
-            "overview": {
-                "week_label": f"{weekStart} to {(datetime.strptime(weekStart, '%Y-%m-%d') + timedelta(days=6)).strftime('%Y-%m-%d')}" if type == "weekly" else "",
-                "days_tracked": days_with_data
-            },
-            "averages": {
-                "calories": round(total_cals / days_with_data, 1) if days_with_data else 0,
-                "protein": round(total_protein / days_with_data, 1) if days_with_data else 0,
-                "carbs": round(total_carbs / days_with_data, 1) if days_with_data else 0,
-                "fats": round(total_fats / days_with_data, 1) if days_with_data else 0,
-                "fiber": round(total_fiber / days_with_data, 1) if days_with_data else 0,
-            },
-            "micronutrients": {
-                "sodium": round(total_sodium / days_with_micro, 1) if days_with_micro else 0,
-                "potassium": round(total_potassium / days_with_micro, 1) if days_with_micro else 0,
-                "calcium": round(total_calcium / days_with_micro, 1) if days_with_micro else 0,
-                "iron": round(total_iron / days_with_micro, 2) if days_with_micro else 0,
-                "magnesium": round(total_magnesium / days_with_micro, 1) if days_with_micro else 0,
-                "vitamin_c": round(total_vitamin_c / days_with_micro, 1) if days_with_micro else 0,
-                "vitamin_d": round(total_vitamin_d / days_with_micro, 2) if days_with_micro else 0,
-                "vitamin_b12": round(total_vitamin_b12 / days_with_micro, 2) if days_with_micro else 0,
-                "days_with_data": days_with_micro
-            },
-            "days_logged": days_with_data,
-            "daily_data": daily_data
-        }
-        print(f"[PDF Export] Generated snapshot from {len(entries)} diary entries, {days_with_data} days, {days_with_micro} days with micro")
-    
         print(f"[PDF Export] Snapshot found/generated, creating PDF...")
     
         # Generate PDF
