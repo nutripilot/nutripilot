@@ -753,7 +753,7 @@ function ProfessionalDashboard({ token, user, setCurrentView }) {
   }
 
   if (viewingClient) {
-    return <ClientDetailView token={token} client={viewingClient} onBack={() => setViewingClient(null)} />;
+    return <ClientDetailView token={token} client={viewingClient} onBack={() => setViewingClient(null)} userId={user?.user_id} />;
   }
 
   return (
