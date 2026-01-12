@@ -89,7 +89,7 @@ WRITE_RATE_LIMIT_WINDOW = 2  # 1 req/2s with burst 5
 EXPORT_RATE_LIMIT_MAX = 3
 EXPORT_RATE_LIMIT_WINDOW = 60  # 3 per minute
 PDF_RATE_LIMIT_MAX = 1
-PDF_RATE_LIMIT_WINDOW = 10  # 1 per 10 seconds
+PDF_RATE_LIMIT_WINDOW = 30  # 30 seconds (unified with frontend EXPORT_COOLDOWN_SECONDS)
 
 
 # ============================================================================
