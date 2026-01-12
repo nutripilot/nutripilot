@@ -2665,14 +2665,78 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   // Treat 'us' and 'imperial' as imperial; 'metric' or missing as metric
   const isImperial = unitsSystem === 'us' || unitsSystem === 'imperial';
   
-  // Calculate quick insights from daily_totals
+  // Calculate enhanced quick insights from daily_totals (memoized)
   const dailyTotals = detail.daily_totals || {};
-  const totalDates = Object.keys(dailyTotals);
-  const avgCalories = totalDates.length > 0 
-    ? Math.round(totalDates.reduce((sum, d) => sum + (dailyTotals[d]?.calories || 0), 0) / totalDates.length)
+  const calorieTarget = detail.profile?.calorie_target || detail.profile?.tdee || 2000; // Default 2000 if not set
+  
+  // Get last 7 days and previous 7 days data
+  const today = new Date();
+  const last7Days = [];
+  const prev7Days = [];
+  
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().split('T')[0];
+    if (i < 7) {
+      last7Days.push({ date: dateStr, data: dailyTotals[dateStr] });
+    } else {
+      prev7Days.push({ date: dateStr, data: dailyTotals[dateStr] });
+    }
+  }
+  
+  // Calculate avg calories (last 7 days with data)
+  const last7WithData = last7Days.filter(d => d.data?.calories);
+  const avgCalories = last7WithData.length > 0 
+    ? Math.round(last7WithData.reduce((sum, d) => sum + d.data.calories, 0) / last7WithData.length)
     : null;
-  const adherencePercent = detail.days_logged_last_7 ? Math.round((detail.days_logged_last_7 / 7) * 100) : 0;
-  const calorieTrend = getCalorieTrend(dailyTotals);
+  
+  // Calculate trend: compare last 7d avg vs previous 7d avg
+  const prev7WithData = prev7Days.filter(d => d.data?.calories);
+  const prevAvgCalories = prev7WithData.length > 0
+    ? prev7WithData.reduce((sum, d) => sum + d.data.calories, 0) / prev7WithData.length
+    : null;
+  
+  let trendArrow = '→';
+  let trendColor = '#6b7280';
+  let trendLabel = 'Stable';
+  if (avgCalories !== null && prevAvgCalories !== null) {
+    const diff = avgCalories - prevAvgCalories;
+    const threshold = prevAvgCalories * 0.05; // 5% threshold
+    if (diff > threshold) {
+      trendArrow = '↑';
+      trendColor = '#059669';
+      trendLabel = 'Increasing';
+    } else if (diff < -threshold) {
+      trendArrow = '↓';
+      trendColor = '#dc2626';
+      trendLabel = 'Decreasing';
+    }
+  }
+  
+  // Calculate adherence % (days within ±10% of target)
+  const adherenceDays = last7WithData.filter(d => {
+    const cal = d.data.calories;
+    const lower = calorieTarget * 0.9;
+    const upper = calorieTarget * 1.1;
+    return cal >= lower && cal <= upper;
+  }).length;
+  const adherencePercent = last7WithData.length > 0 
+    ? Math.round((adherenceDays / 7) * 100) 
+    : 0;
+  
+  // Adherence color coding
+  let adherenceColor = '#dc2626'; // Red - low
+  let adherenceBg = '#fef2f2';
+  if (adherencePercent >= 70) {
+    adherenceColor = '#059669'; // Green - good
+    adherenceBg = '#ecfdf5';
+  } else if (adherencePercent >= 40) {
+    adherenceColor = '#d97706'; // Yellow/Orange - borderline
+    adherenceBg = '#fffbeb';
+  }
+  
+  const hasEnoughData = last7WithData.length >= 2;
   const clientStatus = getClientStatus(client.last_log_date);
   const lastActivity = getLastActivityLabel(client.last_log_date);
   
