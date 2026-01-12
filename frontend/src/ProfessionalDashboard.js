@@ -221,7 +221,62 @@ const InviteCodesSection = ({ token }) => {
   );
 };
 
-// Clients List Section
+// Memoized Client Row component to prevent unnecessary rerenders
+const ClientRow = React.memo(({ client, onViewClient }) => {
+  // Generate stable key with fallback
+  const stableKey = client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`;
+  
+  if (!client.client_user_id && process.env.NODE_ENV === 'development') {
+    console.warn('[ClientRow] Missing client_user_id, using fallback key:', stableKey);
+  }
+  
+  return (
+    <div 
+      data-testid={`client-${stableKey}`}
+      style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        padding: '14px 16px', 
+        background: 'white', 
+        borderRadius: '8px', 
+        border: '1px solid #e5e7eb',
+        // Prevent layout shift during filter
+        contain: 'layout'
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</div>
+        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
+        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+          {client.days_logged_last_7 > 0 ? `${client.days_logged_last_7} days logged (last 7 days)` : 'No recent activity'}
+          {client.last_log_date && ` • Last: ${client.last_log_date}`}
+        </div>
+      </div>
+      <button 
+        data-testid={`view-client-${stableKey}`} 
+        onClick={() => onViewClient(client)}
+        style={{ 
+          padding: '8px 16px', 
+          background: 'var(--brand-primary)', 
+          color: 'white', 
+          border: 'none', 
+          borderRadius: '6px', 
+          cursor: 'pointer', 
+          fontSize: '13px', 
+          fontWeight: '500',
+          flexShrink: 0
+        }}
+      >
+        View
+      </button>
+    </div>
+  );
+});
+
+ClientRow.displayName = 'ClientRow';
+
+// Clients List Section - optimized to prevent iOS Safari scroll jumps
 const ClientsSection = ({ token, onViewClient }) => {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -246,7 +301,7 @@ const ClientsSection = ({ token, onViewClient }) => {
     loadClients();
   }, [token]);
 
-  // Debounce search query (200ms delay)
+  // Debounce search query (200ms delay) - input value updates immediately, filtering is debounced
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
@@ -254,10 +309,11 @@ const ClientsSection = ({ token, onViewClient }) => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Filter clients based on debounced search query (memoized)
+  // Filter clients based on debounced search query (memoized, preserves original order)
   const filteredClients = useMemo(() => {
     if (!debouncedSearch.trim()) return clients;
     const query = debouncedSearch.toLowerCase();
+    // Filter without sorting to preserve original order and prevent reorder jumps
     return clients.filter(client => {
       const name = (client.name || '').toLowerCase();
       const email = (client.email || '').toLowerCase();
@@ -265,17 +321,35 @@ const ClientsSection = ({ token, onViewClient }) => {
     });
   }, [clients, debouncedSearch]);
 
-  // Handle input change without causing rerender cascade
+  // Stable callback ref - never changes
   const handleSearchChange = useCallback((e) => {
     setSearchQuery(e.target.value);
   }, []);
 
-  if (loading) return <Card title="👥 Your Clients"><p>Loading...</p></Card>;
+  // Memoize onViewClient wrapper to prevent ClientRow rerenders
+  const handleViewClient = useCallback((client) => {
+    onViewClient(client);
+  }, [onViewClient]);
+
+  if (loading) {
+    return (
+      <Card title="👥 Your Clients">
+        <div style={{ minHeight: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <p>Loading...</p>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card title="👥 Your Clients">
-      {/* Search Input - always rendered to prevent layout shift */}
-      <div style={{ marginBottom: '16px', minHeight: '44px' }}>
+      {/* Search Input Container - ALWAYS rendered, stable structure */}
+      <div style={{ 
+        marginBottom: '16px', 
+        minHeight: '44px',
+        // Prevent this container from causing layout shifts
+        contain: 'layout style'
+      }}>
         <input
           ref={searchInputRef}
           type="text"
@@ -283,53 +357,70 @@ const ClientsSection = ({ token, onViewClient }) => {
           value={searchQuery}
           onChange={handleSearchChange}
           disabled={clients.length === 0}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck="false"
           style={{
             width: '100%',
             padding: '10px 14px',
             border: '1px solid #d1d5db',
             borderRadius: '8px',
-            fontSize: '14px',
+            fontSize: '16px', // 16px prevents iOS zoom on focus
             outline: 'none',
             boxSizing: 'border-box',
-            opacity: clients.length === 0 ? 0.5 : 1
+            opacity: clients.length === 0 ? 0.5 : 1,
+            WebkitAppearance: 'none',
+            appearance: 'none'
           }}
         />
       </div>
 
-      {/* Client list container with stable height behavior */}
-      <div style={{ minHeight: '100px' }}>
+      {/* Client list - fixed height scrolling container to prevent page-level scroll jumps */}
+      <div style={{ 
+        minHeight: '150px',
+        maxHeight: '60vh',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        // Contain scroll and paint to this element
+        contain: 'strict',
+        // Stable container even when content changes
+        position: 'relative'
+      }}>
         {clients.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
             <p>No clients linked yet.</p>
             <p style={{ fontSize: '13px', marginTop: '8px' }}>Share your invite code with clients during their signup.</p>
           </div>
         ) : filteredClients.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', minHeight: '100px' }}>
             <p>No clients found matching "{debouncedSearch}"</p>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {filteredClients.map((client) => (
-              <div key={client.client_user_id} data-testid={`client-${client.client_user_id}`}
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', background: 'white', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
-                <div>
-                  <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    {client.days_logged_last_7 > 0 ? `${client.days_logged_last_7} days logged (last 7 days)` : 'No recent activity'}
-                    {client.last_log_date && ` • Last: ${client.last_log_date}`}
-                  </div>
-                </div>
-                <button data-testid={`view-client-${client.client_user_id}`} onClick={() => onViewClient(client)}
-                  style={{ padding: '8px 16px', background: 'var(--brand-primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>View</button>
-              </div>
+              <ClientRow 
+                key={client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`}
+                client={client} 
+                onViewClient={handleViewClient} 
+              />
             ))}
           </div>
         )}
       </div>
       
-      <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-        {debouncedSearch ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`}
+      {/* Footer - stable height */}
+      <div style={{ 
+        marginTop: '16px', 
+        fontSize: '13px', 
+        color: 'var(--text-secondary)',
+        minHeight: '20px'
+      }}>
+        {debouncedSearch 
+          ? `Showing ${filteredClients.length} of ${clients.length} client${clients.length !== 1 ? 's' : ''}` 
+          : `Total: ${clients.length} client${clients.length !== 1 ? 's' : ''}`
+        }
       </div>
     </Card>
   );
