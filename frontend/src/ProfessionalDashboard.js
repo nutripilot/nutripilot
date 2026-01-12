@@ -1010,9 +1010,6 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   // Treat 'us' and 'imperial' as imperial; 'metric' or missing as metric
   const isImperial = unitsSystem === 'us' || unitsSystem === 'imperial';
   
-  // Debug log (temporary - remove after verification)
-  console.log('[Prof Client View] client_id:', detail.client_id, 'units_system:', unitsSystem, 'isImperial:', isImperial, 'profile:', detail.profile);
-  
   // Format weight based on client's unit preference (1 decimal, clean formatting)
   const formatWeight = (kg) => {
     if (kg === null || kg === undefined) return 'N/A';
