@@ -547,14 +547,31 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     }
   };
 
-  // CSV export - independent of PDF cooldown
+  // CSV export - with same cooldown protection as PDF
   const exportCSV = async (type) => {
+    const cooldownKey = `csv_${type}`;
+    
+    // Check localStorage cooldown BEFORE making any request
+    const storedCooldown = getStoredCooldown(cooldownKey);
+    if (storedCooldown > 0) {
+      toast.info(`Please wait ${storedCooldown}s before exporting ${type} CSV again.`);
+      setCooldownSeconds(storedCooldown);
+      setCooldownType(cooldownKey);
+      return; // DO NOT call fetch
+    }
+    
     setExporting(true);
+    
+    console.log('[CSV Export] Request:', { type, clientId });
+    
     try {
       const response = await fetch(`${API_URL}/api/professional/clients/${clientId}/export/csv?type=${type}&from_date=${monthAgo}&to_date=${today}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
+      console.log('[CSV Export] Response:', { status: response.status, ok: response.ok });
+      
+      // Success - download CSV
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -562,28 +579,40 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         a.href = url;
         a.download = `${clientName}_${type}.csv`;
         a.click();
-        toast.success('CSV downloaded');
-      } else if (response.status === 429) {
-        toast.error('Too many requests. Please wait a moment.');
-      } else {
-        const text = await response.text();
-        let errorMsg = 'Export failed';
-        try {
-          const data = JSON.parse(text);
-          errorMsg = data.detail || errorMsg;
-        } catch {}
-        toast.error(errorMsg);
+        setTimeout(() => window.URL.revokeObjectURL(url), 100);
+        toast.success('CSV downloaded successfully');
+        clearCooldown(cooldownKey); // Clear cooldown on success
+        return;
       }
+      
+      // Non-success - parse response
+      const parsed = await parseApiResponse(response);
+      
+      // Handle rate limit
+      if (response.status === 429 || response.status === 202 || response.status === 409 || parsed.isRateLimited) {
+        const cooldownDuration = parsed.retryAfter || 30;
+        toast.info('Too many export requests. Please wait a moment and try again.');
+        setCooldown(cooldownKey, cooldownDuration);
+        return;
+      }
+      
+      // Other errors
+      let errorMsg = 'Export failed. Please try again.';
+      if (parsed.data?.detail) {
+        errorMsg = typeof parsed.data.detail === 'string' ? parsed.data.detail : parsed.data.detail.message || errorMsg;
+      }
+      toast.error(errorMsg);
+      
     } catch (err) {
-      console.error('[CSV Export] Error:', err);
-      toast.error('Network error. Please try again.');
+      console.error('[CSV Export] Network Exception:', err);
+      toast.error('Network error. Please check your connection and try again.');
     } finally {
       setExporting(false);
     }
   };
 
-  // Button styles - PDF buttons disabled during cooldown, CSV always enabled (unless exporting)
-  const pdfBtnStyle = { 
+  // Unified button style - all export buttons use same styling rules
+  const btnStyle = { 
     padding: '10px 16px', 
     background: 'white', 
     border: '1px solid #d1d5db', 
@@ -593,19 +622,6 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     marginRight: '8px', 
     marginBottom: '8px',
     opacity: exporting || cooldownSeconds > 0 ? 0.6 : 1,
-    transition: 'opacity 0.2s'
-  };
-  
-  const csvBtnStyle = { 
-    padding: '10px 16px', 
-    background: 'white', 
-    border: '1px solid #d1d5db', 
-    borderRadius: '6px', 
-    cursor: exporting ? 'not-allowed' : 'pointer', 
-    fontSize: '13px', 
-    marginRight: '8px', 
-    marginBottom: '8px',
-    opacity: exporting ? 0.6 : 1,
     transition: 'opacity 0.2s'
   };
   
