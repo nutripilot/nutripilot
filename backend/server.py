@@ -10735,7 +10735,20 @@ async def export_pdf(
                         logger.info(f"[PDF Export DEBUG] User's date range: first={first_entry}, last={last_entry}")
             
             if not entries:
-                raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
+                # Check if user has ANY diary entries (in a different date range)
+                total_entries = await db.diary_entries.count_documents({"user_id": target_user_id})
+                if total_entries > 0:
+                    # User has data, but not in this range - provide helpful message
+                    first_entry = await db.diary_entries.find_one({"user_id": target_user_id}, {"_id": 0, "date": 1}, sort=[("date", 1)])
+                    last_entry = await db.diary_entries.find_one({"user_id": target_user_id}, {"_id": 0, "date": 1}, sort=[("date", -1)])
+                    first_date = first_entry.get("date") if first_entry else "unknown"
+                    last_date = last_entry.get("date") if last_entry else "unknown"
+                    raise HTTPException(
+                        status_code=404, 
+                        detail=f"No diary entries found for the requested {type} period. This user has {total_entries} entries from {first_date} to {last_date}. Try selecting a different date range."
+                    )
+                else:
+                    raise HTTPException(status_code=404, detail=f"No diary entries found for the specified {type} period")
             
             # Calculate aggregated data (including micronutrients)
             daily_data = {}
