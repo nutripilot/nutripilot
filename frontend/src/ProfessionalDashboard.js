@@ -1342,6 +1342,9 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
         </div>
       </Card>
 
+      {/* Professional Note - Professional writes notes for this client */}
+      <CoachNoteTab token={token} clientId={client.client_user_id} />
+
       {/* Export Section - Primary action for professionals */}
       <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} userId={userId} />
     </div>
