@@ -655,16 +655,8 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       toast.error('Please select a date');
       return;
     }
-    if (pdfType === 'weekly' && !pdfWeekStart) {
-      toast.error('Please select a week start date');
-      return;
-    }
-    if (pdfType === 'monthly' && !pdfMonth) {
-      toast.error('Please select a month');
-      return;
-    }
-    if (pdfType === 'yearly' && !pdfYear) {
-      toast.error('Please select a year');
+    if (pdfType !== 'daily' && (!pdfFromDate || !pdfToDate)) {
+      toast.error('Please select From and To dates');
       return;
     }
     
@@ -672,15 +664,25 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     
     // Build URL with selected params
     let url = `${API_URL}/api/professional/clients/${clientId}/export/pdf?type=${pdfType}`;
+    let filenameDate = '';
     
     if (pdfType === 'daily') {
       url += `&date=${pdfDate}`;
+      filenameDate = pdfDate;
     } else if (pdfType === 'weekly') {
-      url += `&weekStart=${pdfWeekStart}`;
+      // Use From date as weekStart
+      url += `&weekStart=${pdfFromDate}`;
+      filenameDate = `${pdfFromDate}_${pdfToDate}`;
     } else if (pdfType === 'monthly') {
-      url += `&month=${pdfMonth}`;
+      // Use From date's month
+      const monthValue = pdfFromDate.slice(0, 7);
+      url += `&month=${monthValue}`;
+      filenameDate = `${pdfFromDate}_${pdfToDate}`;
     } else if (pdfType === 'yearly') {
-      url += `&year=${pdfYear}`;
+      // Use From date's year
+      const yearValue = pdfFromDate.slice(0, 4);
+      url += `&year=${yearValue}`;
+      filenameDate = `${pdfFromDate}_${pdfToDate}`;
     }
     
     console.log('[PDF Export] Request:', { type: pdfType, clientId, url });
