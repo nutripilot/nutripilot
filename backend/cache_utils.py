@@ -325,7 +325,7 @@ async def set_cached_pdf(
 # IN-FLIGHT LOCK (prevents duplicate concurrent PDF generations)
 # ============================================================================
 
-_LOCK_TIMEOUT_SECONDS = 60  # Auto-clear locks older than this
+_LOCK_TIMEOUT_SECONDS = 120  # Auto-clear locks older than 2 minutes
 
 
 def _cleanup_stale_locks():
