@@ -314,7 +314,76 @@ const ClientsSection = ({ token, onViewClient }) => {
 // Export Tab
 const ExportTab = ({ token, clientId, clientName }) => {
   const [exporting, setExporting] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const today = new Date().toISOString().split('T')[0];
+  
+  // Cooldown timer effect
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    
+    const timer = setInterval(() => {
+      setCooldownSeconds(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [cooldownSeconds]);
+  
+  // Helper: safely parse API response
+  const parseApiResponse = async (response) => {
+    const result = {
+      ok: response.ok,
+      status: response.status,
+      data: null,
+      text: '',
+      isRateLimited: false,
+      isInProgress: false
+    };
+    
+    try {
+      // Read response as text first (can only read once)
+      result.text = await response.text();
+      
+      // Try to parse as JSON
+      try {
+        result.data = JSON.parse(result.text);
+      } catch {
+        // Not JSON, keep as text
+      }
+      
+      // Check for rate limit / in-progress conditions
+      if (response.status === 429 || response.status === 202 || response.status === 409) {
+        result.isRateLimited = true;
+      }
+      
+      if (result.data) {
+        // Check JSON body for rate limit codes
+        if (result.data.status === 'in_progress') {
+          result.isInProgress = true;
+          result.isRateLimited = true;
+        }
+        if (result.data.detail?.code === 'RATE_LIMIT' || 
+            result.data.detail?.code === 'RATE_LIMIT_WRITE' ||
+            result.data.detail?.code === 'PDF_RATE_LIMIT') {
+          result.isRateLimited = true;
+        }
+      }
+    } catch (err) {
+      console.error('[parseApiResponse] Error:', err);
+    }
+    
+    return result;
+  };
+  
+  // Start cooldown (use max of existing or new cooldown)
+  const startCooldown = (seconds = 30) => {
+    setCooldownSeconds(prev => Math.max(prev, seconds));
+  };
   
   // Get Monday of current week (same as Personal)
   const getMonday = (date) => {
