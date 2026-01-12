@@ -1542,7 +1542,7 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
                       )}
                     </div>
                     <div style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                      📅 {note.note_date || 'No date'}
+                      📅 {note.note_date || (note.created_at ? note.created_at.split('T')[0] : 'N/A')}
                     </div>
                   </div>
                   
