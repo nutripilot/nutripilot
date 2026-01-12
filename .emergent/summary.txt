@@ -1,81 +1,70 @@
 <analysis>**original_problem_statement:**
-The user initiated a session to fix a persistent issue with the Professional PDF export, where it was perceived as broken due to silent frontend failures on 404 errors. Following the resolution of this primary issue, the user provided a rapid succession of tasks to iteratively refactor and enhance the Professional Dashboard, invite code system, and implement usage limits for Free tier personal users.
+The user initiated a session to fix a series of bugs and add features related to the application's PDF/CSV export functionality and the Professional dashboard UI.
 
-The scope then expanded to production-readiness, including designing a complete PostgreSQL database schema to replace MongoDB, implementing backend performance and safety guardrails (caching, rate limiting), and adding observability through Sentry and structured audit logs.
+The initial task was to fix a UI bug where the export cooldown timer would freeze. Subsequently, the user requested debugging for a PDF export that was failing for a specific client, which led to the implementation of enhanced backend logging and a new diagnostic endpoint. Following this, the work involved unifying backend rate-limiting for all exports, fixing a broken personal PDF export, and improving the frontend download mechanism for better mobile compatibility.
+
+The scope then expanded to UI enhancements, including adding date-range selectors to the Professional dashboard's export section to match the Personal view. Finally, a series of rapid-fire UI bug fixes were addressed in the Professional dashboard: correcting the display of client height/weight to respect their chosen unit system, stabilizing a jumping client search input that had poor performance on iOS, and making the date header in generated PDFs consistent.
 
 **PRODUCT REQUIREMENTS:**
-- Resolve the Professional PDF export bug by providing clear user feedback on the frontend when data is unavailable for a report.
-- Iteratively simplify the Professional Dashboard UI by removing and streamlining features.
-- Harden the application by adding input validation and ensuring data exports use live data.
-- Implement a complete system of backend-enforced usage limits for Free tier users, including daily caps and rate limiting, with clear UI error messaging.
-- Design a production-ready PostgreSQL database schema (including tables, indexes, and RLS policies) to replace the existing MongoDB implementation.
-- Implement backend performance safeguards: connection pooling, caching for expensive queries (food search, PDF reports), and global rate limiting for auth, write, and export endpoints.
-- Integrate Sentry for error tracking and performance monitoring on both frontend and backend.
-- Implement structured audit logs for critical backend events.
+- Resolve all export-related bugs, including UI timers, backend authorization, response handling, and data consistency.
+- Add enhanced debugging and diagnostics for the export pipeline.
+- Achieve UI parity for export controls between the Personal and Professional dashboards.
+- Fix UI bugs in the Professional dashboard related to unit formatting and input stability.
+- Ensure all fixes are robust and tested, especially for mobile (iOS Safari) compatibility.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application's frontend error handling has been completely overhauled. It now correctly parses specific error codes from the backend (, , etc.) and displays user-friendly toast messages instead of generic Network errors. For paywalled features, hitting a limit now also triggers an upgrade modal.
+The application's export functionality is now significantly more robust and user-friendly. A critical bug with the frontend cooldown timer has been fixed. The Professional dashboard features new UI controls for selecting export types and date ranges, mirroring the Personal dashboard's capabilities.
 
-A comprehensive, production-ready PostgreSQL schema (v5) has been designed and saved in , with corresponding RLS policies in . This schema is ready for migration from the current MongoDB setup.
+Multiple bugs in the Professional dashboard have been resolved:
+- The client Profile Summary now correctly displays height and weight according to the client's preferred unit system ( or ), with proper formatting.
+- The client search input is now stable and performant, with debouncing and UI stabilization techniques implemented to prevent the jumping layout issue, particularly on mobile devices.
 
-The backend has been enhanced with several performance and safety guardrails that do not depend on the new database. These include:
-- A global rate-limiting middleware for auth, write, and export endpoints.
-- Redis/in-memory LRU caching for the food search API ().
-- Caching and in-flight locks for PDF report generation to reduce redundant computation.
-- Configuration for a pooled database connection.
-- Initial setup for Sentry error monitoring and structured audit logging on the backend.
+Backend export logic has been improved with better error handling, more descriptive error messages, and a developer-only diagnostic endpoint. The Personal PDF export flow, which was broken, has been fully restored on both the backend (authorization) and frontend (response handling). The date header within the generated PDF files is now formatted consistently to show a date range.
 
 **Last working item**:
-- **Last item agent was working:** The agent was tasked with adding observability to the application by integrating Sentry for error/performance monitoring and implementing structured audit logs for critical events. It successfully installed the , created configuration files (, ), and updated  to initialize these services.
+- **Last item agent was working:** The agent was making the date header in Professional PDFs consistent with CSV exports by displaying a full date range (From: YYYY-MM-DD To: YYYY-MM-DD) for non-daily reports.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** backend testing agent
+- **Which testing method agent to use?** Manual testing by . The agent will need to download the generated PDFs for different report types (daily, weekly, monthly) and inspect their text content to verify the header format. A tool like  is recommended for inspection.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1:** Inefficient Consistency Summary calculation on the Daily view (P1)
-- **Issue 2:** Recurring CSS hot reload/caching problem (P2)
+- **Issue 1:** Verify the PDF header date format fix (P0)
 
 **Issues Detail:**
--   **Issue 1:**
-    -   **Description:** The Consistency Summary component on the Daily view makes 7 separate API calls upon loading, resulting in slow performance.
-    -   **Attempted fixes:** None.
-    -   **Next debug checklist:** Create a single backend endpoint () to aggregate the data and refactor  in  to use it.
-    -   **Why fix this issue and what will be achieved with the fix?** This will significantly improve the load time and performance of the main Today view.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** Both
--   **Issue 2:**
-    -   **Description:** Frontend CSS changes often do not apply on hot reload, requiring a manual frontend: ERROR (not running)
-frontend: started.
-    -   **Attempted fixes:** None.
-    -   **Next debug checklist:** Investigate the frontend build configuration (, Webpack) for caching misconfigurations.
-    -   **Why fix this issue and what will be achieved with the fix?** Fixing this will improve development velocity.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** Frontend
+- **Issue 1:**
+    - **Description:** The date range displayed in the header of generated Professional PDFs was inconsistent (e.g., showing just the month name for monthly reports). The goal is to make it show a From: YYYY-MM-DD To: YYYY-MM-DD format for all non-daily reports to match CSV behavior.
+    - **Attempted fixes:** The agent modified the  string construction logic within the  function in . Initial testing was inconclusive due to API rate-limiting.
+    - **Next debug checklist:**
+        1. Wait for the rate-limit cooldown to expire.
+        2. Re-run the test script that generates daily, weekly, and monthly PDFs.
+        3. Use a reliable tool like  to inspect the header content of the output files.
+        4. Confirm that the daily report shows a single date and that weekly/monthly reports show the full From ... To ... date range.
+    - **Why fix this issue and what will be achieved with the fix?** This will provide clear date context within the PDF report itself and ensure consistency across different export formats.
+    - **Status:** IN PROGRESS
+    - **Is recurring issue?** N
+    - **Should Test frontend/backend/both after fix?** Backend
 
 **In progress Task List**:
--   **Task 1:** Complete Sentry and Audit Log Integration (P0)
+- **Task 1:** Verify and Finalize the PDF Header Date Format Fix (P0)
 
 **Task Detail:**
--   **Task 1:**
-    -   **Where to resume:**
-        1.  **Backend:** Integrate the  function from  into all required API handlers in  (e.g., login, signup, diary CUD, limit hits, exports, invite code actions). Also, ensure Sentry captures handled exceptions with context.
-        2.  **Frontend:** Install the Sentry browser SDK () and initialize it in  or , guarded by a  environment variable. Set user context upon login.
-        3.  **Documentation:** Create the  file explaining DSN configuration, logged events, and suggested Sentry alerts.
-    -   **What will be achieved with this?** Full-stack observability, enabling proactive error detection, performance monitoring, and security auditing.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Both
-    -   **Blocked on something:** None.
+- **Task 1:**
+    - **Where to resume:** The code changes in  are complete. The next step is to resume testing, which was previously blocked by API rate limits.
+    - **What will be achieved with this?** Professional PDF reports will have clear and consistent date range information in their headers.
+    - **Status:** IN PROGRESS
+    - **Should Test frontend/backend/both after fix?** Backend
+    - **Blocked on something:** None (previous rate-limit block should have expired).
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
   - **P0:** Migrate Database from MongoDB to PostgreSQL using the schema in .
+  - **P1:** Address inefficient Consistency Summary calculation on the Daily view by creating a new backend endpoint.
   - **P1:** Implement Forgot Password Backend Emailing.
   - **P2:** Add professional notes on client records.
+  - **P2:** Investigate and fix the recurring CSS hot reload/caching problem.
 - **Future Tasks:**
   - **P0:** Refactor Monolithic Frontend ().
   - **P0:** Refactor Monolithic Backend ().
@@ -86,91 +75,74 @@ frontend: started.
   - **P4:** End-to-End Google OAuth Verification.
 
 **Completed work in this session**
-- **Robust UI Error Handling:** Completely refactored frontend error handling in  and  to parse backend JSON responses and display specific, user-friendly toast messages for limits and errors, replacing generic Network error fallbacks.
-- **Paywall UX Improvement:** Implemented logic to automatically open the upgrade modal when a user hits a free-tier usage limit.
-- **PostgreSQL Database Design:** Created a complete, production-ready v5 PostgreSQL schema () and corresponding RLS policies () for a future migration from MongoDB.
-- **Backend Performance & Safety Guardrails:**
-    - Implemented global rate limiting via FastAPI middleware for auth, write, and export endpoints ().
-    - Added Redis/in-memory LRU caching for food search and PDF export endpoints ().
-    - Configured a reusable, pooled database connection pattern ().
-- **Observability Foundation:** Installed  and created initial backend modules for Sentry integration () and structured audit logging ().
+- **Export Cooldown Timer:** Fixed the UI bug where the timer would freeze at 1s and unified the cooldown period to 30 seconds.
+- **PDF Export Debuggability & Robustness:** Added a dev-only diagnostic endpoint, enhanced debug logging, and improved error messages for date-range mismatches.
+- **Unified Export Rate-Limiting:** Aligned the backend CSV export cooldown to 30 seconds to match the PDF cooldown.
+- **Personal PDF Export Restoration:** Fixed a critical backend authorization bug and a frontend response-handling bug () that were preventing personal PDF exports. The download flow was also hardened for mobile compatibility.
+- **Professional Dashboard UI Parity:** Added date-range and report-type selectors to the Professional export section.
+- **Client Profile Unit Formatting Fix:** Corrected the Professional client view to display weight and height based on the client's own unit system preference (imperial/metric), with proper rounding.
+- **Client Search Input Lag Fix:** Stabilized the jumping client search input by implementing debouncing, memoization, stable component keys, and CSS containment to prevent layout shifts.
 
 **Earlier issues found/mentioned but not fixed**
 - **Issue 1:** The Consistency Summary component on the Daily view makes 7 separate API calls, causing slow performance.
-- **Issue 2:** Frontend CSS changes do not reliably apply on hot reload.
+- **Issue 2:** Frontend CSS changes do not reliably apply on hot reload, requiring manual restarts.
 
 **Known issue recurrence from previous fork**
 - **Issue recurrence in previous fork:** Recurring CSS hot reload/caching problem.
-- **Recurrence count:** 4
+- **Recurrence count:** 6
 - **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Iterative Error Handling:** The agent progressively refined frontend error logic based on user feedback, moving from simple message mapping to robust parsing of raw API responses to provide a superior user experience.
-- **Infrastructure-as-Code:** A complete PostgreSQL database schema and RLS policies were designed and stored in SQL files, preparing for an automated migration.
-- **Production Readiness Patterns:** The focus shifted to non-functional requirements, implementing caching (Redis/LRU), rate limiting, connection pooling, and observability (Sentry/Audit Logs) in a way that is resilient to missing configurations.
-- **FastAPI Middleware:** Leveraged middleware to apply cross-cutting concerns like request logging and global rate limiting without cluttering endpoint logic.
+- **Frontend Performance Optimization:** Using , , , and debouncing to prevent expensive re-renders and stabilize UI components during user input.
+- **Layout Shift Prevention:** Applying CSS techniques like , , , and the  property to create stable containers that don't jump when content changes.
+- **Robust  Handling:** Correctly managing  API responses, especially when dealing with potential errors (JSON body) versus successful downloads (blob body), and resolving body stream already read errors.
+- **Backend PDF Generation:** Modifying the content of PDF files generated on the server using the  library.
 
 **key DB schema**
-A full PostgreSQL schema has been designed in . Key tables include:
-- **public.users:** User profiles, roles, and plans. Linked to .
-- **public.foods:** Master food database with nutrition info.
-- **public.diary_entries:** Daily food log entries. Indexed for fast date-based lookups.
-- **public.favorites:** User-saved favorite foods.
-- **public.weights:** Historical weight tracking.
-- **public.water_logs:** Hydration tracking.
-- **public.professional_invite_codes:** System for professionals to invite clients.
+No changes made to the database schema.
 
 **changes in tech stack**
-- **Planned:** Migration from MongoDB to PostgreSQL (Supabase).
-- **Added (Backend):** , , .
-- **Planned (Frontend):** .
+No new dependencies were added.
 
 **All files of reference**
-- : Core application logic, now integrates multiple new utility modules.
-- : The main monolithic frontend component, now with robust error handling.
-- : **Critical.** The target state for the PostgreSQL database.
-- : **Critical.** The security policies for the new database.
-- : Caching logic for Redis and in-memory fallback.
-- : Global middleware for logging and rate limiting.
--  and : Foundation for observability.
+- : Central file for the last attempted fix (PDF header) and numerous other backend fixes.
+- : Contains the recent UI fixes for client search, unit display, and export selectors.
+- : Contains the fixes for the Personal PDF export flow.
+- : Contains the unified 30-second rate limit configuration.
 
 **Areas that need refactoring**:
-- **CRITICAL: **: Its monolithic nature is a significant risk and makes maintenance difficult.
-- **CRITICAL: **: Although helper modules have been added, this file still contains excessive endpoint logic and should be broken into separate routers.
+- **CRITICAL: **: Remains a large, monolithic component that is difficult to maintain.
+- **CRITICAL: **: Contains excessive logic that should be broken out into separate FastAPI routers for better organization.
 
 **key api endpoints**
-- **POST /api/foods/query**: Now has caching to improve performance.
-- **GET /api/export/pdf**: Now has caching and rate-limiting to prevent abuse and reduce server load.
-- All auth, write, and export endpoints are now protected by a new global rate-limiting middleware.
+- **GET /api/dev/export-debug**: NEW (dev-only) endpoint for diagnosing export issues.
+- **GET /api/export/pdf**: MODIFIED to fix an authorization bug for personal users and resolve a server-side .
+- **GET /api/professional/clients/{client_id}/export/csv**: Backend rate-limit updated.
+- **GET /api/export/csv**: Backend rate-limit updated.
 
 **Critical Info for New Agent**
-- The project is at a major inflection point, preparing to migrate from MongoDB to PostgreSQL. The complete SQL schema is designed and located in . This migration is the next big-ticket item.
-- The user is highly iterative and specific. Expect to work on focused tasks and refine implementations based on detailed feedback.
-- The backend has several new production-ready utility modules for caching, rate-limiting, and DB pooling. You must understand how these modules in  are configured and integrated into .
-- The current task is to finish the Sentry/Audit Log integration. This involves work on both the backend (instrumenting API calls) and the frontend (installing and configuring the Sentry SDK).
+- **Resume In-Progress Task:** Your first action is to verify the last fix made by the previous agent. The code to make Professional PDF headers display a consistent date range is already written in . You need to test it thoroughly, as the previous agent was blocked by API rate-limiting. Use  or a similar tool to inspect the generated PDFs' content.
+- **Context of Recent Changes:** This session involved many fixes to both the frontend and backend, heavily concentrated on export functionality and the Professional dashboard UI. Be cautious of regressions in these areas. Key modified files are , , and .
 
 **documents and test reports created in this job**
 - 
-- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-- A series of  directives focused on iteratively fixing frontend error handling.
-- A series of  directives to design and refine the PostgreSQL database schema.
--  which led to the creation of caching and rate-limiting.
--  another iteration on the performance safeguards.
--  the last, in-progress task. All are marked as 'DONE' by the agent, but the last one is not fully complete.
+- **User:** Fix the jumping client search input on iOS Safari. (COMPLETED)
+- **User:** Make the Professional PDF date header consistent with the CSV format. (IN PROGRESS)
+- **(No further user messages)** The session concluded while the agent was preparing to re-test the final task after being rate-limited.
 
 **Project Health Check:**
-- **Broken:** None
+- **Broken:** No features are critically broken, but the most recent fix (PDF header format) is unverified.
 - **Mocked:**
     - Reset Password Emailing (logs to console).
     - Stripe Payments (uses demo mode).
 - **At-Risk:**
-    -  (Monolithic, critical).
-    -  (Monolithic, critical).
+    -  (Monolithic, high maintenance burden).
+    -  (Monolithic, high maintenance burden).
 - **Designed but not Implemented:**
     - The entire PostgreSQL database migration.
 
@@ -180,22 +152,20 @@ A full PostgreSQL schema has been designed in . Key tables include:
 - **Emergent-managed Google Auth:** For social login.
 - **reportlab:** Python library used for backend PDF generation.
 - **Open Food Facts:** Used as an API fallback for barcode scanning.
-- **Sentry:** **(In Progress)** For error tracking and performance monitoring. Requires User DSN.
-- **Redis:** **(Optional)** For caching. Requires User Redis URL.
+- **Sentry:** For error tracking and performance monitoring. Requires User DSN.
+- **Redis:** (Optional) For caching. Requires User Redis URL.
 
 **Testing status**
-- **Testing agent used after significant changes:** NO
+- **Testing agent used after significant changes:** YES
 - **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None
-- **Known regressions:** None
+- **Test files created:** None.
+- **Known regressions:** None have been identified.
 
 **Credentials to test flow:**
 - **Professional User:**  / 
 - **Client User (linked to testpro):**  / 
 - **Standard (Free) User:**  / 
+- **User with 'professional' plan (not role):**  / 
 
 **What agent forgot to execute**
-The agent has only partially completed the last task (Add Monitoring + Alerts).
-- It did not integrate the  function into the required backend endpoints in .
-- It did not add the Sentry SDK to the frontend.
-- It did not create the  documentation file.</analysis>
+The agent did not complete the verification of the final task. The implementation to fix the PDF header date format is complete, but the agent was blocked by API rate-limiting before it could confirm the fix was working correctly.</analysis>

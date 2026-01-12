@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Dict, Any
 
 # Configuration from frontend/.env
-BASE_URL = "https://ui-timer-fix-1.preview.emergentagent.com/api"
+BASE_URL = "https://pdf-harmony.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "test@test.com"
 TEST_USER_PASSWORD = "password"
 
