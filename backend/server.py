@@ -11444,9 +11444,8 @@ async def export_pdf(
 
 # ============================================================================
 # DEV/DEBUG ENDPOINTS (env-guarded - only available in development)
+# DEBUG_MODE is defined near the top of the file
 # ============================================================================
-
-DEBUG_MODE = os.environ.get("DEBUG", "").lower() in ("true", "1", "yes") or os.environ.get("ENV", "development") != "production"
 
 
 class ResetPdfLockRequest(BaseModel):
