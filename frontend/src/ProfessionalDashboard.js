@@ -942,37 +942,262 @@ const ProfessionalNotesSection = ({ token, clientId }) => {
                   borderLeft: note.is_important ? '4px solid #dc2626' : '4px solid #e5e7eb'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                  {note.is_important && (
-                    <span style={{
-                      background: '#dc2626',
-                      color: 'white',
-                      fontSize: '11px',
-                      fontWeight: '600',
-                      padding: '2px 8px',
-                      borderRadius: '4px'
-                    }}>
-                      IMPORTANT
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {note.is_important && (
+                      <span style={{
+                        background: '#dc2626',
+                        color: 'white',
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        padding: '2px 8px',
+                        borderRadius: '4px'
+                      }}>
+                        IMPORTANT
+                      </span>
+                    )}
+                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      {formatDate(note.created_at)}
+                      {note.updated_at && note.updated_at !== note.created_at && ' (edited)'}
                     </span>
-                  )}
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    {formatDate(note.created_at)}
-                  </span>
+                  </div>
+                  
+                  {/* Action buttons */}
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    {note.can_edit ? (
+                      <button
+                        onClick={() => {
+                          setEditingNoteId(note.note_id);
+                          setEditText(note.note_text);
+                          setEditImportant(note.is_important);
+                        }}
+                        style={{
+                          padding: '4px 10px',
+                          background: '#eff6ff',
+                          color: '#2563eb',
+                          border: '1px solid #bfdbfe',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Edit (15 min window)
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: '11px', color: '#9ca3af', fontStyle: 'italic' }}>
+                        Edit locked
+                      </span>
+                    )}
+                    <button
+                      onClick={() => setShowArchiveModal(note.note_id)}
+                      style={{
+                        padding: '4px 10px',
+                        background: '#fef2f2',
+                        color: '#dc2626',
+                        border: '1px solid #fecaca',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Archive
+                    </button>
+                  </div>
                 </div>
-                <p style={{
-                  margin: 0,
-                  fontSize: '14px',
-                  color: 'var(--text-primary)',
-                  lineHeight: '1.5',
-                  whiteSpace: 'pre-wrap'
-                }}>
-                  {note.note_text}
-                </p>
+                
+                {/* Edit mode or display mode */}
+                {editingNoteId === note.note_id ? (
+                  <div style={{ marginTop: '8px' }}>
+                    <textarea
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      maxLength={2000}
+                      style={{
+                        ...inputStyle,
+                        minHeight: '80px',
+                        resize: 'vertical',
+                        fontFamily: 'inherit',
+                        marginBottom: '8px'
+                      }}
+                    />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                        <input
+                          type="checkbox"
+                          checked={editImportant}
+                          onChange={(e) => setEditImportant(e.target.checked)}
+                          style={{ width: '14px', height: '14px' }}
+                        />
+                        <span style={{ color: editImportant ? '#dc2626' : 'var(--text-secondary)' }}>Important</span>
+                      </label>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          onClick={() => setEditingNoteId(null)}
+                          style={{
+                            padding: '6px 12px',
+                            background: '#f3f4f6',
+                            border: 'none',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const trimmed = editText.trim();
+                            if (!trimmed) {
+                              toast.error('Note cannot be empty');
+                              return;
+                            }
+                            try {
+                              const response = await fetch(
+                                `${API_URL}/api/professional/clients/${clientId}/notes/${note.note_id}`,
+                                {
+                                  method: 'PUT',
+                                  headers: {
+                                    'Authorization': `Bearer ${token}`,
+                                    'Content-Type': 'application/json'
+                                  },
+                                  body: JSON.stringify({ note_text: trimmed, is_important: editImportant })
+                                }
+                              );
+                              if (response.ok) {
+                                toast.success('Note updated');
+                                setNotes(prev => {
+                                  const updated = prev.map(n => 
+                                    n.note_id === note.note_id 
+                                      ? { ...n, note_text: trimmed, is_important: editImportant, updated_at: new Date().toISOString() }
+                                      : n
+                                  );
+                                  return updated.sort((a, b) => {
+                                    if (a.is_important !== b.is_important) return b.is_important ? 1 : -1;
+                                    return new Date(b.created_at) - new Date(a.created_at);
+                                  });
+                                });
+                                setEditingNoteId(null);
+                              } else {
+                                const error = await response.json();
+                                toast.error(error.detail || 'Failed to update');
+                              }
+                            } catch (err) {
+                              toast.error('Failed to update note');
+                            }
+                          }}
+                          style={{
+                            padding: '6px 12px',
+                            background: '#2563eb',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    color: 'var(--text-primary)',
+                    lineHeight: '1.5',
+                    whiteSpace: 'pre-wrap'
+                  }}>
+                    {note.note_text}
+                  </p>
+                )}
               </div>
             ))}
           </div>
         )}
       </div>
+      
+      {/* Archive Confirmation Modal */}
+      {showArchiveModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            maxWidth: '400px',
+            width: '90%'
+          }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px' }}>Archive Note?</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '14px' }}>
+              This note will be archived and hidden, not permanently deleted.
+            </p>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                onClick={() => setShowArchiveModal(null)}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#f3f4f6',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  setArchivingNoteId(showArchiveModal);
+                  try {
+                    const response = await fetch(
+                      `${API_URL}/api/professional/clients/${clientId}/notes/${showArchiveModal}/archive`,
+                      {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                      }
+                    );
+                    if (response.ok) {
+                      toast.success('Note archived');
+                      setNotes(prev => prev.filter(n => n.note_id !== showArchiveModal));
+                      setShowArchiveModal(null);
+                    } else {
+                      const error = await response.json();
+                      toast.error(error.detail || 'Failed to archive');
+                    }
+                  } catch (err) {
+                    toast.error('Failed to archive note');
+                  } finally {
+                    setArchivingNoteId(null);
+                  }
+                }}
+                disabled={archivingNoteId === showArchiveModal}
+                style={{
+                  flex: 1,
+                  padding: '10px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: archivingNoteId === showArchiveModal ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {archivingNoteId === showArchiveModal ? 'Archiving...' : 'Archive'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   );
 };
