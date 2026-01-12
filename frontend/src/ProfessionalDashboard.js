@@ -707,10 +707,10 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         
         // Build filename with date info
         let filename = `${clientName}_report.pdf`;
-        if (pdfType === 'daily') filename = `${clientName}_daily_${pdfDate}.pdf`;
-        else if (pdfType === 'weekly') filename = `${clientName}_weekly_${pdfWeekStart}.pdf`;
-        else if (pdfType === 'monthly') filename = `${clientName}_monthly_${pdfMonth}.pdf`;
-        else if (pdfType === 'yearly') filename = `${clientName}_yearly_${pdfYear}.pdf`;
+        if (pdfType === 'daily') filename = `${clientName}_daily_${filenameDate}.pdf`;
+        else if (pdfType === 'weekly') filename = `${clientName}_weekly_${filenameDate}.pdf`;
+        else if (pdfType === 'monthly') filename = `${clientName}_monthly_${filenameDate}.pdf`;
+        else if (pdfType === 'yearly') filename = `${clientName}_yearly_${filenameDate}.pdf`;
         
         // Forced download (iOS Safari compatible)
         const blobUrl = URL.createObjectURL(blob);
