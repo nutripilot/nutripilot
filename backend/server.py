@@ -48,7 +48,7 @@ from cache_utils import (
     acquire_pdf_lock, release_pdf_lock, make_pdf_lock_key,
     force_clear_pdf_lock, get_active_pdf_locks
 )
-from rate_limit_utils import check_pdf_rate_limit
+from rate_limit_utils import check_pdf_rate_limit, check_csv_rate_limit
 
 # Monitoring (safe imports - disabled if DSN not set)
 from sentry_config import init_sentry, set_user_context, capture_error
