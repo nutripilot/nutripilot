@@ -4950,7 +4950,7 @@ async def export_client_csv(
     """Export client data as CSV (Professional only, read-only)."""
     user_id = current_user["user_id"]
     
-    # CSV rate limit: 1 per 10 seconds
+    # CSV rate limit: 1 per 30 seconds (unified with frontend)
     allowed, remaining = check_csv_rate_limit(user_id)
     if not allowed:
         logger.warning(f"[CSV Export] Rate limit exceeded for user {user_id}")
@@ -9103,7 +9103,7 @@ async def export_csv(
     """
     user_id = current_user["user_id"]
     
-    # CSV rate limit: 1 per 10 seconds
+    # CSV rate limit: 1 per 30 seconds (unified with frontend)
     allowed, remaining = check_csv_rate_limit(user_id)
     if not allowed:
         logger.warning(f"[CSV Export] Rate limit exceeded for user {user_id}")
