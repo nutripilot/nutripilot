@@ -427,18 +427,7 @@ const ExportTab = ({ token, clientId, clientName }) => {
       
       console.log('[PDF Export] Response:', { status: response.status, ok: response.ok });
       
-      // Handle rate limit / in-progress BEFORE reading body as blob
-      if (response.status === 429 || response.status === 202 || response.status === 409) {
-        const parsed = await parseApiResponse(response);
-        
-        if (parsed.isRateLimited || parsed.isInProgress) {
-          toast.info('Too many export requests. Please wait a moment and try again.');
-          startCooldown(30);
-          return;
-        }
-      }
-      
-      // Success - download PDF
+      // Success - download PDF (check this first, before reading body)
       if (response.ok) {
         const blob = await response.blob();
         const blobUrl = window.URL.createObjectURL(blob);
@@ -448,16 +437,15 @@ const ExportTab = ({ token, clientId, clientName }) => {
         a.click();
         setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
         toast.success('PDF downloaded successfully');
-        // Clear cooldown on success
         setCooldownSeconds(0);
         return;
       }
       
-      // Error responses - parse safely
+      // Non-success responses - parse body once
       const parsed = await parseApiResponse(response);
       
-      // Check for rate limit in error response body
-      if (parsed.isRateLimited) {
+      // Handle rate limit / in-progress
+      if (response.status === 429 || response.status === 202 || response.status === 409 || parsed.isRateLimited || parsed.isInProgress) {
         toast.info('Too many export requests. Please wait a moment and try again.');
         startCooldown(30);
         return;
