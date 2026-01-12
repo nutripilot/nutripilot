@@ -477,6 +477,15 @@ Tracked micronutrients:
     - Daily Professional Note (visible to client)
     - Internal Professional Notes (private)
   - Security: `can_edit` flag returned by backend for each note
+- ✅ **Single Note Per Date Enforcement** (completed Jan 12, 2026)
+  - **Both note types**: Only ONE active note allowed per client per date
+  - Backend logic:
+    - If note exists for same date AND within 15-min edit window: UPDATE existing note
+    - If note exists but edit window expired: ARCHIVE old note, CREATE new
+    - Different dates: Independent notes (not affected)
+  - Frontend: Date selector added to Internal Professional Notes section
+  - No duplicates: Creating multiple notes on same day updates the same note
+  - Returns `updated: true` flag when updating existing note
 
 ## How to Use Invite Codes
 
