@@ -1037,7 +1037,7 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
       <Card title="📋 Profile Summary">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '16px' }}>
           <div><div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Weight</div><div style={{ fontSize: '16px', fontWeight: '500' }}>{formatWeight(detail.latest_weight?.weight_kg || detail.profile?.weight)}</div></div>
-          <div><div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Height</div><div style={{ fontSize: '16px', fontWeight: '500' }}>{detail.profile?.height ? `${detail.profile.height} cm` : 'N/A'}</div></div>
+          <div><div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Height</div><div style={{ fontSize: '16px', fontWeight: '500' }}>{formatHeight(detail.profile?.height)}</div></div>
           <div><div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Goal</div><div style={{ fontSize: '16px', fontWeight: '500', textTransform: 'capitalize' }}>{detail.profile?.goal || 'N/A'}</div></div>
           <div><div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Activity (7d)</div><div style={{ fontSize: '16px', fontWeight: '500' }}>{detail.days_logged_last_7}/7 days</div></div>
         </div>
