@@ -445,6 +445,15 @@ Tracked micronutrients:
   - Personal users (including those with professional subscription plan) only see "Daily notes (optional)"
   - Professional Dashboard unchanged - professionals can still view/edit notes when viewing client data
   - Frontend-only change - no backend modifications
+- ✅ **Professional Client Notes Feature** (completed Jan 12, 2026)
+  - Backend: New `professional_client_notes` MongoDB collection with endpoints:
+    - GET/POST/DELETE `/api/professional/clients/{clientId}/note` for professionals
+    - GET `/api/client/coach-note` for clients to read notes (read-only)
+  - Frontend Professional Dashboard: "Professional Note" section with date selector, textarea, and save button
+  - Frontend Personal Today: "Coach Note" read-only card shows note from linked professional
+  - Security: Professionals can only access notes for their linked clients; clients can only read
+  - Personal users without coach don't see the Coach Note section
+  - Daily Note feature unchanged - separate functionality for personal users
 
 ## How to Use Invite Codes
 
