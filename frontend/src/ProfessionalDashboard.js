@@ -306,6 +306,11 @@ const ClientRow = React.memo(({ client, onViewClient }) => {
     console.warn('[ClientRow] Missing client_user_id, using fallback key:', stableKey);
   }
   
+  // Calculate status and activity from existing data
+  const clientStatus = getClientStatus(client.last_log_date);
+  const lastActivity = getLastActivityLabel(client.last_log_date);
+  const adherence = client.days_logged_last_7 || 0;
+  
   return (
     <div 
       data-testid={`client-${stableKey}`}
@@ -322,11 +327,45 @@ const ClientRow = React.memo(({ client, onViewClient }) => {
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</div>
+        {/* Client name + Status badge */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</span>
+          <span 
+            data-testid={`client-status-${stableKey}`}
+            style={{ 
+              fontSize: '10px', 
+              fontWeight: '600', 
+              padding: '2px 6px', 
+              borderRadius: '4px',
+              background: clientStatus.bgColor,
+              color: clientStatus.color,
+              textTransform: 'uppercase',
+              letterSpacing: '0.3px'
+            }}
+          >
+            {clientStatus.status}
+          </span>
+        </div>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
-        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-          {client.days_logged_last_7 > 0 ? `${client.days_logged_last_7} days logged (last 7 days)` : 'No recent activity'}
-          {client.last_log_date && ` • Last: ${client.last_log_date}`}
+        
+        {/* Quick insights row */}
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: '12px', 
+          marginTop: '6px',
+          fontSize: '11px',
+          color: 'var(--text-muted)'
+        }}>
+          <span data-testid={`client-activity-${stableKey}`} style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+            <span style={{ opacity: 0.7 }}>📅</span>
+            <span>{lastActivity}</span>
+          </span>
+          <span style={{ color: '#d1d5db' }}>•</span>
+          <span data-testid={`client-adherence-${stableKey}`} style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+            <span style={{ opacity: 0.7 }}>📊</span>
+            <span>{adherence}/7 days</span>
+          </span>
         </div>
       </div>
       <button 
