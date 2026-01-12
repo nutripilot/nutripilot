@@ -731,18 +731,21 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     }
   };
 
-  // Unified button style - all export buttons use same styling rules
-  const btnStyle = { 
-    padding: '10px 16px', 
-    background: 'white', 
-    border: '1px solid #d1d5db', 
-    borderRadius: '6px', 
-    cursor: exporting || cooldownSeconds > 0 ? 'not-allowed' : 'pointer', 
-    fontSize: '13px', 
-    marginRight: '8px', 
-    marginBottom: '8px',
-    opacity: exporting || cooldownSeconds > 0 ? 0.6 : 1,
-    transition: 'opacity 0.2s'
+  // Input style for form elements
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--border-color, #d1d5db)',
+    fontSize: '14px',
+    boxSizing: 'border-box'
+  };
+  
+  const labelStyle = {
+    display: 'block',
+    marginBottom: '6px',
+    fontWeight: '500',
+    fontSize: '13px'
   };
   
   const isDisabled = exporting || cooldownSeconds > 0;
@@ -772,8 +775,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       }}>
         <span style={{ fontSize: '16px' }}>ℹ️</span>
         <p style={{ fontSize: '13px', color: '#0369a1', margin: 0, lineHeight: '1.5' }}>
-          All exports update automatically with the latest client logs.<br />
-          Access them anytime for an up-to-date overview.
+          All exports use live client data. Select the report type and date range below.
         </p>
       </div>
 
@@ -796,37 +798,171 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         </div>
       )}
 
+      {/* PDF Export Card */}
       <Card title="📄 Export PDF Reports">
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client reports as PDF files.</p>
-        <div>
-          <button onClick={() => exportPDF('daily', { date: today })} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Daily (Today)'}
-          </button>
-          <button onClick={() => exportPDF('weekly', { weekStart: weekStart })} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Weekly'}
-          </button>
-          <button onClick={() => exportPDF('monthly', { month: today.slice(0, 7) })} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Monthly'}
-          </button>
-          <button onClick={() => exportPDF('yearly', { year: new Date().getFullYear() })} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Yearly'}
-          </button>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+          Download client reports as PDF files.
+        </p>
+        
+        {/* Report Type Selector */}
+        <div style={{ marginBottom: '16px' }}>
+          <label style={labelStyle}>Report Type</label>
+          <select
+            value={pdfType}
+            onChange={(e) => setPdfType(e.target.value)}
+            style={inputStyle}
+          >
+            <option value="daily">Daily Report</option>
+            <option value="weekly">Weekly Report</option>
+            <option value="monthly">Monthly Report</option>
+            <option value="yearly">Yearly Report</option>
+          </select>
         </div>
+        
+        {/* Dynamic date picker based on type */}
+        <div style={{ marginBottom: '20px' }}>
+          {pdfType === 'daily' && (
+            <>
+              <label style={labelStyle}>Select Date</label>
+              <input
+                type="date"
+                value={pdfDate}
+                onChange={(e) => setPdfDate(e.target.value)}
+                max={today}
+                style={inputStyle}
+              />
+            </>
+          )}
+          
+          {pdfType === 'weekly' && (
+            <>
+              <label style={labelStyle}>Week Start (Monday)</label>
+              <input
+                type="date"
+                value={pdfWeekStart}
+                onChange={(e) => setPdfWeekStart(e.target.value)}
+                max={today}
+                style={inputStyle}
+              />
+              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                Report covers 7 days from selected date
+              </p>
+            </>
+          )}
+          
+          {pdfType === 'monthly' && (
+            <>
+              <label style={labelStyle}>Select Month</label>
+              <input
+                type="month"
+                value={pdfMonth}
+                onChange={(e) => setPdfMonth(e.target.value)}
+                max={today.slice(0, 7)}
+                style={inputStyle}
+              />
+            </>
+          )}
+          
+          {pdfType === 'yearly' && (
+            <>
+              <label style={labelStyle}>Select Year</label>
+              <select
+                value={pdfYear}
+                onChange={(e) => setPdfYear(parseInt(e.target.value))}
+                style={inputStyle}
+              >
+                {[...Array(5)].map((_, i) => {
+                  const year = new Date().getFullYear() - i;
+                  return <option key={year} value={year}>{year}</option>;
+                })}
+              </select>
+            </>
+          )}
+        </div>
+        
+        <button
+          onClick={handlePdfExport}
+          disabled={isDisabled}
+          style={{
+            width: '100%',
+            padding: '12px',
+            background: isDisabled ? '#9ca3af' : '#2563eb',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: '500',
+            cursor: isDisabled ? 'not-allowed' : 'pointer',
+            opacity: isDisabled ? 0.6 : 1
+          }}
+        >
+          {exporting ? 'Exporting...' : cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s` : 'Download PDF'}
+        </button>
       </Card>
 
+      {/* CSV Export Card */}
       <Card title="📊 Export CSV Data">
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Download client data as CSV (last 30 days).</p>
-        <div>
-          <button onClick={() => exportCSV('dailyTotals')} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Daily Totals'}
-          </button>
-          <button onClick={() => exportCSV('foodLogs')} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Food Logs'}
-          </button>
-          <button onClick={() => exportCSV('weight')} disabled={isDisabled} style={btnStyle}>
-            {exporting ? 'Exporting...' : 'Weight History'}
-          </button>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+          Download client data as CSV for spreadsheets.
+        </p>
+        
+        {/* Data Type Selector */}
+        <div style={{ marginBottom: '16px' }}>
+          <label style={labelStyle}>Data Type</label>
+          <select
+            value={csvType}
+            onChange={(e) => setCsvType(e.target.value)}
+            style={inputStyle}
+          >
+            <option value="dailyTotals">Daily Totals (calories, macros per day)</option>
+            <option value="foodLogs">Food Logs (individual entries)</option>
+            <option value="weight">Weight & BMI History</option>
+          </select>
         </div>
+        
+        {/* Date Range */}
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ flex: 1 }}>
+            <label style={labelStyle}>From</label>
+            <input
+              type="date"
+              value={csvFromDate}
+              onChange={(e) => setCsvFromDate(e.target.value)}
+              max={csvToDate || today}
+              style={inputStyle}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={labelStyle}>To</label>
+            <input
+              type="date"
+              value={csvToDate}
+              onChange={(e) => setCsvToDate(e.target.value)}
+              min={csvFromDate}
+              max={today}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+        
+        <button
+          onClick={exportCSV}
+          disabled={isDisabled || !csvFromDate || !csvToDate}
+          style={{
+            width: '100%',
+            padding: '12px',
+            background: (isDisabled || !csvFromDate || !csvToDate) ? '#9ca3af' : '#2563eb',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: '500',
+            cursor: (isDisabled || !csvFromDate || !csvToDate) ? 'not-allowed' : 'pointer',
+            opacity: (isDisabled || !csvFromDate || !csvToDate) ? 0.6 : 1
+          }}
+        >
+          {exporting ? 'Exporting...' : cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s` : 'Download CSV'}
+        </button>
       </Card>
     </div>
   );
