@@ -9569,6 +9569,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
         credentials: 'include'
       });
       
+      // Clone response immediately to handle potential body stream issues
+      const responseClone = response.clone();
+      
       // DEBUG: Log response details
       const contentType = response.headers.get('content-type') || '';
       console.log('[Personal PDF Export] Response status:', response.status);
@@ -9576,7 +9579,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       
       // Handle 202 "in_progress" or 409 conflict - PDF is being generated, retry after delay
       if (response.status === 202 || response.status === 409) {
-        const data = await response.json().catch(() => ({}));
+        const data = await responseClone.json().catch(() => ({}));
         console.log('[Personal PDF Export] In-progress response:', data);
         if (data.status === 'in_progress') {
           if (retryCount < MAX_RETRIES) {
@@ -9598,29 +9601,13 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       if (!response.ok) {
         let errorData = {};
         
-        // For JSON responses, parse as JSON
-        if (contentType.includes('application/json')) {
-          try {
-            errorData = await response.json();
-          } catch (e) {
-            console.log('[Personal PDF Export] Failed to parse JSON error:', e);
-          }
-        } else {
-          // For non-JSON, try to read as text
-          try {
-            const text = await response.text();
-            console.log('[Personal PDF Export] Error response text:', text);
-            try {
-              errorData = JSON.parse(text);
-            } catch (e) {
-              // Not JSON
-            }
-          } catch (e) {
-            console.log('[Personal PDF Export] Failed to read error text:', e);
-          }
+        try {
+          // Use cloned response for JSON parsing
+          errorData = await responseClone.json();
+          console.log('[Personal PDF Export] Error JSON:', errorData);
+        } catch (e) {
+          console.log('[Personal PDF Export] Could not parse error as JSON:', e.message);
         }
-        
-        console.log('[Personal PDF Export] Error data:', errorData);
         
         if (response.status === 404) {
           // Check if there's a helpful message about date range
