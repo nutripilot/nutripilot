@@ -9658,16 +9658,21 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       
       // Forced download flow (iOS Safari compatible - no window.open)
       const blobUrl = URL.createObjectURL(blob);
+      console.log('[Personal PDF Export] Blob created:', { size: blob.size, type: blob.type, blobUrl: blobUrl.substring(0, 50) });
       const a = document.createElement('a');
       a.href = blobUrl;
       a.download = filename;
       // iOS Safari needs the element in DOM
       document.body.appendChild(a);
+      console.log('[Personal PDF Export] Triggering download:', filename);
       a.click();
       a.remove();
       
       // Cleanup after delay
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+        console.log('[Personal PDF Export] ObjectURL revoked');
+      }, 1000);
       toast.success('PDF downloaded successfully!');
       
     } catch (err) {
