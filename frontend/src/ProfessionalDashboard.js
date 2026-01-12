@@ -312,27 +312,51 @@ const ClientsSection = ({ token, onViewClient }) => {
 };
 
 // Export Tab
-const ExportTab = ({ token, clientId, clientName }) => {
+const ExportTab = ({ token, clientId, clientName, userId }) => {
   const [exporting, setExporting] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [cooldownType, setCooldownType] = useState(null); // Track which export type is on cooldown
   const today = new Date().toISOString().split('T')[0];
   
-  // Cooldown timer effect
+  // LocalStorage key helper
+  const getCooldownKey = (exportType) => `exportCooldown:${userId}:${clientId}:${exportType}`;
+  
+  // Check localStorage for existing cooldown on mount and periodically
   useEffect(() => {
-    if (cooldownSeconds <= 0) return;
-    
-    const timer = setInterval(() => {
-      setCooldownSeconds(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
+    const checkAllCooldowns = () => {
+      const types = ['daily', 'weekly', 'monthly', 'yearly'];
+      const now = Date.now();
+      
+      for (const type of types) {
+        const key = getCooldownKey(type);
+        const stored = localStorage.getItem(key);
+        if (stored) {
+          const nextAllowedAt = parseInt(stored, 10);
+          if (now < nextAllowedAt) {
+            const remaining = Math.ceil((nextAllowedAt - now) / 1000);
+            setCooldownSeconds(remaining);
+            setCooldownType(type);
+            return; // Found active cooldown
+          } else {
+            // Expired, clean up
+            localStorage.removeItem(key);
+          }
         }
-        return prev - 1;
-      });
-    }, 1000);
+      }
+      // No active cooldown
+      if (cooldownSeconds > 0) {
+        setCooldownSeconds(0);
+        setCooldownType(null);
+      }
+    };
     
-    return () => clearInterval(timer);
-  }, [cooldownSeconds]);
+    // Check on mount
+    checkAllCooldowns();
+    
+    // Check every second to update countdown
+    const interval = setInterval(checkAllCooldowns, 1000);
+    return () => clearInterval(interval);
+  }, [clientId, userId]);
   
   // Helper: safely parse API response
   const parseApiResponse = async (response) => {
@@ -342,10 +366,17 @@ const ExportTab = ({ token, clientId, clientName }) => {
       data: null,
       text: '',
       isRateLimited: false,
-      isInProgress: false
+      isInProgress: false,
+      retryAfter: null
     };
     
     try {
+      // Check Retry-After header
+      const retryAfterHeader = response.headers.get('Retry-After');
+      if (retryAfterHeader) {
+        result.retryAfter = parseInt(retryAfterHeader, 10) || 30;
+      }
+      
       // Read response as text first (can only read once)
       result.text = await response.text();
       
@@ -362,7 +393,6 @@ const ExportTab = ({ token, clientId, clientName }) => {
       }
       
       if (result.data) {
-        // Check JSON body for rate limit codes
         if (result.data.status === 'in_progress') {
           result.isInProgress = true;
           result.isRateLimited = true;
@@ -380,12 +410,40 @@ const ExportTab = ({ token, clientId, clientName }) => {
     return result;
   };
   
-  // Start cooldown (use max of existing or new cooldown)
-  const startCooldown = (seconds = 30) => {
-    setCooldownSeconds(prev => Math.max(prev, seconds));
+  // Set cooldown in localStorage and state
+  const setCooldown = (exportType, seconds = 30) => {
+    const key = getCooldownKey(exportType);
+    const nextAllowedAt = Date.now() + (seconds * 1000);
+    localStorage.setItem(key, nextAllowedAt.toString());
+    setCooldownSeconds(seconds);
+    setCooldownType(exportType);
   };
   
-  // Get Monday of current week (same as Personal)
+  // Clear cooldown from localStorage
+  const clearCooldown = (exportType) => {
+    const key = getCooldownKey(exportType);
+    localStorage.removeItem(key);
+    setCooldownSeconds(0);
+    setCooldownType(null);
+  };
+  
+  // Check if specific export type is on cooldown (from localStorage)
+  const getStoredCooldown = (exportType) => {
+    const key = getCooldownKey(exportType);
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      const nextAllowedAt = parseInt(stored, 10);
+      const now = Date.now();
+      if (now < nextAllowedAt) {
+        return Math.ceil((nextAllowedAt - now) / 1000);
+      } else {
+        localStorage.removeItem(key);
+      }
+    }
+    return 0;
+  };
+  
+  // Get Monday of current week
   const getMonday = (date) => {
     const d = new Date(date);
     const day = d.getDay();
@@ -397,10 +455,13 @@ const ExportTab = ({ token, clientId, clientName }) => {
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const exportPDF = async (type, params) => {
-    // Don't allow export during cooldown
-    if (cooldownSeconds > 0) {
-      toast.info(`Please wait ${cooldownSeconds}s before exporting again.`);
-      return;
+    // Check localStorage cooldown BEFORE making any request
+    const storedCooldown = getStoredCooldown(type);
+    if (storedCooldown > 0) {
+      toast.info(`Please wait ${storedCooldown}s before exporting ${type} PDF again.`);
+      setCooldownSeconds(storedCooldown);
+      setCooldownType(type);
+      return; // DO NOT call fetch
     }
     
     setExporting(true);
