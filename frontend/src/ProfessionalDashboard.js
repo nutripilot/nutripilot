@@ -1009,9 +1009,6 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
   const unitsSystem = detail.profile?.units_system || 'metric';
   const isImperial = unitsSystem === 'us';
   
-  // Debug log (temporary)
-  console.log('[Prof Client Profile] height_cm:', detail.profile?.height, 'units_system:', unitsSystem, 'isImperial:', isImperial);
-  
   // Format weight based on client's unit preference
   const formatWeight = (kg) => kg ? (isImperial ? `${(kg * 2.20462).toFixed(1)} lbs` : `${kg} kg`) : 'N/A';
   
