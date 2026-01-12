@@ -426,6 +426,178 @@ const ClientsSection = ({ token, onViewClient }) => {
   );
 };
 
+// Professional Note Tab - Professional writes notes for clients, clients read them
+// SECURITY: Professional can only access notes for clients linked to them
+const CoachNoteTab = ({ token, clientId }) => {
+  const today = new Date().toISOString().split('T')[0];
+  const [noteDate, setNoteDate] = useState(today);
+  const [noteText, setNoteText] = useState('');
+  const [originalText, setOriginalText] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  
+  // Load note for selected date
+  useEffect(() => {
+    const loadNote = async () => {
+      setLoading(true);
+      try {
+        const response = await fetch(
+          `${API_URL}/api/professional/clients/${clientId}/note?date=${noteDate}`,
+          { headers: { 'Authorization': `Bearer ${token}` } }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setNoteText(data.text || '');
+          setOriginalText(data.text || '');
+        } else {
+          setNoteText('');
+          setOriginalText('');
+        }
+      } catch (err) {
+        console.error('Error loading note:', err);
+        toast.error('Failed to load note');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadNote();
+  }, [token, clientId, noteDate]);
+  
+  const handleSave = async () => {
+    const trimmed = noteText.trim();
+    if (!trimmed) {
+      toast.error('Note cannot be empty');
+      return;
+    }
+    if (trimmed.length > 500) {
+      toast.error('Note cannot exceed 500 characters');
+      return;
+    }
+    
+    setSaving(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/professional/clients/${clientId}/note`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ date: noteDate, text: trimmed })
+        }
+      );
+      if (response.ok) {
+        toast.success('Note saved');
+        setOriginalText(trimmed);
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to save note');
+      }
+    } catch (err) {
+      console.error('Error saving note:', err);
+      toast.error('Failed to save note');
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  const hasChanges = noteText.trim() !== originalText;
+  const charCount = noteText.length;
+  
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--border-light, #e5e7eb)',
+    background: 'var(--bg-card, #fff)',
+    color: 'var(--text-primary)',
+    fontSize: '14px',
+    boxSizing: 'border-box'
+  };
+  
+  const labelStyle = {
+    display: 'block',
+    fontSize: '13px',
+    fontWeight: '500',
+    color: 'var(--text-secondary)',
+    marginBottom: '6px'
+  };
+
+  return (
+    <Card title="📝 Professional Note">
+      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+        Write a note for this client. They will see it read-only on their Today view.
+      </p>
+      
+      {/* Date selector */}
+      <div style={{ marginBottom: '16px' }}>
+        <label style={labelStyle}>Date</label>
+        <input
+          type="date"
+          value={noteDate}
+          onChange={(e) => setNoteDate(e.target.value)}
+          max={today}
+          style={inputStyle}
+          data-testid="coach-note-date"
+        />
+      </div>
+      
+      {/* Note textarea */}
+      <div style={{ marginBottom: '16px', position: 'relative' }}>
+        <label style={labelStyle}>Note ({charCount}/500)</label>
+        {loading ? (
+          <div style={{ 
+            ...inputStyle, 
+            minHeight: '120px', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            color: 'var(--text-secondary)'
+          }}>
+            Loading...
+          </div>
+        ) : (
+          <textarea
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Write a note for your client..."
+            maxLength={500}
+            style={{
+              ...inputStyle,
+              minHeight: '120px',
+              resize: 'vertical',
+              fontFamily: 'inherit'
+            }}
+            data-testid="coach-note-textarea"
+          />
+        )}
+      </div>
+      
+      {/* Save button */}
+      <button
+        onClick={handleSave}
+        disabled={saving || loading || !hasChanges || !noteText.trim()}
+        style={{
+          width: '100%',
+          padding: '12px',
+          background: (saving || loading || !hasChanges || !noteText.trim()) ? '#9ca3af' : '#10b981',
+          color: 'white',
+          border: 'none',
+          borderRadius: '8px',
+          fontSize: '14px',
+          fontWeight: '500',
+          cursor: (saving || loading || !hasChanges || !noteText.trim()) ? 'not-allowed' : 'pointer',
+          opacity: (saving || loading || !hasChanges || !noteText.trim()) ? 0.6 : 1
+        }}
+        data-testid="coach-note-save-btn"
+      >
+        {saving ? 'Saving...' : hasChanges ? 'Save Note' : 'No Changes'}
+      </button>
+    </Card>
+  );
+};
+
 // Export Tab - Uses EXPORT_COOLDOWN_SECONDS from top of file
 // REGRESSION CHECKLIST:
 // - Professional: PDF daily opens for selected date; weekly/monthly/yearly opens for selected range
