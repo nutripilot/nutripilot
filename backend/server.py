@@ -67,6 +67,9 @@ init_sentry()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# DEBUG MODE - enabled when DEBUG=true or ENV != production
+DEBUG_MODE = os.environ.get("DEBUG", "").lower() in ("true", "1", "yes") or os.environ.get("ENV", "development") != "production"
+
 # Rate limiter for export endpoints
 limiter = Limiter(key_func=get_remote_address)
 
