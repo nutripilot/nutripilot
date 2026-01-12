@@ -9401,6 +9401,37 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     return () => clearInterval(interval);
   }, [user?.user_id]);
   
+  // PDF cooldown timer - check localStorage and countdown (same pattern as CSV)
+  useEffect(() => {
+    if (!user?.user_id) return;
+    
+    const checkPdfCooldown = () => {
+      const pdfTypes = ['daily', 'weekly', 'monthly', 'yearly'];
+      const now = Date.now();
+      
+      for (const type of pdfTypes) {
+        const key = `exportCooldown:personal:${user.user_id}:pdf_${type}`;
+        const stored = localStorage.getItem(key);
+        if (stored) {
+          const nextAllowedAt = parseInt(stored, 10);
+          if (now < nextAllowedAt) {
+            const remaining = Math.ceil((nextAllowedAt - now) / 1000);
+            setPdfCooldownSeconds(remaining);
+            return;
+          } else {
+            localStorage.removeItem(key);
+          }
+        }
+      }
+      // No active cooldown
+      setPdfCooldownSeconds(0);
+    };
+    
+    checkPdfCooldown();
+    const interval = setInterval(checkPdfCooldown, 1000);
+    return () => clearInterval(interval);
+  }, [user?.user_id]);
+  
   // Load available snapshots for Advanced users
   useEffect(() => {
     if (isProfessional) {
