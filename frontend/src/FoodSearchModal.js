@@ -334,6 +334,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
                   <span>P: {Math.round(selectedFood.protein_per_100g * getGrams() / 100)}g</span>
                   <span>C: {Math.round(selectedFood.carbs_per_100g * getGrams() / 100)}g</span>
                   <span>F: {Math.round(selectedFood.fats_per_100g * getGrams() / 100)}g</span>
+                  <span>Fi: {selectedFood.fiber_per_100g ? Math.round(selectedFood.fiber_per_100g * getGrams() / 100 * 10) / 10 : 0}g</span>
                 </div>
               )}
             </div>
