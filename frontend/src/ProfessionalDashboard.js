@@ -698,13 +698,18 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
+        console.log('[Prof CSV Export] Blob created:', { size: blob.size, type: blob.type, url: url.substring(0, 50) });
         const a = document.createElement('a');
         a.href = url;
         a.download = `${clientName}_${csvType}_${csvFromDate}_${csvToDate}.csv`;
         document.body.appendChild(a);
+        console.log('[Prof CSV Export] Triggering download:', a.download);
         a.click();
         a.remove();
-        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        setTimeout(() => {
+          window.URL.revokeObjectURL(url);
+          console.log('[Prof CSV Export] ObjectURL revoked');
+        }, 1000);
         toast.success('CSV downloaded successfully');
         clearCooldown(cooldownKey); // Clear cooldown on success
         return;
