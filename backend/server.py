@@ -11450,6 +11450,135 @@ async def get_pdf_locks():
     }
 
 
+@app.get("/api/dev/export-debug")
+async def export_debug(
+    client_id: str,
+    report_type: str = "weekly",
+    week_start: str = None,
+    month: str = None,
+    year: int = None,
+    date: str = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    DEV ONLY: Diagnostic endpoint to debug PDF export data retrieval.
+    Returns counts and sample data to help diagnose "no data" issues.
+    
+    Args:
+        client_id: The client user_id to check
+        report_type: daily, weekly, monthly, yearly
+        week_start: YYYY-MM-DD for weekly reports
+        month: YYYY-MM for monthly reports
+        year: Year for yearly reports
+        date: YYYY-MM-DD for daily reports
+    """
+    if not DEBUG_MODE:
+        raise HTTPException(status_code=403, detail="This endpoint is only available in development mode")
+    
+    professional_user_id = current_user["user_id"]
+    
+    # Verify ownership (same as CSV/PDF export)
+    try:
+        is_professional = await check_professional_status(professional_user_id)
+        if not is_professional:
+            return {"error": "Professional plan required", "professional_user_id": professional_user_id}
+        
+        client = await verify_client_ownership(professional_user_id, client_id)
+    except HTTPException as e:
+        return {"error": str(e.detail), "client_id_received": client_id, "professional_user_id": professional_user_id}
+    
+    # Calculate date range based on report_type
+    start_date = None
+    end_date = None
+    
+    if report_type == "daily":
+        if not date:
+            date = datetime.now().strftime("%Y-%m-%d")
+        start_date = date
+        end_date = date
+    elif report_type == "weekly":
+        if not week_start:
+            # Default to current week
+            today = datetime.now()
+            days_since_monday = today.weekday()
+            week_start = (today - timedelta(days=days_since_monday)).strftime("%Y-%m-%d")
+        start_date = week_start
+        end_date = (datetime.strptime(week_start, "%Y-%m-%d") + timedelta(days=6)).strftime("%Y-%m-%d")
+    elif report_type == "monthly":
+        if not month:
+            month = datetime.now().strftime("%Y-%m")
+        year_m, month_m = int(month.split("-")[0]), int(month.split("-")[1])
+        from calendar import monthrange
+        last_day = monthrange(year_m, month_m)[1]
+        start_date = f"{month}-01"
+        end_date = f"{month}-{last_day:02d}"
+    elif report_type == "yearly":
+        if not year:
+            year = datetime.now().year
+        start_date = f"{year}-01-01"
+        end_date = f"{year}-12-31"
+    
+    # Query diary entries (same as PDF export)
+    diary_entries = await db.diary_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0, "date": 1, "food_name": 1, "calories": 1}).to_list(length=10000)
+    
+    # Query water entries
+    water_entries = await db.water_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).to_list(length=365)
+    
+    # Query weight entries
+    weight_entries = await db.weight_entries.find({
+        "user_id": client_id,
+        "date": {"$gte": start_date, "$lte": end_date}
+    }, {"_id": 0}).to_list(length=365)
+    
+    # Get unique dates with diary entries
+    diary_dates = sorted(set(e.get("date") for e in diary_entries if e.get("date")))
+    
+    # Sample entries (first 3)
+    sample_entries = diary_entries[:3] if diary_entries else []
+    
+    # Get client info
+    client_info = {
+        "user_id": client_id,
+        "name": client.get("name"),
+        "email": client.get("email"),
+        "professional_user_id": client.get("professional_user_id")
+    }
+    
+    return {
+        "debug_info": {
+            "professional_user_id": professional_user_id,
+            "client_id_received": client_id,
+            "resolved_client": client_info,
+            "report_type": report_type,
+            "date_range": {
+                "start_date": start_date,
+                "end_date": end_date
+            }
+        },
+        "counts": {
+            "diary_entries": len(diary_entries),
+            "water_entries": len(water_entries),
+            "weight_entries": len(weight_entries),
+            "days_with_diary_data": len(diary_dates)
+        },
+        "sample_data": {
+            "first_3_diary_entries": sample_entries,
+            "diary_dates_found": diary_dates[:10] if diary_dates else [],
+            "water_dates": sorted(set(w.get("date") for w in water_entries if w.get("date")))[:10]
+        },
+        "verification": {
+            "client_linked_to_professional": client.get("professional_user_id") == professional_user_id,
+            "client_exists": True
+        }
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
