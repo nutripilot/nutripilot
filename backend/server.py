@@ -11328,26 +11328,35 @@ async def export_pdf(
         user_id=user_id,
         role=current_user.get("role"),
         report_type=type,
-        status_code=200,
-        cache_hit=False,
-        client_id=clientId
-    )
+            status_code=200,
+            cache_hit=False,
+            client_id=clientId
+        )
+        
+        # Reset buffer position for streaming
+        buffer.seek(0)
+        
+        return StreamingResponse(
+            buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition",
+                "X-Cache": "MISS"
+            }
+        )
     
-    # Reset buffer position for streaming
-    buffer.seek(0)
-    
-    # Release lock before returning
-    release_pdf_lock(lock_key)
-    
-    return StreamingResponse(
-        buffer,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Access-Control-Expose-Headers": "Content-Disposition",
-            "X-Cache": "MISS"
-        }
-    )
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is (they have proper status codes)
+        raise
+    except Exception as e:
+        # Log unexpected errors and return 500
+        logger.error(f"[PDF Export] Unexpected error: {str(e)}", exc_info=True)
+        capture_error(e, context={"user_id": user_id, "type": type, "clientId": clientId})
+        raise HTTPException(status_code=500, detail="PDF generation failed. Please try again.")
+    finally:
+        # ALWAYS release lock, regardless of success or failure
+        release_pdf_lock(lock_key)
 
 
 # ============================================================================
