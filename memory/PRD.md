@@ -439,6 +439,12 @@ Tracked micronutrients:
   - Fiber rounded to 1 decimal, shows 0g if null/missing
   - Personal-only change - Professional dashboard unaffected
   - No backend/API changes
+- ✅ **Remove Professional Note from Personal User UI** (completed Jan 12, 2026)
+  - Personal users no longer see "Professional Note" card in Today view
+  - Changed `isProfessional` condition in DiaryView to check `role === 'professional'` instead of `plan === 'professional'`
+  - Personal users (including those with professional subscription plan) only see "Daily notes (optional)"
+  - Professional Dashboard unchanged - professionals can still view/edit notes when viewing client data
+  - Frontend-only change - no backend modifications
 
 ## How to Use Invite Codes
 
