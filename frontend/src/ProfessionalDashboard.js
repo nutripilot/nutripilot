@@ -3598,6 +3598,73 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
 
   return (
     <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
+      {/* Aggressive Trial Urgency Banner - Sticky at top */}
+      {!hasPaidPlan && (trialActive || trialExpired) && (
+        <div 
+          data-testid="trial-urgency-banner"
+          style={{
+            position: 'sticky',
+            top: '0',
+            zIndex: 100,
+            marginBottom: '16px',
+            marginLeft: '-20px',
+            marginRight: '-20px',
+            marginTop: '-20px',
+            padding: '12px 20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            // Color based on urgency
+            background: trialExpired 
+              ? '#dc2626'  // Red - expired
+              : trialDaysLeft <= 3 
+                ? '#dc2626'  // Red - 3-1 days
+                : trialDaysLeft <= 7 
+                  ? '#f59e0b'  // Yellow/Amber - 7-4 days
+                  : 'transparent',  // >7 days - no aggressive banner
+            color: trialExpired || trialDaysLeft <= 7 ? 'white' : 'transparent',
+            // Hide if more than 7 days left
+            ...(trialDaysLeft > 7 && !trialExpired ? { display: 'none' } : {})
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '18px' }}>
+              {trialExpired ? '🚫' : trialDaysLeft <= 3 ? '🔔' : '⏰'}
+            </span>
+            <span style={{ fontWeight: '600', fontSize: '14px' }}>
+              {trialExpired 
+                ? 'Trial expired. Upgrade to continue using Professional features.'
+                : trialDaysLeft <= 3
+                  ? `Trial ending in ${trialDaysLeft} day${trialDaysLeft !== 1 ? 's' : ''}. Access will be limited after expiry.`
+                  : `Your free trial ends in ${trialDaysLeft} days. Upgrade to keep full access.`
+              }
+            </span>
+          </div>
+          <button
+            onClick={() => setShowPlansExpanded(true)}
+            data-testid="trial-urgency-upgrade-btn"
+            style={{
+              padding: '8px 20px',
+              background: trialExpired || trialDaysLeft <= 3 ? 'white' : 'rgba(0,0,0,0.2)',
+              color: trialExpired || trialDaysLeft <= 3 ? '#dc2626' : 'white',
+              border: 'none',
+              borderRadius: '6px',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'transform 0.15s ease'
+            }}
+            onMouseOver={(e) => e.target.style.transform = 'scale(1.02)'}
+            onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
+          >
+            Upgrade now
+          </button>
+        </div>
+      )}
+
       {/* Header with Trial Badge */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
