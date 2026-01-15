@@ -1088,7 +1088,8 @@ const ClientsSection = ({ token, onViewClient }) => {
         )}
       </Card>
     )}
-  </>;
+    </>
+  );
 };
 
 // Professional Note Tab - Professional writes notes for clients, clients read them
