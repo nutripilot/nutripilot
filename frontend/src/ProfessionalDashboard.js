@@ -554,8 +554,12 @@ const ClientsSection = ({ token, onViewClient }) => {
 
   // Calculate status counts for filter chips (memoized)
   const statusCounts = useMemo(() => {
-    const counts = { all: clients.length, active: 0, at_risk: 0, inactive: 0 };
+    const counts = { all: clients.length, active: 0, at_risk: 0, inactive: 0, pending: 0 };
     clients.forEach(client => {
+      // Count pending requests (disconnect or switch)
+      if (client.connection_status === 'disconnect_requested' || client.connection_status === 'switch_requested') {
+        counts.pending++;
+      }
       const status = getClientStatus(client.last_log_date).status.toLowerCase().replace(' ', '_');
       if (status === 'active') counts.active++;
       else if (status === 'at_risk') counts.at_risk++;
@@ -570,10 +574,18 @@ const ClientsSection = ({ token, onViewClient }) => {
     
     // Apply status filter first
     if (statusFilter !== 'all') {
-      result = result.filter(client => {
-        const status = getClientStatus(client.last_log_date).status.toLowerCase().replace(' ', '_');
-        return status === statusFilter;
-      });
+      if (statusFilter === 'pending') {
+        // Show clients with pending disconnect or switch requests
+        result = result.filter(client => 
+          client.connection_status === 'disconnect_requested' || 
+          client.connection_status === 'switch_requested'
+        );
+      } else {
+        result = result.filter(client => {
+          const status = getClientStatus(client.last_log_date).status.toLowerCase().replace(' ', '_');
+          return status === statusFilter;
+        });
+      }
     }
     
     // Then apply search filter
