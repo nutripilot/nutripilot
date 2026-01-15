@@ -1787,6 +1787,8 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "plan": current_user.get("plan", "free"),
         "professional_user_id": professional_user_id,  # Client (Connected) mode: linked professional
         "professional_name": professional_name,  # Client (Connected) mode: professional's name
+        "connection_status": current_user.get("connection_status", "connected") if professional_user_id else None,  # Disconnect flow: status
+        "disconnect_requested_at": current_user.get("disconnect_requested_at"),  # Disconnect flow: timestamp
         "profile": current_user.get("profile"),
         "targets_settings": {
             "targets_enabled": targets_settings.get("targets_enabled", False),
@@ -1805,7 +1807,173 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         }
     }
 
-# ==================== TARGETS SETTINGS ====================
+# ==================== DISCONNECT FLOW ====================
+# Client-Professional disconnect workflow with approval and undo
+
+@app.post("/api/client/disconnect")
+async def client_request_disconnect(current_user: dict = Depends(get_current_user)):
+    """Client requests disconnect from their professional. Requires professional approval."""
+    user_id = current_user["user_id"]
+    professional_user_id = current_user.get("professional_user_id")
+    
+    if not professional_user_id:
+        raise HTTPException(status_code=400, detail="Not connected to a professional")
+    
+    current_status = current_user.get("connection_status", "connected")
+    if current_status == "disconnected":
+        raise HTTPException(status_code=400, detail="Already disconnected")
+    if current_status == "disconnect_requested":
+        raise HTTPException(status_code=400, detail="Disconnect already requested")
+    
+    # Set status to disconnect_requested
+    now = datetime.now(timezone.utc)
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "connection_status": "disconnect_requested",
+            "disconnect_requested_at": now.isoformat()
+        }}
+    )
+    
+    logger.info(f"[DISCONNECT] Client {user_id} requested disconnect from professional {professional_user_id}")
+    
+    return {
+        "success": True,
+        "message": "Disconnect request sent. Your coach must approve this request.",
+        "connection_status": "disconnect_requested",
+        "disconnect_requested_at": now.isoformat()
+    }
+
+@app.post("/api/professional/clients/{client_id}/disconnect/approve")
+async def professional_approve_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Professional approves client's disconnect request or initiates disconnect."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify client is linked to this professional
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Client not linked to your account")
+    
+    current_status = client.get("connection_status", "connected")
+    if current_status == "disconnected":
+        raise HTTPException(status_code=400, detail="Client already disconnected")
+    
+    # Set status to disconnected with undo window (10 minutes)
+    now = datetime.now(timezone.utc)
+    undo_until = now + timedelta(minutes=10)
+    
+    await db.users.update_one(
+        {"user_id": client_id},
+        {"$set": {
+            "connection_status": "disconnected",
+            "disconnected_at": now.isoformat(),
+            "undo_until": undo_until.isoformat()
+        },
+        "$unset": {
+            "disconnect_requested_at": ""
+        }}
+    )
+    
+    logger.info(f"[DISCONNECT] Professional {current_user['user_id']} approved disconnect for client {client_id}")
+    
+    return {
+        "success": True,
+        "message": "Client disconnected. Undo available for 10 minutes.",
+        "connection_status": "disconnected",
+        "disconnected_at": now.isoformat(),
+        "undo_until": undo_until.isoformat()
+    }
+
+@app.post("/api/professional/clients/{client_id}/disconnect/decline")
+async def professional_decline_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Professional declines client's disconnect request."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify client is linked to this professional
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Client not linked to your account")
+    
+    current_status = client.get("connection_status", "connected")
+    if current_status != "disconnect_requested":
+        raise HTTPException(status_code=400, detail="No disconnect request to decline")
+    
+    # Reset status to connected
+    await db.users.update_one(
+        {"user_id": client_id},
+        {"$set": {
+            "connection_status": "connected"
+        },
+        "$unset": {
+            "disconnect_requested_at": ""
+        }}
+    )
+    
+    logger.info(f"[DISCONNECT] Professional {current_user['user_id']} declined disconnect request from client {client_id}")
+    
+    return {
+        "success": True,
+        "message": "Request declined. Client remains connected.",
+        "connection_status": "connected"
+    }
+
+@app.post("/api/professional/clients/{client_id}/disconnect/undo")
+async def professional_undo_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Professional undoes disconnect within the undo window."""
+    is_professional = await check_professional_status(current_user["user_id"])
+    if not is_professional:
+        raise HTTPException(status_code=403, detail="Professional plan required")
+    
+    # Verify client exists and was linked to this professional
+    client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if client.get("professional_user_id") != current_user["user_id"]:
+        raise HTTPException(status_code=403, detail="Client not linked to your account")
+    
+    current_status = client.get("connection_status", "connected")
+    if current_status != "disconnected":
+        raise HTTPException(status_code=400, detail="Client is not disconnected")
+    
+    # Check undo window
+    undo_until_str = client.get("undo_until")
+    if not undo_until_str:
+        raise HTTPException(status_code=400, detail="Undo window has expired")
+    
+    undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
+    now = datetime.now(timezone.utc)
+    
+    if now > undo_until:
+        raise HTTPException(status_code=400, detail="Undo window has expired")
+    
+    # Restore connection
+    await db.users.update_one(
+        {"user_id": client_id},
+        {"$set": {
+            "connection_status": "connected"
+        },
+        "$unset": {
+            "disconnected_at": "",
+            "undo_until": "",
+            "disconnect_requested_at": ""
+        }}
+    )
+    
+    logger.info(f"[DISCONNECT] Professional {current_user['user_id']} undid disconnect for client {client_id}")
+    
+    return {
+        "success": True,
+        "message": "Connection restored.",
+        "connection_status": "connected"
+    }
 @app.get("/api/targets")
 async def get_targets(current_user: dict = Depends(get_current_user)):
     """Get user's target settings"""
