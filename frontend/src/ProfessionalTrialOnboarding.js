@@ -237,32 +237,10 @@ function ProfessionalTrialOnboarding({ token, user, setUser, setCurrentView }) {
             borderRadius: '12px',
             cursor: acknowledged && !loading ? 'pointer' : 'not-allowed',
             transition: 'all 0.2s ease',
-            marginBottom: '12px',
             opacity: loading ? 0.7 : 1
           }}
         >
           {loading ? 'Starting...' : '🚀 Start Free Trial'}
-        </button>
-
-        {/* Secondary Button */}
-        <button
-          onClick={() => handleComplete(true)}
-          disabled={loading}
-          data-testid="skip-trial-onboarding-btn"
-          style={{
-            width: '100%',
-            padding: '12px 24px',
-            fontSize: '14px',
-            fontWeight: '500',
-            color: '#6b7280',
-            background: 'transparent',
-            border: 'none',
-            borderRadius: '8px',
-            cursor: loading ? 'not-allowed' : 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          Skip for now
         </button>
 
         {/* Trial Counter */}
