@@ -1770,11 +1770,23 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     # Get targets settings with defaults
     targets_settings = current_user.get("targets_settings", {})
     
+    # Client (Connected) mode: Get linked professional's name if connected
+    professional_name = None
+    professional_user_id = current_user.get("professional_user_id")
+    if professional_user_id:
+        professional = await db.users.find_one({"user_id": professional_user_id}, {"_id": 0, "name": 1})
+        if professional:
+            professional_name = professional.get("name")
+    
     return {
         "user_id": current_user["user_id"],
         "email": current_user["email"],
         "name": current_user["name"],
         "profile_completed": current_user.get("profile_completed", False),
+        "role": current_user.get("role", "user"),
+        "plan": current_user.get("plan", "free"),
+        "professional_user_id": professional_user_id,  # Client (Connected) mode: linked professional
+        "professional_name": professional_name,  # Client (Connected) mode: professional's name
         "profile": current_user.get("profile"),
         "targets_settings": {
             "targets_enabled": targets_settings.get("targets_enabled", False),
