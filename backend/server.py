@@ -7643,6 +7643,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "plan": plan,  # "free", "pro", or "professional"
         "professional_user_id": professional_user_id,  # Client (Connected) mode: linked professional
         "professional_name": professional_name,  # Client (Connected) mode: professional's name
+        "connection_status": user.get("connection_status", "connected") if professional_user_id else None,  # Disconnect flow: status
+        "disconnect_requested_at": user.get("disconnect_requested_at"),  # Disconnect flow: timestamp
         "subscription_status": user.get("subscription_status", "free"),
         "subscription_plan": user.get("subscription_plan"),
         "stripeCustomerId": user.get("stripeCustomerId"),
