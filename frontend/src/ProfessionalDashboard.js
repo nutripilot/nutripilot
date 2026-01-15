@@ -3359,7 +3359,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               fontWeight: '600',
               color: '#111827'
             }}>
-              Disconnect this client?
+              Are you sure you want to disconnect this client?
             </h3>
             <p style={{ 
               margin: '0 0 20px', 
@@ -3367,7 +3367,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               color: '#6b7280',
               lineHeight: '1.5'
             }}>
-              This will disconnect the client immediately. You can undo within 10 minutes.
+              You will keep read-only access to their history. Reconnection requires a new invite code.
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button
