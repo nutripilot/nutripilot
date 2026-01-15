@@ -1122,7 +1122,7 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
   const hasChanges = noteText.trim() !== originalText;
   const charCount = noteText.length;
   const hasExistingNote = !!noteId && !!originalText;
-  const isEditDisabled = hasExistingNote && !canEdit;
+  const isEditDisabled = isDisabled || (hasExistingNote && !canEdit);
   
   const inputStyle = {
     width: '100%',
