@@ -1778,6 +1778,14 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         if professional:
             professional_name = professional.get("name")
     
+    # Get switch target professional name if switch is pending
+    switch_to_professional_name = None
+    switch_requested_to = current_user.get("switch_requested_to_professional_id")
+    if switch_requested_to:
+        switch_pro = await db.users.find_one({"user_id": switch_requested_to}, {"_id": 0, "name": 1})
+        if switch_pro:
+            switch_to_professional_name = switch_pro.get("name")
+    
     return {
         "user_id": current_user["user_id"],
         "email": current_user["email"],
@@ -1789,6 +1797,10 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "professional_name": professional_name,  # Client (Connected) mode: professional's name
         "connection_status": current_user.get("connection_status", "connected") if professional_user_id else None,  # Disconnect flow: status
         "disconnect_requested_at": current_user.get("disconnect_requested_at"),  # Disconnect flow: timestamp
+        # Switch flow fields
+        "switch_requested_to_professional_id": switch_requested_to,
+        "switch_requested_to_professional_name": switch_to_professional_name,
+        "switch_requested_at": current_user.get("switch_requested_at"),
         "profile": current_user.get("profile"),
         "targets_settings": {
             "targets_enabled": targets_settings.get("targets_enabled", False),
