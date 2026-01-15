@@ -1589,8 +1589,23 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
         />
       </div>
       
-      {/* Edit locked message */}
-      {isEditDisabled && (
+      {/* Read-only banner for past clients */}
+      {isDisabled && (
+        <div style={{ 
+          background: '#f3f4f6', 
+          border: '1px solid #d1d5db', 
+          borderRadius: '8px', 
+          padding: '10px 14px', 
+          marginBottom: '16px',
+          fontSize: '13px',
+          color: '#6b7280'
+        }}>
+          📋 Read-only — This client is disconnected
+        </div>
+      )}
+      
+      {/* Edit locked message - only for active clients */}
+      {!isDisabled && hasExistingNote && !canEdit && (
         <div style={{ 
           background: '#fef3c7', 
           border: '1px solid #f59e0b', 
