@@ -8510,6 +8510,31 @@ async def has_demo_access(user_id: str) -> bool:
         return False
     return is_demo_active(user_id)
 
+# ==================== PROFESSIONAL ONBOARDING ====================
+
+@app.post("/api/professional/onboarding/complete")
+async def complete_professional_onboarding(current_user: dict = Depends(get_current_user)):
+    """Mark professional onboarding (plans screen) as complete.
+    
+    Called after a new professional has viewed the plans screen for the first time.
+    """
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("role") != "professional":
+        raise HTTPException(status_code=403, detail="Only professional accounts have onboarding")
+    
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"professional_onboarding_complete": True}}
+    )
+    
+    logger.info(f"[ONBOARDING] Professional onboarding completed for user {current_user['user_id']}")
+    
+    return {"success": True, "message": "Onboarding complete"}
+
 @app.post("/api/payments/create-portal-session")
 async def create_portal_session(request: dict, current_user: dict = Depends(get_current_user)):
     """Create Stripe customer portal session for subscription management"""
