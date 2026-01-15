@@ -2084,7 +2084,7 @@ async def professional_disconnect_client(client_id: str, current_user: dict = De
     # Close the link record with undo window
     await close_link_record(professional_id, client_id, "professional", with_undo=True)
     
-    # Remove professional link from user
+    # Set client as disconnected but KEEP professional_user_id for historical access
     await db.users.update_one(
         {"user_id": client_id},
         {"$set": {
@@ -2094,7 +2094,6 @@ async def professional_disconnect_client(client_id: str, current_user: dict = De
             "last_disconnected_by_professional": professional_id  # Track who disconnected for undo
         },
         "$unset": {
-            "professional_user_id": "",
             "disconnect_requested_at": ""
         }}
     )
