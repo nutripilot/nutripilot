@@ -1243,6 +1243,7 @@ toast.error(msg);
         <ConnectedClientBanner 
           professionalName={user?.professional_name} 
           connectionStatus={connectionStatus}
+          switchToName={user?.switch_requested_to_professional_name}
         />
       )}
       
