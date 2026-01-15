@@ -2856,8 +2856,12 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
   const [showArchivedModal, setShowArchivedModal] = useState(false);
   
   // Disconnect flow: State for disconnect actions
+  // For past clients (link_status === 'past' or is_past_client === true), set status to 'disconnected'
   const [disconnectLoading, setDisconnectLoading] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState(client.connection_status || 'connected');
+  const isPastClient = client.is_past_client === true || client.link_status === 'past';
+  const [connectionStatus, setConnectionStatus] = useState(
+    isPastClient ? 'disconnected' : (client.connection_status || 'connected')
+  );
 
   useEffect(() => {
     const loadDetail = async () => {
