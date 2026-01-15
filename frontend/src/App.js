@@ -2627,7 +2627,6 @@ function RegisterView({ setToken, setCurrentView }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
   const [accountType, setAccountType] = useState('personal'); // 'personal' or 'professional'
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
