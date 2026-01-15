@@ -3141,44 +3141,8 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         </div>
       )}
       
-      {connectionStatus === 'disconnected' && undoAvailable && (
-        <div style={{
-          background: '#fef2f2',
-          border: '1px solid #fecaca',
-          borderRadius: '10px',
-          padding: '16px',
-          marginBottom: '16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div>
-            <div style={{ fontWeight: '600', color: '#dc2626' }}>Client Disconnected</div>
-            <div style={{ fontSize: '13px', color: '#991b1b' }}>This client is now a past client. Undo available for 10 minutes.</div>
-          </div>
-          <button
-            onClick={handleUndoDisconnect}
-            disabled={disconnectLoading}
-            data-testid="undo-disconnect-btn"
-            style={{
-              padding: '8px 14px',
-              background: '#4f46e5',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '13px',
-              fontWeight: '500',
-              cursor: 'pointer'
-            }}
-          >
-            {disconnectLoading ? 'Processing...' : '↩ Undo Disconnect'}
-          </button>
-        </div>
-      )}
-      
-      {connectionStatus === 'disconnected' && !undoAvailable && (
+      {/* Past Client Banner - shown for disconnected clients (no undo) */}
+      {connectionStatus === 'disconnected' && (
         <div style={{
           background: '#f3f4f6',
           border: '1px solid #e5e7eb',
@@ -3187,7 +3151,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
           marginBottom: '16px'
         }}>
           <div style={{ fontWeight: '600', color: '#6b7280' }}>📋 Past Client (Read-Only)</div>
-          <div style={{ fontSize: '13px', color: '#9ca3af' }}>This client has been disconnected. You can still view their history.</div>
+          <div style={{ fontSize: '13px', color: '#9ca3af' }}>This client has been disconnected. You can still view their history. Reconnection requires a new invite code.</div>
         </div>
       )}
       
