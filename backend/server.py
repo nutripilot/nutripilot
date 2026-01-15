@@ -8040,13 +8040,19 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     profile = user.get("profile", {})
     units_system = profile.get("units_system", "metric") if profile else "metric"
     
-    # Client (Connected) mode: Get linked professional's name if connected
+    # Client (Connected) mode: Get linked professional's name if connected (not disconnected)
     professional_user_id = user.get("professional_user_id")
+    connection_status = user.get("connection_status", "connected")
     professional_name = None
-    if professional_user_id:
+    
+    # Only show professional info if NOT disconnected
+    if professional_user_id and connection_status != "disconnected":
         professional = await db.users.find_one({"user_id": professional_user_id}, {"_id": 0, "name": 1})
         if professional:
             professional_name = professional.get("name")
+    else:
+        # If disconnected, don't expose professional_user_id to client
+        professional_user_id = None
     
     # Switch flow: Get switch target professional name if switch is pending
     switch_to_professional_name = None
