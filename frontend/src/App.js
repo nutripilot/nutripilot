@@ -963,12 +963,19 @@ function App() {
       
       if (response.ok) {
         const data = await response.json();
-        setUser(prev => ({ ...prev, connection_status: 'disconnect_requested', disconnect_requested_at: data.disconnect_requested_at }));
-        toast.success('Disconnect request sent to your coach');
+        // Immediate disconnect - clear professional connection
+        setUser(prev => ({ 
+          ...prev, 
+          professional_user_id: null,
+          professional_name: null,
+          connection_status: 'disconnected', 
+          disconnected_at: data.disconnected_at 
+        }));
+        toast.success(data.message || 'Disconnected successfully');
         setShowDisconnectModal(false);
       } else {
         const errorData = await response.json();
-        toast.error(errorData.detail || 'Failed to request disconnect');
+        toast.error(errorData.detail || 'Failed to disconnect');
       }
     } catch (err) {
       toast.error('Network error');
