@@ -944,6 +944,10 @@ function App() {
   // Disconnect flow: state for disconnect confirmation modal
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const [disconnectLoading, setDisconnectLoading] = useState(false);
+  
+  // Switch Professional flow: state for switch modal
+  const [showSwitchModal, setShowSwitchModal] = useState(false);
+  const [switchLoading, setSwitchLoading] = useState(false);
 
   // Client (Connected) mode gating: Check if user is linked to a professional
   const isConnectedClient = !!(user?.professional_user_id && user?.role !== 'professional' && user?.connection_status !== 'disconnected');
@@ -973,6 +977,55 @@ function App() {
       toast.error('Network error');
     } finally {
       setDisconnectLoading(false);
+    }
+  };
+  
+  // Switch Professional flow: Handler for switching professional
+  const handleSwitchProfessional = async (inviteCode) => {
+    setSwitchLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/client/connect-with-code`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ code: inviteCode })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        if (data.status === 'switched') {
+          setUser(prev => ({ 
+            ...prev, 
+            professional_user_id: data.professional_user_id,
+            professional_name: data.professional_name,
+            connection_status: 'connected'
+          }));
+          toast.success(`Switched to ${data.professional_name}`);
+          setShowSwitchModal(false);
+          return { success: true };
+        } else if (data.status === 'already_connected') {
+          return { error: `You are already connected to ${data.professional_name}` };
+        } else if (data.status === 'connected') {
+          setUser(prev => ({ 
+            ...prev, 
+            professional_user_id: data.professional_user_id,
+            professional_name: data.professional_name,
+            connection_status: 'connected'
+          }));
+          toast.success(`Connected to ${data.professional_name}`);
+          setShowSwitchModal(false);
+          return { success: true };
+        }
+      } else {
+        return { error: data.detail || 'Failed to switch professional' };
+      }
+    } catch (err) {
+      return { error: 'Network error. Please try again.' };
+    } finally {
+      setSwitchLoading(false);
     }
   };
 
