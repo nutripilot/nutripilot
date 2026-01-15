@@ -1001,7 +1001,7 @@ const ClientsSection = ({ token, onViewClient }) => {
 // Professional Note Tab - Professional writes notes for clients, clients read them
 // SECURITY: Professional can only access notes for clients linked to them
 // Daily Professional Note Tab - Visible to client, with edit window and archive
-const CoachNoteTab = ({ token, clientId }) => {
+const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
   const today = new Date().toISOString().split('T')[0];
   const [noteDate, setNoteDate] = useState(today);
   const [noteText, setNoteText] = useState('');
