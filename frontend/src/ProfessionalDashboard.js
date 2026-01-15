@@ -729,7 +729,8 @@ const ClientsSection = ({ token, onViewClient }) => {
   }
 
   return (
-    <Card title="👥 Your Clients">
+    <>
+    <Card title="👥 Active Clients">
       {/* Search Input Container - ALWAYS rendered, stable structure */}
       <div style={{ 
         marginBottom: '12px', 
