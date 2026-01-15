@@ -1335,20 +1335,6 @@ toast.error(msg);
         }}
       />
       
-      {/* Client (Connected) mode gating: Paywall for blocked features */}
-      <ConnectedClientPaywallModal 
-        isOpen={showConnectedClientPaywall}
-        onClose={() => {
-          setShowConnectedClientPaywall(false);
-          setBlockedFeatureName('');
-        }}
-        onUpgrade={() => {
-          setShowConnectedClientPaywall(false);
-          setCurrentView('pricing');
-        }}
-        featureName={blockedFeatureName}
-      />
-      
       {/* Disconnect flow: Confirmation modal */}
       <DisconnectConfirmModal
         isOpen={showDisconnectModal}
