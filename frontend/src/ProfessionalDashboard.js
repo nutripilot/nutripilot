@@ -2910,28 +2910,144 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
 
   return (
     <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
+      {/* Disconnect flow: Disconnect request/undo banner */}
+      {connectionStatus === 'disconnect_requested' && (
+        <div style={{
+          background: '#fef3c7',
+          border: '1px solid #fbbf24',
+          borderRadius: '10px',
+          padding: '16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div>
+            <div style={{ fontWeight: '600', color: '#d97706' }}>⏳ Disconnect Request</div>
+            <div style={{ fontSize: '13px', color: '#92400e' }}>This client has requested to disconnect.</div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              onClick={handleDeclineDisconnect}
+              disabled={disconnectLoading}
+              data-testid="decline-disconnect-btn"
+              style={{
+                padding: '8px 14px',
+                background: 'white',
+                color: '#374151',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              Decline
+            </button>
+            <button
+              onClick={handleApproveDisconnect}
+              disabled={disconnectLoading}
+              data-testid="approve-disconnect-btn"
+              style={{
+                padding: '8px 14px',
+                background: '#dc2626',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              {disconnectLoading ? 'Processing...' : 'Approve Disconnect'}
+            </button>
+          </div>
+        </div>
+      )}
+      
+      {connectionStatus === 'disconnected' && undoAvailable && (
+        <div style={{
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '10px',
+          padding: '16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div>
+            <div style={{ fontWeight: '600', color: '#dc2626' }}>Client Disconnected</div>
+            <div style={{ fontSize: '13px', color: '#991b1b' }}>This client is now a past client. Undo available for 10 minutes.</div>
+          </div>
+          <button
+            onClick={handleUndoDisconnect}
+            disabled={disconnectLoading}
+            data-testid="undo-disconnect-btn"
+            style={{
+              padding: '8px 14px',
+              background: '#4f46e5',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+              fontSize: '13px',
+              fontWeight: '500',
+              cursor: 'pointer'
+            }}
+          >
+            {disconnectLoading ? 'Processing...' : '↩ Undo Disconnect'}
+          </button>
+        </div>
+      )}
+      
+      {connectionStatus === 'disconnected' && !undoAvailable && (
+        <div style={{
+          background: '#f3f4f6',
+          border: '1px solid #e5e7eb',
+          borderRadius: '10px',
+          padding: '16px',
+          marginBottom: '16px'
+        }}>
+          <div style={{ fontWeight: '600', color: '#6b7280' }}>📋 Past Client (Read-Only)</div>
+          <div style={{ fontSize: '13px', color: '#9ca3af' }}>This client has been disconnected. You can still view their history.</div>
+        </div>
+      )}
+      
       {/* Header */}
       <button onClick={onBack} style={{ padding: '8px 16px', background: 'transparent', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', marginBottom: '16px' }}>← Back to Clients</button>
       
-      <div style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', padding: '24px', borderRadius: '12px', color: 'white', marginBottom: '24px' }}>
+      <div style={{ background: connectionStatus === 'disconnected' ? 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)' : 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', padding: '24px', borderRadius: '12px', color: 'white', marginBottom: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-          <span style={{ fontSize: '12px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '4px' }}>READ-ONLY VIEW</span>
-          <span 
-            data-testid="client-detail-status"
-            style={{ 
-              fontSize: '10px', 
-              fontWeight: '600', 
-              padding: '2px 8px', 
-              borderRadius: '4px',
-              background: clientStatus.status === 'Active' ? 'rgba(255,255,255,0.3)' : 
-                          clientStatus.status === 'At risk' ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.15)',
-              color: 'white',
-              textTransform: 'uppercase',
-              letterSpacing: '0.3px'
-            }}
-          >
-            {clientStatus.status}
+          <span style={{ fontSize: '12px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '4px' }}>
+            {connectionStatus === 'disconnected' ? 'PAST CLIENT' : 'READ-ONLY VIEW'}
           </span>
+          {connectionStatus === 'disconnect_requested' && (
+            <span style={{ fontSize: '10px', fontWeight: '600', padding: '2px 8px', borderRadius: '4px', background: 'rgba(251,191,36,0.4)', color: 'white', textTransform: 'uppercase' }}>
+              DISCONNECT REQUESTED
+            </span>
+          )}
+          {connectionStatus === 'connected' && (
+            <span 
+              data-testid="client-detail-status"
+              style={{ 
+                fontSize: '10px', 
+                fontWeight: '600', 
+                padding: '2px 8px', 
+                borderRadius: '4px',
+                background: clientStatus.status === 'Active' ? 'rgba(255,255,255,0.3)' : 
+                            clientStatus.status === 'At risk' ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.15)',
+                color: 'white',
+                textTransform: 'uppercase',
+                letterSpacing: '0.3px'
+              }}
+            >
+              {clientStatus.status}
+            </span>
+          )}
         </div>
         <h2 style={{ fontSize: '24px', fontWeight: '600', margin: '0 0 4px' }}>{detail.name || 'Unnamed Client'}</h2>
         <p style={{ opacity: 0.9, fontSize: '14px', margin: '0 0 12px' }}>{detail.email}</p>
