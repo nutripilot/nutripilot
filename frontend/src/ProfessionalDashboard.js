@@ -3036,6 +3036,65 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         </div>
       )}
       
+      {/* Switch flow: Switch request banner */}
+      {connectionStatus === 'switch_requested' && (
+        <div style={{
+          background: '#ede9fe',
+          border: '1px solid #a78bfa',
+          borderRadius: '10px',
+          padding: '16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div>
+            <div style={{ fontWeight: '600', color: '#7c3aed' }}>🔄 Switch Request</div>
+            <div style={{ fontSize: '13px', color: '#5b21b6' }}>
+              This client wants to switch to {client.switch_requested_to_professional_name || 'another coach'}.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              onClick={handleDeclineSwitch}
+              disabled={disconnectLoading}
+              data-testid="decline-switch-btn"
+              style={{
+                padding: '8px 14px',
+                background: 'white',
+                color: '#374151',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              Decline
+            </button>
+            <button
+              onClick={handleApproveSwitch}
+              disabled={disconnectLoading}
+              data-testid="approve-switch-btn"
+              style={{
+                padding: '8px 14px',
+                background: '#7c3aed',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              {disconnectLoading ? 'Processing...' : 'Approve Switch'}
+            </button>
+          </div>
+        </div>
+      )}
+      
       {connectionStatus === 'disconnected' && undoAvailable && (
         <div style={{
           background: '#fef2f2',
