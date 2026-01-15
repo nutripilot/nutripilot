@@ -3449,6 +3449,91 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         token={token}
         clientId={client.client_user_id}
       />
+      
+      {/* Professional Disconnect Confirm Modal */}
+      {showDisconnectConfirm && (
+        <div 
+          data-testid="disconnect-confirm-modal"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}
+          onClick={() => setShowDisconnectConfirm(false)}
+        >
+          <div 
+            style={{
+              background: 'white',
+              borderRadius: '12px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '90%',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ 
+              margin: '0 0 12px', 
+              fontSize: '18px', 
+              fontWeight: '600',
+              color: '#111827'
+            }}>
+              Disconnect this client?
+            </h3>
+            <p style={{ 
+              margin: '0 0 20px', 
+              fontSize: '14px', 
+              color: '#6b7280',
+              lineHeight: '1.5'
+            }}>
+              This will disconnect the client immediately. You can undo within 10 minutes.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setShowDisconnectConfirm(false)}
+                data-testid="disconnect-cancel-btn"
+                style={{
+                  padding: '10px 20px',
+                  background: 'white',
+                  color: '#374151',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleProfessionalDisconnect}
+                disabled={disconnectLoading}
+                data-testid="disconnect-confirm-btn"
+                style={{
+                  padding: '10px 20px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: disconnectLoading ? 'not-allowed' : 'pointer',
+                  opacity: disconnectLoading ? 0.7 : 1
+                }}
+              >
+                {disconnectLoading ? 'Disconnecting...' : 'Disconnect'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Export Section - Primary action for professionals */}
       <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} userId={userId} />
