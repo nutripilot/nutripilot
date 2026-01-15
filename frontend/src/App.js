@@ -2109,7 +2109,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
           color: 'var(--text-primary)',
           marginBottom: '8px'
         }}>
-          Request disconnect?
+          Disconnect from professional?
         </h2>
         
         <p style={{
@@ -2118,7 +2118,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
           marginBottom: '24px',
           lineHeight: '1.5'
         }}>
-          Your coach must approve this request. You will remain connected until approved.
+          You can reconnect anytime using a new invite code. Your coach will retain read-only access to your data from the connected period.
         </p>
         
         <div style={{ display: 'flex', gap: '12px' }}>
