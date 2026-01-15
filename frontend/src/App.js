@@ -937,10 +937,6 @@ function App() {
   const [showExportPaywall, setShowExportPaywall] = useState(false);
   const [pendingReportView, setPendingReportView] = useState(null);
   
-  // Client (Connected) mode: paywall state for blocked features
-  const [showConnectedClientPaywall, setShowConnectedClientPaywall] = useState(false);
-  const [blockedFeatureName, setBlockedFeatureName] = useState('');
-  
   // Disconnect flow: state for disconnect confirmation modal
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const [disconnectLoading, setDisconnectLoading] = useState(false);
@@ -949,7 +945,8 @@ function App() {
   const [showSwitchModal, setShowSwitchModal] = useState(false);
   const [switchLoading, setSwitchLoading] = useState(false);
 
-  // Client (Connected) mode gating: Check if user is linked to a professional
+  // Connection status for Profile page display ONLY
+  // NOTE: Connection to professional is DATA-SHARING only - does NOT affect UI/access
   const isConnectedClient = !!(user?.professional_user_id && user?.role !== 'professional' && user?.connection_status !== 'disconnected');
   
   // Disconnect flow: Get connection status
