@@ -517,7 +517,8 @@ FilterChip.displayName = 'FilterChip';
 
 // Clients List Section - optimized with filters and bulk actions
 const ClientsSection = ({ token, onViewClient }) => {
-  const [clients, setClients] = useState([]);
+  const [activeClients, setActiveClients] = useState([]);
+  const [pastClients, setPastClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -525,6 +526,7 @@ const ClientsSection = ({ token, onViewClient }) => {
   const [selectedClients, setSelectedClients] = useState(new Set());
   const [bulkExporting, setBulkExporting] = useState(false);
   const [showBulkActions, setShowBulkActions] = useState(false);
+  const [showPastClients, setShowPastClients] = useState(false);
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -533,7 +535,8 @@ const ClientsSection = ({ token, onViewClient }) => {
         const response = await fetch(`${API_URL}/api/professional/clients`, { headers: { 'Authorization': `Bearer ${token}` } });
         if (response.ok) {
           const data = await response.json();
-          setClients(data.clients || []);
+          setActiveClients(data.active_clients || data.clients || []);
+          setPastClients(data.past_clients || []);
         }
       } catch (err) {
         console.error('Error loading clients:', err);
@@ -543,6 +546,9 @@ const ClientsSection = ({ token, onViewClient }) => {
     };
     loadClients();
   }, [token]);
+  
+  // Combine clients for filtering (use active clients primarily)
+  const clients = activeClients;
 
   // Debounce search query (200ms delay) - input value updates immediately, filtering is debounced
   useEffect(() => {
