@@ -298,6 +298,7 @@ const InviteCodesSection = ({ token }) => {
 };
 
 // Memoized Client Row component with checkbox for bulk selection
+// Disconnect flow: Shows connection status badges
 const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect, showCheckbox }) => {
   // Generate stable key with fallback
   const stableKey = client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`;
@@ -311,6 +312,11 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
   const lastActivity = getLastActivityLabel(client.last_log_date);
   const adherence = client.days_logged_last_7 || 0;
   
+  // Disconnect flow: Connection status
+  const connectionStatus = client.connection_status || 'connected';
+  const isDisconnected = connectionStatus === 'disconnected';
+  const hasDisconnectRequest = connectionStatus === 'disconnect_requested';
+  
   return (
     <div 
       data-testid={`client-${stableKey}`}
@@ -319,16 +325,17 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
         justifyContent: 'space-between', 
         alignItems: 'center', 
         padding: '14px 16px', 
-        background: isSelected ? '#eff6ff' : 'white', 
+        background: isDisconnected ? '#f9fafb' : (isSelected ? '#eff6ff' : 'white'), 
         borderRadius: '8px', 
-        border: isSelected ? '1px solid #3b82f6' : '1px solid #e5e7eb',
+        border: isDisconnected ? '1px solid #e5e7eb' : (isSelected ? '1px solid #3b82f6' : '1px solid #e5e7eb'),
+        opacity: isDisconnected ? 0.7 : 1,
         transition: 'background 0.15s, border 0.15s',
         // Prevent layout shift during filter
         contain: 'layout'
       }}
     >
       {/* Checkbox for bulk selection */}
-      {showCheckbox && (
+      {showCheckbox && !isDisconnected && (
         <div style={{ marginRight: '12px', flexShrink: 0 }}>
           <input
             type="checkbox"
@@ -345,24 +352,64 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
         </div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        {/* Client name + Status badge */}
+        {/* Client name + Status badges */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{client.name || 'Unnamed Client'}</span>
-          <span 
-            data-testid={`client-status-${stableKey}`}
-            style={{ 
-              fontSize: '10px', 
-              fontWeight: '600', 
-              padding: '2px 6px', 
-              borderRadius: '4px',
-              background: clientStatus.bgColor,
-              color: clientStatus.color,
-              textTransform: 'uppercase',
-              letterSpacing: '0.3px'
-            }}
-          >
-            {clientStatus.status}
-          </span>
+          
+          {/* Disconnect flow: Connection status badge */}
+          {hasDisconnectRequest && (
+            <span 
+              data-testid={`client-disconnect-request-${stableKey}`}
+              style={{ 
+                fontSize: '10px', 
+                fontWeight: '600', 
+                padding: '2px 6px', 
+                borderRadius: '4px',
+                background: '#fef3c7',
+                color: '#d97706',
+                textTransform: 'uppercase',
+                letterSpacing: '0.3px'
+              }}
+            >
+              ⏳ DISCONNECT REQUEST
+            </span>
+          )}
+          
+          {isDisconnected && (
+            <span 
+              data-testid={`client-disconnected-${stableKey}`}
+              style={{ 
+                fontSize: '10px', 
+                fontWeight: '600', 
+                padding: '2px 6px', 
+                borderRadius: '4px',
+                background: '#f3f4f6',
+                color: '#6b7280',
+                textTransform: 'uppercase',
+                letterSpacing: '0.3px'
+              }}
+            >
+              PAST CLIENT
+            </span>
+          )}
+          
+          {!isDisconnected && !hasDisconnectRequest && (
+            <span 
+              data-testid={`client-status-${stableKey}`}
+              style={{ 
+                fontSize: '10px', 
+                fontWeight: '600', 
+                padding: '2px 6px', 
+                borderRadius: '4px',
+                background: clientStatus.bgColor,
+                color: clientStatus.color,
+                textTransform: 'uppercase',
+                letterSpacing: '0.3px'
+              }}
+            >
+              {clientStatus.status}
+            </span>
+          )}
         </div>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{client.email}</div>
         
@@ -391,7 +438,7 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
         onClick={() => onViewClient(client)}
         style={{ 
           padding: '8px 16px', 
-          background: 'var(--brand-primary)', 
+          background: isDisconnected ? '#9ca3af' : 'var(--brand-primary)', 
           color: 'white', 
           border: 'none', 
           borderRadius: '6px', 
