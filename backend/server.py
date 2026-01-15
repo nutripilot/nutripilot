@@ -1876,7 +1876,15 @@ async def restore_link_record(professional_id: str, client_id: str):
 
 @app.post("/api/client/connect-with-code")
 async def client_connect_with_code(request: Request, current_user: dict = Depends(get_current_user)):
-    """Connect or switch to a professional using an invite code."""
+    """Connect or request switch to a professional using an invite code.
+    
+    If already connected to a professional:
+      - Sets connection_status = "switch_requested"
+      - Current professional must approve/decline
+      - New professional sees "Pending switch" until approved
+    If not connected:
+      - Immediate connection (no approval needed)
+    """
     body = await request.json()
     code = body.get("code", "").strip().lower()
     
@@ -1885,17 +1893,27 @@ async def client_connect_with_code(request: Request, current_user: dict = Depend
     
     user_id = current_user["user_id"]
     current_professional_id = current_user.get("professional_user_id")
+    connection_status = current_user.get("connection_status", "connected")
     
-    # Validate invite code
+    # Check if there's already a pending switch request
+    if connection_status == "switch_requested":
+        raise HTTPException(status_code=400, detail="You already have a pending switch request. Please wait for your current coach to respond.")
+    
+    # Validate invite code - look for unused/active codes
     invite_code_doc = await db.professional_invite_codes.find_one({
         "$or": [
             {"code": code},
             {"code": code.upper()}
-        ]
+        ],
+        "is_active": True
     })
     
     if not invite_code_doc:
-        raise HTTPException(status_code=400, detail="Invalid invite code")
+        raise HTTPException(status_code=400, detail="Invalid or expired invite code")
+    
+    # Check if code is already used (single-use)
+    if invite_code_doc.get("used_at") or invite_code_doc.get("used_by_user_id"):
+        raise HTTPException(status_code=400, detail="This invite code has already been used")
     
     new_professional_id = invite_code_doc.get("professional_user_id")
     
@@ -1908,43 +1926,80 @@ async def client_connect_with_code(request: Request, current_user: dict = Depend
     
     # Get new professional's name
     new_professional = await db.users.find_one({"user_id": new_professional_id}, {"_id": 0, "name": 1})
-    professional_name = new_professional.get("name") if new_professional else "Your Professional"
+    new_professional_name = new_professional.get("name") if new_professional else "Your Professional"
     
     now = datetime.now(timezone.utc)
-    is_switch = current_professional_id is not None
+    is_switch = current_professional_id is not None and connection_status not in ["disconnected", None]
     
-    # If switching, close the current link
     if is_switch:
-        await close_link_record(current_professional_id, user_id, "switch", with_undo=False)
-        logger.info(f"[CONNECT] User {user_id} switching from {current_professional_id} to {new_professional_id}")
-    
-    # Create new link record
-    await create_link_record(new_professional_id, user_id)
-    
-    # Update user's linked professional
-    await db.users.update_one(
-        {"user_id": user_id},
-        {"$set": {
+        # SWITCH REQUEST FLOW: Needs current professional's approval
+        # Store the pending switch target - DO NOT immediately change professional_user_id
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "connection_status": "switch_requested",
+                "switch_requested_to_professional_id": new_professional_id,
+                "switch_requested_at": now.isoformat(),
+                "switch_invite_code": code  # Store code to mark as used on approval
+            }}
+        )
+        
+        # Get current professional's name for message
+        current_professional = await db.users.find_one({"user_id": current_professional_id}, {"_id": 0, "name": 1})
+        current_professional_name = current_professional.get("name") if current_professional else "your current coach"
+        
+        logger.info(f"[CONNECT] User {user_id} requested switch from {current_professional_id} to {new_professional_id}")
+        
+        return {
+            "success": True,
+            "status": "switch_requested",
+            "current_professional_id": current_professional_id,
+            "current_professional_name": current_professional_name,
+            "new_professional_id": new_professional_id,
+            "new_professional_name": new_professional_name,
+            "message": f"Switch request sent to {current_professional_name}. You'll be connected to {new_professional_name} once approved."
+        }
+    else:
+        # DIRECT CONNECTION: No current professional, connect immediately
+        # Mark invite code as used
+        await db.professional_invite_codes.update_one(
+            {"code": code, "used_at": {"$exists": False}},
+            {"$set": {
+                "used_at": now.isoformat(),
+                "used_by_user_id": user_id
+            }}
+        )
+        
+        # Create link record
+        await create_link_record(new_professional_id, user_id)
+        
+        # Update user's linked professional
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "professional_user_id": new_professional_id,
+                "connection_status": "connected",
+                "connected_at": now.isoformat()
+            },
+            "$unset": {
+                "disconnected_at": "",
+                "undo_until": "",
+                "disconnect_requested_at": "",
+                "switch_requested_to_professional_id": "",
+                "switch_requested_at": "",
+                "switch_invite_code": ""
+            }}
+        )
+        
+        logger.info(f"[CONNECT] User {user_id} connected to professional {new_professional_id}")
+        
+        return {
+            "success": True,
+            "status": "connected",
             "professional_user_id": new_professional_id,
-            "connection_status": "connected",
-            "connected_at": now.isoformat()
-        },
-        "$unset": {
-            "disconnected_at": "",
-            "undo_until": "",
-            "disconnect_requested_at": ""
-        }}
-    )
-    
-    logger.info(f"[CONNECT] User {user_id} connected to professional {new_professional_id} (switch={is_switch})")
-    
-    return {
-        "success": True,
-        "status": "switched" if is_switch else "connected",
-        "professional_user_id": new_professional_id,
-        "professional_name": professional_name,
-        "message": f"Successfully {'switched to' if is_switch else 'connected to'} {professional_name}"
-    }
+            "professional_name": new_professional_name,
+            "message": f"Successfully connected to {new_professional_name}"
+        }
 
 @app.post("/api/client/disconnect")
 async def client_disconnect_self(current_user: dict = Depends(get_current_user)):
