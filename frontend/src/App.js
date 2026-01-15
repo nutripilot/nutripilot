@@ -1256,6 +1256,14 @@ toast.error(msg);
       return;
     }
     
+    // Professionals: if onboarding already completed or trial expired, redirect from onboarding to dashboard
+    if (isProfessionalRole && currentView === 'professional-trial-onboarding') {
+      if (user.pro_trial_onboarding_completed || user.trial_expired || !user.trial_active) {
+        setCurrentView('professional-dashboard');
+        return;
+      }
+    }
+    
     // Personal users: redirect away from professional views to dashboard
     if (!isProfessionalRole && professionalOnlyViews.includes(currentView)) {
       setCurrentView('dashboard');
