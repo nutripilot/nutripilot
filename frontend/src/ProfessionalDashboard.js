@@ -1063,8 +1063,8 @@ const ClientsSection = ({ token, onViewClient }) => {
                     )}
                   </div>
                   <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>
-                    {client.email}
-                    {client.ended_at && ` • Left ${new Date(client.ended_at).toLocaleDateString()}`}
+                    {client.connected_at && `From ${new Date(client.connected_at).toLocaleDateString()}`}
+                    {client.ended_at && ` to ${new Date(client.ended_at).toLocaleDateString()}`}
                   </div>
                 </div>
                 <button
