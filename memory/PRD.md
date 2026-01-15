@@ -560,6 +560,22 @@ Tracked micronutrients:
   - **API:** POST `/api/professional/complete-trial-onboarding`
   - **Existing professionals:** Auto-completed onboarding (migration applied)
   - **No changes to:** trial duration (60 days), personal users, connected clients, demo mode
+- ✅ **Professional Trial Expiry Email Reminders** (completed Jan 15, 2026)
+  - **Feature-flagged:** Safe, no external dependencies, respects env guards
+  - **Config (env vars, default OFF):**
+    - `TRIAL_REMINDERS_ENABLED=false` (must be "true" to run)
+    - `TRIAL_REMINDER_EMAILS_TO=log_only` ("real" or "log_only")
+    - `TRIAL_REMINDER_FROM=Metrya <no-reply@metrya.app>`
+    - `TRIAL_REMINDER_BASE_URL=https://app.metrya.com`
+  - **Reminder days:** 7, 3, 1 days before trial expiry
+  - **Idempotency:** Stored in MongoDB `trial_reminder_logs` collection with unique index
+  - **Structured logging:** `[TRIAL_REMINDER] user_id=... days_left=... mode=... email=...`
+  - **DEV endpoints (debug/dev mode only):**
+    - `POST /api/dev/run-trial-reminders` - Trigger reminder check manually
+    - `GET /api/dev/trial-reminder-status` - Check feature config and recent logs
+  - **Safe when disabled:** Does nothing if `TRIAL_REMINDERS_ENABLED=false`
+  - **Safe in log_only mode:** Logs but does not send emails
+  - **Email content:** Professional HTML emails with urgency-based colors and CTA
 
 ## How to Use Invite Codes
 
