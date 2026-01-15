@@ -10876,10 +10876,16 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 }
 
 // ==================== PROFILE EDIT ====================
-function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient, connectionStatus, setShowDisconnectModal, user }) {
+function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient, connectionStatus, setShowDisconnectModal, user, onSwitchClick }) {
   const plan = subscription?.plan || 'free';
   const isPro = plan === 'pro' || plan === 'professional';
   const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
+  
+  // Coach/Professional connection state
+  const [showConnectModal, setShowConnectModal] = useState(false);
+  const [connectCode, setConnectCode] = useState('');
+  const [connectLoading, setConnectLoading] = useState(false);
+  const [connectError, setConnectError] = useState('');
   
   const [formData, setFormData] = useState({
     weight: '',        // Displayed value (kg or lb based on units)
@@ -10918,6 +10924,52 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const [shareUrl, setShareUrl] = useState('');
   const [shareToken, setShareToken] = useState('');
   const [loadingShare, setLoadingShare] = useState(false);
+  
+  // Handler for connecting with a professional
+  const handleConnect = async (e) => {
+    e.preventDefault();
+    setConnectError('');
+    if (!connectCode.trim()) {
+      setConnectError('Please enter an invite code');
+      return;
+    }
+    
+    setConnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/client/connect-with-code`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ code: connectCode.trim() })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        if (data.status === 'connected' || data.status === 'switched') {
+          setUser(prev => ({ 
+            ...prev, 
+            professional_user_id: data.professional_user_id,
+            professional_name: data.professional_name,
+            connection_status: 'connected'
+          }));
+          toast.success(`Connected to ${data.professional_name}`);
+          setShowConnectModal(false);
+          setConnectCode('');
+        } else if (data.status === 'already_connected') {
+          setConnectError(`Already connected to ${data.professional_name}`);
+        }
+      } else {
+        setConnectError(data.detail || 'Failed to connect');
+      }
+    } catch (err) {
+      setConnectError('Network error. Please try again.');
+    } finally {
+      setConnectLoading(false);
+    }
+  };
   
   // Allergies state
   const SUPPORTED_ALLERGENS = ['gluten', 'lactose', 'nuts', 'eggs', 'soy', 'fish'];
