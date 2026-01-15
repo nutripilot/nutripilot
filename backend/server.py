@@ -5130,7 +5130,7 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
     # Get clients directly from users collection (professional_user_id field)
     clients_cursor = db.users.find(
         {"professional_user_id": current_user["user_id"]},
-        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1, "disconnect_requested_at": 1, "disconnected_at": 1, "undo_until": 1}
+        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1, "disconnect_requested_at": 1, "disconnected_at": 1, "undo_until": 1, "switch_requested_to_professional_id": 1, "switch_requested_at": 1}
     )
     users = await clients_cursor.to_list(length=1000)
     
@@ -5150,6 +5150,14 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
             except:
                 pass
         
+        # Switch flow: Get name of professional client wants to switch to
+        switch_to_name = None
+        switch_to_id = user.get("switch_requested_to_professional_id")
+        if switch_to_id:
+            switch_pro = await db.users.find_one({"user_id": switch_to_id}, {"_id": 0, "name": 1})
+            if switch_pro:
+                switch_to_name = switch_pro.get("name")
+        
         client_data = {
             "client_user_id": user["user_id"],
             "name": user.get("name") or "Unnamed Client",
@@ -5159,7 +5167,11 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
             "disconnect_requested_at": user.get("disconnect_requested_at"),  # Disconnect flow: request timestamp
             "disconnected_at": user.get("disconnected_at"),  # Disconnect flow: disconnect timestamp
             "undo_until": user.get("undo_until"),  # Disconnect flow: undo window
-            "undo_available": undo_available  # Disconnect flow: is undo still available
+            "undo_available": undo_available,  # Disconnect flow: is undo still available
+            # Switch flow fields
+            "switch_requested_to_professional_id": switch_to_id,
+            "switch_requested_to_professional_name": switch_to_name,
+            "switch_requested_at": user.get("switch_requested_at")
         }
         
         # Get last diary entry date (optional enhancement)
