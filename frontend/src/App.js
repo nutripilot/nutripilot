@@ -11174,7 +11174,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 >
                     Disconnect
                   </button>
-                )}
               </div>
             </div>
           ) : (
