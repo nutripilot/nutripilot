@@ -11361,6 +11361,150 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           </div>
         )}
 
+        {/* Demo Access Section - Only visible for whitelisted users */}
+        {user?.demo_available && (
+          <div 
+            data-testid="demo-access-section"
+            style={{
+              background: user?.demo_active ? '#fef3c7' : 'var(--bg-secondary, #f8fafc)',
+              borderRadius: '12px',
+              padding: '16px 20px',
+              marginBottom: '24px',
+              border: user?.demo_active ? '1px solid #f59e0b' : 'none'
+            }}
+          >
+            <div style={{ 
+              fontSize: '14px', 
+              fontWeight: '600', 
+              color: 'var(--text-primary)',
+              marginBottom: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <span style={{ fontSize: '16px' }}>🧪</span>
+              Demo Access (Testing)
+            </div>
+            
+            {user?.demo_active ? (
+              <div>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '8px'
+                }}>
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: '#f59e0b'
+                  }} />
+                  <span style={{ fontSize: '13px', color: '#92400e' }}>
+                    Demo enabled until {user?.demo_expires_at ? new Date(user.demo_expires_at).toLocaleString() : '24h'}
+                  </span>
+                </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      const response = await fetch(`${API_URL}/api/dev/demo/disable`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                      });
+                      if (response.ok) {
+                        toast.success('Demo access disabled');
+                        // Refresh user data
+                        const meResponse = await fetch(`${API_URL}/api/me`, {
+                          headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (meResponse.ok) {
+                          const userData = await meResponse.json();
+                          setUser(userData);
+                        }
+                      } else {
+                        const err = await response.json();
+                        toast.error(err.detail || 'Failed to disable demo');
+                      }
+                    } catch (e) {
+                      toast.error('Network error');
+                    }
+                  }}
+                  data-testid="demo-disable-btn"
+                  style={{
+                    padding: '8px 14px',
+                    background: 'white',
+                    color: '#92400e',
+                    border: '1px solid #fcd34d',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Disable Demo
+                </button>
+              </div>
+            ) : (
+              <div>
+                <div style={{
+                  fontSize: '12px',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '12px'
+                }}>
+                  Enable demo access to test premium features without payment (24h).
+                </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      const response = await fetch(`${API_URL}/api/dev/demo/enable`, {
+                        method: 'POST',
+                        headers: { 
+                          'Authorization': `Bearer ${token}`,
+                          'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ enabled: true })
+                      });
+                      if (response.ok) {
+                        const data = await response.json();
+                        toast.success(data.message || 'Demo access enabled!');
+                        // Refresh user data
+                        const meResponse = await fetch(`${API_URL}/api/me`, {
+                          headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (meResponse.ok) {
+                          const userData = await meResponse.json();
+                          setUser(userData);
+                        }
+                      } else {
+                        const err = await response.json();
+                        toast.error(err.detail || 'Failed to enable demo');
+                      }
+                    } catch (e) {
+                      toast.error('Network error');
+                    }
+                  }}
+                  data-testid="demo-enable-btn"
+                  style={{
+                    padding: '8px 14px',
+                    background: '#f59e0b',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Enable Demo (24h)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* BMI Section - Health Metric with Range Bar */}
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
