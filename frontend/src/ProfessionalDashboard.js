@@ -3289,6 +3289,64 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
           )}
           <span style={{ fontSize: '11px', opacity: 0.7, marginLeft: 'auto' }}>Last 7 days</span>
         </div>
+        
+        {/* Professional-initiated disconnect button - only for connected clients */}
+        {connectionStatus === 'connected' && (
+          <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+            <button
+              onClick={() => setShowDisconnectConfirm(true)}
+              data-testid="disconnect-client-btn"
+              style={{
+                padding: '8px 16px',
+                background: 'rgba(239,68,68,0.2)',
+                color: 'white',
+                border: '1px solid rgba(239,68,68,0.4)',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <span>✕</span>
+              Disconnect Client
+            </button>
+          </div>
+        )}
+        
+        {/* Undo disconnect button - when client was just disconnected */}
+        {connectionStatus === 'disconnected' && undoAvailable && (
+          <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              onClick={handleUndoDisconnect}
+              disabled={disconnectLoading}
+              data-testid="undo-disconnect-btn"
+              style={{
+                padding: '8px 16px',
+                background: 'rgba(34,197,94,0.2)',
+                color: 'white',
+                border: '1px solid rgba(34,197,94,0.4)',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: disconnectLoading ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <span>↩</span>
+              {disconnectLoading ? 'Processing...' : 'Undo Disconnect'}
+            </button>
+            {getUndoTimeRemaining() && (
+              <span style={{ fontSize: '12px', opacity: 0.8 }}>
+                ⏱️ {getUndoTimeRemaining()} remaining
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Quick Insights Card - Detailed View */}
