@@ -5157,7 +5157,8 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           </div>
         )}
       </div>
-      {/* Auto-Generate Meals for Remaining Calories */}
+      )}
+      {/* Auto-Generate Meals for Remaining Calories - Also gated for connected clients */}
       <div className="food-lookup-card">
         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
           <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
