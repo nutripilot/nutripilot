@@ -114,7 +114,7 @@ function ProfessionalTrialOnboarding({ token, user, setUser, setCurrentView }) {
             flexDirection: 'column',
             gap: '12px'
           }}>
-            {[
+              {[
               'Unlimited clients (fair use)',
               'Daily & internal notes for each client',
               'PDF & CSV reports and exports',
