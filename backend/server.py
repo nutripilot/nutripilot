@@ -5097,8 +5097,8 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
     
     Uses professional_client_links collection as source of truth.
     Returns:
-    - active_clients: Clients with status="active"
-    - past_clients: Clients with status="past"
+    - active_clients: Clients with status="active" (current connections)
+    - past_clients: All past link sessions (historical connection periods)
     """
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
@@ -5121,31 +5121,32 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
     ).to_list(length=1000)
     legacy_user_ids = {u["user_id"] for u in users_with_legacy}
     
-    # Build client ID to link mapping
-    link_by_client = {}
-    for link in links:
-        client_id = link.get("client_user_id")
-        if client_id not in link_by_client or link.get("status") == "active":
-            link_by_client[client_id] = link
+    # Separate active and past links
+    active_links = [l for l in links if l.get("status") == "active"]
+    past_links = [l for l in links if l.get("status") == "past"]
     
-    # Add legacy users that don't have link records
+    # Track which clients have active links
+    clients_with_active = {l.get("client_user_id") for l in active_links}
+    
+    # Add legacy users that don't have any link records as active
     for user_id in legacy_user_ids:
-        if user_id not in link_by_client:
-            # Create a virtual "active" link for legacy compatibility
-            link_by_client[user_id] = {
+        if user_id not in clients_with_active and not any(l.get("client_user_id") == user_id for l in links):
+            active_links.append({
                 "client_user_id": user_id,
                 "professional_user_id": professional_id,
                 "status": "active",
                 "connected_at": None,
                 "ended_at": None,
                 "ended_reason": None
-            }
+            })
+            clients_with_active.add(user_id)
     
     active_clients = []
     past_clients = []
     
-    for client_id, link in link_by_client.items():
-        # Get user data
+    # Process active clients
+    for link in active_links:
+        client_id = link.get("client_user_id")
         user = await db.users.find_one(
             {"user_id": client_id},
             {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1}
@@ -5154,7 +5155,10 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
             continue
         
         connection_status = user.get("connection_status", "connected")
-        link_status = link.get("status", "active")
+        
+        # Skip if user has disconnected status (they should be in past)
+        if connection_status == "disconnected":
+            continue
         
         client_data = {
             "client_user_id": user["user_id"],
@@ -5162,10 +5166,10 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
             "email": user.get("email"),
             "created_at": user.get("created_at"),
             "connection_status": connection_status,
-            "link_status": link_status,
+            "link_status": "active",
             "connected_at": link.get("connected_at"),
-            "ended_at": link.get("ended_at"),
-            "ended_reason": link.get("ended_reason")
+            "ended_at": None,
+            "ended_reason": None
         }
         
         # Get last diary entry date
@@ -5185,11 +5189,31 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
         )
         client_data["days_logged_last_7"] = len(days_logged)
         
-        # Categorize as active or past
-        if link_status == "active" and connection_status != "disconnected":
-            active_clients.append(client_data)
-        else:
-            past_clients.append(client_data)
+        active_clients.append(client_data)
+    
+    # Process past links as separate history entries
+    for link in past_links:
+        client_id = link.get("client_user_id")
+        user = await db.users.find_one(
+            {"user_id": client_id},
+            {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1}
+        )
+        if not user:
+            continue
+        
+        client_data = {
+            "client_user_id": user["user_id"],
+            "name": user.get("name") or "Unnamed Client",
+            "email": user.get("email"),
+            "link_status": "past",
+            "connected_at": link.get("connected_at"),
+            "ended_at": link.get("ended_at"),
+            "ended_reason": link.get("ended_reason")
+        }
+        past_clients.append(client_data)
+    
+    # Sort past clients by ended_at descending (most recent first)
+    past_clients.sort(key=lambda x: x.get("ended_at") or "", reverse=True)
     
     return {
         "active_clients": active_clients,
@@ -5197,8 +5221,8 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
         "active_count": len(active_clients),
         "past_count": len(past_clients),
         # Legacy compatibility
-        "clients": active_clients + past_clients,
-        "count": len(active_clients) + len(past_clients)
+        "clients": active_clients,
+        "count": len(active_clients)
     }
 
 
