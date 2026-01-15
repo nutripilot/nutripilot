@@ -1690,48 +1690,50 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
         </div>
       )}
       
-      {/* Action buttons */}
-      <div style={{ display: 'flex', gap: '12px' }}>
-        <button
-          onClick={handleSaveNote}
-          disabled={submitting || loading || !hasChanges || !noteText.trim()}
-          style={{
-            flex: 1,
-            padding: '12px',
-            background: (submitting || loading || !hasChanges || !noteText.trim()) ? '#9ca3af' : '#2563eb',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: '500',
-            cursor: (submitting || loading || !hasChanges || !noteText.trim()) ? 'not-allowed' : 'pointer',
-            opacity: (submitting || loading || !hasChanges || !noteText.trim()) ? 0.6 : 1
-          }}
-          data-testid="internal-note-save-btn"
-        >
-          {submitting ? 'Saving...' : isEditDisabled ? 'Replace Note (archives old)' : hasChanges ? 'Save Note' : 'No Changes'}
-        </button>
-        
-        {hasExistingNote && (
+      {/* Action buttons - hidden for past clients */}
+      {!isDisabled && (
+        <div style={{ display: 'flex', gap: '12px' }}>
           <button
-            onClick={() => setShowArchiveModal(true)}
-            disabled={archiving || loading}
+            onClick={handleSaveNote}
+            disabled={submitting || loading || !hasChanges || !noteText.trim()}
             style={{
-              padding: '12px 20px',
-              background: '#fee2e2',
-              color: '#dc2626',
-              border: '1px solid #fecaca',
+              flex: 1,
+              padding: '12px',
+              background: (submitting || loading || !hasChanges || !noteText.trim()) ? '#9ca3af' : '#2563eb',
+              color: 'white',
+              border: 'none',
               borderRadius: '8px',
               fontSize: '14px',
               fontWeight: '500',
-              cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+              cursor: (submitting || loading || !hasChanges || !noteText.trim()) ? 'not-allowed' : 'pointer',
+              opacity: (submitting || loading || !hasChanges || !noteText.trim()) ? 0.6 : 1
             }}
-            data-testid="internal-note-archive-btn"
+            data-testid="internal-note-save-btn"
           >
-            Archive
+            {submitting ? 'Saving...' : isEditDisabled ? 'Replace Note (archives old)' : hasChanges ? 'Save Note' : 'No Changes'}
           </button>
-        )}
-      </div>
+          
+          {hasExistingNote && (
+            <button
+              onClick={() => setShowArchiveModal(true)}
+              disabled={archiving || loading}
+              style={{
+                padding: '12px 20px',
+                background: '#fee2e2',
+                color: '#dc2626',
+                border: '1px solid #fecaca',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+              }}
+              data-testid="internal-note-archive-btn"
+            >
+              Archive
+            </button>
+          )}
+        </div>
+      )}
       
       {/* Archive Confirmation Modal */}
       {showArchiveModal && (
