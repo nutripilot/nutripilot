@@ -2121,9 +2121,12 @@ async def professional_undo_disconnect(client_id: str, current_user: dict = Depe
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
-    # Check if client is already connected to someone else
-    if client.get("professional_user_id"):
-        raise HTTPException(status_code=400, detail="Client has connected to another professional")
+    # Check if client is in disconnected state and linked to this professional
+    if client.get("connection_status") != "disconnected":
+        raise HTTPException(status_code=400, detail="Client is not disconnected")
+    
+    if client.get("professional_user_id") != professional_id:
+        raise HTTPException(status_code=400, detail="Client not linked to your account")
     
     # Check undo window
     undo_until_str = client.get("undo_until")
@@ -2141,13 +2144,13 @@ async def professional_undo_disconnect(client_id: str, current_user: dict = Depe
     # Restore link record
     restored = await restore_link_record(professional_id, client_id)
     if not restored:
-        raise HTTPException(status_code=400, detail="Could not restore connection")
+        # Still proceed even if link record restoration fails
+        logger.warning(f"[DISCONNECT] Could not restore link record for {professional_id} -> {client_id}")
     
-    # Restore user's professional link
+    # Restore user's connection status to connected
     await db.users.update_one(
         {"user_id": client_id},
         {"$set": {
-            "professional_user_id": professional_id,
             "connection_status": "connected"
         },
         "$unset": {
