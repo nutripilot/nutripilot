@@ -4720,17 +4720,36 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
     # Get clients directly from users collection (professional_user_id field)
     clients_cursor = db.users.find(
         {"professional_user_id": current_user["user_id"]},
-        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1}
+        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1, "disconnect_requested_at": 1, "disconnected_at": 1, "undo_until": 1}
     )
     users = await clients_cursor.to_list(length=1000)
     
     clients = []
+    now = datetime.now(timezone.utc)
+    
     for user in users:
+        # Disconnect flow: Calculate connection status with undo window check
+        connection_status = user.get("connection_status", "connected")
+        undo_until_str = user.get("undo_until")
+        undo_available = False
+        
+        if connection_status == "disconnected" and undo_until_str:
+            try:
+                undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
+                undo_available = now < undo_until
+            except:
+                pass
+        
         client_data = {
             "client_user_id": user["user_id"],
             "name": user.get("name") or "Unnamed Client",
             "email": user.get("email"),
-            "created_at": user.get("created_at")
+            "created_at": user.get("created_at"),
+            "connection_status": connection_status,  # Disconnect flow: status
+            "disconnect_requested_at": user.get("disconnect_requested_at"),  # Disconnect flow: request timestamp
+            "disconnected_at": user.get("disconnected_at"),  # Disconnect flow: disconnect timestamp
+            "undo_until": user.get("undo_until"),  # Disconnect flow: undo window
+            "undo_available": undo_available  # Disconnect flow: is undo still available
         }
         
         # Get last diary entry date (optional enhancement)
@@ -4743,7 +4762,7 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
             client_data["last_log_date"] = last_entry.get("date")
         
         # Count days logged in last 7 days
-        seven_days_ago = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+        seven_days_ago = (now - timedelta(days=7)).strftime("%Y-%m-%d")
         days_logged = await db.diary_entries.distinct(
             "date",
             {"user_id": user["user_id"], "date": {"$gte": seven_days_ago}}
