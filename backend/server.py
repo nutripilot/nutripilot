@@ -5250,6 +5250,9 @@ async def get_client_detail(client_id: str, current_user: dict = Depends(get_cur
         "name": client.get("name") or "Unnamed Client",
         "email": client.get("email"),
         "created_at": client.get("created_at"),
+        "is_past_client": is_past_client,
+        "link_status": link.get("status") if link else ("past" if is_past_client else "active"),
+        "ended_reason": link.get("ended_reason") if link else None,
         "profile": {
             "weight": profile.get("weight"),
             "height": profile.get("height"),
