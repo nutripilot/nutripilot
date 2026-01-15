@@ -1001,7 +1001,93 @@ const ClientsSection = ({ token, onViewClient }) => {
         )}
       </div>
     </Card>
-  );
+    
+    {/* Past Clients Section */}
+    {pastClients.length > 0 && (
+      <Card title={`📋 Past Clients (${pastClients.length})`} style={{ marginTop: '16px' }}>
+        <button
+          onClick={() => setShowPastClients(!showPastClients)}
+          data-testid="toggle-past-clients"
+          style={{
+            width: '100%',
+            padding: '12px',
+            background: showPastClients ? '#f3f4f6' : 'white',
+            border: '1px solid #e5e7eb',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontSize: '14px',
+            color: '#6b7280'
+          }}
+        >
+          <span>{showPastClients ? 'Hide' : 'Show'} past clients</span>
+          <span>{showPastClients ? '▲' : '▼'}</span>
+        </button>
+        
+        {showPastClients && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+            {pastClients.map(client => (
+              <div 
+                key={client.client_user_id}
+                data-testid={`past-client-${client.client_user_id}`}
+                style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center', 
+                  padding: '12px 16px', 
+                  background: '#f9fafb', 
+                  borderRadius: '8px', 
+                  border: '1px solid #e5e7eb',
+                  opacity: 0.85
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontWeight: '500', color: '#6b7280' }}>{client.name || 'Unnamed Client'}</span>
+                    <span style={{ 
+                      fontSize: '10px', 
+                      fontWeight: '600', 
+                      padding: '2px 6px', 
+                      borderRadius: '4px',
+                      background: '#e5e7eb',
+                      color: '#6b7280',
+                      textTransform: 'uppercase'
+                    }}>
+                      PAST CLIENT
+                    </span>
+                    {client.ended_reason === 'switched' && (
+                      <span style={{ fontSize: '11px', color: '#9ca3af' }}>• Switched</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>
+                    {client.email}
+                    {client.ended_at && ` • Left ${new Date(client.ended_at).toLocaleDateString()}`}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onViewClient({ ...client, is_past_client: true, link_status: 'past' })}
+                  data-testid={`view-past-client-${client.client_user_id}`}
+                  style={{
+                    padding: '6px 12px',
+                    background: 'white',
+                    color: '#6b7280',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  View History
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    )}
+  </>;
 };
 
 // Professional Note Tab - Professional writes notes for clients, clients read them
