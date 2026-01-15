@@ -4612,7 +4612,9 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
 }
 
 // ==================== DASHBOARD ====================
-function Dashboard({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited, isConnectedClient, setShowConnectedClientPaywall, setBlockedFeatureName }) {
+// NOTE: Dashboard is identical for ALL personal users regardless of professional connection
+// Connection is DATA-SHARING only - subscription plan controls feature access
+function Dashboard({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
   const unitsSystem = user?.units_system || 'metric';
   const [showPaywall, setShowPaywall] = useState(false);
