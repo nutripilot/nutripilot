@@ -1186,9 +1186,14 @@ toast.error(msg);
           isPro: data.isPro
         });
         
-        // Professionals skip onboarding and go directly to their dashboard
+        // Professional users: check if trial onboarding is needed
         if (data.role === 'professional') {
-          setCurrentView('professional-dashboard');
+          // If trial is active and onboarding not completed, show trial onboarding
+          if (data.trial_active && !data.trial_expired && !data.pro_trial_onboarding_completed) {
+            setCurrentView('professional-trial-onboarding');
+          } else {
+            setCurrentView('professional-dashboard');
+          }
         } else if (!data.profile_completed) {
           // Personal users need onboarding if profile not completed
           setCurrentView('profile-setup');
