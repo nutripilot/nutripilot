@@ -3436,12 +3436,19 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
       </Card>
 
       {/* Daily Professional Note - Visible to client in their Today view */}
-      <CoachNoteTab token={token} clientId={client.client_user_id} isDisabled={connectionStatus === 'disconnected'} />
+      {/* HIDDEN for past clients - only show for active connections */}
+      {connectionStatus !== 'disconnected' && (
+        <CoachNoteTab token={token} clientId={client.client_user_id} isDisabled={false} />
+      )}
 
       {/* Internal Professional Notes - Private notes only professional can see */}
-      <ProfessionalNotesSection token={token} clientId={client.client_user_id} isDisabled={connectionStatus === 'disconnected'} />
+      {/* HIDDEN for past clients - only show for active connections */}
+      {connectionStatus !== 'disconnected' && (
+        <ProfessionalNotesSection token={token} clientId={client.client_user_id} isDisabled={false} />
+      )}
 
       {/* Notes History Preview - Shows last 3 notes for quick context */}
+      {/* Always visible - serves as read-only history for past clients */}
       <NotesHistoryPreview 
         token={token} 
         clientId={client.client_user_id} 
