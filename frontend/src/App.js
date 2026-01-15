@@ -11134,27 +11134,12 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   width: '8px',
                   height: '8px',
                   borderRadius: '50%',
-                  background: connectionStatus === 'disconnect_requested' ? '#f59e0b' : '#22c55e'
+                  background: '#22c55e'
                 }} />
                 <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  {connectionStatus === 'disconnect_requested' 
-                    ? 'Disconnect pending' 
-                    : `Connected to ${user?.professional_name || 'your Professional'}`}
+                  Connected to {user?.professional_name || 'your Professional'}
                 </span>
               </div>
-              
-              {connectionStatus === 'disconnect_requested' ? (
-                <div style={{
-                  fontSize: '12px',
-                  color: '#d97706',
-                  padding: '10px 12px',
-                  background: '#fffbeb',
-                  borderRadius: '8px',
-                  marginBottom: '12px'
-                }}>
-                  Waiting for coach approval to disconnect
-                </div>
-              ) : null}
               
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button
@@ -11173,21 +11158,20 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 >
                   Switch Professional
                 </button>
-                {connectionStatus !== 'disconnect_requested' && (
-                  <button
-                    onClick={() => setShowDisconnectModal(true)}
-                    data-testid="disconnect-btn"
-                    style={{
-                      padding: '8px 14px',
-                      background: 'transparent',
-                      color: '#dc2626',
-                      border: '1px solid #fecaca',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      cursor: 'pointer'
-                    }}
-                  >
+                <button
+                  onClick={() => setShowDisconnectModal(true)}
+                  data-testid="disconnect-btn"
+                  style={{
+                    padding: '8px 14px',
+                    background: 'transparent',
+                    color: '#dc2626',
+                    border: '1px solid #fecaca',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
                     Disconnect
                   </button>
                 )}
