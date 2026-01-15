@@ -4145,7 +4145,7 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
 }
 
 // ==================== NAVIGATION ====================
-function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
+function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView, isConnectedClient, setShowConnectedClientPaywall, setBlockedFeatureName }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   // Check role for professional account type
@@ -4153,9 +4153,22 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
   const isProfessional = isProfessionalRole || plan === 'professional';
   
+  // Client (Connected) mode gating: Handler for blocked features
+  const handleConnectedClientBlock = (featureName) => {
+    setBlockedFeatureName(featureName);
+    setShowConnectedClientPaywall(true);
+  };
+  
   // Handler for report navigation - shows paywall for non-Pro users
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
+    
+    // Client (Connected) mode gating: Block all reports/exports for connected clients
+    if (isConnectedClient) {
+      handleConnectedClientBlock(reportView === 'export' ? 'Data Export' : 'Reports');
+      return;
+    }
+    
     // Export requires Advanced plan - show Advanced paywall
     if (reportView === 'export') {
       if (isProfessional) {
@@ -4210,7 +4223,77 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
     );
   }
   
-  // Personal users: Show full navigation
+  // Client (Connected) mode: Simplified navigation with gated features
+  if (isConnectedClient) {
+    return (
+      <nav className="nav-header">
+        <div className="nav-brand">
+          <ResponsiveBrand />
+        </div>
+        
+        <div className="nav-links">
+          {/* ALLOWED: Today/Diary - core logging */}
+          <button 
+            data-testid="nav-diary"
+            className={`nav-link ${currentView === 'diary' ? 'active' : ''}`}
+            onClick={() => setCurrentView('diary')}
+          >
+            Today
+          </button>
+          
+          {/* ALLOWED: Favorites */}
+          <button 
+            data-testid="nav-favorites"
+            className={`nav-link ${currentView === 'favorites' ? 'active' : ''}`}
+            onClick={() => setCurrentView('favorites')}
+          >
+            Favorites
+          </button>
+          
+          {/* BLOCKED: AI Plans - show lock icon and paywall */}
+          <button 
+            data-testid="nav-ai-plans-blocked"
+            className="nav-link"
+            onClick={() => handleConnectedClientBlock('AI Plans')}
+            style={{ opacity: 0.6 }}
+          >
+            AI Plans 🔒
+          </button>
+          
+          {/* BLOCKED: Reports dropdown - all gated */}
+          <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
+            <button 
+              className="nav-link"
+              onClick={() => handleConnectedClientBlock('Reports & Export')}
+              style={{ opacity: 0.6 }}
+            >
+              Reports 🔒
+            </button>
+          </div>
+        </div>
+
+        <div className="nav-user">
+          <span className="user-name">{user?.name}</span>
+          <span style={{ 
+            fontSize: '10px', 
+            background: '#e0e7ff', 
+            color: '#4f46e5', 
+            padding: '2px 6px', 
+            borderRadius: '4px',
+            marginLeft: '6px',
+            fontWeight: '600'
+          }}>
+            CONNECTED
+          </span>
+          <button className="btn-secondary btn-small" onClick={handleLogout} style={{ marginLeft: '8px' }}>
+            Logout
+          </button>
+        </div>
+      </nav>
+    );
+  }
+  
+  // Personal users (standalone): Show full navigation
   return (
     <nav className="nav-header">
       <div className="nav-brand">
