@@ -1201,10 +1201,18 @@ toast.error(msg);
         setShowReportsPaywall={setShowReportsPaywall}
         setShowExportPaywall={setShowExportPaywall}
         setPendingReportView={setPendingReportView}
+        isConnectedClient={isConnectedClient}
+        setShowConnectedClientPaywall={setShowConnectedClientPaywall}
+        setBlockedFeatureName={setBlockedFeatureName}
       />
       
-      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
-      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
+      {/* Client (Connected) mode gating: Banner for connected clients */}
+      {isConnectedClient && (
+        <ConnectedClientBanner professionalName={user?.professional_name} />
+      )}
+      
+      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} setShowConnectedClientPaywall={setShowConnectedClientPaywall} setBlockedFeatureName={setBlockedFeatureName} />}
+      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} />}
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} user={user} />}
       {currentView === 'favorites' && <FavoritesView token={token} user={user} globalFavorites={globalFavorites} setGlobalFavorites={setGlobalFavorites} loadGlobalFavorites={loadGlobalFavorites} />}
@@ -1213,7 +1221,7 @@ toast.error(msg);
       {currentView === 'weekly-reports' && <WeeklyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'yearly-reports' && <YearlyReportsView token={token} user={user} setCurrentView={setCurrentView} />}
       {currentView === 'export' && <ExportView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
-      {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} subscription={subscription} />}
+      {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} subscription={subscription} isConnectedClient={isConnectedClient} />}
       {currentView === 'pricing' && <PricingView token={token} subscription={subscription} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} setCurrentView={setCurrentView} />}
       {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} />}
       {currentView === 'professional-dashboard' && <ProfessionalDashboard token={token} user={user} setCurrentView={setCurrentView} />}
@@ -1242,6 +1250,20 @@ toast.error(msg);
           setShowExportPaywall(false);
           setCurrentView('pricing');
         }}
+      />
+      
+      {/* Client (Connected) mode gating: Paywall for blocked features */}
+      <ConnectedClientPaywallModal 
+        isOpen={showConnectedClientPaywall}
+        onClose={() => {
+          setShowConnectedClientPaywall(false);
+          setBlockedFeatureName('');
+        }}
+        onUpgrade={() => {
+          setShowConnectedClientPaywall(false);
+          setCurrentView('pricing');
+        }}
+        featureName={blockedFeatureName}
       />
     </div>
   );
