@@ -6345,7 +6345,9 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
 }
 
 // ==================== DIARY VIEW ====================
-function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited, isConnectedClient }) {
+// NOTE: DiaryView is identical for ALL personal users regardless of professional connection
+// Connection is DATA-SHARING only - subscription plan controls feature access
+function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   // isProfessional: true ONLY for professional role (not just professional plan)
