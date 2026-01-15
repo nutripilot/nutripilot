@@ -18,7 +18,7 @@ import os
 import time
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://coachconnect-12.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://healthcare-portal-19.preview.emergentagent.com').rstrip('/')
 
 # Test credentials for Professional user
 TEST_EMAIL = "logotest@test.com"

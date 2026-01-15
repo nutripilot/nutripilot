@@ -20,7 +20,7 @@ import os
 import time
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://coachconnect-12.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://healthcare-portal-19.preview.emergentagent.com')
 
 # Test credentials from the review request
 PROFESSIONAL_EMAIL = "testpro@test.com"
