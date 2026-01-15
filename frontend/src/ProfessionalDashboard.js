@@ -1320,48 +1320,50 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
         )}
       </div>
       
-      {/* Action buttons */}
-      <div style={{ display: 'flex', gap: '12px' }}>
-        <button
-          onClick={handleSave}
-          disabled={saving || loading || !hasChanges || !noteText.trim() || isEditDisabled}
-          style={{
-            flex: 1,
-            padding: '12px',
-            background: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? '#9ca3af' : '#10b981',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: '500',
-            cursor: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 'not-allowed' : 'pointer',
-            opacity: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 0.6 : 1
-          }}
-          data-testid="coach-note-save-btn"
-        >
-          {saving ? 'Saving...' : canEdit && hasChanges ? 'Save Note (15 min window)' : hasChanges ? 'Save Note' : 'No Changes'}
-        </button>
-        
-        {hasExistingNote && (
+      {/* Action buttons - hidden for past clients */}
+      {!isDisabled && (
+        <div style={{ display: 'flex', gap: '12px' }}>
           <button
-            onClick={() => setShowArchiveModal(true)}
-            disabled={archiving || loading}
+            onClick={handleSave}
+            disabled={saving || loading || !hasChanges || !noteText.trim() || isEditDisabled}
             style={{
-              padding: '12px 20px',
-              background: '#fee2e2',
-              color: '#dc2626',
-              border: '1px solid #fecaca',
+              flex: 1,
+              padding: '12px',
+              background: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? '#9ca3af' : '#10b981',
+              color: 'white',
+              border: 'none',
               borderRadius: '8px',
               fontSize: '14px',
               fontWeight: '500',
-              cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+              cursor: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 'not-allowed' : 'pointer',
+              opacity: (saving || loading || !hasChanges || !noteText.trim() || isEditDisabled) ? 0.6 : 1
             }}
-            data-testid="coach-note-archive-btn"
+            data-testid="coach-note-save-btn"
           >
-            Archive
+            {saving ? 'Saving...' : canEdit && hasChanges ? 'Save Note (15 min window)' : hasChanges ? 'Save Note' : 'No Changes'}
           </button>
-        )}
-      </div>
+          
+          {hasExistingNote && (
+            <button
+              onClick={() => setShowArchiveModal(true)}
+              disabled={archiving || loading}
+              style={{
+                padding: '12px 20px',
+                background: '#fee2e2',
+                color: '#dc2626',
+                border: '1px solid #fecaca',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: (archiving || loading) ? 'not-allowed' : 'pointer'
+              }}
+              data-testid="coach-note-archive-btn"
+            >
+              Archive
+            </button>
+          )}
+        </div>
+      )}
       
       {/* Archive Confirmation Modal */}
       {showArchiveModal && (
