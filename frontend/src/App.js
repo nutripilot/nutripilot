@@ -1326,6 +1326,7 @@ toast.error(msg);
       {currentView === 'pricing' && <PricingView token={token} subscription={subscription} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} setCurrentView={setCurrentView} />}
       {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} />}
       {currentView === 'professional-dashboard' && <ProfessionalDashboard token={token} user={user} setCurrentView={setCurrentView} setUser={setUser} />}
+      {currentView === 'professional-trial-onboarding' && <ProfessionalTrialOnboarding token={token} user={user} setUser={setUser} setCurrentView={setCurrentView} />}
       
       {/* Reports Paywall Modal (PRO) */}
       <ReportsPaywallModal 
