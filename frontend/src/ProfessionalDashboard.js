@@ -3557,12 +3557,33 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
 };
 
 // Main Professional Dashboard
-function ProfessionalDashboard({ token, user, setCurrentView }) {
+function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
   const [viewingClient, setViewingClient] = useState(null);
   const [showPlans, setShowPlans] = useState(false);
+  
+  // Check if this is first professional login (onboarding not complete)
+  const isFirstLogin = user?.role === 'professional' && user?.professional_onboarding_complete === false;
 
   // Check role first (professional account), then plan as fallback (legacy/upgraded)
   const isProfessionalAccount = user?.role === 'professional' || user?.plan === 'professional';
+  
+  // Mark onboarding as complete
+  const completeOnboarding = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/professional/onboarding/complete`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        // Update local user state
+        if (setUser) {
+          setUser(prev => ({ ...prev, professional_onboarding_complete: true }));
+        }
+      }
+    } catch (e) {
+      console.error('Failed to complete onboarding:', e);
+    }
+  };
   
   if (!isProfessionalAccount) {
     return (
@@ -3574,37 +3595,52 @@ function ProfessionalDashboard({ token, user, setCurrentView }) {
     );
   }
 
-  // Show Professional Plans view
-  if (showPlans) {
+  // Show Professional Plans view (either from button click or first-time onboarding)
+  if (showPlans || isFirstLogin) {
     return (
       <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
-        <button 
-          onClick={() => setShowPlans(false)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            background: 'none',
-            border: 'none',
-            color: 'var(--brand-primary)',
-            fontSize: '14px',
-            fontWeight: '500',
-            cursor: 'pointer',
-            marginBottom: '24px',
-            padding: 0
-          }}
-        >
-          ← Back to Dashboard
-        </button>
-        
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '12px', color: 'var(--text-primary)' }}>
-            Professional Plans
-          </h1>
-          <p style={{ fontSize: '16px', color: 'var(--text-secondary)' }}>
-            Manage clients, export data, and grow your practice
-          </p>
-        </div>
+        {/* Show different header for onboarding vs regular access */}
+        {isFirstLogin && !showPlans ? (
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎉</div>
+            <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '12px', color: 'var(--text-primary)' }}>
+              Welcome to NutriPilot Professional!
+            </h1>
+            <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto' }}>
+              You're all set up. Here are the plans available to unlock all professional features.
+            </p>
+          </div>
+        ) : (
+          <>
+            <button 
+              onClick={() => setShowPlans(false)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'none',
+                border: 'none',
+                color: 'var(--brand-primary)',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: 'pointer',
+                marginBottom: '24px',
+                padding: 0
+              }}
+            >
+              ← Back to Dashboard
+            </button>
+            
+            <div style={{ textAlign: 'center', marginBottom: '48px' }}>
+              <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '12px', color: 'var(--text-primary)' }}>
+                Professional Plans
+              </h1>
+              <p style={{ fontSize: '16px', color: 'var(--text-secondary)' }}>
+                Manage clients, export data, and grow your practice
+              </p>
+            </div>
+          </>
+        )}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px', maxWidth: '700px', margin: '0 auto' }}>
           {/* Monthly Plan */}
@@ -3751,6 +3787,30 @@ function ProfessionalDashboard({ token, user, setCurrentView }) {
         }}>
           Mock billing UI for testing. Payments are not enabled yet.
         </p>
+        
+        {/* Skip/Continue button for first-time onboarding */}
+        {isFirstLogin && !showPlans && (
+          <div style={{ textAlign: 'center', marginTop: '24px' }}>
+            <button
+              data-testid="skip-onboarding-btn"
+              onClick={() => {
+                completeOnboarding();
+              }}
+              style={{
+                padding: '12px 32px',
+                background: 'var(--bg-secondary)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border-light)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              Skip for now → Go to Dashboard
+            </button>
+          </div>
+        )}
       </div>
     );
   }
