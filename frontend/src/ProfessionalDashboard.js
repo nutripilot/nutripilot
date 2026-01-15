@@ -3559,31 +3559,19 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
 // Main Professional Dashboard
 function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
   const [viewingClient, setViewingClient] = useState(null);
-  const [showPlans, setShowPlans] = useState(false);
-  
-  // Check if this is first professional login (onboarding not complete)
-  const isFirstLogin = user?.role === 'professional' && user?.professional_onboarding_complete === false;
+  const [showPlansExpanded, setShowPlansExpanded] = useState(false);
 
   // Check role first (professional account), then plan as fallback (legacy/upgraded)
   const isProfessionalAccount = user?.role === 'professional' || user?.plan === 'professional';
   
-  // Mark onboarding as complete
-  const completeOnboarding = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/professional/onboarding/complete`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        // Update local user state
-        if (setUser) {
-          setUser(prev => ({ ...prev, professional_onboarding_complete: true }));
-        }
-      }
-    } catch (e) {
-      console.error('Failed to complete onboarding:', e);
-    }
-  };
+  // Trial status
+  const trialActive = user?.trial_active === true && !user?.trial_expired;
+  const trialDaysLeft = user?.trial_days_left ?? 0;
+  const trialExpired = user?.trial_expired === true;
+  const hasPaidPlan = user?.subscription_status === 'active'; // Future: when Stripe is integrated
+  
+  // Access: full access if trial active, paid plan, or demo mode
+  const hasFullAccess = trialActive || hasPaidPlan || user?.demo_active;
   
   if (!isProfessionalAccount) {
     return (
@@ -3595,226 +3583,6 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
     );
   }
 
-  // Show Professional Plans view (either from button click or first-time onboarding)
-  if (showPlans || isFirstLogin) {
-    return (
-      <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
-        {/* Show different header for onboarding vs regular access */}
-        {isFirstLogin && !showPlans ? (
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎉</div>
-            <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '12px', color: 'var(--text-primary)' }}>
-              Welcome to NutriPilot Professional!
-            </h1>
-            <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '500px', margin: '0 auto' }}>
-              You're all set up. Here are the plans available to unlock all professional features.
-            </p>
-          </div>
-        ) : (
-          <>
-            <button 
-              onClick={() => setShowPlans(false)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'none',
-                border: 'none',
-                color: 'var(--brand-primary)',
-                fontSize: '14px',
-                fontWeight: '500',
-                cursor: 'pointer',
-                marginBottom: '24px',
-                padding: 0
-              }}
-            >
-              ← Back to Dashboard
-            </button>
-            
-            <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-              <h1 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '12px', color: 'var(--text-primary)' }}>
-                Professional Plans
-              </h1>
-              <p style={{ fontSize: '16px', color: 'var(--text-secondary)' }}>
-                Manage clients, export data, and grow your practice
-              </p>
-            </div>
-          </>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px', maxWidth: '700px', margin: '0 auto' }}>
-          {/* Monthly Plan */}
-          <div 
-            data-testid="pro-plan-monthly"
-            style={{
-              border: '1px solid var(--border-light)',
-              borderRadius: '12px',
-              padding: '28px',
-              background: 'white'
-            }}
-          >
-            <h3 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>
-              Professional Monthly
-            </h3>
-            <div style={{ fontSize: '36px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-primary)' }}>
-              $49
-              <span style={{ fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)' }}>/month</span>
-            </div>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '24px' }}>
-              Billed monthly, cancel anytime
-            </p>
-            
-            <div style={{ marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>What's included:</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {[
-                  'Unlimited clients (Fair Use)',
-                  'Client management dashboard',
-                  'Notes + Notes history',
-                  'Quick insights',
-                  'PDF/CSV exports (Active clients)',
-                  'Priority support'
-                ].map((feature, i) => (
-                  <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <span style={{ color: '#6366f1' }}>✓</span>
-                    <span style={{ fontSize: '14px' }}>{feature}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button 
-              data-testid="pro-plan-monthly-btn"
-              onClick={() => toast.info('Payments coming soon')}
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                background: 'white',
-                color: 'var(--brand-primary)',
-                border: '2px solid var(--brand-primary)',
-                borderRadius: '8px',
-                fontSize: '15px',
-                fontWeight: '600',
-                cursor: 'pointer'
-              }}
-            >
-              Upgrade to Professional
-            </button>
-          </div>
-
-          {/* Yearly Plan */}
-          <div 
-            data-testid="pro-plan-yearly"
-            style={{
-              border: '2px solid #6366f1',
-              borderRadius: '12px',
-              padding: '28px',
-              background: 'white',
-              position: 'relative'
-            }}
-          >
-            <div style={{
-              position: 'absolute',
-              top: '-12px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: '#6366f1',
-              color: 'white',
-              padding: '4px 16px',
-              borderRadius: '100px',
-              fontSize: '11px',
-              fontWeight: '600',
-              letterSpacing: '0.5px'
-            }}>
-              MOST POPULAR
-            </div>
-            
-            <h3 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>
-              Professional Yearly
-            </h3>
-            <div style={{ fontSize: '36px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-primary)' }}>
-              $490
-              <span style={{ fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)' }}>/year</span>
-            </div>
-            <p style={{ fontSize: '13px', color: '#10b981', fontWeight: '600', marginBottom: '20px' }}>
-              2 months free
-            </p>
-            
-            <div style={{ marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>What's included:</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {[
-                  'Unlimited clients (Fair Use)',
-                  'Client management dashboard',
-                  'Notes + Notes history',
-                  'Quick insights',
-                  'PDF/CSV exports (Active clients)',
-                  'Priority support'
-                ].map((feature, i) => (
-                  <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <span style={{ color: '#6366f1' }}>✓</span>
-                    <span style={{ fontSize: '14px' }}>{feature}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button 
-              data-testid="pro-plan-yearly-btn"
-              onClick={() => toast.info('Payments coming soon')}
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                background: '#6366f1',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '15px',
-                fontWeight: '600',
-                cursor: 'pointer'
-              }}
-            >
-              Upgrade to Professional (Yearly)
-            </button>
-          </div>
-        </div>
-
-        <p style={{ 
-          fontSize: '12px', 
-          color: 'var(--text-muted)', 
-          textAlign: 'center', 
-          marginTop: '32px' 
-        }}>
-          Mock billing UI for testing. Payments are not enabled yet.
-        </p>
-        
-        {/* Skip/Continue button for first-time onboarding */}
-        {isFirstLogin && !showPlans && (
-          <div style={{ textAlign: 'center', marginTop: '24px' }}>
-            <button
-              data-testid="skip-onboarding-btn"
-              onClick={() => {
-                completeOnboarding();
-              }}
-              style={{
-                padding: '12px 32px',
-                background: 'var(--bg-secondary)',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border-light)',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: '500',
-                cursor: 'pointer'
-              }}
-            >
-              Skip for now → Go to Dashboard
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
-
   if (viewingClient) {
     return <ClientDetailView 
       token={token} 
@@ -3822,39 +3590,300 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
       onBack={() => setViewingClient(null)} 
       userId={user?.user_id}
       onClientUpdated={() => {
-        // Refresh by re-selecting the client with updated data
         setViewingClient(null);
       }}
+      readOnly={trialExpired && !hasPaidPlan}
     />;
   }
 
   return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)' }}>Professional Dashboard</h1>
-        <button
-          onClick={() => setShowPlans(true)}
-          data-testid="professional-plans-btn"
+    <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
+      {/* Header with Trial Badge */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h1 style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '4px' }}>Professional Dashboard</h1>
+          
+          {/* Trial Badge */}
+          {trialActive && !hasPaidPlan && (
+            <div 
+              data-testid="trial-badge"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                background: trialDaysLeft <= 7 ? '#fef3c7' : '#ecfdf5',
+                color: trialDaysLeft <= 7 ? '#92400e' : '#065f46',
+                borderRadius: '100px',
+                fontSize: '12px',
+                fontWeight: '600'
+              }}
+            >
+              <span>{trialDaysLeft <= 7 ? '⏰' : '✨'}</span>
+              Trial active – {trialDaysLeft} day{trialDaysLeft !== 1 ? 's' : ''} left
+            </div>
+          )}
+          
+          {/* Trial Expired Banner */}
+          {trialExpired && !hasPaidPlan && (
+            <div 
+              data-testid="trial-expired-badge"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                background: '#fef2f2',
+                color: '#991b1b',
+                borderRadius: '100px',
+                fontSize: '12px',
+                fontWeight: '600'
+              }}
+            >
+              <span>⚠️</span>
+              Trial expired – Upgrade to continue
+            </div>
+          )}
+        </div>
+        
+        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', width: '100%' }}>
+          Manage your invite codes and view client data.
+        </p>
+      </div>
+
+      {/* Trial Expired CTA Banner */}
+      {trialExpired && !hasPaidPlan && (
+        <div 
+          data-testid="trial-expired-cta"
           style={{
+            background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+            borderRadius: '12px',
+            padding: '20px 24px',
+            marginBottom: '24px',
             display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            background: 'white',
-            color: '#6366f1',
-            border: '1px solid #c7d2fe',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: '500',
-            cursor: 'pointer'
+            flexWrap: 'wrap',
+            gap: '16px'
           }}
         >
-          <span>💳</span> Professional Plans
-        </button>
-      </div>
-      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '24px' }}>Manage your invite codes and view client data.</p>
-      <InviteCodesSection token={token} />
-      <ClientsSection token={token} onViewClient={setViewingClient} />
+          <div>
+            <h3 style={{ color: 'white', fontSize: '18px', fontWeight: '600', marginBottom: '4px' }}>
+              Your trial has ended
+            </h3>
+            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '14px', margin: 0 }}>
+              Upgrade to Professional to continue managing clients and exporting data.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowPlansExpanded(!showPlansExpanded)}
+            style={{
+              padding: '12px 24px',
+              background: 'white',
+              color: '#6366f1',
+              border: 'none',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {showPlansExpanded ? 'Hide Plans' : 'Upgrade to Professional Plan'}
+          </button>
+        </div>
+      )}
+
+      {/* Inline Pricing Cards (collapsible) */}
+      {(showPlansExpanded || (!hasFullAccess && trialExpired)) && (
+        <div 
+          data-testid="pricing-cards-section"
+          style={{
+            background: '#f8fafc',
+            borderRadius: '12px',
+            padding: '24px',
+            marginBottom: '24px',
+            border: '1px solid #e2e8f0'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', margin: 0 }}>
+              Professional Plans
+            </h2>
+            {hasFullAccess && (
+              <button 
+                onClick={() => setShowPlansExpanded(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+            {/* Monthly Plan */}
+            <div 
+              data-testid="pro-plan-monthly"
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '20px',
+                background: 'white'
+              }}
+            >
+              <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                Professional Monthly
+              </h3>
+              <div style={{ fontSize: '28px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                $49
+                <span style={{ fontSize: '14px', fontWeight: '400', color: 'var(--text-secondary)' }}>/month</span>
+              </div>
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+                Billed monthly
+              </p>
+              
+              <div style={{ marginBottom: '16px' }}>
+                {['Unlimited clients (Fair Use)', 'Client dashboard', 'Notes & history', 'PDF/CSV exports', 'Priority support'].map((f, i) => (
+                  <div key={i} style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', marginBottom: '6px' }}>
+                    <span style={{ color: '#6366f1' }}>✓</span>
+                    <span>{f}</span>
+                  </div>
+                ))}
+              </div>
+
+              <button 
+                data-testid="pro-plan-monthly-btn"
+                onClick={() => toast.info('Payments coming soon')}
+                style={{
+                  width: '100%',
+                  padding: '10px 16px',
+                  background: 'white',
+                  color: '#6366f1',
+                  border: '2px solid #6366f1',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  cursor: 'pointer'
+                }}
+              >
+                Upgrade Monthly
+              </button>
+            </div>
+
+            {/* Yearly Plan */}
+            <div 
+              data-testid="pro-plan-yearly"
+              style={{
+                border: '2px solid #6366f1',
+                borderRadius: '10px',
+                padding: '20px',
+                background: 'white',
+                position: 'relative'
+              }}
+            >
+              <div style={{
+                position: 'absolute',
+                top: '-10px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: '#6366f1',
+                color: 'white',
+                padding: '2px 12px',
+                borderRadius: '100px',
+                fontSize: '10px',
+                fontWeight: '600'
+              }}>
+                BEST VALUE
+              </div>
+              
+              <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '4px', color: 'var(--text-primary)' }}>
+                Professional Yearly
+              </h3>
+              <div style={{ fontSize: '28px', fontWeight: '700', marginBottom: '2px', color: 'var(--text-primary)' }}>
+                $490
+                <span style={{ fontSize: '14px', fontWeight: '400', color: 'var(--text-secondary)' }}>/year</span>
+              </div>
+              <p style={{ fontSize: '12px', color: '#10b981', fontWeight: '600', marginBottom: '16px' }}>
+                Save $98 (2 months free)
+              </p>
+              
+              <div style={{ marginBottom: '16px' }}>
+                {['Unlimited clients (Fair Use)', 'Client dashboard', 'Notes & history', 'PDF/CSV exports', 'Priority support'].map((f, i) => (
+                  <div key={i} style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', marginBottom: '6px' }}>
+                    <span style={{ color: '#6366f1' }}>✓</span>
+                    <span>{f}</span>
+                  </div>
+                ))}
+              </div>
+
+              <button 
+                data-testid="pro-plan-yearly-btn"
+                onClick={() => toast.info('Payments coming soon')}
+                style={{
+                  width: '100%',
+                  padding: '10px 16px',
+                  background: '#6366f1',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  cursor: 'pointer'
+                }}
+              >
+                Upgrade Yearly
+              </button>
+            </div>
+          </div>
+          
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '16px', marginBottom: 0 }}>
+            Mock billing UI for testing. Payments are not enabled yet.
+          </p>
+        </div>
+      )}
+
+      {/* Show Plans Button (when trial active) */}
+      {hasFullAccess && !showPlansExpanded && (
+        <div style={{ marginBottom: '20px' }}>
+          <button
+            onClick={() => setShowPlansExpanded(true)}
+            data-testid="show-plans-btn"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              background: 'white',
+              color: '#6366f1',
+              border: '1px solid #c7d2fe',
+              borderRadius: '8px',
+              fontSize: '13px',
+              fontWeight: '500',
+              cursor: 'pointer'
+            }}
+          >
+            <span>💳</span> View Professional Plans
+          </button>
+        </div>
+      )}
+
+      {/* Read-only overlay message for expired trial */}
+      {trialExpired && !hasPaidPlan && (
+        <div style={{
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '8px',
+          padding: '12px 16px',
+          marginBottom: '20px',
+          fontSize: '13px',
+          color: '#991b1b'
+        }}>
+          <strong>Read-only mode:</strong> Your trial has expired. Upgrade to add new clients, create notes, or export data.
+        </div>
+      )}
+
+      <InviteCodesSection token={token} disabled={trialExpired && !hasPaidPlan} />
+      <ClientsSection token={token} onViewClient={setViewingClient} disabled={trialExpired && !hasPaidPlan} />
     </div>
   );
 }
