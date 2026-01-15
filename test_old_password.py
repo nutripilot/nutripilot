@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://notes-archive-view.preview.emergentagent.com/api"
+BASE_URL = "https://pro-dashboard-flow.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 OLD_PASSWORD = "password123"
 

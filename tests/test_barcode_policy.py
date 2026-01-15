@@ -14,7 +14,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://notes-archive-view.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pro-dashboard-flow.preview.emergentagent.com')
 
 # Test credentials
 TEST_EMAIL = "logotest@test.com"
