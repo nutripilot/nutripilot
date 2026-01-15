@@ -5285,6 +5285,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           </div>
         )}
       </div>
+      )}
 
       {loading && (
         <div className="loading-state">
