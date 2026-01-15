@@ -4559,21 +4559,10 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
   const isProfessional = isProfessionalRole || plan === 'professional';
   
-  // Client (Connected) mode gating: Handler for blocked features
-  const handleConnectedClientBlock = (featureName) => {
-    setBlockedFeatureName(featureName);
-    setShowConnectedClientPaywall(true);
-  };
-  
   // Handler for report navigation - shows paywall for non-Pro users
+  // NOTE: Professional connection does NOT affect access - only subscription plan matters
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
-    
-    // Client (Connected) mode gating: Block all reports/exports for connected clients
-    if (isConnectedClient) {
-      handleConnectedClientBlock(reportView === 'export' ? 'Data Export' : 'Reports');
-      return;
-    }
     
     // Export requires Advanced plan - show Advanced paywall
     if (reportView === 'export') {
