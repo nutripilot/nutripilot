@@ -1947,7 +1947,7 @@ function ConnectedClientPaywallModal({ isOpen, onClose, onUpgrade, featureName }
 // ==================== CLIENT (CONNECTED) MODE BANNER ====================
 // Client (Connected) mode gating: Banner shown at top of client pages
 // Disconnect flow: Shows different banners based on connection_status
-function ConnectedClientBanner({ professionalName, connectionStatus, onDisconnect }) {
+function ConnectedClientBanner({ professionalName, connectionStatus, switchToName }) {
   // Disconnect flow: Show different banners based on status
   if (connectionStatus === 'disconnect_requested') {
     return (
@@ -1971,6 +1971,35 @@ function ConnectedClientBanner({ professionalName, connectionStatus, onDisconnec
           </div>
           <div style={{ fontSize: '12px', opacity: 0.9 }}>
             Waiting for coach approval. You remain connected until approved.
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  // Switch flow: Show pending switch banner
+  if (connectionStatus === 'switch_requested') {
+    return (
+      <div 
+        data-testid="switch-requested-banner"
+        style={{
+          background: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
+          color: 'white',
+          padding: '12px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '12px',
+          fontSize: '14px'
+        }}
+      >
+        <span style={{ fontSize: '18px' }}>🔄</span>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontWeight: '600' }}>
+            Switch requested to {switchToName || 'new coach'}
+          </div>
+          <div style={{ fontSize: '12px', opacity: 0.9 }}>
+            Waiting for {professionalName || 'current coach'} to approve. You remain connected until approved.
           </div>
         </div>
       </div>
