@@ -8241,8 +8241,10 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     }
     
     # Demo mode: Check if user can access demo features
+    # SECURITY: Only check if demo env is enabled (prevents leaking in production)
     email = user.get("email", "")
-    demo_whitelisted = is_demo_whitelisted(email)
+    demo_env_enabled = is_demo_enabled_env()
+    demo_whitelisted = is_demo_whitelisted(email) if demo_env_enabled else False
     demo_session = get_demo_session(current_user["user_id"]) if demo_whitelisted else None
     
     return {
