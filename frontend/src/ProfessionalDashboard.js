@@ -2819,6 +2819,54 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
       setDisconnectLoading(false);
     }
   };
+  
+  // Switch flow: Approve switch request
+  const handleApproveSwitch = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/switch/approve`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setConnectionStatus('switched');
+        toast.success(`Client switched to ${data.new_professional_name || 'new coach'}.`);
+        if (onClientUpdated) onClientUpdated();
+        onBack(); // Go back to list as client is no longer ours
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to approve switch');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
+  
+  // Switch flow: Decline switch request
+  const handleDeclineSwitch = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/switch/decline`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        setConnectionStatus('connected');
+        toast.success('Switch request declined. Client remains connected.');
+        if (onClientUpdated) onClientUpdated();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to decline switch');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
 
   if (loading) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Loading...</p></div>;
   if (!detail) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Client not found</p></div>;
