@@ -2796,31 +2796,6 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
     }
   };
   
-  // Disconnect flow: Undo disconnect
-  const handleUndoDisconnect = async () => {
-    setDisconnectLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/disconnect/undo`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        setConnectionStatus('connected');
-        setUndoAvailable(false);
-        setUndoUntil(null);
-        toast.success('Connection restored.');
-        if (onClientUpdated) onClientUpdated();
-      } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to undo');
-      }
-    } catch (err) {
-      toast.error('Network error');
-    } finally {
-      setDisconnectLoading(false);
-    }
-  };
-  
   // Switch flow: Approve switch request
   const handleApproveSwitch = async () => {
     setDisconnectLoading(true);
