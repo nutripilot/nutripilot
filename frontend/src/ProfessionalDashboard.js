@@ -3430,10 +3430,10 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
       </Card>
 
       {/* Daily Professional Note - Visible to client in their Today view */}
-      <CoachNoteTab token={token} clientId={client.client_user_id} />
+      <CoachNoteTab token={token} clientId={client.client_user_id} isDisabled={connectionStatus === 'disconnected'} />
 
       {/* Internal Professional Notes - Private notes only professional can see */}
-      <ProfessionalNotesSection token={token} clientId={client.client_user_id} />
+      <ProfessionalNotesSection token={token} clientId={client.client_user_id} isDisabled={connectionStatus === 'disconnected'} />
 
       {/* Notes History Preview - Shows last 3 notes for quick context */}
       <NotesHistoryPreview 
