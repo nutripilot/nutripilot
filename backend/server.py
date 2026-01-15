@@ -8278,9 +8278,9 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
             "micro_targets_profile": targets_settings.get("micro_targets_profile", "standard_adult"),
             "micro_targets": targets_settings.get("micro_targets", default_micro_targets)
         },
-        # Demo mode fields (hidden from UI unless whitelisted)
-        "demo_available": DEMO_MODE and demo_whitelisted,
-        "demo_active": demo_session is not None and demo_session.get("enabled", False),
+        # Demo mode fields (SECURITY: only populated when demo env enabled + whitelisted)
+        "demo_available": demo_env_enabled and demo_whitelisted,
+        "demo_active": demo_session is not None and demo_session.get("enabled", False) if demo_whitelisted else False,
         "demo_expires_at": demo_session.get("expires_at").isoformat() if demo_session else None
     }
 
