@@ -2680,10 +2680,16 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
 };
 
 // Client Detail View (Read-Only) - Simplified for Professionals
-const ClientDetailView = ({ token, client, onBack, userId }) => {
+const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) => {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showArchivedModal, setShowArchivedModal] = useState(false);
+  
+  // Disconnect flow: State for disconnect actions
+  const [disconnectLoading, setDisconnectLoading] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState(client.connection_status || 'connected');
+  const [undoAvailable, setUndoAvailable] = useState(client.undo_available || false);
+  const [undoUntil, setUndoUntil] = useState(client.undo_until);
 
   useEffect(() => {
     const loadDetail = async () => {
@@ -2702,6 +2708,96 @@ const ClientDetailView = ({ token, client, onBack, userId }) => {
     };
     loadDetail();
   }, [token, client.client_user_id]);
+  
+  // Disconnect flow: Check undo window expiry
+  useEffect(() => {
+    if (undoUntil && undoAvailable) {
+      const checkUndo = () => {
+        const now = new Date();
+        const undoTime = new Date(undoUntil);
+        if (now >= undoTime) {
+          setUndoAvailable(false);
+        }
+      };
+      checkUndo();
+      const interval = setInterval(checkUndo, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [undoUntil, undoAvailable]);
+  
+  // Disconnect flow: Approve disconnect
+  const handleApproveDisconnect = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/disconnect/approve`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setConnectionStatus('disconnected');
+        setUndoAvailable(true);
+        setUndoUntil(data.undo_until);
+        toast.success('Client disconnected. Undo available for 10 minutes.');
+        if (onClientUpdated) onClientUpdated();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to disconnect');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
+  
+  // Disconnect flow: Decline disconnect request
+  const handleDeclineDisconnect = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/disconnect/decline`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        setConnectionStatus('connected');
+        toast.success('Request declined. Client remains connected.');
+        if (onClientUpdated) onClientUpdated();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to decline');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
+  
+  // Disconnect flow: Undo disconnect
+  const handleUndoDisconnect = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/professional/clients/${client.client_user_id}/disconnect/undo`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        setConnectionStatus('connected');
+        setUndoAvailable(false);
+        setUndoUntil(null);
+        toast.success('Connection restored.');
+        if (onClientUpdated) onClientUpdated();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to undo');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
 
   if (loading) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Loading...</p></div>;
   if (!detail) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Client not found</p></div>;
