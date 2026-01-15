@@ -1410,7 +1410,9 @@ async def register(user_data: UserRegister, request: Request):
             "profile_completed": False,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "professional_user_id": professional_user_id,  # Link to professional (nullable)
-            "role": role  # "user" or "professional"
+            "role": role,  # "user" or "professional"
+            # Professional onboarding: track if plans screen has been shown
+            "professional_onboarding_complete": False if role == "professional" else None
         }
         
         await db.users.insert_one(user)
