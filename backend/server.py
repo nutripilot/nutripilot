@@ -8324,6 +8324,29 @@ def _is_trial_expired(user: dict) -> bool:
     except:
         return True
 
+
+@app.post("/api/professional/complete-trial-onboarding")
+async def complete_trial_onboarding(current_user: dict = Depends(get_current_user)):
+    """Mark professional trial onboarding as completed."""
+    user = await db.users.find_one({"user_id": current_user["user_id"]})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("role") != "professional":
+        raise HTTPException(status_code=403, detail="Only professional users can complete trial onboarding")
+    
+    # Update the flag
+    await db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": {"pro_trial_onboarding_completed": True}}
+    )
+    
+    logger.info(f"[TRIAL_ONBOARDING] Completed for user: {current_user['user_id']}")
+    
+    return {"success": True, "message": "Trial onboarding completed"}
+
+
 @app.get("/api/user/subscription")
 async def get_user_subscription(current_user: dict = Depends(get_current_user)):
     """Get user's subscription status including plan"""
