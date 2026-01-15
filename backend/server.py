@@ -2113,60 +2113,6 @@ async def professional_disconnect_client(client_id: str, current_user: dict = De
 
 # REMOVED: Undo endpoint no longer needed - disconnect is immediate and final
 # Reconnection is only possible via invite code
-    
-    professional_id = current_user["user_id"]
-    
-    # Verify client exists
-    client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
-    if not client:
-        raise HTTPException(status_code=404, detail="Client not found")
-    
-    # Check if client is in disconnected state and linked to this professional
-    if client.get("connection_status") != "disconnected":
-        raise HTTPException(status_code=400, detail="Client is not disconnected")
-    
-    if client.get("professional_user_id") != professional_id:
-        raise HTTPException(status_code=400, detail="Client not linked to your account")
-    
-    # Check undo window
-    undo_until_str = client.get("undo_until")
-    last_disconnected_by = client.get("last_disconnected_by_professional")
-    
-    if not undo_until_str or last_disconnected_by != professional_id:
-        raise HTTPException(status_code=400, detail="Undo not available")
-    
-    undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
-    now = datetime.now(timezone.utc)
-    
-    if now > undo_until:
-        raise HTTPException(status_code=400, detail="Undo window has expired")
-    
-    # Restore link record
-    restored = await restore_link_record(professional_id, client_id)
-    if not restored:
-        # Still proceed even if link record restoration fails
-        logger.warning(f"[DISCONNECT] Could not restore link record for {professional_id} -> {client_id}")
-    
-    # Restore user's connection status to connected
-    await db.users.update_one(
-        {"user_id": client_id},
-        {"$set": {
-            "connection_status": "connected"
-        },
-        "$unset": {
-            "disconnected_at": "",
-            "undo_until": "",
-            "last_disconnected_by_professional": ""
-        }}
-    )
-    
-    logger.info(f"[DISCONNECT] Professional {professional_id} undid disconnect for client {client_id}")
-    
-    return {
-        "success": True,
-        "status": "restored",
-        "message": "Connection restored."
-    }
 
 # Professional Approve/Decline Endpoints for Client Requests
 # These handle: disconnect_requested AND switch_requested statuses
