@@ -2155,7 +2155,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
               opacity: loading ? 0.7 : 1
             }}
           >
-            {loading ? 'Requesting...' : 'Request disconnect'}
+            {loading ? 'Disconnecting...' : 'Disconnect'}
           </button>
         </div>
       </div>
