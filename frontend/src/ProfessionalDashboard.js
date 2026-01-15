@@ -2767,7 +2767,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
     }
   }, [undoUntil, undoAvailable]);
   
-  // Disconnect flow: Approve disconnect
+  // Disconnect flow: Approve disconnect (client-initiated - no undo)
   const handleApproveDisconnect = async () => {
     setDisconnectLoading(true);
     try {
@@ -2776,15 +2776,13 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
-        const data = await response.json();
         setConnectionStatus('disconnected');
-        setUndoAvailable(true);
-        setUndoUntil(data.undo_until);
-        toast.success('Client disconnected. Undo available for 10 minutes.');
+        setUndoAvailable(false); // Client-initiated disconnect: no undo
+        toast.success('Client disconnect approved.');
         if (onClientUpdated) onClientUpdated();
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to disconnect');
+        toast.error(error.detail || 'Failed to approve disconnect');
       }
     } catch (err) {
       toast.error('Network error');
