@@ -940,9 +940,41 @@ function App() {
   // Client (Connected) mode: paywall state for blocked features
   const [showConnectedClientPaywall, setShowConnectedClientPaywall] = useState(false);
   const [blockedFeatureName, setBlockedFeatureName] = useState('');
+  
+  // Disconnect flow: state for disconnect confirmation modal
+  const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+  const [disconnectLoading, setDisconnectLoading] = useState(false);
 
   // Client (Connected) mode gating: Check if user is linked to a professional
-  const isConnectedClient = !!(user?.professional_user_id && user?.role !== 'professional');
+  const isConnectedClient = !!(user?.professional_user_id && user?.role !== 'professional' && user?.connection_status !== 'disconnected');
+  
+  // Disconnect flow: Get connection status
+  const connectionStatus = user?.connection_status || 'connected';
+
+  // Disconnect flow: Handler for client to request disconnect
+  const handleRequestDisconnect = async () => {
+    setDisconnectLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/client/disconnect`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setUser(prev => ({ ...prev, connection_status: 'disconnect_requested', disconnect_requested_at: data.disconnect_requested_at }));
+        toast.success('Disconnect request sent to your coach');
+        setShowDisconnectModal(false);
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to request disconnect');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setDisconnectLoading(false);
+    }
+  };
 
   // Check URL for shared view on mount
   useEffect(() => {
