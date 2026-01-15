@@ -7432,6 +7432,14 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     profile = user.get("profile", {})
     units_system = profile.get("units_system", "metric") if profile else "metric"
     
+    # Client (Connected) mode: Get linked professional's name if connected
+    professional_user_id = user.get("professional_user_id")
+    professional_name = None
+    if professional_user_id:
+        professional = await db.users.find_one({"user_id": professional_user_id}, {"_id": 0, "name": 1})
+        if professional:
+            professional_name = professional.get("name")
+    
     # Calculate BMI using latest weight and profile height
     bmi = None
     height_cm = profile.get("height") if profile else None
@@ -7465,6 +7473,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "role": user.get("role", "user"),  # "user" or "professional"
         "isPro": plan in ("pro", "professional"),
         "plan": plan,  # "free", "pro", or "professional"
+        "professional_user_id": professional_user_id,  # Client (Connected) mode: linked professional
+        "professional_name": professional_name,  # Client (Connected) mode: professional's name
         "subscription_status": user.get("subscription_status", "free"),
         "subscription_plan": user.get("subscription_plan"),
         "stripeCustomerId": user.get("stripeCustomerId"),
