@@ -1395,9 +1395,13 @@ async def register(user_data: UserRegister, request: Request):
         
         # Create user AFTER successful email send
         user_id = str(uuid.uuid4())
+        now = datetime.now(timezone.utc)
         
         # Determine role based on account_type
         role = "professional" if user_data.account_type == "professional" else "user"
+        
+        # Professional 60-day free trial
+        trial_ends_at = (now + timedelta(days=60)).isoformat() if role == "professional" else None
         
         user = {
             "user_id": user_id,
@@ -1408,15 +1412,16 @@ async def register(user_data: UserRegister, request: Request):
             "verification_token_hash": token_hash,
             "verification_token_expires": token_expires.isoformat(),
             "profile_completed": False,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": now.isoformat(),
             "professional_user_id": professional_user_id,  # Link to professional (nullable)
             "role": role,  # "user" or "professional"
-            # Professional onboarding: track if plans screen has been shown
-            "professional_onboarding_complete": False if role == "professional" else None
+            # Professional trial: 60 days free access
+            "trial_active": True if role == "professional" else None,
+            "trial_ends_at": trial_ends_at
         }
         
         await db.users.insert_one(user)
-        logger.info(f"[REGISTER] User created: {user_id} / {user_data.email} / role={role}")
+        logger.info(f"[REGISTER] User created: {user_id} / {user_data.email} / role={role}" + (f" / trial_ends={trial_ends_at}" if trial_ends_at else ""))
         
         # Audit log: user signup
         log_auth_signup(user_id=user_id, role=role, plan="free")
