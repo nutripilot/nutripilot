@@ -1283,9 +1283,6 @@ toast.error(msg);
         setShowReportsPaywall={setShowReportsPaywall}
         setShowExportPaywall={setShowExportPaywall}
         setPendingReportView={setPendingReportView}
-        isConnectedClient={isConnectedClient}
-        setShowConnectedClientPaywall={setShowConnectedClientPaywall}
-        setBlockedFeatureName={setBlockedFeatureName}
       />
       
       {/* Switch Professional Modal - Available from Profile page */}
@@ -1297,8 +1294,8 @@ toast.error(msg);
         currentProfessionalName={user?.professional_name}
       />
       
-      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} setShowConnectedClientPaywall={setShowConnectedClientPaywall} setBlockedFeatureName={setBlockedFeatureName} />}
-      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} />}
+      {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
+      {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} />}
       {currentView === 'weekly' && <WeeklyView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} />}
       {currentView === 'history' && <HistoryView token={token} user={user} />}
       {currentView === 'favorites' && <FavoritesView token={token} user={user} globalFavorites={globalFavorites} setGlobalFavorites={setGlobalFavorites} loadGlobalFavorites={loadGlobalFavorites} />}
