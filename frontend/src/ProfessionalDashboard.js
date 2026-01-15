@@ -3227,7 +3227,16 @@ function ProfessionalDashboard({ token, user, setCurrentView }) {
   }
 
   if (viewingClient) {
-    return <ClientDetailView token={token} client={viewingClient} onBack={() => setViewingClient(null)} userId={user?.user_id} />;
+    return <ClientDetailView 
+      token={token} 
+      client={viewingClient} 
+      onBack={() => setViewingClient(null)} 
+      userId={user?.user_id}
+      onClientUpdated={() => {
+        // Refresh by re-selecting the client with updated data
+        setViewingClient(null);
+      }}
+    />;
   }
 
   return (
