@@ -9655,6 +9655,10 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
+                <span style={{fontSize: '14px'}}>Unlimited clients (Fair Use)</span>
+              </div>
+              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+                <span style={{color: '#6366f1'}}>✓</span>
                 <span style={{fontSize: '14px'}}>Priority support</span>
               </div>
             </div>
