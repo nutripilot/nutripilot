@@ -5159,6 +5159,31 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       </div>
       )}
       {/* Auto-Generate Meals for Remaining Calories - Also gated for connected clients */}
+      {isConnectedClient ? (
+        <div className="food-lookup-card" style={{ opacity: 0.7 }}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
+            <h2 className="heading-3">Auto-Generate Meals 🔒</h2>
+          </div>
+          <div 
+            style={{
+              padding: '24px',
+              textAlign: 'center',
+              background: '#f8fafc',
+              borderRadius: '8px',
+              marginTop: '12px',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setBlockedFeatureName('AI Meal Generation');
+              setShowConnectedClientPaywall(true);
+            }}
+          >
+            <div style={{ fontSize: '32px', marginBottom: '8px' }}>🔒</div>
+            <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>Premium Feature</div>
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>Upgrade to unlock AI meal generation</div>
+          </div>
+        </div>
+      ) : (
       <div className="food-lookup-card">
         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
           <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
