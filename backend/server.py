@@ -8179,6 +8179,11 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "vitamin_b12_mcg": 2.4
     }
     
+    # Demo mode: Check if user can access demo features
+    email = user.get("email", "")
+    demo_whitelisted = is_demo_whitelisted(email)
+    demo_session = get_demo_session(current_user["user_id"]) if demo_whitelisted else None
+    
     return {
         "user_id": user.get("user_id"),
         "email": user.get("email"),
@@ -8209,7 +8214,11 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
             "macro_targets": targets_settings.get("macro_targets", {}),
             "micro_targets_profile": targets_settings.get("micro_targets_profile", "standard_adult"),
             "micro_targets": targets_settings.get("micro_targets", default_micro_targets)
-        }
+        },
+        # Demo mode fields (hidden from UI unless whitelisted)
+        "demo_available": DEMO_MODE and demo_whitelisted,
+        "demo_active": demo_session is not None and demo_session.get("enabled", False),
+        "demo_expires_at": demo_session.get("expires_at").isoformat() if demo_session else None
     }
 
 @app.get("/api/user/subscription")
