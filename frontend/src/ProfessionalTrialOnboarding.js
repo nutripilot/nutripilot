@@ -104,7 +104,7 @@ function ProfessionalTrialOnboarding({ token, user, setUser, setCurrentView }) {
             letterSpacing: '0.5px',
             marginBottom: '16px'
           }}>
-            What's included:
+            What&apos;s included:
           </h3>
           <ul style={{
             listStyle: 'none',
