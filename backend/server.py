@@ -1808,121 +1808,222 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     }
 
 # ==================== DISCONNECT FLOW ====================
-# Client-Professional disconnect workflow with approval and undo
+# Client-Professional disconnect workflow with connection history tracking
+# Uses professional_client_links collection to track connection periods
+
+async def create_link_record(professional_id: str, client_id: str):
+    """Create a new link record in professional_client_links."""
+    now = datetime.now(timezone.utc)
+    link_id = str(uuid.uuid4())
+    await db.professional_client_links.insert_one({
+        "link_id": link_id,
+        "professional_id": professional_id,
+        "client_id": client_id,
+        "connected_at": now.isoformat(),
+        "disconnected_at": None,
+        "disconnected_by": None,
+        "undo_expires_at": None
+    })
+    return link_id
+
+async def close_link_record(professional_id: str, client_id: str, disconnected_by: str, with_undo: bool = False):
+    """Close the active link record."""
+    now = datetime.now(timezone.utc)
+    undo_expires_at = (now + timedelta(minutes=10)).isoformat() if with_undo else None
+    
+    result = await db.professional_client_links.update_one(
+        {
+            "professional_id": professional_id,
+            "client_id": client_id,
+            "disconnected_at": None
+        },
+        {"$set": {
+            "disconnected_at": now.isoformat(),
+            "disconnected_by": disconnected_by,
+            "undo_expires_at": undo_expires_at
+        }}
+    )
+    return result.modified_count > 0, undo_expires_at
+
+async def restore_link_record(professional_id: str, client_id: str):
+    """Restore a recently closed link record (undo)."""
+    now = datetime.now(timezone.utc)
+    
+    # Find the most recent link that can be undone
+    link = await db.professional_client_links.find_one(
+        {
+            "professional_id": professional_id,
+            "client_id": client_id,
+            "disconnected_at": {"$ne": None},
+            "undo_expires_at": {"$gte": now.isoformat()}
+        },
+        sort=[("disconnected_at", -1)]
+    )
+    
+    if not link:
+        return False
+    
+    # Restore the link
+    await db.professional_client_links.update_one(
+        {"link_id": link["link_id"]},
+        {"$set": {
+            "disconnected_at": None,
+            "disconnected_by": None,
+            "undo_expires_at": None
+        }}
+    )
+    return True
+
+@app.post("/api/client/connect-with-code")
+async def client_connect_with_code(request: Request, current_user: dict = Depends(get_current_user)):
+    """Connect or switch to a professional using an invite code."""
+    body = await request.json()
+    code = body.get("code", "").strip().lower()
+    
+    if not code:
+        raise HTTPException(status_code=400, detail="Invite code is required")
+    
+    user_id = current_user["user_id"]
+    current_professional_id = current_user.get("professional_user_id")
+    
+    # Validate invite code
+    invite_code_doc = await db.professional_invite_codes.find_one({
+        "$or": [
+            {"code": code},
+            {"code": code.upper()}
+        ]
+    })
+    
+    if not invite_code_doc:
+        raise HTTPException(status_code=400, detail="Invalid invite code")
+    
+    new_professional_id = invite_code_doc.get("professional_user_id")
+    
+    if not new_professional_id:
+        raise HTTPException(status_code=400, detail="Invalid invite code")
+    
+    # Check if already connected to this professional
+    if current_professional_id == new_professional_id:
+        raise HTTPException(status_code=400, detail="Already connected to this professional")
+    
+    # Get new professional's name
+    new_professional = await db.users.find_one({"user_id": new_professional_id}, {"_id": 0, "name": 1})
+    professional_name = new_professional.get("name") if new_professional else "Your Professional"
+    
+    now = datetime.now(timezone.utc)
+    is_switch = current_professional_id is not None
+    
+    # If switching, close the current link
+    if is_switch:
+        await close_link_record(current_professional_id, user_id, "switch", with_undo=False)
+        logger.info(f"[CONNECT] User {user_id} switching from {current_professional_id} to {new_professional_id}")
+    
+    # Create new link record
+    await create_link_record(new_professional_id, user_id)
+    
+    # Update user's linked professional
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "professional_user_id": new_professional_id,
+            "connection_status": "connected",
+            "connected_at": now.isoformat()
+        },
+        "$unset": {
+            "disconnected_at": "",
+            "undo_until": "",
+            "disconnect_requested_at": ""
+        }}
+    )
+    
+    logger.info(f"[CONNECT] User {user_id} connected to professional {new_professional_id} (switch={is_switch})")
+    
+    return {
+        "success": True,
+        "status": "switched" if is_switch else "connected",
+        "professional_user_id": new_professional_id,
+        "professional_name": professional_name,
+        "message": f"Successfully {'switched to' if is_switch else 'connected to'} {professional_name}"
+    }
 
 @app.post("/api/client/disconnect")
-async def client_request_disconnect(current_user: dict = Depends(get_current_user)):
-    """Client requests disconnect from their professional. Requires professional approval."""
+async def client_disconnect_self(current_user: dict = Depends(get_current_user)):
+    """Client disconnects from their professional (immediate, no approval needed)."""
     user_id = current_user["user_id"]
     professional_user_id = current_user.get("professional_user_id")
     
     if not professional_user_id:
         raise HTTPException(status_code=400, detail="Not connected to a professional")
     
-    current_status = current_user.get("connection_status", "connected")
-    if current_status == "disconnected":
-        raise HTTPException(status_code=400, detail="Already disconnected")
-    if current_status == "disconnect_requested":
-        raise HTTPException(status_code=400, detail="Disconnect already requested")
+    # Close the link record
+    await close_link_record(professional_user_id, user_id, "client", with_undo=False)
     
-    # Set status to disconnect_requested
-    now = datetime.now(timezone.utc)
+    # Remove professional link from user
     await db.users.update_one(
         {"user_id": user_id},
         {"$set": {
-            "connection_status": "disconnect_requested",
-            "disconnect_requested_at": now.isoformat()
+            "connection_status": "disconnected",
+            "disconnected_at": datetime.now(timezone.utc).isoformat()
+        },
+        "$unset": {
+            "professional_user_id": "",
+            "disconnect_requested_at": "",
+            "undo_until": ""
         }}
     )
     
-    logger.info(f"[DISCONNECT] Client {user_id} requested disconnect from professional {professional_user_id}")
+    logger.info(f"[DISCONNECT] Client {user_id} disconnected from professional {professional_user_id}")
     
     return {
         "success": True,
-        "message": "Disconnect request sent. Your coach must approve this request.",
-        "connection_status": "disconnect_requested",
-        "disconnect_requested_at": now.isoformat()
+        "status": "disconnected",
+        "message": "You have been disconnected. You can reconnect anytime with a new invite code."
     }
 
-@app.post("/api/professional/clients/{client_id}/disconnect/approve")
-async def professional_approve_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Professional approves client's disconnect request or initiates disconnect."""
+@app.post("/api/professional/clients/{client_id}/disconnect")
+async def professional_disconnect_client(client_id: str, current_user: dict = Depends(get_current_user)):
+    """Professional disconnects a client (with 10-minute undo window)."""
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    # Verify client is linked to this professional
+    professional_id = current_user["user_id"]
+    
+    # Verify client is currently linked to this professional
     client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
-    if client.get("professional_user_id") != current_user["user_id"]:
+    if client.get("professional_user_id") != professional_id:
         raise HTTPException(status_code=403, detail="Client not linked to your account")
     
-    current_status = client.get("connection_status", "connected")
-    if current_status == "disconnected":
-        raise HTTPException(status_code=400, detail="Client already disconnected")
-    
-    # Set status to disconnected with undo window (10 minutes)
     now = datetime.now(timezone.utc)
     undo_until = now + timedelta(minutes=10)
     
+    # Close the link record with undo window
+    await close_link_record(professional_id, client_id, "professional", with_undo=True)
+    
+    # Remove professional link from user
     await db.users.update_one(
         {"user_id": client_id},
         {"$set": {
             "connection_status": "disconnected",
             "disconnected_at": now.isoformat(),
-            "undo_until": undo_until.isoformat()
+            "undo_until": undo_until.isoformat(),
+            "last_disconnected_by_professional": professional_id  # Track who disconnected for undo
         },
         "$unset": {
+            "professional_user_id": "",
             "disconnect_requested_at": ""
         }}
     )
     
-    logger.info(f"[DISCONNECT] Professional {current_user['user_id']} approved disconnect for client {client_id}")
+    logger.info(f"[DISCONNECT] Professional {professional_id} disconnected client {client_id}")
     
     return {
         "success": True,
+        "status": "disconnected",
         "message": "Client disconnected. Undo available for 10 minutes.",
-        "connection_status": "disconnected",
-        "disconnected_at": now.isoformat(),
-        "undo_until": undo_until.isoformat()
-    }
-
-@app.post("/api/professional/clients/{client_id}/disconnect/decline")
-async def professional_decline_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Professional declines client's disconnect request."""
-    is_professional = await check_professional_status(current_user["user_id"])
-    if not is_professional:
-        raise HTTPException(status_code=403, detail="Professional plan required")
-    
-    # Verify client is linked to this professional
-    client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
-    if not client:
-        raise HTTPException(status_code=404, detail="Client not found")
-    if client.get("professional_user_id") != current_user["user_id"]:
-        raise HTTPException(status_code=403, detail="Client not linked to your account")
-    
-    current_status = client.get("connection_status", "connected")
-    if current_status != "disconnect_requested":
-        raise HTTPException(status_code=400, detail="No disconnect request to decline")
-    
-    # Reset status to connected
-    await db.users.update_one(
-        {"user_id": client_id},
-        {"$set": {
-            "connection_status": "connected"
-        },
-        "$unset": {
-            "disconnect_requested_at": ""
-        }}
-    )
-    
-    logger.info(f"[DISCONNECT] Professional {current_user['user_id']} declined disconnect request from client {client_id}")
-    
-    return {
-        "success": True,
-        "message": "Request declined. Client remains connected.",
-        "connection_status": "connected"
+        "undo_expires_at": undo_until.isoformat()
     }
 
 @app.post("/api/professional/clients/{client_id}/disconnect/undo")
@@ -1932,21 +2033,67 @@ async def professional_undo_disconnect(client_id: str, current_user: dict = Depe
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    # Verify client exists and was linked to this professional
+    professional_id = current_user["user_id"]
+    
+    # Verify client exists
     client = await db.users.find_one({"user_id": client_id}, {"_id": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
-    if client.get("professional_user_id") != current_user["user_id"]:
-        raise HTTPException(status_code=403, detail="Client not linked to your account")
     
-    current_status = client.get("connection_status", "connected")
-    if current_status != "disconnected":
-        raise HTTPException(status_code=400, detail="Client is not disconnected")
+    # Check if client is already connected to someone else
+    if client.get("professional_user_id"):
+        raise HTTPException(status_code=400, detail="Client has connected to another professional")
     
     # Check undo window
     undo_until_str = client.get("undo_until")
-    if not undo_until_str:
+    last_disconnected_by = client.get("last_disconnected_by_professional")
+    
+    if not undo_until_str or last_disconnected_by != professional_id:
+        raise HTTPException(status_code=400, detail="Undo not available")
+    
+    undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
+    now = datetime.now(timezone.utc)
+    
+    if now > undo_until:
         raise HTTPException(status_code=400, detail="Undo window has expired")
+    
+    # Restore link record
+    restored = await restore_link_record(professional_id, client_id)
+    if not restored:
+        raise HTTPException(status_code=400, detail="Could not restore connection")
+    
+    # Restore user's professional link
+    await db.users.update_one(
+        {"user_id": client_id},
+        {"$set": {
+            "professional_user_id": professional_id,
+            "connection_status": "connected"
+        },
+        "$unset": {
+            "disconnected_at": "",
+            "undo_until": "",
+            "last_disconnected_by_professional": ""
+        }}
+    )
+    
+    logger.info(f"[DISCONNECT] Professional {professional_id} undid disconnect for client {client_id}")
+    
+    return {
+        "success": True,
+        "status": "restored",
+        "message": "Connection restored."
+    }
+
+# Keep old endpoints for backward compatibility but mark as deprecated
+@app.post("/api/professional/clients/{client_id}/disconnect/approve")
+async def professional_approve_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
+    """DEPRECATED: Use /api/professional/clients/{client_id}/disconnect instead."""
+    return await professional_disconnect_client(client_id, current_user)
+
+@app.post("/api/professional/clients/{client_id}/disconnect/decline")
+async def professional_decline_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
+    """DEPRECATED: Disconnect no longer requires approval. Client can reconnect anytime."""
+    raise HTTPException(status_code=400, detail="Disconnect approval is no longer required. Clients can reconnect anytime.")
     
     undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
     now = datetime.now(timezone.utc)
