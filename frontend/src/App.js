@@ -1291,17 +1291,7 @@ toast.error(msg);
         setBlockedFeatureName={setBlockedFeatureName}
       />
       
-      {/* Client (Connected) mode gating: Banner for connected clients */}
-      {isConnectedClient && (
-        <ConnectedClientBanner 
-          professionalName={user?.professional_name} 
-          connectionStatus={connectionStatus}
-          switchToName={user?.switch_requested_to_professional_name}
-          onSwitchClick={() => setShowSwitchModal(true)}
-        />
-      )}
-      
-      {/* Switch Professional Modal */}
+      {/* Switch Professional Modal - Available from Profile page */}
       <SwitchProfessionalModal
         isOpen={showSwitchModal}
         onClose={() => setShowSwitchModal(false)}
