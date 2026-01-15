@@ -936,6 +936,13 @@ function App() {
   const [showReportsPaywall, setShowReportsPaywall] = useState(false);
   const [showExportPaywall, setShowExportPaywall] = useState(false);
   const [pendingReportView, setPendingReportView] = useState(null);
+  
+  // Client (Connected) mode: paywall state for blocked features
+  const [showConnectedClientPaywall, setShowConnectedClientPaywall] = useState(false);
+  const [blockedFeatureName, setBlockedFeatureName] = useState('');
+
+  // Client (Connected) mode gating: Check if user is linked to a professional
+  const isConnectedClient = !!(user?.professional_user_id && user?.role !== 'professional');
 
   // Check URL for shared view on mount
   useEffect(() => {
