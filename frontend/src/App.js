@@ -1240,7 +1240,10 @@ toast.error(msg);
       
       {/* Client (Connected) mode gating: Banner for connected clients */}
       {isConnectedClient && (
-        <ConnectedClientBanner professionalName={user?.professional_name} />
+        <ConnectedClientBanner 
+          professionalName={user?.professional_name} 
+          connectionStatus={connectionStatus}
+        />
       )}
       
       {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} setShowConnectedClientPaywall={setShowConnectedClientPaywall} setBlockedFeatureName={setBlockedFeatureName} />}
