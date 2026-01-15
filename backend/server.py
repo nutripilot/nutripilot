@@ -3073,6 +3073,24 @@ async def startup_event():
         logger.info("[STARTUP] Created indexes for professional_notes")
     except Exception as e:
         logger.warning(f"[STARTUP] Could not create professional_notes indexes: {e}")
+    
+    # Create indexes for professional_client_links collection
+    try:
+        await db.professional_client_links.create_index(
+            [("professional_user_id", 1), ("status", 1)],
+            name="prof_links_status_idx"
+        )
+        await db.professional_client_links.create_index(
+            [("client_user_id", 1), ("status", 1)],
+            name="client_links_status_idx"
+        )
+        await db.professional_client_links.create_index(
+            [("professional_user_id", 1), ("client_user_id", 1)],
+            name="prof_client_links_idx"
+        )
+        logger.info("[STARTUP] Created indexes for professional_client_links")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create professional_client_links indexes: {e}")
 
 # Food Search API
 # English synonym mappings (bidirectional)
