@@ -2682,7 +2682,6 @@ function RegisterView({ setToken, setCurrentView }) {
           name: name || undefined, 
           email, 
           password,
-          invite_code: inviteCode.trim() || undefined,
           account_type: accountType
         })
       });
