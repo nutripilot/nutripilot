@@ -3541,8 +3541,10 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         </div>
       )}
 
-      {/* Export Section - Primary action for professionals */}
-      <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} userId={userId} />
+      {/* Export Section - Only shown for CONNECTED clients (not past clients) */}
+      {connectionStatus !== 'disconnected' && (
+        <ExportTab token={token} clientId={client.client_user_id} clientName={(detail.name || 'Client').replace(/\s+/g, '_')} userId={userId} />
+      )}
     </div>
   );
 };
