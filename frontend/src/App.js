@@ -1903,7 +1903,37 @@ function ConnectedClientPaywallModal({ isOpen, onClose, onUpgrade, featureName }
 
 // ==================== CLIENT (CONNECTED) MODE BANNER ====================
 // Client (Connected) mode gating: Banner shown at top of client pages
-function ConnectedClientBanner({ professionalName }) {
+// Disconnect flow: Shows different banners based on connection_status
+function ConnectedClientBanner({ professionalName, connectionStatus, onDisconnect }) {
+  // Disconnect flow: Show different banners based on status
+  if (connectionStatus === 'disconnect_requested') {
+    return (
+      <div 
+        data-testid="disconnect-requested-banner"
+        style={{
+          background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+          color: 'white',
+          padding: '12px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '12px',
+          fontSize: '14px'
+        }}
+      >
+        <span style={{ fontSize: '18px' }}>⏳</span>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontWeight: '600' }}>
+            Disconnect requested
+          </div>
+          <div style={{ fontSize: '12px', opacity: 0.9 }}>
+            Waiting for coach approval. You remain connected until approved.
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div 
       data-testid="connected-client-banner"
@@ -1925,6 +1955,103 @@ function ConnectedClientBanner({ professionalName }) {
         </div>
         <div style={{ fontSize: '12px', opacity: 0.9 }}>
           Your coach can review your logs and leave notes.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== DISCONNECT CONFIRMATION MODAL ====================
+// Disconnect flow: Modal for client to request disconnect
+function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
+  if (!isOpen) return null;
+  
+  return (
+    <div 
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0,0,0,0.4)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+        padding: '20px'
+      }}
+      onClick={onClose}
+    >
+      <div 
+        data-testid="disconnect-confirm-modal"
+        style={{
+          background: 'white',
+          borderRadius: '16px',
+          padding: '28px 24px',
+          maxWidth: '360px',
+          width: '100%',
+          textAlign: 'center',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ fontSize: '40px', marginBottom: '16px' }}>🔗</div>
+        
+        <h2 style={{
+          fontSize: '20px',
+          fontWeight: '700',
+          color: 'var(--text-primary)',
+          marginBottom: '8px'
+        }}>
+          Request disconnect?
+        </h2>
+        
+        <p style={{
+          fontSize: '14px',
+          color: 'var(--text-secondary)',
+          marginBottom: '24px',
+          lineHeight: '1.5'
+        }}>
+          Your coach must approve this request. You will remain connected until approved.
+        </p>
+        
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button
+            onClick={onClose}
+            disabled={loading}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: '8px',
+              border: '1px solid #d1d5db',
+              background: 'white',
+              color: '#374151',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: 'pointer'
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={loading}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#dc2626',
+              color: 'white',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: 'pointer',
+              opacity: loading ? 0.7 : 1
+            }}
+          >
+            {loading ? 'Requesting...' : 'Request disconnect'}
+          </button>
         </div>
       </div>
     </div>
