@@ -1440,7 +1440,7 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
   const hasChanges = currentNote 
     ? (noteText.trim() !== (currentNote.note_text || '') || isImportant !== currentNote.is_important)
     : noteText.trim().length > 0;
-  const isEditDisabled = hasExistingNote && !canEdit;
+  const isEditDisabled = isDisabled || (hasExistingNote && !canEdit);
   
   const inputStyle = {
     width: '100%',
