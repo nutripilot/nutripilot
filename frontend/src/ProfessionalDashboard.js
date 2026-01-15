@@ -2890,7 +2890,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
   // Professional-initiated disconnect: State for confirm modal
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   
-  // Professional-initiated disconnect: Handler
+  // Professional-initiated disconnect: Handler (immediate, no undo)
   const handleProfessionalDisconnect = async () => {
     setDisconnectLoading(true);
     try {
@@ -2899,12 +2899,9 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
-        const data = await response.json();
         setConnectionStatus('disconnected');
-        setUndoAvailable(true);
-        setUndoUntil(data.undo_expires_at);
         setShowDisconnectConfirm(false);
-        toast.success('Client disconnected. Undo available for 10 minutes.');
+        toast.success('Client disconnected. You retain read-only access to their history.');
         if (onClientUpdated) onClientUpdated();
       } else {
         const error = await response.json();
@@ -2915,18 +2912,6 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
     } finally {
       setDisconnectLoading(false);
     }
-  };
-  
-  // Calculate time remaining for undo
-  const getUndoTimeRemaining = () => {
-    if (!undoUntil) return null;
-    const now = new Date();
-    const undoTime = new Date(undoUntil);
-    const diff = undoTime - now;
-    if (diff <= 0) return null;
-    const minutes = Math.floor(diff / 60000);
-    const seconds = Math.floor((diff % 60000) / 1000);
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
   if (loading) return <div style={{ padding: '20px' }}><button onClick={onBack}>← Back</button><p>Loading...</p></div>;
