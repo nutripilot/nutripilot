@@ -4629,84 +4629,8 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
     );
   }
   
-  // Client (Connected) mode: Simplified navigation with gated features
-  if (isConnectedClient) {
-    return (
-      <nav className="nav-header">
-        <div className="nav-brand">
-          <ResponsiveBrand />
-        </div>
-        
-        <div className="nav-links">
-          {/* ALLOWED: Today/Diary - core logging */}
-          <button 
-            data-testid="nav-diary"
-            className={`nav-link ${currentView === 'diary' ? 'active' : ''}`}
-            onClick={() => setCurrentView('diary')}
-          >
-            Today
-          </button>
-          
-          {/* ALLOWED: Favorites */}
-          <button 
-            data-testid="nav-favorites"
-            className={`nav-link ${currentView === 'favorites' ? 'active' : ''}`}
-            onClick={() => setCurrentView('favorites')}
-          >
-            Favorites
-          </button>
-          
-          {/* BLOCKED: AI Plans - show lock icon and paywall */}
-          <button 
-            data-testid="nav-ai-plans-blocked"
-            className="nav-link"
-            onClick={() => handleConnectedClientBlock('AI Plans')}
-            style={{ opacity: 0.6 }}
-          >
-            AI Plans 🔒
-          </button>
-          
-          {/* BLOCKED: Reports dropdown - all gated */}
-          <div style={{ position: 'relative', display: 'inline-block' }} className="reports-dropdown">
-            <button 
-              className="nav-link"
-              onClick={() => handleConnectedClientBlock('Reports & Export')}
-              style={{ opacity: 0.6 }}
-            >
-              Reports 🔒
-            </button>
-          </div>
-        </div>
-
-        <div className="nav-user">
-          <span className="user-name">{user?.name}</span>
-          <span style={{ 
-            fontSize: '10px', 
-            background: '#e0e7ff', 
-            color: '#4f46e5', 
-            padding: '2px 6px', 
-            borderRadius: '4px',
-            marginLeft: '6px',
-            fontWeight: '600'
-          }}>
-            CONNECTED
-          </span>
-          <button 
-            className="btn-secondary btn-small" 
-            onClick={() => setCurrentView('profile')}
-            style={{ marginLeft: '8px' }}
-          >
-            Profile
-          </button>
-          <button className="btn-secondary btn-small" onClick={handleLogout} style={{ marginLeft: '4px' }}>
-            Logout
-          </button>
-        </div>
-      </nav>
-    );
-  }
-  
-  // Personal users (standalone): Show full navigation
+  // Personal users: Show full navigation (same for connected and non-connected)
+  // NOTE: Connection to professional is DATA-SHARING ONLY - does NOT affect UI/access
   return (
     <nav className="nav-header">
       <div className="nav-brand">
