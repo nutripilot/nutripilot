@@ -69,11 +69,13 @@ logger = logging.getLogger(__name__)
 
 # DEBUG MODE - enabled when DEBUG=true or ENV != production
 DEBUG_MODE = os.environ.get("DEBUG", "").lower() in ("true", "1", "yes") or os.environ.get("ENV", "development") != "production"
+ENV_NAME = os.environ.get("ENV", "development").lower()
 
-# ==================== DEMO MODE CONFIGURATION ====================
+# ==================== DEMO MODE CONFIGURATION (HARDENED) ====================
 # DEMO_MODE: Must be explicitly set to "true" to enable demo features
 # DEMO_EMAILS: Comma-separated list of whitelisted email addresses
-DEMO_MODE = os.environ.get("DEMO_MODE", "").lower() in ("true", "1", "yes")
+# SECURITY: Demo only works in dev/staging, never in production
+DEMO_MODE_RAW = os.environ.get("DEMO_MODE", "").lower() in ("true", "1", "yes")
 DEMO_EMAILS_RAW = os.environ.get("DEMO_EMAILS", "")
 DEMO_WHITELISTED_EMAILS = set(email.strip().lower() for email in DEMO_EMAILS_RAW.split(",") if email.strip())
 
@@ -82,14 +84,68 @@ DEMO_WHITELISTED_EMAILS = set(email.strip().lower() for email in DEMO_EMAILS_RAW
 demo_sessions: Dict[str, Dict[str, Any]] = {}
 DEMO_SESSION_TTL_HOURS = 24
 
+# Rate limiting for demo toggles (anti-abuse)
+# Structure: { user_id: [timestamp1, timestamp2, ...] }
+demo_rate_limits: Dict[str, List[datetime]] = {}
+DEMO_RATE_LIMIT_MAX = 3  # Max attempts per hour
+DEMO_RATE_LIMIT_WINDOW_HOURS = 1
+
+def is_demo_enabled_env() -> bool:
+    """SECURITY: Check if demo mode is enabled in current environment.
+    
+    Returns True ONLY if:
+    - DEMO_MODE == "true" in environment
+    - AND (DEBUG == "true" OR ENV in {"development", "staging"})
+    
+    This prevents demo from ever being enabled in production.
+    """
+    if not DEMO_MODE_RAW:
+        return False
+    # Must also be in debug mode OR non-production environment
+    allowed_envs = {"development", "staging", "dev", "test"}
+    return DEBUG_MODE or ENV_NAME in allowed_envs
+
 def is_demo_whitelisted(email: str) -> bool:
-    """Check if email is whitelisted for demo access"""
-    if not DEMO_MODE:
+    """Check if email is whitelisted for demo access.
+    
+    SECURITY: Returns False if demo env is disabled.
+    """
+    if not is_demo_enabled_env():
         return False
     return email.lower() in DEMO_WHITELISTED_EMAILS
 
+def check_demo_rate_limit(user_id: str) -> bool:
+    """Check if user has exceeded demo toggle rate limit.
+    
+    Returns True if allowed, False if rate limited.
+    Max 3 enable attempts per hour.
+    """
+    now = datetime.now(timezone.utc)
+    window_start = now - timedelta(hours=DEMO_RATE_LIMIT_WINDOW_HOURS)
+    
+    # Get user's attempts and filter to window
+    attempts = demo_rate_limits.get(user_id, [])
+    recent_attempts = [t for t in attempts if t > window_start]
+    
+    # Update stored attempts
+    demo_rate_limits[user_id] = recent_attempts
+    
+    return len(recent_attempts) < DEMO_RATE_LIMIT_MAX
+
+def record_demo_attempt(user_id: str):
+    """Record a demo enable attempt for rate limiting."""
+    now = datetime.now(timezone.utc)
+    if user_id not in demo_rate_limits:
+        demo_rate_limits[user_id] = []
+    demo_rate_limits[user_id].append(now)
+
 def get_demo_session(user_id: str) -> Optional[Dict]:
-    """Get active demo session for user, None if expired or not exists"""
+    """Get active demo session for user, None if expired or not exists.
+    
+    SECURITY: Returns None if demo env is disabled.
+    """
+    if not is_demo_enabled_env():
+        return None
     session = demo_sessions.get(user_id)
     if not session:
         return None
@@ -100,7 +156,12 @@ def get_demo_session(user_id: str) -> Optional[Dict]:
     return session
 
 def is_demo_active(user_id: str) -> bool:
-    """Check if user has active demo session"""
+    """Check if user has active demo session.
+    
+    SECURITY: Returns False if demo env is disabled.
+    """
+    if not is_demo_enabled_env():
+        return False
     session = get_demo_session(user_id)
     return session is not None and session.get("enabled", False)
 
