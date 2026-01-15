@@ -70,6 +70,40 @@ logger = logging.getLogger(__name__)
 # DEBUG MODE - enabled when DEBUG=true or ENV != production
 DEBUG_MODE = os.environ.get("DEBUG", "").lower() in ("true", "1", "yes") or os.environ.get("ENV", "development") != "production"
 
+# ==================== DEMO MODE CONFIGURATION ====================
+# DEMO_MODE: Must be explicitly set to "true" to enable demo features
+# DEMO_EMAILS: Comma-separated list of whitelisted email addresses
+DEMO_MODE = os.environ.get("DEMO_MODE", "").lower() in ("true", "1", "yes")
+DEMO_EMAILS_RAW = os.environ.get("DEMO_EMAILS", "")
+DEMO_WHITELISTED_EMAILS = set(email.strip().lower() for email in DEMO_EMAILS_RAW.split(",") if email.strip())
+
+# In-memory demo session storage with TTL (24 hours max)
+# Structure: { user_id: { "enabled": True, "expires_at": datetime, "activated_at": datetime } }
+demo_sessions: Dict[str, Dict[str, Any]] = {}
+DEMO_SESSION_TTL_HOURS = 24
+
+def is_demo_whitelisted(email: str) -> bool:
+    """Check if email is whitelisted for demo access"""
+    if not DEMO_MODE:
+        return False
+    return email.lower() in DEMO_WHITELISTED_EMAILS
+
+def get_demo_session(user_id: str) -> Optional[Dict]:
+    """Get active demo session for user, None if expired or not exists"""
+    session = demo_sessions.get(user_id)
+    if not session:
+        return None
+    if datetime.now(timezone.utc) > session.get("expires_at", datetime.min.replace(tzinfo=timezone.utc)):
+        # Expired - clean up
+        del demo_sessions[user_id]
+        return None
+    return session
+
+def is_demo_active(user_id: str) -> bool:
+    """Check if user has active demo session"""
+    session = get_demo_session(user_id)
+    return session is not None and session.get("enabled", False)
+
 # Rate limiter for export endpoints
 limiter = Limiter(key_func=get_remote_address)
 
