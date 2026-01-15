@@ -795,6 +795,15 @@ const ClientsSection = ({ token, onViewClient }) => {
             onClick={setStatusFilter}
             count={statusCounts.inactive}
           />
+          {statusCounts.pending > 0 && (
+            <FilterChip 
+              label="⚠️ Pending" 
+              value="pending" 
+              isActive={statusFilter === 'pending'} 
+              onClick={setStatusFilter}
+              count={statusCounts.pending}
+            />
+          )}
         </div>
       )}
 
