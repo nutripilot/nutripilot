@@ -8280,6 +8280,123 @@ async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan
         logger.error(f"Error in demo activation: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# ==================== CONTROLLED DEMO MODE (Testing Phase) ====================
+# These endpoints provide safe, whitelisted demo access for testing only.
+# DEMO_MODE must be enabled in environment, and user must be whitelisted.
+
+class DemoToggleRequest(BaseModel):
+    enabled: bool
+
+@app.get("/api/dev/demo/status")
+async def get_demo_status(current_user: dict = Depends(get_current_user)):
+    """Check if demo mode is available and current status for this user.
+    
+    Returns demo_available=true only if:
+    - DEMO_MODE=true in environment
+    - User email is in DEMO_EMAILS whitelist
+    """
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    email = user.get("email", "")
+    is_whitelisted = is_demo_whitelisted(email)
+    
+    # Check current demo session
+    session = get_demo_session(current_user["user_id"]) if is_whitelisted else None
+    
+    return {
+        "demo_available": DEMO_MODE and is_whitelisted,
+        "demo_mode_enabled": DEMO_MODE,
+        "is_whitelisted": is_whitelisted,
+        "demo_active": session is not None and session.get("enabled", False),
+        "expires_at": session.get("expires_at").isoformat() if session else None
+    }
+
+@app.post("/api/dev/demo/enable")
+async def enable_demo_access(request: DemoToggleRequest, current_user: dict = Depends(get_current_user)):
+    """Enable demo access for whitelisted user (24h TTL).
+    
+    Requirements:
+    - DEMO_MODE=true in environment
+    - User email must be in DEMO_EMAILS whitelist
+    
+    Demo unlocks:
+    - Bypass paywalls for AI features, exports
+    - Increased rate limits (but still protected)
+    """
+    if not DEMO_MODE:
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    email = user.get("email", "")
+    if not is_demo_whitelisted(email):
+        raise HTTPException(status_code=403, detail="Demo access not available for this account")
+    
+    if not request.enabled:
+        # Disable demo
+        if current_user["user_id"] in demo_sessions:
+            del demo_sessions[current_user["user_id"]]
+        
+        # Audit log
+        logger.info(f"[DEMO_AUDIT] Demo disabled for user {current_user['user_id']} ({email})")
+        
+        return {
+            "success": True,
+            "enabled": False,
+            "message": "Demo access disabled"
+        }
+    
+    # Enable demo with 24h TTL
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(hours=DEMO_SESSION_TTL_HOURS)
+    
+    demo_sessions[current_user["user_id"]] = {
+        "enabled": True,
+        "activated_at": now,
+        "expires_at": expires_at,
+        "email": email
+    }
+    
+    # Audit log
+    logger.info(f"[DEMO_AUDIT] Demo enabled for user {current_user['user_id']} ({email}) until {expires_at.isoformat()}")
+    
+    return {
+        "success": True,
+        "enabled": True,
+        "expires_at": expires_at.isoformat(),
+        "message": f"Demo access enabled for 24 hours (until {expires_at.strftime('%Y-%m-%d %H:%M UTC')})"
+    }
+
+@app.post("/api/dev/demo/disable")
+async def disable_demo_access(current_user: dict = Depends(get_current_user)):
+    """Disable demo access for current user."""
+    if not DEMO_MODE:
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
+    email = user.get("email", "") if user else "unknown"
+    
+    if current_user["user_id"] in demo_sessions:
+        del demo_sessions[current_user["user_id"]]
+    
+    # Audit log
+    logger.info(f"[DEMO_AUDIT] Demo disabled for user {current_user['user_id']} ({email})")
+    
+    return {
+        "success": True,
+        "enabled": False,
+        "message": "Demo access disabled"
+    }
+
+# Helper: Check if user has demo access (for paywall bypass)
+async def has_demo_access(user_id: str) -> bool:
+    """Check if user has active demo session for paywall bypass."""
+    return is_demo_active(user_id)
+
 @app.post("/api/payments/create-portal-session")
 async def create_portal_session(request: dict, current_user: dict = Depends(get_current_user)):
     """Create Stripe customer portal session for subscription management"""
