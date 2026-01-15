@@ -8353,6 +8353,7 @@ async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan
 # ==================== CONTROLLED DEMO MODE (Testing Phase) ====================
 # These endpoints provide safe, whitelisted demo access for testing only.
 # DEMO_MODE must be enabled in environment, and user must be whitelisted.
+# SECURITY: Returns 404 for disabled/unauthorized to hide existence.
 
 class DemoToggleRequest(BaseModel):
     enabled: bool
@@ -8361,24 +8362,33 @@ class DemoToggleRequest(BaseModel):
 async def get_demo_status(current_user: dict = Depends(get_current_user)):
     """Check if demo mode is available and current status for this user.
     
+    SECURITY: Returns 404 if demo env is disabled (hides existence).
     Returns demo_available=true only if:
-    - DEMO_MODE=true in environment
+    - Demo env enabled (DEMO_MODE=true + dev/staging)
     - User email is in DEMO_EMAILS whitelist
     """
+    # SECURITY: Early 404 if demo env disabled
+    if not is_demo_enabled_env():
+        logger.debug(f"[DEMO] blocked reason=env_disabled user_id={current_user['user_id']}")
+        raise HTTPException(status_code=404, detail="Not found")
+    
     user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Not found")
     
     email = user.get("email", "")
     is_whitelisted = is_demo_whitelisted(email)
     
+    # SECURITY: Return 404 if not whitelisted (hides existence)
+    if not is_whitelisted:
+        logger.debug(f"[DEMO] blocked reason=not_whitelisted user_id={current_user['user_id']} email={email}")
+        raise HTTPException(status_code=404, detail="Not found")
+    
     # Check current demo session
-    session = get_demo_session(current_user["user_id"]) if is_whitelisted else None
+    session = get_demo_session(current_user["user_id"])
     
     return {
-        "demo_available": DEMO_MODE and is_whitelisted,
-        "demo_mode_enabled": DEMO_MODE,
-        "is_whitelisted": is_whitelisted,
+        "demo_available": True,
         "demo_active": session is not None and session.get("enabled", False),
         "expires_at": session.get("expires_at").isoformat() if session else None
     }
@@ -8387,38 +8397,49 @@ async def get_demo_status(current_user: dict = Depends(get_current_user)):
 async def enable_demo_access(request: DemoToggleRequest, current_user: dict = Depends(get_current_user)):
     """Enable demo access for whitelisted user (24h TTL).
     
-    Requirements:
-    - DEMO_MODE=true in environment
-    - User email must be in DEMO_EMAILS whitelist
+    SECURITY:
+    - Returns 404 if demo env disabled or user not whitelisted
+    - Rate limited: max 3 enable attempts per hour
+    - Audit logged
     
     Demo unlocks:
     - Bypass paywalls for AI features, exports
     - Increased rate limits (but still protected)
     """
-    if not DEMO_MODE:
+    # SECURITY: Early 404 if demo env disabled
+    if not is_demo_enabled_env():
+        logger.info(f"[DEMO] blocked reason=env_disabled user_id={current_user['user_id']}")
         raise HTTPException(status_code=404, detail="Not found")
     
     user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Not found")
     
     email = user.get("email", "")
-    if not is_demo_whitelisted(email):
-        raise HTTPException(status_code=403, detail="Demo access not available for this account")
     
+    # SECURITY: Return 404 if not whitelisted (hides existence)
+    if not is_demo_whitelisted(email):
+        logger.info(f"[DEMO] blocked reason=not_whitelisted user_id={current_user['user_id']} email={email}")
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    # Handle disable request
     if not request.enabled:
-        # Disable demo
         if current_user["user_id"] in demo_sessions:
             del demo_sessions[current_user["user_id"]]
-        
-        # Audit log
-        logger.info(f"[DEMO_AUDIT] Demo disabled for user {current_user['user_id']} ({email})")
-        
+        logger.info(f"[DEMO] disable user_id={current_user['user_id']} email={email}")
         return {
             "success": True,
             "enabled": False,
             "message": "Demo access disabled"
         }
+    
+    # SECURITY: Rate limit enable attempts
+    if not check_demo_rate_limit(current_user["user_id"]):
+        logger.warning(f"[DEMO] blocked reason=rate_limited user_id={current_user['user_id']} email={email}")
+        raise HTTPException(status_code=429, detail="Too many demo attempts. Please try again later.")
+    
+    # Record this attempt
+    record_demo_attempt(current_user["user_id"])
     
     # Enable demo with 24h TTL
     now = datetime.now(timezone.utc)
@@ -8432,7 +8453,7 @@ async def enable_demo_access(request: DemoToggleRequest, current_user: dict = De
     }
     
     # Audit log
-    logger.info(f"[DEMO_AUDIT] Demo enabled for user {current_user['user_id']} ({email}) until {expires_at.isoformat()}")
+    logger.info(f"[DEMO] enable user_id={current_user['user_id']} email={email} expires_at={expires_at.isoformat()}")
     
     return {
         "success": True,
@@ -8443,18 +8464,29 @@ async def enable_demo_access(request: DemoToggleRequest, current_user: dict = De
 
 @app.post("/api/dev/demo/disable")
 async def disable_demo_access(current_user: dict = Depends(get_current_user)):
-    """Disable demo access for current user."""
-    if not DEMO_MODE:
+    """Disable demo access for current user.
+    
+    SECURITY: Returns 404 if demo env disabled or user not whitelisted.
+    """
+    # SECURITY: Early 404 if demo env disabled
+    if not is_demo_enabled_env():
         raise HTTPException(status_code=404, detail="Not found")
     
     user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "email": 1})
-    email = user.get("email", "") if user else "unknown"
+    if not user:
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    email = user.get("email", "")
+    
+    # SECURITY: Return 404 if not whitelisted
+    if not is_demo_whitelisted(email):
+        raise HTTPException(status_code=404, detail="Not found")
     
     if current_user["user_id"] in demo_sessions:
         del demo_sessions[current_user["user_id"]]
     
     # Audit log
-    logger.info(f"[DEMO_AUDIT] Demo disabled for user {current_user['user_id']} ({email})")
+    logger.info(f"[DEMO] disable user_id={current_user['user_id']} email={email}")
     
     return {
         "success": True,
@@ -8464,7 +8496,12 @@ async def disable_demo_access(current_user: dict = Depends(get_current_user)):
 
 # Helper: Check if user has demo access (for paywall bypass)
 async def has_demo_access(user_id: str) -> bool:
-    """Check if user has active demo session for paywall bypass."""
+    """Check if user has active demo session for paywall bypass.
+    
+    SECURITY: Returns False if demo env is disabled.
+    """
+    if not is_demo_enabled_env():
+        return False
     return is_demo_active(user_id)
 
 @app.post("/api/payments/create-portal-session")
