@@ -299,6 +299,7 @@ const InviteCodesSection = ({ token }) => {
 
 // Memoized Client Row component with checkbox for bulk selection
 // Disconnect flow: Shows connection status badges
+// Switch flow: Shows pending switch requests
 const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect, showCheckbox }) => {
   // Generate stable key with fallback
   const stableKey = client.client_user_id || `${client.email}-${client.linked_at || 'unknown'}`;
@@ -312,10 +313,11 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
   const lastActivity = getLastActivityLabel(client.last_log_date);
   const adherence = client.days_logged_last_7 || 0;
   
-  // Disconnect flow: Connection status
+  // Disconnect/Switch flow: Connection status
   const connectionStatus = client.connection_status || 'connected';
   const isDisconnected = connectionStatus === 'disconnected';
   const hasDisconnectRequest = connectionStatus === 'disconnect_requested';
+  const hasSwitchRequest = connectionStatus === 'switch_requested';
   
   return (
     <div 
@@ -372,6 +374,25 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
               }}
             >
               ⏳ DISCONNECT REQUEST
+            </span>
+          )}
+          
+          {/* Switch flow: Pending switch badge */}
+          {hasSwitchRequest && (
+            <span 
+              data-testid={`client-switch-request-${stableKey}`}
+              style={{ 
+                fontSize: '10px', 
+                fontWeight: '600', 
+                padding: '2px 6px', 
+                borderRadius: '4px',
+                background: '#ede9fe',
+                color: '#7c3aed',
+                textTransform: 'uppercase',
+                letterSpacing: '0.3px'
+              }}
+            >
+              🔄 SWITCH REQUEST
             </span>
           )}
           
