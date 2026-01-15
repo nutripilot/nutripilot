@@ -2064,7 +2064,12 @@ async def client_disconnect_self(current_user: dict = Depends(get_current_user))
 
 @app.post("/api/professional/clients/{client_id}/disconnect")
 async def professional_disconnect_client(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Professional disconnects a client (with 10-minute undo window)."""
+    """Professional disconnects a client (immediate, no undo).
+    
+    After disconnect:
+    - Professional keeps read-only access to client history
+    - Client reverts to normal personal user (can reconnect via invite code)
+    """
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
@@ -2079,22 +2084,22 @@ async def professional_disconnect_client(client_id: str, current_user: dict = De
         raise HTTPException(status_code=403, detail="Client not linked to your account")
     
     now = datetime.now(timezone.utc)
-    undo_until = now + timedelta(minutes=10)
     
-    # Close the link record with undo window
-    await close_link_record(professional_id, client_id, "professional", with_undo=True)
+    # Close the link record (no undo)
+    await close_link_record(professional_id, client_id, "professional", with_undo=False)
     
-    # Set client as disconnected but KEEP professional_user_id for historical access
+    # Disconnect client - they become a normal personal user again
+    # Keep professional_user_id for historical access by professional
     await db.users.update_one(
         {"user_id": client_id},
         {"$set": {
             "connection_status": "disconnected",
-            "disconnected_at": now.isoformat(),
-            "undo_until": undo_until.isoformat(),
-            "last_disconnected_by_professional": professional_id  # Track who disconnected for undo
+            "disconnected_at": now.isoformat()
         },
         "$unset": {
-            "disconnect_requested_at": ""
+            "disconnect_requested_at": "",
+            "undo_until": "",
+            "last_disconnected_by_professional": ""
         }}
     )
     
@@ -2103,16 +2108,11 @@ async def professional_disconnect_client(client_id: str, current_user: dict = De
     return {
         "success": True,
         "status": "disconnected",
-        "message": "Client disconnected. Undo available for 10 minutes.",
-        "undo_expires_at": undo_until.isoformat()
+        "message": "Client disconnected. You retain read-only access to their history."
     }
 
-@app.post("/api/professional/clients/{client_id}/disconnect/undo")
-async def professional_undo_disconnect(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Professional undoes disconnect within the undo window."""
-    is_professional = await check_professional_status(current_user["user_id"])
-    if not is_professional:
-        raise HTTPException(status_code=403, detail="Professional plan required")
+# REMOVED: Undo endpoint no longer needed - disconnect is immediate and final
+# Reconnection is only possible via invite code
     
     professional_id = current_user["user_id"]
     
