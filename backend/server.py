@@ -1419,7 +1419,10 @@ async def login(credentials: UserLogin):
                 "user_id": user["user_id"],
                 "email": user["email"],
                 "name": user["name"],
-                "profile_completed": user.get("profile_completed", False)
+                "profile_completed": user.get("profile_completed", False),
+                "role": user.get("role", "user"),
+                "plan": user.get("plan", "free"),
+                "professional_user_id": user.get("professional_user_id")  # Client (Connected) mode: linked professional
             }
         }
     except HTTPException:
