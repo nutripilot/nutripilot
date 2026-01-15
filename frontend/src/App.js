@@ -1314,7 +1314,7 @@ toast.error(msg);
       {currentView === 'profile' && <ProfileEdit token={token} setUser={setUser} setCurrentView={setCurrentView} subscription={subscription} isConnectedClient={isConnectedClient} connectionStatus={connectionStatus} setShowDisconnectModal={setShowDisconnectModal} user={user} onSwitchClick={() => setShowSwitchModal(true)} />}
       {currentView === 'pricing' && <PricingView token={token} subscription={subscription} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} setCurrentView={setCurrentView} />}
       {currentView === 'success' && <PaymentSuccess token={token} setSubscription={setSubscription} setCurrentView={setCurrentView} pendingReportView={pendingReportView} setPendingReportView={setPendingReportView} />}
-      {currentView === 'professional-dashboard' && <ProfessionalDashboard token={token} user={user} setCurrentView={setCurrentView} />}
+      {currentView === 'professional-dashboard' && <ProfessionalDashboard token={token} user={user} setCurrentView={setCurrentView} setUser={setUser} />}
       
       {/* Reports Paywall Modal (PRO) */}
       <ReportsPaywallModal 
