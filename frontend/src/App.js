@@ -10902,6 +10902,28 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         <div className="profile-header">
           <h1 className="heading-2">Edit Your Profile</h1>
           <p className="body-medium">Update your information to recalculate your calorie target</p>
+          
+          {/* Client (Connected) mode gating: Status tag in profile */}
+          {isConnectedClient && (
+            <div 
+              data-testid="connected-client-profile-tag"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#e0e7ff',
+                color: '#4f46e5',
+                padding: '6px 12px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: '600',
+                marginTop: '12px'
+              }}
+            >
+              <span>👤</span>
+              <span>Connected Client</span>
+            </div>
+          )}
         </div>
 
         {/* BMI Section - Health Metric with Range Bar */}
