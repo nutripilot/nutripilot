@@ -5054,59 +5054,82 @@ async def deactivate_invite_code(code: str, current_user: dict = Depends(get_cur
 
 @app.get("/api/professional/clients")
 async def get_linked_clients(current_user: dict = Depends(get_current_user)):
-    """Get list of clients linked to this Professional."""
+    """Get list of active and past clients linked to this Professional.
+    
+    Uses professional_client_links collection as source of truth.
+    Returns:
+    - active_clients: Clients with status="active"
+    - past_clients: Clients with status="past"
+    """
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    # Get clients directly from users collection (professional_user_id field)
-    clients_cursor = db.users.find(
-        {"professional_user_id": current_user["user_id"]},
-        {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1, "disconnect_requested_at": 1, "disconnected_at": 1, "undo_until": 1, "switch_requested_to_professional_id": 1, "switch_requested_at": 1}
-    )
-    users = await clients_cursor.to_list(length=1000)
-    
-    clients = []
+    professional_id = current_user["user_id"]
     now = datetime.now(timezone.utc)
     
-    for user in users:
-        # Disconnect flow: Calculate connection status with undo window check
+    # Get all links for this professional from professional_client_links
+    links_cursor = db.professional_client_links.find(
+        {"professional_user_id": professional_id},
+        {"_id": 0}
+    )
+    links = await links_cursor.to_list(length=2000)
+    
+    # Also check users collection for legacy data (clients who have professional_user_id set but no link record)
+    users_with_legacy = await db.users.find(
+        {"professional_user_id": professional_id},
+        {"_id": 0, "user_id": 1}
+    ).to_list(length=1000)
+    legacy_user_ids = {u["user_id"] for u in users_with_legacy}
+    
+    # Build client ID to link mapping
+    link_by_client = {}
+    for link in links:
+        client_id = link.get("client_user_id")
+        if client_id not in link_by_client or link.get("status") == "active":
+            link_by_client[client_id] = link
+    
+    # Add legacy users that don't have link records
+    for user_id in legacy_user_ids:
+        if user_id not in link_by_client:
+            # Create a virtual "active" link for legacy compatibility
+            link_by_client[user_id] = {
+                "client_user_id": user_id,
+                "professional_user_id": professional_id,
+                "status": "active",
+                "connected_at": None,
+                "ended_at": None,
+                "ended_reason": None
+            }
+    
+    active_clients = []
+    past_clients = []
+    
+    for client_id, link in link_by_client.items():
+        # Get user data
+        user = await db.users.find_one(
+            {"user_id": client_id},
+            {"_id": 0, "user_id": 1, "name": 1, "email": 1, "created_at": 1, "connection_status": 1}
+        )
+        if not user:
+            continue
+        
         connection_status = user.get("connection_status", "connected")
-        undo_until_str = user.get("undo_until")
-        undo_available = False
-        
-        if connection_status == "disconnected" and undo_until_str:
-            try:
-                undo_until = datetime.fromisoformat(undo_until_str.replace('Z', '+00:00'))
-                undo_available = now < undo_until
-            except:
-                pass
-        
-        # Switch flow: Get name of professional client wants to switch to
-        switch_to_name = None
-        switch_to_id = user.get("switch_requested_to_professional_id")
-        if switch_to_id:
-            switch_pro = await db.users.find_one({"user_id": switch_to_id}, {"_id": 0, "name": 1})
-            if switch_pro:
-                switch_to_name = switch_pro.get("name")
+        link_status = link.get("status", "active")
         
         client_data = {
             "client_user_id": user["user_id"],
             "name": user.get("name") or "Unnamed Client",
             "email": user.get("email"),
             "created_at": user.get("created_at"),
-            "connection_status": connection_status,  # Disconnect flow: status
-            "disconnect_requested_at": user.get("disconnect_requested_at"),  # Disconnect flow: request timestamp
-            "disconnected_at": user.get("disconnected_at"),  # Disconnect flow: disconnect timestamp
-            "undo_until": user.get("undo_until"),  # Disconnect flow: undo window
-            "undo_available": undo_available,  # Disconnect flow: is undo still available
-            # Switch flow fields
-            "switch_requested_to_professional_id": switch_to_id,
-            "switch_requested_to_professional_name": switch_to_name,
-            "switch_requested_at": user.get("switch_requested_at")
+            "connection_status": connection_status,
+            "link_status": link_status,
+            "connected_at": link.get("connected_at"),
+            "ended_at": link.get("ended_at"),
+            "ended_reason": link.get("ended_reason")
         }
         
-        # Get last diary entry date (optional enhancement)
+        # Get last diary entry date
         last_entry = await db.diary_entries.find_one(
             {"user_id": user["user_id"]},
             {"_id": 0, "date": 1},
@@ -5123,9 +5146,21 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
         )
         client_data["days_logged_last_7"] = len(days_logged)
         
-        clients.append(client_data)
+        # Categorize as active or past
+        if link_status == "active" and connection_status != "disconnected":
+            active_clients.append(client_data)
+        else:
+            past_clients.append(client_data)
     
-    return {"clients": clients, "count": len(clients)}
+    return {
+        "active_clients": active_clients,
+        "past_clients": past_clients,
+        "active_count": len(active_clients),
+        "past_count": len(past_clients),
+        # Legacy compatibility
+        "clients": active_clients + past_clients,
+        "count": len(active_clients) + len(past_clients)
+    }
 
 
 @app.get("/api/professional/clients/{client_id}")
