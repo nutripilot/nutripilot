@@ -1417,7 +1417,9 @@ async def register(user_data: UserRegister, request: Request):
             "role": role,  # "user" or "professional"
             # Professional trial: 60 days free access
             "trial_active": True if role == "professional" else None,
-            "trial_ends_at": trial_ends_at
+            "trial_ends_at": trial_ends_at,
+            # Professional trial onboarding: must acknowledge trial before accessing dashboard
+            "pro_trial_onboarding_completed": False if role == "professional" else None
         }
         
         await db.users.insert_one(user)
@@ -8293,7 +8295,9 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "trial_active": user.get("trial_active", False) if user.get("role") == "professional" else None,
         "trial_ends_at": user.get("trial_ends_at") if user.get("role") == "professional" else None,
         "trial_days_left": _calculate_trial_days_left(user) if user.get("role") == "professional" else None,
-        "trial_expired": _is_trial_expired(user) if user.get("role") == "professional" else None
+        "trial_expired": _is_trial_expired(user) if user.get("role") == "professional" else None,
+        # Professional trial onboarding status
+        "pro_trial_onboarding_completed": user.get("pro_trial_onboarding_completed", False) if user.get("role") == "professional" else None
     }
 
 def _calculate_trial_days_left(user: dict) -> Optional[int]:
