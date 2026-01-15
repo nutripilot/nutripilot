@@ -1297,8 +1297,18 @@ toast.error(msg);
           professionalName={user?.professional_name} 
           connectionStatus={connectionStatus}
           switchToName={user?.switch_requested_to_professional_name}
+          onSwitchClick={() => setShowSwitchModal(true)}
         />
       )}
+      
+      {/* Switch Professional Modal */}
+      <SwitchProfessionalModal
+        isOpen={showSwitchModal}
+        onClose={() => setShowSwitchModal(false)}
+        onSwitch={handleSwitchProfessional}
+        loading={switchLoading}
+        currentProfessionalName={user?.professional_name}
+      />
       
       {currentView === 'dashboard' && <Dashboard token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} setShowConnectedClientPaywall={setShowConnectedClientPaywall} setBlockedFeatureName={setBlockedFeatureName} />}
       {currentView === 'diary' && <DiaryView token={token} user={user} subscription={subscription} setCurrentView={setCurrentView} globalFavorites={globalFavorites} toggleGlobalFavorite={toggleGlobalFavorite} isFavorited={isFavorited} isConnectedClient={isConnectedClient} />}
