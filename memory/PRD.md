@@ -530,6 +530,19 @@ Tracked micronutrients:
   - **Removed ConnectedClientBanner:** No more banner in main app layout for connected users
   - **Unified Layout:** Personal users see identical layout/screens regardless of connection status
   - **Connection management only in Profile:** Connect modal, switch flow, and disconnect all accessed from Profile page
+- ✅ **CRITICAL FIX: Connection is Data-Sharing Only** (completed Jan 15, 2026)
+  - **Removed ALL connection-based UI restrictions:**
+    - Removed lock icons (🔒) that appeared when connected to professional
+    - Removed "CONNECTED" badge from header navigation
+    - Removed ConnectedClientPaywallModal entirely
+    - Removed separate "restricted" navigation for connected users
+  - **UI is now IDENTICAL for connected and non-connected users:**
+    - Same navigation: AI Plans, Today, Favorites, Reports ▾
+    - Same Dashboard: Quick Food Lookup, Auto-Generate Meals (no locks)
+    - Same access to all features based on SUBSCRIPTION PLAN only
+  - **Connection status shown ONLY in Profile > Coach/Professional section**
+  - **RULE: Invite code = data-sharing ONLY, does NOT affect UI/access**
+  - **Access controlled ONLY by user subscription plan (Free/Pro/Advanced)**
 
 ## How to Use Invite Codes
 
