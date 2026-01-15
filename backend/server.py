@@ -5165,12 +5165,24 @@ async def get_linked_clients(current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/professional/clients/{client_id}")
 async def get_client_detail(client_id: str, current_user: dict = Depends(get_current_user)):
-    """Get detailed info for a specific client (Professional only, ownership verified)."""
+    """Get detailed info for a specific client (Professional only, ownership verified).
+    
+    Allows access to both active and past clients.
+    Past clients are marked as read-only.
+    """
     is_professional = await check_professional_status(current_user["user_id"])
     if not is_professional:
         raise HTTPException(status_code=403, detail="Professional plan required")
     
-    # Verify ownership - client must belong to this professional
+    professional_id = current_user["user_id"]
+    
+    # Check for any link (active or past) between this professional and client
+    link = await db.professional_client_links.find_one({
+        "professional_user_id": professional_id,
+        "client_user_id": client_id
+    }, {"_id": 0})
+    
+    # Also check legacy professional_user_id field
     client = await db.users.find_one(
         {"user_id": client_id},
         {"_id": 0, "password": 0, "verification_token_hash": 0}
@@ -5179,9 +5191,20 @@ async def get_client_detail(client_id: str, current_user: dict = Depends(get_cur
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
-    if client.get("professional_user_id") != current_user["user_id"]:
-        logger.warning(f"[PROFESSIONAL] Unauthorized access attempt: {current_user['user_id']} tried to access client {client_id}")
+    # Allow access if there's a link OR if client's professional_user_id matches
+    has_link = link is not None
+    has_legacy_link = client.get("professional_user_id") == professional_id
+    
+    if not has_link and not has_legacy_link:
+        logger.warning(f"[PROFESSIONAL] Unauthorized access attempt: {professional_id} tried to access client {client_id}")
         raise HTTPException(status_code=403, detail="Access denied - client not linked to your account")
+    
+    # Determine if this is an active or past link
+    is_past_client = False
+    if link:
+        is_past_client = link.get("status") == "past"
+    elif has_legacy_link:
+        is_past_client = client.get("connection_status") == "disconnected"
     
     # Get client's profile
     profile = client.get("profile", {})
