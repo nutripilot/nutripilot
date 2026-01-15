@@ -11397,71 +11397,291 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           <h1 className="heading-2">Edit Your Profile</h1>
           <p className="body-medium">Update your information to recalculate your calorie target</p>
           
-          {/* Client (Connected) mode gating: Status tag in profile */}
-          {isConnectedClient && (
-            <div 
-              data-testid="connected-client-profile-tag"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: connectionStatus === 'disconnect_requested' ? '#fef3c7' : '#e0e7ff',
-                color: connectionStatus === 'disconnect_requested' ? '#d97706' : '#4f46e5',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '600',
-                marginTop: '12px'
-              }}
-            >
-              <span>{connectionStatus === 'disconnect_requested' ? '⏳' : '👤'}</span>
-              <span>{connectionStatus === 'disconnect_requested' ? 'Disconnect Requested' : 'Connected Client'}</span>
-            </div>
-          )}
+        </div>
+        
+        {/* Coach / Professional Section - Always visible for personal users */}
+        <div 
+          data-testid="coach-professional-section"
+          style={{
+            background: 'var(--bg-secondary, #f8fafc)',
+            borderRadius: '12px',
+            padding: '16px 20px',
+            marginBottom: '24px'
+          }}
+        >
+          <div style={{ 
+            fontSize: '14px', 
+            fontWeight: '600', 
+            color: 'var(--text-primary)',
+            marginBottom: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            Coach / Professional
+          </div>
           
-          {/* Disconnect flow: Connected client section with disconnect button */}
-          {isConnectedClient && (
-            <div style={{
-              marginTop: '16px',
-              padding: '16px',
-              background: '#f9fafb',
-              borderRadius: '10px',
-              border: '1px solid #e5e7eb'
-            }}>
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-                Connected to: <strong>{user?.professional_name || 'Your Professional'}</strong>
+          {isConnectedClient ? (
+            // CONNECTED STATE
+            <div>
+              <div 
+                data-testid="connected-status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '12px'
+                }}
+              >
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: connectionStatus === 'disconnect_requested' ? '#f59e0b' : '#22c55e'
+                }} />
+                <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  {connectionStatus === 'disconnect_requested' 
+                    ? 'Disconnect pending' 
+                    : `Connected to ${user?.professional_name || 'your Professional'}`}
+                </span>
               </div>
+              
               {connectionStatus === 'disconnect_requested' ? (
                 <div style={{
                   fontSize: '12px',
                   color: '#d97706',
-                  padding: '8px 12px',
+                  padding: '10px 12px',
                   background: '#fffbeb',
-                  borderRadius: '6px'
+                  borderRadius: '8px',
+                  marginBottom: '12px'
                 }}>
-                  ⏳ Waiting for coach approval to disconnect
+                  Waiting for coach approval to disconnect
                 </div>
-              ) : (
+              ) : null}
+              
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button
-                  onClick={() => setShowDisconnectModal(true)}
-                  data-testid="disconnect-btn"
+                  onClick={onSwitchClick}
+                  data-testid="switch-professional-btn"
                   style={{
                     padding: '8px 14px',
-                    background: 'white',
-                    color: '#dc2626',
-                    border: '1px solid #fecaca',
-                    borderRadius: '6px',
+                    background: 'var(--brand-primary)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
                     fontSize: '13px',
                     fontWeight: '500',
                     cursor: 'pointer'
                   }}
                 >
-                  🔗 Request Disconnect
+                  Switch Professional
                 </button>
-              )}
+                {connectionStatus !== 'disconnect_requested' && (
+                  <button
+                    onClick={() => setShowDisconnectModal(true)}
+                    data-testid="disconnect-btn"
+                    style={{
+                      padding: '8px 14px',
+                      background: 'transparent',
+                      color: '#dc2626',
+                      border: '1px solid #fecaca',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Disconnect
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            // NOT CONNECTED STATE
+            <div>
+              <div 
+                data-testid="not-connected-status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '12px'
+                }}
+              >
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: '#9ca3af'
+                }} />
+                <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  Not connected
+                </span>
+              </div>
+              
+              <button
+                onClick={() => setShowConnectModal(true)}
+                data-testid="connect-professional-btn"
+                style={{
+                  padding: '8px 14px',
+                  background: 'var(--brand-primary)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: '500',
+                  cursor: 'pointer'
+                }}
+              >
+                Connect with Invite Code
+              </button>
+              
+              <div style={{ 
+                fontSize: '12px', 
+                color: 'var(--text-muted)',
+                marginTop: '10px'
+              }}>
+                Got an invite code from your coach? Enter it to connect.
+              </div>
             </div>
           )}
         </div>
+        
+        {/* Connect Modal */}
+        {showConnectModal && (
+          <div 
+            data-testid="connect-modal"
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0,0,0,0.5)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: '20px'
+            }}
+            onClick={(e) => e.target === e.currentTarget && setShowConnectModal(false)}
+          >
+            <div style={{
+              background: 'white',
+              borderRadius: '16px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '100%',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)'
+            }}>
+              <h3 style={{ 
+                fontSize: '18px', 
+                fontWeight: '600', 
+                marginBottom: '8px',
+                color: 'var(--text-primary)'
+              }}>
+                Connect with Professional
+              </h3>
+              <p style={{ 
+                fontSize: '14px', 
+                color: 'var(--text-secondary)', 
+                marginBottom: '20px' 
+              }}>
+                Enter the invite code provided by your coach or nutritionist.
+              </p>
+              
+              <form onSubmit={handleConnect}>
+                <input
+                  type="text"
+                  value={connectCode}
+                  onChange={(e) => setConnectCode(e.target.value.toUpperCase())}
+                  placeholder="Enter invite code"
+                  data-testid="connect-code-input"
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    fontSize: '16px',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    marginBottom: '12px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '2px',
+                    textAlign: 'center'
+                  }}
+                  autoFocus
+                />
+                
+                {connectError && (
+                  <div style={{
+                    color: '#dc2626',
+                    fontSize: '13px',
+                    marginBottom: '12px',
+                    padding: '8px 12px',
+                    background: '#fef2f2',
+                    borderRadius: '6px'
+                  }}>
+                    {connectError}
+                  </div>
+                )}
+                
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowConnectModal(false);
+                      setConnectCode('');
+                      setConnectError('');
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      background: '#f3f4f6',
+                      color: 'var(--text-primary)',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={connectLoading}
+                    data-testid="connect-submit-btn"
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      background: 'var(--brand-primary)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      cursor: connectLoading ? 'not-allowed' : 'pointer',
+                      opacity: connectLoading ? 0.7 : 1
+                    }}
+                  >
+                    {connectLoading ? 'Connecting...' : 'Connect'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* BMI Section - Health Metric with Range Bar */}
         <div style={{
