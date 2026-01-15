@@ -8708,6 +8708,98 @@ async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan
         logger.error(f"Error in demo activation: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# ==================== TRIAL REMINDER DEV ENDPOINT ====================
+# DEV-only endpoint to trigger trial reminder check manually.
+# Protected by DEBUG/DEV env guard - NEVER runs in production without guard.
+
+@app.post("/api/dev/run-trial-reminders")
+async def dev_run_trial_reminders(current_user: dict = Depends(get_current_user)):
+    """DEV ONLY: Manually trigger trial reminder check for all professionals.
+    
+    SECURITY: Only available in DEBUG mode or dev/staging environments.
+    Returns 404 if not in debug/dev mode (hides existence).
+    
+    This endpoint is for testing purposes only. In production, reminders
+    should be triggered by a scheduled task (cron/lambda).
+    
+    Usage:
+    1. Set TRIAL_REMINDERS_ENABLED=true in .env
+    2. Set TRIAL_REMINDER_EMAILS_TO=log_only (for testing) or "real" (to send emails)
+    3. Call POST /api/dev/run-trial-reminders with valid auth token
+    
+    Returns:
+    - Summary of processed users and reminders sent/logged
+    
+    Test scenarios:
+    1. Create pro with trial_ends_at = now + 7d -> run -> expect 7d reminder
+    2. Run again -> should NOT duplicate (idempotent)
+    3. Set trial_ends_at = now + 3d -> expect 3d reminder
+    4. Set TRIAL_REMINDER_EMAILS_TO=log_only -> verify only logs, no email
+    """
+    # SECURITY: Only allow in debug/dev mode
+    allowed_envs = {"development", "staging", "dev", "test"}
+    if not (DEBUG_MODE or ENV_NAME in allowed_envs):
+        logger.warning(f"[TRIAL_REMINDER] DEV endpoint blocked in {ENV_NAME} by user {current_user['user_id']}")
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    logger.info(f"[TRIAL_REMINDER] DEV trigger by user {current_user['user_id']}")
+    
+    # Run the reminder check
+    summary = await run_trial_reminders()
+    
+    return {
+        "success": True,
+        "message": "Trial reminder check completed",
+        "summary": summary
+    }
+
+@app.get("/api/dev/trial-reminder-status")
+async def dev_trial_reminder_status(current_user: dict = Depends(get_current_user)):
+    """DEV ONLY: Check trial reminder feature configuration.
+    
+    SECURITY: Only available in DEBUG mode or dev/staging environments.
+    """
+    # SECURITY: Only allow in debug/dev mode
+    allowed_envs = {"development", "staging", "dev", "test"}
+    if not (DEBUG_MODE or ENV_NAME in allowed_envs):
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    # Get count of professionals with active trials
+    try:
+        pro_count = await db.users.count_documents({
+            "role": "professional",
+            "trial_active": True,
+            "trial_ends_at": {"$exists": True, "$ne": None}
+        })
+    except:
+        pro_count = -1
+    
+    # Get recent reminder logs
+    try:
+        recent_logs = await db.trial_reminder_logs.find().sort("sent_at", -1).limit(10).to_list(length=10)
+        recent_logs = [
+            {
+                "user_id": log.get("user_id"),
+                "days_left": log.get("days_left"),
+                "mode": log.get("mode"),
+                "sent_at": log.get("sent_at")
+            }
+            for log in recent_logs
+        ]
+    except:
+        recent_logs = []
+    
+    return {
+        "enabled": is_trial_reminders_enabled(),
+        "mode": "real" if should_send_real_emails() else "log_only",
+        "from_email": TRIAL_REMINDER_FROM,
+        "base_url": TRIAL_REMINDER_BASE_URL,
+        "professionals_with_active_trial": pro_count,
+        "recent_reminder_logs": recent_logs,
+        "env": ENV_NAME,
+        "debug_mode": DEBUG_MODE
+    }
+
 # ==================== CONTROLLED DEMO MODE (Testing Phase) ====================
 # These endpoints provide safe, whitelisted demo access for testing only.
 # DEMO_MODE must be enabled in environment, and user must be whitelisted.
