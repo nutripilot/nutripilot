@@ -3237,6 +3237,17 @@ async def startup_event():
     except Exception as e:
         logger.warning(f"[STARTUP] Could not create professional_client_links indexes: {e}")
 
+    # Create indexes for trial reminder logs (idempotency)
+    try:
+        await db.trial_reminder_logs.create_index(
+            [("user_id", 1), ("days_left", 1), ("trial_ends_at", 1)],
+            unique=True,
+            name="trial_reminder_idempotency_idx"
+        )
+        logger.info("[STARTUP] Created indexes for trial_reminder_logs")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create trial_reminder_logs indexes: {e}")
+
 # Food Search API
 # English synonym mappings (bidirectional)
 FOOD_SYNONYMS = {
