@@ -503,6 +503,30 @@ Tracked micronutrients:
   - Affects both: Header line ("Period: Daily · 2026-01-08") and body ("Date: 2026-01-08")
   - Backend fix at line 10925 of server.py: `strftime("%Y-%m-%d")` instead of `strftime("%B %d, %Y")`
   - Matches Weekly/Monthly/Yearly PDF format which already used YYYY-MM-DD
+- ✅ **Switch Professional & Safe Disconnect Flow** (completed Jan 15, 2026)
+  - **Switch Professional Flow:**
+    - Client can enter a new invite code while connected to request a switch
+    - Sets `connection_status = "switch_requested"` with target professional info
+    - Current professional must approve/decline the switch
+    - Client remains connected to current professional during pending switch
+    - New professional sees "Pending switch" until approved
+    - API: POST `/api/client/connect-with-code` (handles both initial connect and switch)
+  - **Client Disconnect Flow (approval required):**
+    - Client requests disconnect via POST `/api/client/disconnect`
+    - Sets `connection_status = "disconnect_requested"`
+    - Professional must approve/decline (no instant disconnect for client)
+    - Client remains connected until approved
+    - APIs: POST `/api/professional/clients/{id}/disconnect/approve|decline`
+  - **Professional Disconnect Flow (immediate with undo):**
+    - Professional can disconnect immediately via POST `/api/professional/clients/{id}/disconnect`
+    - 10-minute undo window available via POST `/api/professional/clients/{id}/disconnect/undo`
+    - Stored in user document: `undo_until`, `last_disconnected_by_professional`
+  - **Frontend Updates:**
+    - `ConnectedClientBanner` shows different banners: connected (purple), disconnect_requested (amber), switch_requested (violet)
+    - `ClientRow` shows badges: 🔄 SWITCH REQUEST (purple), ⏳ DISCONNECT REQUEST (amber)
+    - `ClientDetailView` shows action banners with approve/decline buttons for switch and disconnect requests
+    - "⚠️ Pending" filter chip appears in Professional Dashboard when pending requests exist
+  - **Historical Access:** After disconnect, professional keeps read-only access to data created during connection period
 
 ## How to Use Invite Codes
 
