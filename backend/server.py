@@ -1034,6 +1034,268 @@ def get_checkout_reminder_email_html(user_name: str) -> str:
     </html>
     """
 
+def get_trial_reminder_email_html(user_name: str, days_left: int, trial_end_date: str, cta_url: str) -> str:
+    """Generate trial reminder email HTML for professional users."""
+    
+    # Different urgency messaging based on days left
+    if days_left == 7:
+        header_color = "#047857"  # Green - still time
+        header_emoji = "📅"
+        urgency_text = "You have one week left"
+        urgency_note = "Now is a great time to review your clients' progress and ensure everything is set up for continued access."
+    elif days_left == 3:
+        header_color = "#d97706"  # Amber - getting close
+        header_emoji = "⏰"
+        urgency_text = "Only 3 days remaining"
+        urgency_note = "Don't lose access to your client data and professional features. Upgrade now to continue seamlessly."
+    else:  # 1 day
+        header_color = "#dc2626"  # Red - urgent
+        header_emoji = "🔔"
+        urgency_text = "Your trial ends tomorrow"
+        urgency_note = "After tomorrow, your dashboard will become read-only. Upgrade today to maintain full access to all professional features."
+    
+    return f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: {header_color}; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0;">{header_emoji} {days_left} Day{'s' if days_left != 1 else ''} Left in Your Trial</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9; border-radius: 0 0 8px 8px;">
+            <p>Hi {user_name},</p>
+            
+            <p><strong>{urgency_text}</strong> in your Metrya Professional free trial.</p>
+            
+            <p>{urgency_note}</p>
+            
+            <div style="background: #fef3c7; border-left: 4px solid #d97706; padding: 15px; margin: 20px 0; border-radius: 0 8px 8px 0;">
+                <p style="margin: 0; font-size: 14px;">
+                    <strong>Trial ends:</strong> {trial_end_date}<br>
+                    <strong>Days remaining:</strong> {days_left}
+                </p>
+            </div>
+            
+            <h3 style="color: {header_color}; margin-top: 25px;">What You'll Keep with Professional:</h3>
+            <ul style="line-height: 1.8;">
+                <li>Unlimited client management</li>
+                <li>Daily & internal notes for each client</li>
+                <li>PDF & CSV reports and exports</li>
+                <li>Client insights and analytics</li>
+                <li>Priority support</li>
+            </ul>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="{cta_url}" style="display: inline-block; background: {header_color}; color: white; padding: 14px 35px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Upgrade to Professional</a>
+            </div>
+            
+            <p style="color: #666; font-size: 14px; margin-top: 30px;">
+                Need help? Simply reply to this email and our team will assist you.
+            </p>
+        </div>
+        
+        <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
+            <p>Metrya - Professional Nutrition Management</p>
+        </div>
+    </body>
+    </html>
+    """
+
+def get_trial_reminder_subject(days_left: int) -> str:
+    """Get email subject based on days remaining."""
+    if days_left == 7:
+        return "Your Metrya Professional trial ends in 7 days"
+    elif days_left == 3:
+        return "3 days left in your Metrya Professional trial"
+    else:  # 1 day
+        return "Last day of your Metrya Professional trial"
+
+async def check_and_log_reminder_sent(user_id: str, days_left: int, trial_ends_at: str) -> bool:
+    """Check if reminder was already sent for this user/days_left/trial_ends_at combination.
+    
+    Returns True if reminder was already sent (should skip), False if not sent yet.
+    """
+    try:
+        existing = await db.trial_reminder_logs.find_one({
+            "user_id": user_id,
+            "days_left": days_left,
+            "trial_ends_at": trial_ends_at
+        })
+        return existing is not None
+    except Exception as e:
+        logger.warning(f"[TRIAL_REMINDER] Error checking reminder log: {e}")
+        return False  # Err on side of sending if check fails
+
+async def record_reminder_sent(user_id: str, days_left: int, trial_ends_at: str, mode: str, email: str):
+    """Record that a reminder was sent/logged for idempotency."""
+    try:
+        await db.trial_reminder_logs.insert_one({
+            "user_id": user_id,
+            "days_left": days_left,
+            "trial_ends_at": trial_ends_at,
+            "mode": mode,
+            "email": email,
+            "sent_at": datetime.now(timezone.utc).isoformat()
+        })
+    except Exception as e:
+        # Duplicate key error is expected if already sent (race condition)
+        if "duplicate key" not in str(e).lower():
+            logger.warning(f"[TRIAL_REMINDER] Error recording reminder: {e}")
+
+async def send_trial_reminder_email(user_email: str, user_name: str, days_left: int, trial_end_date: str) -> dict:
+    """Send a trial reminder email using configured sender."""
+    cta_url = f"{TRIAL_REMINDER_BASE_URL}/professional"
+    subject = get_trial_reminder_subject(days_left)
+    html_content = get_trial_reminder_email_html(user_name, days_left, trial_end_date, cta_url)
+    
+    params = {
+        "from": TRIAL_REMINDER_FROM,
+        "to": [user_email],
+        "subject": subject,
+        "html": html_content
+    }
+    
+    try:
+        email_result = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"[TRIAL_REMINDER] Email sent to {user_email} - ID: {email_result.get('id')}")
+        return {"status": "success", "email_id": email_result.get("id")}
+    except Exception as e:
+        logger.error(f"[TRIAL_REMINDER] Failed to send email to {user_email}: {str(e)}")
+        return {"status": "error", "error": str(e)}
+
+async def run_trial_reminders() -> dict:
+    """Run trial reminder check for all professional users.
+    
+    This function:
+    1. Finds all professional users with active trials
+    2. Calculates days remaining for each
+    3. Sends reminders at 7, 3, 1 days before expiry (once each)
+    4. Respects feature flags and idempotency
+    
+    Returns summary of actions taken.
+    
+    Manual test steps:
+    1. Create test professional with trial_ends_at = now + 7 days
+    2. Run POST /api/dev/run-trial-reminders
+    3. Expect: 7-day reminder logged
+    4. Run again -> should NOT duplicate (idempotent)
+    5. Set trial_ends_at = now + 3 days -> expect 3-day reminder
+    6. Set TRIAL_REMINDER_EMAILS_TO=log_only -> verify no email call, only logs
+    """
+    
+    summary = {
+        "enabled": is_trial_reminders_enabled(),
+        "mode": "real" if should_send_real_emails() else "log_only",
+        "processed": 0,
+        "reminders_sent": 0,
+        "skipped_already_sent": 0,
+        "skipped_no_email": 0,
+        "errors": 0,
+        "details": []
+    }
+    
+    if not is_trial_reminders_enabled():
+        logger.info("[TRIAL_REMINDER] Feature disabled - skipping all reminders")
+        return summary
+    
+    now = datetime.now(timezone.utc)
+    reminder_days = [7, 3, 1]
+    
+    try:
+        # Find all professional users with active trials
+        professionals = await db.users.find({
+            "role": "professional",
+            "trial_active": True,
+            "trial_ends_at": {"$exists": True, "$ne": None}
+        }).to_list(length=None)
+        
+        logger.info(f"[TRIAL_REMINDER] Found {len(professionals)} professionals with active trials")
+        
+        for user in professionals:
+            summary["processed"] += 1
+            user_id = user.get("user_id")
+            user_email = user.get("email")
+            user_name = user.get("name", "Professional")
+            trial_ends_at = user.get("trial_ends_at")
+            
+            # Skip if no email
+            if not user_email:
+                logger.warning(f"[TRIAL_REMINDER] user_id={user_id} has no email - skipping")
+                summary["skipped_no_email"] += 1
+                continue
+            
+            # Calculate days left
+            try:
+                if isinstance(trial_ends_at, str):
+                    ends_dt = datetime.fromisoformat(trial_ends_at.replace('Z', '+00:00'))
+                else:
+                    ends_dt = trial_ends_at
+                
+                delta = ends_dt - now
+                days_left = int((delta.total_seconds() / 86400) + 0.9999)  # ceil
+                
+                # Only send for exact reminder days
+                if days_left not in reminder_days:
+                    continue
+                
+                # Check idempotency - skip if already sent
+                already_sent = await check_and_log_reminder_sent(user_id, days_left, trial_ends_at)
+                if already_sent:
+                    logger.info(f"[TRIAL_REMINDER] user_id={user_id} days_left={days_left} already sent - skipping")
+                    summary["skipped_already_sent"] += 1
+                    continue
+                
+                # Format trial end date
+                trial_end_date = ends_dt.strftime("%Y-%m-%d")
+                mode = "real" if should_send_real_emails() else "log_only"
+                
+                # Log the reminder action
+                logger.info(
+                    f"[TRIAL_REMINDER] user_id={user_id} days_left={days_left} "
+                    f"mode={mode} email={user_email} trial_ends_at={trial_ends_at}"
+                )
+                
+                # Send email if mode is real
+                if should_send_real_emails():
+                    result = await send_trial_reminder_email(user_email, user_name, days_left, trial_end_date)
+                    if result["status"] == "error":
+                        summary["errors"] += 1
+                        summary["details"].append({
+                            "user_id": user_id,
+                            "days_left": days_left,
+                            "status": "error",
+                            "error": result.get("error")
+                        })
+                        continue
+                
+                # Record that reminder was sent/logged
+                await record_reminder_sent(user_id, days_left, trial_ends_at, mode, user_email)
+                
+                summary["reminders_sent"] += 1
+                summary["details"].append({
+                    "user_id": user_id,
+                    "days_left": days_left,
+                    "email": user_email[:3] + "***",  # Partial email for privacy
+                    "mode": mode,
+                    "status": "sent" if mode == "real" else "logged"
+                })
+                
+            except Exception as e:
+                logger.error(f"[TRIAL_REMINDER] Error processing user {user_id}: {e}")
+                summary["errors"] += 1
+                summary["details"].append({
+                    "user_id": user_id,
+                    "status": "error",
+                    "error": str(e)
+                })
+    
+    except Exception as e:
+        logger.error(f"[TRIAL_REMINDER] Fatal error running reminders: {e}")
+        summary["errors"] += 1
+        summary["details"].append({"status": "fatal_error", "error": str(e)})
+    
+    logger.info(f"[TRIAL_REMINDER] Completed: {summary['reminders_sent']} sent, {summary['skipped_already_sent']} skipped (already sent), {summary['errors']} errors")
+    return summary
+
 def get_verification_email_html(user_name: str, verification_link: str) -> str:
     """Generate email verification HTML"""
     return f"""
