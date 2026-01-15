@@ -8049,6 +8049,14 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         if professional:
             professional_name = professional.get("name")
     
+    # Switch flow: Get switch target professional name if switch is pending
+    switch_to_professional_name = None
+    switch_requested_to = user.get("switch_requested_to_professional_id")
+    if switch_requested_to:
+        switch_pro = await db.users.find_one({"user_id": switch_requested_to}, {"_id": 0, "name": 1})
+        if switch_pro:
+            switch_to_professional_name = switch_pro.get("name")
+    
     # Calculate BMI using latest weight and profile height
     bmi = None
     height_cm = profile.get("height") if profile else None
