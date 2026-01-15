@@ -9683,7 +9683,10 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
       </div>
       
       <p style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '24px', textAlign: 'center'}}>
-        Demo mode available for testing without payment
+        All plans include unlimited clients (fair use). Excessive automated usage may be limited.
+      </p>
+      <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center'}}>
+        Demo mode available for authorized testers only.
       </p>
     </div>
   );
