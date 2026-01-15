@@ -4392,7 +4392,9 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
 }
 
 // ==================== NAVIGATION ====================
-function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView, isConnectedClient, setShowConnectedClientPaywall, setBlockedFeatureName }) {
+// NOTE: Navigation is identical for ALL personal users regardless of professional connection
+// Connection is DATA-SHARING only - subscription plan controls feature access
+function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   // Check role for professional account type
