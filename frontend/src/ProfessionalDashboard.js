@@ -2730,8 +2730,6 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
   // Disconnect flow: State for disconnect actions
   const [disconnectLoading, setDisconnectLoading] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState(client.connection_status || 'connected');
-  const [undoAvailable, setUndoAvailable] = useState(client.undo_available || false);
-  const [undoUntil, setUndoUntil] = useState(client.undo_until);
 
   useEffect(() => {
     const loadDetail = async () => {
@@ -2750,22 +2748,6 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
     };
     loadDetail();
   }, [token, client.client_user_id]);
-  
-  // Disconnect flow: Check undo window expiry
-  useEffect(() => {
-    if (undoUntil && undoAvailable) {
-      const checkUndo = () => {
-        const now = new Date();
-        const undoTime = new Date(undoUntil);
-        if (now >= undoTime) {
-          setUndoAvailable(false);
-        }
-      };
-      checkUndo();
-      const interval = setInterval(checkUndo, 5000);
-      return () => clearInterval(interval);
-    }
-  }, [undoUntil, undoAvailable]);
   
   // Disconnect flow: Approve disconnect (client-initiated - no undo)
   const handleApproveDisconnect = async () => {
