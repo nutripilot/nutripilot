@@ -5265,31 +5265,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       </div>
 
-      {/* Food Lookup Section - Client (Connected) mode gating */}
-      {isConnectedClient ? (
-        <div className="food-lookup-card" style={{ opacity: 0.7, position: 'relative' }}>
-          <h2 className="heading-3">Quick Food Lookup 🔒</h2>
-          <p className="helper-text">AI-powered nutritional lookup</p>
-          <div 
-            style={{
-              padding: '24px',
-              textAlign: 'center',
-              background: '#f8fafc',
-              borderRadius: '8px',
-              marginTop: '12px',
-              cursor: 'pointer'
-            }}
-            onClick={() => {
-              setBlockedFeatureName('Quick Food Lookup');
-              setShowConnectedClientPaywall(true);
-            }}
-          >
-            <div style={{ fontSize: '32px', marginBottom: '8px' }}>🔒</div>
-            <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>Premium Feature</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>Upgrade to unlock AI-powered food lookup</div>
-          </div>
-        </div>
-      ) : (
+      {/* Food Lookup Section - Access controlled by subscription plan ONLY */}
       <div className="food-lookup-card">
         <h2 className="heading-3">Quick Food Lookup</h2>
         <p className="helper-text">
