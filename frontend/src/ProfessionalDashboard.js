@@ -1317,7 +1317,7 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
 };
 
 // Internal Professional Notes Section - Single note per date, with edit window and archive
-const ProfessionalNotesSection = ({ token, clientId }) => {
+const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
   const today = new Date().toISOString().split('T')[0];
   const [noteDate, setNoteDate] = useState(today);
   const [currentNote, setCurrentNote] = useState(null);
