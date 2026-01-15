@@ -8289,9 +8289,36 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "demo_available": demo_env_enabled and demo_whitelisted,
         "demo_active": demo_session is not None and demo_session.get("enabled", False) if demo_whitelisted else False,
         "demo_expires_at": demo_session.get("expires_at").isoformat() if demo_session else None,
-        # Professional onboarding: False if plans screen not yet shown
-        "professional_onboarding_complete": user.get("professional_onboarding_complete", True) if user.get("role") == "professional" else None
+        # Professional trial: 60-day free access
+        "trial_active": user.get("trial_active", False) if user.get("role") == "professional" else None,
+        "trial_ends_at": user.get("trial_ends_at") if user.get("role") == "professional" else None,
+        "trial_days_left": _calculate_trial_days_left(user) if user.get("role") == "professional" else None,
+        "trial_expired": _is_trial_expired(user) if user.get("role") == "professional" else None
     }
+
+def _calculate_trial_days_left(user: dict) -> Optional[int]:
+    """Calculate days left in professional trial."""
+    trial_ends_at = user.get("trial_ends_at")
+    if not trial_ends_at:
+        return None
+    try:
+        ends = datetime.fromisoformat(trial_ends_at.replace('Z', '+00:00'))
+        now = datetime.now(timezone.utc)
+        delta = ends - now
+        return max(0, delta.days)
+    except:
+        return None
+
+def _is_trial_expired(user: dict) -> bool:
+    """Check if professional trial has expired."""
+    trial_ends_at = user.get("trial_ends_at")
+    if not trial_ends_at:
+        return True  # No trial = expired
+    try:
+        ends = datetime.fromisoformat(trial_ends_at.replace('Z', '+00:00'))
+        return datetime.now(timezone.utc) > ends
+    except:
+        return True
 
 @app.get("/api/user/subscription")
 async def get_user_subscription(current_user: dict = Depends(get_current_user)):
