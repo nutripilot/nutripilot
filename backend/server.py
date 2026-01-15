@@ -114,6 +114,26 @@ def is_demo_whitelisted(email: str) -> bool:
         return False
     return email.lower() in DEMO_WHITELISTED_EMAILS
 
+# ==================== TRIAL REMINDER CONFIGURATION ====================
+# Feature flags for professional trial expiry reminders
+# TRIAL_REMINDERS_ENABLED: Must be "true" to run reminder checks (default: false)
+# TRIAL_REMINDER_EMAILS_TO: "real" to send emails, "log_only" to only log (default: log_only)
+# TRIAL_REMINDER_FROM: Sender email for reminders
+# TRIAL_REMINDER_BASE_URL: Base URL for CTA links
+
+TRIAL_REMINDERS_ENABLED = os.environ.get("TRIAL_REMINDERS_ENABLED", "").lower() in ("true", "1", "yes")
+TRIAL_REMINDER_EMAILS_TO = os.environ.get("TRIAL_REMINDER_EMAILS_TO", "log_only").lower()
+TRIAL_REMINDER_FROM = os.environ.get("TRIAL_REMINDER_FROM", "Metrya <no-reply@metrya.app>")
+TRIAL_REMINDER_BASE_URL = os.environ.get("TRIAL_REMINDER_BASE_URL", "https://app.metrya.com")
+
+def is_trial_reminders_enabled() -> bool:
+    """Check if trial reminders feature is enabled."""
+    return TRIAL_REMINDERS_ENABLED
+
+def should_send_real_emails() -> bool:
+    """Check if real emails should be sent (vs log-only mode)."""
+    return TRIAL_REMINDER_EMAILS_TO == "real"
+
 def check_demo_rate_limit(user_id: str) -> bool:
     """Check if user has exceeded demo toggle rate limit.
     
