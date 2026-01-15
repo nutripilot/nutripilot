@@ -2003,36 +2003,51 @@ async def client_connect_with_code(request: Request, current_user: dict = Depend
 
 @app.post("/api/client/disconnect")
 async def client_disconnect_self(current_user: dict = Depends(get_current_user)):
-    """Client disconnects from their professional (immediate, no approval needed)."""
+    """Client requests disconnect from their professional (requires professional approval).
+    
+    Client-initiated disconnect MUST require professional approval for safety.
+    Sets connection_status = "disconnect_requested" and waits for professional to approve/decline.
+    """
     user_id = current_user["user_id"]
     professional_user_id = current_user.get("professional_user_id")
+    connection_status = current_user.get("connection_status", "connected")
     
     if not professional_user_id:
         raise HTTPException(status_code=400, detail="Not connected to a professional")
     
-    # Close the link record
-    await close_link_record(professional_user_id, user_id, "client", with_undo=False)
+    # Check if already in a pending state
+    if connection_status == "disconnect_requested":
+        raise HTTPException(status_code=400, detail="You already have a pending disconnect request")
     
-    # Remove professional link from user
+    if connection_status == "switch_requested":
+        raise HTTPException(status_code=400, detail="You have a pending switch request. Cancel it first or wait for your coach to respond.")
+    
+    if connection_status == "disconnected":
+        raise HTTPException(status_code=400, detail="Already disconnected")
+    
+    now = datetime.now(timezone.utc)
+    
+    # Request disconnect - DO NOT immediately disconnect
+    # Professional must approve/decline
     await db.users.update_one(
         {"user_id": user_id},
         {"$set": {
-            "connection_status": "disconnected",
-            "disconnected_at": datetime.now(timezone.utc).isoformat()
-        },
-        "$unset": {
-            "professional_user_id": "",
-            "disconnect_requested_at": "",
-            "undo_until": ""
+            "connection_status": "disconnect_requested",
+            "disconnect_requested_at": now.isoformat()
         }}
     )
     
-    logger.info(f"[DISCONNECT] Client {user_id} disconnected from professional {professional_user_id}")
+    # Get professional name for message
+    professional = await db.users.find_one({"user_id": professional_user_id}, {"_id": 0, "name": 1})
+    professional_name = professional.get("name") if professional else "Your coach"
+    
+    logger.info(f"[DISCONNECT] Client {user_id} requested disconnect from professional {professional_user_id}")
     
     return {
         "success": True,
-        "status": "disconnected",
-        "message": "You have been disconnected. You can reconnect anytime with a new invite code."
+        "status": "disconnect_requested",
+        "message": f"Disconnect request sent to {professional_name}. You'll be disconnected once approved.",
+        "disconnect_requested_at": now.isoformat()
     }
 
 @app.post("/api/professional/clients/{client_id}/disconnect")
