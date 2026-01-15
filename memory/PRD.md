@@ -553,12 +553,10 @@ Tracked micronutrients:
     - Title: "🎉 2 Months Free Trial — Full Professional Access"
     - Benefits: Unlimited clients, notes, reports, exports, insights, 60-day access
     - Warning: "After your trial ends: Dashboard becomes read-only until upgrade"
-    - Checkbox: "I understand that after 2 months I will need to upgrade..."
-    - Primary button: "🚀 Start Free Trial" (requires checkbox)
-    - Secondary button: "Skip for now" (allowed but not recommended)
+    - Checkbox: "I understand that after 2 months I will need to upgrade..." (REQUIRED)
+    - Primary button: "🚀 Start Free Trial" (requires checkbox - NO BYPASS)
   - **Button Actions:**
-    - Both buttons: Set `pro_trial_onboarding_completed = true` → redirect to Professional Dashboard
-    - Trial still active (no feature loss) regardless of which button clicked
+    - Start Free Trial: Set `pro_trial_onboarding_completed = true` → redirect to Professional Dashboard
   - **API:** POST `/api/professional/complete-trial-onboarding`
   - **Existing professionals:** Auto-completed onboarding (migration applied)
   - **No changes to:** trial duration (60 days), personal users, connected clients, demo mode
