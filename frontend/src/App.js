@@ -10655,7 +10655,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 }
 
 // ==================== PROFILE EDIT ====================
-function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient }) {
+function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient, connectionStatus, setShowDisconnectModal, user }) {
   const plan = subscription?.plan || 'free';
   const isPro = plan === 'pro' || plan === 'professional';
   const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
