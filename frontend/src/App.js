@@ -1243,11 +1243,16 @@ toast.error(msg);
       'daily-reports', 'reports', 'weekly-reports', 'yearly-reports', 
       'export', 'pricing', 'success', 'profile-setup', 'onboarding', 'profile'
     ];
-    const professionalOnlyViews = ['professional-dashboard'];
+    const professionalOnlyViews = ['professional-dashboard', 'professional-trial-onboarding'];
     
-    // Professionals: redirect away from personal views to professional-dashboard
+    // Professionals: redirect away from personal views
     if (isProfessionalRole && personalOnlyViews.includes(currentView)) {
-      setCurrentView('professional-dashboard');
+      // If trial onboarding not completed, go to onboarding; otherwise dashboard
+      if (user.trial_active && !user.trial_expired && !user.pro_trial_onboarding_completed) {
+        setCurrentView('professional-trial-onboarding');
+      } else {
+        setCurrentView('professional-dashboard');
+      }
       return;
     }
     
