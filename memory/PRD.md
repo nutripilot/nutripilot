@@ -543,6 +543,25 @@ Tracked micronutrients:
   - **Connection status shown ONLY in Profile > Coach/Professional section**
   - **RULE: Invite code = data-sharing ONLY, does NOT affect UI/access**
   - **Access controlled ONLY by user subscription plan (Free/Pro/Advanced)**
+- ✅ **Professional Trial Onboarding** (completed Jan 15, 2026)
+  - **New flag:** `pro_trial_onboarding_completed` (boolean, default: false for new professionals)
+  - **Redirect logic:** After professional signup/login:
+    - If `role === 'professional' && trial_active && !trial_expired && !pro_trial_onboarding_completed`
+    - → Redirect to `/professional/trial-onboarding`
+    - → Cannot access Professional Dashboard until onboarding completed
+  - **Trial Onboarding Screen:**
+    - Title: "🎉 2 Months Free Trial — Full Professional Access"
+    - Benefits: Unlimited clients, notes, reports, exports, insights, 60-day access
+    - Warning: "After your trial ends: Dashboard becomes read-only until upgrade"
+    - Checkbox: "I understand that after 2 months I will need to upgrade..."
+    - Primary button: "🚀 Start Free Trial" (requires checkbox)
+    - Secondary button: "Skip for now" (allowed but not recommended)
+  - **Button Actions:**
+    - Both buttons: Set `pro_trial_onboarding_completed = true` → redirect to Professional Dashboard
+    - Trial still active (no feature loss) regardless of which button clicked
+  - **API:** POST `/api/professional/complete-trial-onboarding`
+  - **Existing professionals:** Auto-completed onboarding (migration applied)
+  - **No changes to:** trial duration (60 days), personal users, connected clients, demo mode
 
 ## How to Use Invite Codes
 
