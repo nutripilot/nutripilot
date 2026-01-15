@@ -1297,6 +1297,14 @@ toast.error(msg);
         }}
         featureName={blockedFeatureName}
       />
+      
+      {/* Disconnect flow: Confirmation modal */}
+      <DisconnectConfirmModal
+        isOpen={showDisconnectModal}
+        onClose={() => setShowDisconnectModal(false)}
+        onConfirm={handleRequestDisconnect}
+        loading={disconnectLoading}
+      />
     </div>
   );
 }
