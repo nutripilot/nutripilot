@@ -5282,9 +5282,8 @@ def calculate_default_water_goal_ml(weight_kg: float) -> int:
 
 @app.get("/api/water-goal")
 async def get_water_goal(current_user: dict = Depends(get_current_user)):
-    """Get user's water goal (Pro/Professional only)"""
-    plan = await get_user_plan(current_user["user_id"])
-    if plan == "free":
+    """Get user's water goal (Pro/Professional OR connected to professional)"""
+    if not await can_access_hydration_allergies(current_user["user_id"]):
         raise HTTPException(status_code=403, detail="upgrade_required")
     
     user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
