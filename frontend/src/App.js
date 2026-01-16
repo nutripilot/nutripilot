@@ -11604,7 +11604,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           )}
         </div>
 
-        {/* Body Fat Section - PRO/PROFESSIONAL only */}
+        {/* Body Fat Section - ADVANCED only */}
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
@@ -11626,10 +11626,10 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   fontSize: '10px',
                   fontWeight: '600',
                   padding: '2px 6px',
-                  background: 'var(--brand-primary)',
+                  background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
                   color: 'white',
                   borderRadius: '4px'
-                }}>PRO</span>
+                }}>ADVANCED</span>
               )}
             </div>
             {isPro && bodyFat && (
@@ -11659,7 +11659,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           </div>
           
           {isPro ? (
-            // PRO/PROFESSIONAL users see body fat value
+            // Advanced users see body fat value
             bodyFat ? (
               <>
                 <div style={{ 
