@@ -12666,7 +12666,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 setCurrentView('pricing');
               }}
             >
-              Upgrade to Pro
+              Upgrade to Advanced
             </button>
 
             <button
