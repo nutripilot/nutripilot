@@ -1338,7 +1338,7 @@ toast.error(msg);
       {currentView === 'professional-dashboard' && <ProfessionalDashboard token={token} user={user} setCurrentView={setCurrentView} setUser={setUser} />}
       {currentView === 'professional-trial-onboarding' && <ProfessionalTrialOnboarding token={token} user={user} setUser={setUser} setCurrentView={setCurrentView} />}
       
-      {/* Reports Paywall Modal (PRO) */}
+      {/* Reports Paywall Modal (ADVANCED) */}
       <ReportsPaywallModal 
         isOpen={showReportsPaywall}
         onClose={() => {
@@ -1351,7 +1351,7 @@ toast.error(msg);
         }}
       />
       
-      {/* Export Paywall Modal (PROFESSIONAL) */}
+      {/* Export Paywall Modal (ADVANCED) */}
       <ProfessionalPaywallModal 
         isOpen={showExportPaywall}
         onClose={() => {
