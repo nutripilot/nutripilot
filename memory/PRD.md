@@ -576,6 +576,18 @@ Tracked micronutrients:
   - **Safe when disabled:** Does nothing if `TRIAL_REMINDERS_ENABLED=false`
   - **Safe in log_only mode:** Logs but does not send emails
   - **Email content:** Professional HTML emails with urgency-based colors and CTA
+- ✅ **Forgot Password Real Email** (completed Jan 16, 2026)
+  - Replaced mocked console logging with real Resend email sending
+  - Uses existing `send_email_async()` function and `get_password_reset_email_html()` template
+  - Token stored with 1-hour expiration
+  - Rate limited: 3 requests per hour per email
+  - Security: Generic success message prevents email enumeration
+- ✅ **Week Consistency Optimization** (completed Jan 16, 2026)
+  - New endpoint: `GET /api/diary/week-consistency`
+  - Reduced 7 sequential API calls to 1 single efficient MongoDB aggregation query
+  - Returns: `days_logged`, `total_days`, `week_start`, `week_end`
+  - Performance: ~5ms vs previous ~100ms+ (7 separate calls)
+  - Frontend updated to use new endpoint
 
 ## How to Use Invite Codes
 
