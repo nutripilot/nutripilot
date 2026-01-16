@@ -9751,7 +9751,7 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
         </>
       ) : success ? (
         <>
-          <h1 className="heading-2" style={{marginBottom: '16px'}}>Welcome to Pro! 🎉</h1>
+          <h1 className="heading-2" style={{marginBottom: '16px'}}>Welcome to Advanced! 🎉</h1>
           <p className="body-large">Your subscription is now active. Redirecting...</p>
         </>
       ) : (
