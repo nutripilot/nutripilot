@@ -1379,14 +1379,14 @@ toast.error(msg);
 // ==================== UNIFIED ADVANCED PAYWALL MODAL ====================
 // Single modal used everywhere for personal users accessing paid features
 function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
-  if (!isOpen) return null;
-
   // Track paywall shown event
   React.useEffect(() => {
     if (isOpen) {
       console.log('[ANALYTICS] advanced_paywall_shown', { feature: featureName });
     }
   }, [isOpen, featureName]);
+
+  if (!isOpen) return null;
 
   return (
     <div 
