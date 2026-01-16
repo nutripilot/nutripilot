@@ -1952,7 +1952,7 @@ async def resend_verification(data: ResendVerification):
         raise HTTPException(status_code=500, detail="Failed to resend verification. Please try again.")
 
 
-# ==================== PASSWORD RESET (Mocked Email) ====================
+# ==================== PASSWORD RESET ====================
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
@@ -1990,7 +1990,7 @@ def get_password_reset_email_html(user_name: str, reset_link: str) -> str:
 
 @app.post("/api/auth/forgot-password")
 async def forgot_password(data: ForgotPasswordRequest):
-    """Request password reset - generates token and logs reset link (mocked email)"""
+    """Request password reset - generates token and sends email via Resend"""
     email = data.email
     logger.info(f"[FORGOT-PASSWORD] Request for: {email}")
     
@@ -2035,25 +2035,21 @@ async def forgot_password(data: ForgotPasswordRequest):
             }
         )
         
-        # ========== MOCKED EMAIL - LOG TO CONSOLE ==========
-        logger.info(f"")
-        logger.info(f"=" * 70)
-        logger.info(f"[FORGOT-PASSWORD] 📧 MOCKED EMAIL - Password Reset Link")
-        logger.info(f"=" * 70)
-        logger.info(f"To: {email}")
-        logger.info(f"Subject: Reset Your Password - Nutripilot")
-        logger.info(f"")
-        logger.info(f"Hi {user.get('name', 'there')},")
-        logger.info(f"")
-        logger.info(f"Click this link to reset your password:")
-        logger.info(f"🔗 {reset_link}")
-        logger.info(f"")
-        logger.info(f"This link expires in 1 hour.")
-        logger.info(f"=" * 70)
-        logger.info(f"")
-        # ====================================================
+        # Send password reset email via Resend
+        user_name = user.get('name', 'there')
+        email_html = get_password_reset_email_html(user_name, reset_link)
         
-        logger.info(f"[FORGOT-PASSWORD] Reset token generated for: {email}")
+        email_result = await send_email_async(
+            recipient_email=email,
+            subject="Reset Your Password - Nutripilot",
+            html_content=email_html
+        )
+        
+        if email_result.get("status") == "success":
+            logger.info(f"[FORGOT-PASSWORD] Reset email sent successfully to: {email}")
+        else:
+            # Log error but don't fail - token is already generated
+            logger.warning(f"[FORGOT-PASSWORD] Email send failed for {email}: {email_result.get('error')}")
         
         return {"message": "If an account exists with this email, a password reset link has been sent."}
         
