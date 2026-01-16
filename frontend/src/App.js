@@ -11787,8 +11787,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           )}
         </div>
 
-        {/* Allergies Section - Advanced only */}
-        {isPro && (
+        {/* Allergies Section - Advanced OR connected to professional */}
+        {canAccessHydrationAllergies && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
           borderRadius: '12px',
