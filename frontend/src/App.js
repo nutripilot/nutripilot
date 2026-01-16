@@ -5534,10 +5534,10 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
   const [showPaywall, setShowPaywall] = useState(false);
   
-  // Track pro feature click on mount for non-Pro users
+  // Track advanced feature click on mount for non-Advanced users
   useEffect(() => {
     if (!isPro) {
-      console.log('[ANALYTICS] pro_feature_clicked', { feature: 'weekly_view' });
+      console.log('[ANALYTICS] advanced_feature_clicked', { feature: 'weekly_view' });
       setShowPaywall(true);
     }
   }, [isPro]);
@@ -5561,17 +5561,17 @@ function WeeklyView({ token, user, subscription, setCurrentView }) {
             <h1 className="heading-2" style={{margin: 0}}>Weekly Insights</h1>
           </div>
           <p className="body-large" style={{marginBottom: '32px', color: 'var(--text-secondary)'}}>
-            Track your nutrition trends over time with Pro.
+            Track your nutrition trends over time with Advanced.
           </p>
           <button 
             className="btn-primary" 
             onClick={() => setShowPaywall(true)}
             style={{
-              background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+              background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
               border: 'none'
             }}
           >
-            Learn about Pro
+            Learn about Advanced
           </button>
         </div>
       </>
