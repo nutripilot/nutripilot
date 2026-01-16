@@ -1378,6 +1378,7 @@ toast.error(msg);
 // ==================== SOFT PAYWALL MODAL ====================
 // ==================== UNIFIED ADVANCED PAYWALL MODAL ====================
 // Single modal used everywhere for personal users accessing paid features
+// Compact, mobile-optimized design
 function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
   // Billing period state - default to yearly (best value)
   const [billingPeriod, setBillingPeriod] = React.useState('yearly');
@@ -1400,7 +1401,6 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
 
   const handleUpgrade = () => {
     console.log('[ANALYTICS] advanced_upgrade_clicked', { feature: featureName, billingPeriod });
-    // Pass billing period to upgrade handler
     if (onUpgrade) {
       onUpgrade(billingPeriod);
     }
@@ -1421,19 +1421,21 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        padding: '20px'
+        padding: '12px'
       }}
       onClick={onClose}
     >
       <div 
         style={{
           background: 'white',
-          borderRadius: '20px',
-          padding: '36px 32px',
-          maxWidth: '420px',
-          width: '100%',
+          borderRadius: '16px',
+          padding: '22px 20px',
+          width: '94vw',
+          maxWidth: '400px',
+          maxHeight: '85vh',
+          overflowY: 'auto',
           textAlign: 'center',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
+          boxShadow: '0 16px 48px rgba(0,0,0,0.18)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1441,14 +1443,14 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '6px',
+          gap: '5px',
           background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
           color: 'white',
-          padding: '8px 16px',
+          padding: '5px 12px',
           borderRadius: '100px',
-          fontSize: '12px',
+          fontSize: '11px',
           fontWeight: '700',
-          marginBottom: '24px',
+          marginBottom: '14px',
           letterSpacing: '0.5px',
           pointerEvents: 'none'
         }}>
@@ -1457,31 +1459,32 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
 
         {/* Title */}
         <h2 style={{
-          fontSize: '24px',
+          fontSize: '22px',
           fontWeight: '700',
           color: 'var(--text-primary)',
-          marginBottom: '8px'
+          marginBottom: '6px',
+          lineHeight: '1.15'
         }}>
           Unlock Advanced Features
         </h2>
         
         {/* Subtitle */}
         <p style={{
-          fontSize: '15px',
+          fontSize: '14px',
           color: 'var(--text-secondary)',
-          marginBottom: '28px',
-          lineHeight: '1.5'
+          marginBottom: '16px',
+          lineHeight: '1.4'
         }}>
           Get full access to reports, exports, AI tools, and professional sharing.
         </p>
 
-        {/* Features List */}
+        {/* Features List - Compact */}
         <div style={{
           textAlign: 'left',
-          marginBottom: '28px',
+          marginBottom: '16px',
           background: 'linear-gradient(135deg, #f5f3ff 0%, #f0fdf4 100%)',
-          borderRadius: '14px',
-          padding: '20px',
+          borderRadius: '10px',
+          padding: '12px 14px',
           pointerEvents: 'none'
         }}>
           {[
@@ -1495,27 +1498,28 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             <div key={i} style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
-              padding: '10px 0',
-              borderBottom: i < 5 ? '1px solid rgba(99, 102, 241, 0.1)' : 'none'
+              gap: '8px',
+              padding: '5px 0',
+              borderBottom: i < 5 ? '1px solid rgba(99, 102, 241, 0.08)' : 'none'
             }}>
               <span style={{ 
                 color: '#6366f1', 
-                fontSize: '16px',
-                width: '20px',
-                textAlign: 'center'
+                fontSize: '13px',
+                width: '16px',
+                textAlign: 'center',
+                flexShrink: 0
               }}>✓</span>
-              <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
+              <span style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.3' }}>{benefit}</span>
             </div>
           ))}
         </div>
 
-        {/* Pricing Selector */}
+        {/* Pricing Selector - Compact */}
         <div style={{
           display: 'flex',
           justifyContent: 'center',
-          gap: '12px',
-          marginBottom: '24px'
+          gap: '10px',
+          marginBottom: '16px'
         }}>
           {/* Monthly Option */}
           <button
@@ -1525,13 +1529,14 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             onClick={() => setBillingPeriod('monthly')}
             style={{
               flex: 1,
-              padding: '14px 16px',
+              padding: '10px 12px',
+              minHeight: '56px',
               background: billingPeriod === 'monthly' ? '#f5f3ff' : '#f8fafc',
-              borderRadius: '12px',
+              borderRadius: '10px',
               textAlign: 'center',
               border: billingPeriod === 'monthly' ? '2px solid #6366f1' : '2px solid #e2e8f0',
               cursor: 'pointer',
-              transition: 'all 0.2s ease',
+              transition: 'all 0.15s ease',
               pointerEvents: 'auto',
               outline: 'none'
             }}
@@ -1539,12 +1544,13 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             onBlur={(e) => e.target.style.boxShadow = 'none'}
           >
             <div style={{ 
-              fontSize: '22px', 
+              fontSize: '18px', 
               fontWeight: '700', 
-              color: billingPeriod === 'monthly' ? '#4338ca' : '#64748b'
+              color: billingPeriod === 'monthly' ? '#4338ca' : '#64748b',
+              lineHeight: '1.2'
             }}>$8.99</div>
             <div style={{ 
-              fontSize: '12px', 
+              fontSize: '11px', 
               color: billingPeriod === 'monthly' ? '#6366f1' : 'var(--text-muted)',
               fontWeight: billingPeriod === 'monthly' ? '600' : '400'
             }}>per month</div>
@@ -1558,15 +1564,16 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             onClick={() => setBillingPeriod('yearly')}
             style={{
               flex: 1,
-              padding: '14px 16px',
+              padding: '10px 12px',
+              minHeight: '56px',
               background: billingPeriod === 'yearly' 
                 ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' 
                 : '#f8fafc',
-              borderRadius: '12px',
+              borderRadius: '10px',
               textAlign: 'center',
               border: billingPeriod === 'yearly' ? '2px solid #10b981' : '2px solid #e2e8f0',
               cursor: 'pointer',
-              transition: 'all 0.2s ease',
+              transition: 'all 0.15s ease',
               pointerEvents: 'auto',
               position: 'relative',
               outline: 'none'
@@ -1574,18 +1581,18 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             onFocus={(e) => e.target.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.2)'}
             onBlur={(e) => e.target.style.boxShadow = 'none'}
           >
-            {/* Best Value Badge */}
+            {/* Best Value Badge - Compact */}
             {billingPeriod === 'yearly' && (
               <div style={{
                 position: 'absolute',
-                top: '-10px',
+                top: '-8px',
                 left: '50%',
                 transform: 'translateX(-50%)',
                 background: '#10b981',
                 color: 'white',
-                padding: '2px 10px',
+                padding: '2px 8px',
                 borderRadius: '100px',
-                fontSize: '10px',
+                fontSize: '9px',
                 fontWeight: '700',
                 whiteSpace: 'nowrap',
                 pointerEvents: 'none'
@@ -1594,47 +1601,48 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
               </div>
             )}
             <div style={{ 
-              fontSize: '22px', 
+              fontSize: '18px', 
               fontWeight: '700', 
-              color: billingPeriod === 'yearly' ? '#059669' : '#64748b'
+              color: billingPeriod === 'yearly' ? '#059669' : '#64748b',
+              lineHeight: '1.2'
             }}>$59</div>
             <div style={{ 
-              fontSize: '12px', 
+              fontSize: '11px', 
               color: billingPeriod === 'yearly' ? '#059669' : 'var(--text-muted)', 
               fontWeight: '600'
             }}>
-              per year
-              {billingPeriod === 'yearly' && <span style={{ marginLeft: '4px' }}>(save 45%)</span>}
+              per year {billingPeriod === 'yearly' && <span>(save 45%)</span>}
             </div>
           </button>
         </div>
 
-        {/* Primary CTA */}
+        {/* Primary CTA - Compact */}
         <button
           data-testid="paywall-upgrade-btn"
           style={{
             width: '100%',
-            padding: '16px 24px',
-            borderRadius: '12px',
+            padding: '14px 20px',
+            minHeight: '48px',
+            borderRadius: '10px',
             border: 'none',
             background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
             color: 'white',
-            fontSize: '16px',
+            fontSize: '15px',
             fontWeight: '700',
             cursor: 'pointer',
-            marginBottom: '12px',
+            marginBottom: '8px',
             transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+            boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
             pointerEvents: 'auto'
           }}
           onClick={handleUpgrade}
           onMouseOver={(e) => {
             e.target.style.transform = 'translateY(-1px)';
-            e.target.style.boxShadow = '0 6px 20px rgba(99, 102, 241, 0.5)';
+            e.target.style.boxShadow = '0 6px 16px rgba(99, 102, 241, 0.45)';
           }}
           onMouseOut={(e) => {
             e.target.style.transform = 'translateY(0)';
-            e.target.style.boxShadow = '0 4px 14px rgba(99, 102, 241, 0.4)';
+            e.target.style.boxShadow = '0 4px 12px rgba(99, 102, 241, 0.35)';
           }}
         >
           Upgrade to Advanced
@@ -1647,9 +1655,9 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             background: 'none',
             border: 'none',
             color: 'var(--text-muted)',
-            fontSize: '14px',
+            fontSize: '13px',
             cursor: 'pointer',
-            padding: '8px',
+            padding: '6px',
             width: '100%',
             pointerEvents: 'auto'
           }}
