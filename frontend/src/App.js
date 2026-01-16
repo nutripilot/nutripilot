@@ -9682,7 +9682,7 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
             if (data.payment_status === 'paid') {
               setSuccess(true);
               setChecking(false);
-              toast.success('Payment successful! You are now a Pro member.');
+              toast.success('Payment successful! You are now an Advanced member.');
               
               // Re-fetch user info to update isPro status
               try {
