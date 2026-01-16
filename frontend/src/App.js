@@ -6503,7 +6503,8 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
 // ==================== DIARY VIEW ====================
 // NOTE: DiaryView is identical for ALL personal users regardless of professional connection
 // Connection is DATA-SHARING only - subscription plan controls feature access
-function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
+// EXCEPTION: Hydration is unlocked for FREE users connected to a professional
+function DiaryView({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited, isConnectedClient, connectionStatus }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   // isProfessional: true ONLY for professional role (not just professional plan)
@@ -6511,6 +6512,12 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const isProfessionalRole = user?.role === 'professional';
   const isProfessional = isProfessionalRole;
   const unitsSystem = user?.units_system || 'metric';
+  
+  // Helper: Can access Hydration/Allergies features
+  // TRUE if: Advanced plan OR actively connected to a professional (not past/disconnected)
+  const isActivelyConnected = isConnectedClient && connectionStatus === 'connected';
+  const canAccessHydrationAllergies = isPro || isActivelyConnected;
+  
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [diaryData, setDiaryData] = useState(null);
   const [showFoodModal, setShowFoodModal] = useState(false);
