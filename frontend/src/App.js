@@ -1761,7 +1761,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
             'Export to CSV spreadsheets',
             'Share with your nutritionist or dietitian',
             'Keep personal records',
-            'All Pro features included'
+            'AI-powered meal plans'
           ].map((benefit, i) => (
             <div key={i} style={{
               display: 'flex',
@@ -1782,7 +1782,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
           color: 'var(--text-secondary)',
           marginBottom: '16px'
         }}>
-          <strong style={{color: '#4338ca'}}>$19.99/month</strong> · For advanced users
+          <strong style={{color: '#4338ca'}}>$8.99/month</strong> or <strong style={{color: '#4338ca'}}>$59/year</strong>
         </div>
 
         {/* CTA Button */}
