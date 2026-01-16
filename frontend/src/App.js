@@ -25,7 +25,11 @@ const EXPORT_COOLDOWN_SECONDS = 30;
 // UI displays: 'Free', 'Pro', 'Advanced' (user-friendly labels)
 const PERSONAL_TIER_LABELS = {
   free: 'Free',
-  pro: 'Pro',
+// Personal tier labels - Pro users now treated as Advanced
+const PERSONAL_TIER_LABELS = {
+  free: 'Free',
+  pro: 'Advanced',  // Legacy Pro users treated as Advanced
+  advanced: 'Advanced',
   professional: 'Advanced'
 };
 
