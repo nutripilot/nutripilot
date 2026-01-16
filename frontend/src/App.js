@@ -5289,7 +5289,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
       <div className="food-lookup-card">
         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
           <h2 className="heading-3">Auto-Generate Meals for Remaining Calories</h2>
-          {!isPro && <span style={{fontSize: '12px', padding: '4px 8px', background: 'var(--brand-light)', color: 'var(--brand-primary)', borderRadius: '4px', fontWeight: '600'}}>PRO</span>}
+          {!isPro && <span style={{fontSize: '12px', padding: '4px 8px', background: 'var(--brand-light)', color: 'var(--brand-primary)', borderRadius: '4px', fontWeight: '600'}}>ADVANCED</span>}
         </div>
         <p className="body-small" style={{marginBottom: '16px', color: 'var(--text-secondary)'}}>
           Generate 2-3 meals to fill your remaining daily calories using foods from our database
