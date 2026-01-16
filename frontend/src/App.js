@@ -10531,6 +10531,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient, connectionStatus, setShowDisconnectModal, user, onSwitchClick }) {
   const plan = subscription?.plan || 'free';
   const isPro = plan === 'pro' || plan === 'professional';
+  
+  // Helper: Can access Hydration/Allergies features
+  // TRUE if: Advanced plan OR actively connected to a professional (not past/disconnected)
+  const isActivelyConnected = isConnectedClient && connectionStatus === 'connected';
+  const canAccessHydrationAllergies = isPro || isActivelyConnected;
+  
   const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
   
   // Coach/Professional connection state
