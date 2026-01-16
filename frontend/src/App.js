@@ -12597,7 +12597,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              background: 'var(--brand-primary, #4db6ac)',
+              background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
               color: 'white',
               padding: '6px 14px',
               borderRadius: '100px',
@@ -12606,7 +12606,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               marginBottom: '20px',
               letterSpacing: '0.5px'
             }}>
-              PRO
+              ADVANCED
             </div>
 
             <h2 style={{
