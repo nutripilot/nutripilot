@@ -8902,7 +8902,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                 setCurrentView('pricing');
               }}
             >
-              Upgrade to Pro
+              Upgrade to Advanced
             </button>
             <button 
               style={{
