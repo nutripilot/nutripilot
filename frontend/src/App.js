@@ -4419,7 +4419,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
       }
       return;
     }
-    // Other reports require Pro or Advanced - show Pro paywall
+    // Other reports require Advanced - show paywall
     if (isPro) {
       setCurrentView(reportView);
     } else {
