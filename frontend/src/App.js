@@ -1463,7 +1463,7 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             'AI-powered meal plans',
             'Barcode scanner for quick logging',
             'Weekly, Monthly & Yearly reports',
-            'Share progress with nutritionist',
+            'Share progress with professional',
             'Smart meal suggestions'
           ].map((benefit, i) => (
             <div key={i} style={{
@@ -1759,7 +1759,7 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
           {[
             'Export to PDF reports',
             'Export to CSV spreadsheets',
-            'Share with your nutritionist or dietitian',
+            'Share with your professional or dietitian',
             'Keep personal records',
             'AI-powered meal plans'
           ].map((benefit, i) => (
@@ -9503,7 +9503,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
         <h1 className="heading-2" style={{marginBottom: '16px'}}>You're an {planLabel} Member! 🎉</h1>
         <p className="body-large" style={{marginBottom: '32px'}}>
-          You have full access to all features including AI meal plans, data exports (PDF/CSV), and nutritionist sharing.
+          You have full access to all features including AI meal plans, data exports (PDF/CSV), and professional sharing.
         </p>
         
         <button 
@@ -9601,7 +9601,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px', fontWeight: '600'}}>Share with nutritionist</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>Share with professional</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
@@ -10186,7 +10186,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       <div className="reports-container" style={{ maxWidth: '600px', margin: '0 auto', padding: '40px 20px', textAlign: 'center' }}>
         <h1 className="heading-1" style={{ marginBottom: '16px' }}>Export Data</h1>
         <p className="body-large" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-          Export your nutrition data to CSV or PDF for sharing with nutritionists or doctors.
+          Export your nutrition data to CSV or PDF for sharing with professionals or doctors.
         </p>
         <div style={{
           backgroundColor: 'var(--bg-secondary)',
@@ -10229,7 +10229,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
       }}>
         <h2 className="heading-3" style={{ marginBottom: '8px' }}>📄 Export CSV (Raw Data)</h2>
         <p className="body-small" style={{ color: 'var(--text-secondary)', marginBottom: '20px' }}>
-          Use CSV for spreadsheets or sharing raw logs with your nutritionist.
+          Use CSV for spreadsheets or sharing raw logs with your professional.
         </p>
         
         <div style={{ marginBottom: '16px' }}>
@@ -11223,7 +11223,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 color: 'var(--text-secondary)', 
                 marginBottom: '20px' 
               }}>
-                Enter the invite code provided by your coach or nutritionist.
+                Enter the invite code provided by your coach or professional.
               </p>
               
               <form onSubmit={handleConnect}>
