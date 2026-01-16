@@ -9521,7 +9521,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
         <p className="body-large">Unlock powerful AI features to achieve your nutrition goals faster</p>
       </div>
 
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', maxWidth: '1100px', margin: '0 auto'}}>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px', maxWidth: '800px', margin: '0 auto'}}>
         {/* Free Plan */}
         <div data-testid="plan-card-free" style={{border: currentPlan === 'free' ? '2px solid var(--brand-primary)' : '1px solid var(--border-light)', borderRadius: '12px', padding: '28px', background: 'white'}}>
           <h3 className="heading-3" style={{marginBottom: '8px'}}>Free</h3>
@@ -9544,7 +9544,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#ccc'}}>✗</span>
-                <span style={{fontSize: '14px', color: 'var(--text-muted)'}}>Share with nutritionist</span>
+                <span style={{fontSize: '14px', color: 'var(--text-muted)'}}>AI-powered features</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#ccc'}}>✗</span>
@@ -9558,97 +9558,47 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
           </button>
         </div>
 
-        {/* Pro Plan */}
-        <div data-testid="plan-card-pro" style={{border: '2px solid var(--brand-primary)', borderRadius: '12px', padding: '28px', background: 'white', position: 'relative'}}>
-          <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'var(--brand-primary)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
-            POPULAR
+        {/* Advanced Plan - Now includes ALL premium features */}
+        <div data-testid="plan-card-advanced" style={{border: '2px solid #6366f1', borderRadius: '12px', padding: '28px', background: 'linear-gradient(135deg, #fafafe 0%, #fff 100%)', position: 'relative'}}>
+          <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
+            BEST VALUE
           </div>
           
-          <h3 className="heading-3" style={{marginBottom: '8px'}}>Pro</h3>
-          <div style={{fontSize: '32px', fontWeight: '700', marginBottom: '24px'}}>$9.99<span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span></div>
+          <h3 className="heading-3" style={{marginBottom: '8px', color: '#4338ca'}}>Advanced</h3>
+          <div style={{display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '8px'}}>
+            <span style={{fontSize: '32px', fontWeight: '700', color: '#4338ca'}}>$8.99</span>
+            <span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span>
+          </div>
+          <div style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '24px'}}>
+            or $59/year <span style={{color: '#059669', fontWeight: '600'}}>(save 45%)</span>
+          </div>
           
           <div style={{marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)'}}>
             <div style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '12px'}}>Everything in Free, plus:</div>
             <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: 'var(--brand-primary)'}}>✓</span>
+                <span style={{color: '#6366f1'}}>✓</span>
                 <span style={{fontSize: '14px', fontWeight: '600'}}>AI-powered meal plans</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: 'var(--brand-primary)'}}>✓</span>
+                <span style={{color: '#6366f1'}}>✓</span>
                 <span style={{fontSize: '14px', fontWeight: '600'}}>Auto-generate smart meals</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: 'var(--brand-primary)'}}>✓</span>
+                <span style={{color: '#6366f1'}}>✓</span>
                 <span style={{fontSize: '14px', fontWeight: '600'}}>Weekly statistics & trends</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: 'var(--brand-primary)'}}>✓</span>
+                <span style={{color: '#6366f1'}}>✓</span>
                 <span style={{fontSize: '14px'}}>Barcode scanner</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: 'var(--brand-primary)'}}>✓</span>
-                <span style={{fontSize: '14px'}}>Share with nutritionist</span>
-              </div>
-              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: '#ccc'}}>✗</span>
-                <span style={{fontSize: '14px', color: 'var(--text-muted)'}}>Data exports (PDF/CSV)</span>
-              </div>
-            </div>
-          </div>
-
-          <button 
-            data-testid="plan-btn-pro-upgrade"
-            className="btn-primary" 
-            style={{width: '100%', marginBottom: '12px'}} 
-            onClick={() => handleUpgrade('pro_monthly')}
-            disabled={creating}
-          >
-            {creating ? 'Processing...' : 'Upgrade to Pro'}
-          </button>
-          
-          <button 
-            data-testid="plan-btn-pro-demo"
-            className="btn-secondary" 
-            style={{width: '100%', fontSize: '13px'}} 
-            onClick={() => handleDemoActivation('pro')}
-            disabled={creating}
-          >
-            Demo Activate Pro
-          </button>
-        </div>
-
-        {/* Advanced Plan */}
-        <div data-testid="plan-card-advanced" style={{border: '2px solid #6366f1', borderRadius: '12px', padding: '28px', background: 'linear-gradient(135deg, #fafafe 0%, #fff 100%)', position: 'relative'}}>
-          <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', color: 'white', padding: '4px 16px', borderRadius: '100px', fontSize: '12px', fontWeight: '600'}}>
-            FULL ACCESS
-          </div>
-          
-          <h3 className="heading-3" style={{marginBottom: '8px', color: '#4338ca'}}>Advanced</h3>
-          <div style={{fontSize: '32px', fontWeight: '700', marginBottom: '24px', color: '#4338ca'}}>$19.99<span style={{fontSize: '16px', fontWeight: '400', color: 'var(--text-secondary)'}}>/month</span></div>
-          
-          <div style={{marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid var(--border-light)'}}>
-            <div style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '12px'}}>Everything in Pro, plus:</div>
-            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px'}}>All Pro features</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>Export data as PDF & CSV</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px', fontWeight: '600'}}>Export data as PDF</span>
-              </div>
-              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px', fontWeight: '600'}}>Export data as CSV</span>
-              </div>
-              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px', fontWeight: '600'}}>Share reports with nutritionist</span>
-              </div>
-              <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                <span style={{color: '#6366f1'}}>✓</span>
-                <span style={{fontSize: '14px'}}>Unlimited clients (Fair Use)</span>
+                <span style={{fontSize: '14px', fontWeight: '600'}}>Share with nutritionist</span>
               </div>
               <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
                 <span style={{color: '#6366f1'}}>✓</span>
@@ -9661,7 +9611,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             data-testid="plan-btn-advanced-upgrade"
             className="btn-primary" 
             style={{width: '100%', marginBottom: '12px', background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', borderColor: '#4338ca'}} 
-            onClick={() => handleUpgrade('professional_monthly')}
+            onClick={() => handleUpgrade('advanced_monthly')}
             disabled={creating}
           >
             {creating ? 'Processing...' : 'Upgrade to Advanced'}
@@ -9671,7 +9621,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
             data-testid="plan-btn-advanced-demo"
             className="btn-secondary" 
             style={{width: '100%', fontSize: '13px'}} 
-            onClick={() => handleDemoActivation('professional')}
+            onClick={() => handleDemoActivation('advanced')}
             disabled={creating}
           >
             Demo Activate Advanced
@@ -9680,7 +9630,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
       </div>
       
       <p style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '24px', textAlign: 'center'}}>
-        All plans include unlimited clients (fair use). Excessive automated usage may be limited.
+        Cancel anytime. No questions asked.
       </p>
       <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center'}}>
         Demo mode available for authorized testers only.
