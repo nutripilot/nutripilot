@@ -1376,26 +1376,29 @@ toast.error(msg);
 }
 
 // ==================== SOFT PAYWALL MODAL ====================
-function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
+// ==================== UNIFIED ADVANCED PAYWALL MODAL ====================
+// Single modal used everywhere for personal users accessing paid features
+function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
   if (!isOpen) return null;
 
   // Track paywall shown event
   React.useEffect(() => {
     if (isOpen) {
-      console.log('[ANALYTICS] paywall_shown', { feature: featureName });
+      console.log('[ANALYTICS] advanced_paywall_shown', { feature: featureName });
     }
   }, [isOpen, featureName]);
 
   return (
     <div 
       className="modal-overlay"
+      data-testid="advanced-paywall-modal"
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0,0,0,0.4)',
+        background: 'rgba(0,0,0,0.5)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -1407,12 +1410,12 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
       <div 
         style={{
           background: 'white',
-          borderRadius: '16px',
-          padding: '32px 28px',
-          maxWidth: '380px',
+          borderRadius: '20px',
+          padding: '36px 32px',
+          maxWidth: '420px',
           width: '100%',
           textAlign: 'center',
-          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
+          boxShadow: '0 20px 60px rgba(0,0,0,0.2)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1423,18 +1426,19 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           gap: '6px',
           background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
           color: 'white',
-          padding: '6px 14px',
+          padding: '8px 16px',
           borderRadius: '100px',
           fontSize: '12px',
-          fontWeight: '600',
-          marginBottom: '20px',
+          fontWeight: '700',
+          marginBottom: '24px',
           letterSpacing: '0.5px'
         }}>
-          ADVANCED
+          ✨ ADVANCED
         </div>
 
+        {/* Title */}
         <h2 style={{
-          fontSize: '22px',
+          fontSize: '24px',
           fontWeight: '700',
           color: 'var(--text-primary)',
           marginBottom: '8px'
@@ -1442,81 +1446,119 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           Unlock Advanced Features
         </h2>
         
+        {/* Subtitle */}
         <p style={{
-          fontSize: '14px',
+          fontSize: '15px',
           color: 'var(--text-secondary)',
-          marginBottom: '24px',
+          marginBottom: '28px',
           lineHeight: '1.5'
         }}>
-          Take your nutrition tracking to the next level
+          Get full access to reports, exports, AI tools, and professional sharing.
         </p>
 
-        {/* Benefits */}
+        {/* Features List */}
         <div style={{
           textAlign: 'left',
-          marginBottom: '24px',
-          background: 'var(--bg-secondary, #f8faf9)',
-          borderRadius: '12px',
-          padding: '16px'
+          marginBottom: '28px',
+          background: 'linear-gradient(135deg, #f5f3ff 0%, #f0fdf4 100%)',
+          borderRadius: '14px',
+          padding: '20px'
         }}>
           {[
+            'Daily, weekly, monthly & yearly reports',
+            'PDF & CSV exports',
             'AI-powered meal plans',
-            'Barcode scanner for quick logging',
-            'Weekly, Monthly & Yearly reports',
-            'Share progress with professional',
-            'Smart meal suggestions'
+            'Share data with your professional',
+            'Saved reports that never change',
+            'Priority support'
           ].map((benefit, i) => (
             <div key={i} style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
-              padding: '8px 0',
-              borderBottom: i < 4 ? '1px solid rgba(0,0,0,0.05)' : 'none'
+              gap: '12px',
+              padding: '10px 0',
+              borderBottom: i < 5 ? '1px solid rgba(99, 102, 241, 0.1)' : 'none'
             }}>
-              <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>✓</span>
+              <span style={{ 
+                color: '#6366f1', 
+                fontSize: '16px',
+                width: '20px',
+                textAlign: 'center'
+              }}>✓</span>
               <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{benefit}</span>
             </div>
           ))}
         </div>
 
-        {/* Price hint */}
+        {/* Pricing */}
         <div style={{
-          fontSize: '13px',
-          color: 'var(--text-secondary)',
-          marginBottom: '16px'
+          display: 'flex',
+          justifyContent: 'center',
+          gap: '16px',
+          marginBottom: '24px'
         }}>
-          Starting at <strong style={{color: 'var(--text-primary)'}}>$9.99/month</strong>
+          <div style={{
+            padding: '12px 20px',
+            background: '#f8fafc',
+            borderRadius: '10px',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: '20px', fontWeight: '700', color: '#4338ca' }}>$8.99</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>per month</div>
+          </div>
+          <div style={{
+            padding: '12px 20px',
+            background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
+            borderRadius: '10px',
+            textAlign: 'center',
+            border: '2px solid #10b981'
+          }}>
+            <div style={{ fontSize: '20px', fontWeight: '700', color: '#059669' }}>$59</div>
+            <div style={{ fontSize: '12px', color: '#059669', fontWeight: '600' }}>per year (save 45%)</div>
+          </div>
         </div>
 
-        {/* CTA Button */}
+        {/* Primary CTA */}
         <button
-          className="btn-primary"
+          data-testid="paywall-upgrade-btn"
           style={{
             width: '100%',
-            padding: '14px 24px',
-            borderRadius: '10px',
+            padding: '16px 24px',
+            borderRadius: '12px',
             border: 'none',
-            background: 'var(--brand-primary, #4db6ac)',
+            background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
             color: 'white',
-            fontSize: '15px',
-            fontWeight: '600',
+            fontSize: '16px',
+            fontWeight: '700',
             cursor: 'pointer',
-            marginBottom: '12px'
+            marginBottom: '12px',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)'
           }}
           onClick={onUpgrade}
+          onMouseOver={(e) => {
+            e.target.style.transform = 'translateY(-1px)';
+            e.target.style.boxShadow = '0 6px 20px rgba(99, 102, 241, 0.5)';
+          }}
+          onMouseOut={(e) => {
+            e.target.style.transform = 'translateY(0)';
+            e.target.style.boxShadow = '0 4px 14px rgba(99, 102, 241, 0.4)';
+          }}
         >
           Upgrade to Advanced
         </button>
 
-        {/* Secondary Action */}
+        {/* Secondary CTA */}
         <button
+          data-testid="paywall-close-btn"
           style={{
             background: 'none',
             border: 'none',
             color: 'var(--text-muted)',
             fontSize: '14px',
             cursor: 'pointer',
-            padding: '8px'
+            padding: '8px',
+            width: '100%'
           }}
           onClick={onClose}
         >
@@ -1526,6 +1568,9 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
     </div>
   );
 }
+
+// Legacy alias for backwards compatibility
+const ProPaywallModal = AdvancedPaywallModal;
 
 // ==================== REPORTS PAYWALL MODAL ====================
 function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
