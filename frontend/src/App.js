@@ -1379,6 +1379,9 @@ toast.error(msg);
 // ==================== UNIFIED ADVANCED PAYWALL MODAL ====================
 // Single modal used everywhere for personal users accessing paid features
 function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
+  // Billing period state - default to yearly (best value)
+  const [billingPeriod, setBillingPeriod] = React.useState('yearly');
+
   // Track paywall shown event
   React.useEffect(() => {
     if (isOpen) {
@@ -1386,7 +1389,22 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
     }
   }, [isOpen, featureName]);
 
+  // Reset to default when modal opens
+  React.useEffect(() => {
+    if (isOpen) {
+      setBillingPeriod('yearly');
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const handleUpgrade = () => {
+    console.log('[ANALYTICS] advanced_upgrade_clicked', { feature: featureName, billingPeriod });
+    // Pass billing period to upgrade handler
+    if (onUpgrade) {
+      onUpgrade(billingPeriod);
+    }
+  };
 
   return (
     <div 
@@ -1431,7 +1449,8 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           fontSize: '12px',
           fontWeight: '700',
           marginBottom: '24px',
-          letterSpacing: '0.5px'
+          letterSpacing: '0.5px',
+          pointerEvents: 'none'
         }}>
           ✨ ADVANCED
         </div>
@@ -1462,7 +1481,8 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           marginBottom: '28px',
           background: 'linear-gradient(135deg, #f5f3ff 0%, #f0fdf4 100%)',
           borderRadius: '14px',
-          padding: '20px'
+          padding: '20px',
+          pointerEvents: 'none'
         }}>
           {[
             'Daily, weekly, monthly & yearly reports',
@@ -1490,32 +1510,103 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           ))}
         </div>
 
-        {/* Pricing */}
+        {/* Pricing Selector */}
         <div style={{
           display: 'flex',
           justifyContent: 'center',
-          gap: '16px',
+          gap: '12px',
           marginBottom: '24px'
         }}>
-          <div style={{
-            padding: '12px 20px',
-            background: '#f8fafc',
-            borderRadius: '10px',
-            textAlign: 'center'
-          }}>
-            <div style={{ fontSize: '20px', fontWeight: '700', color: '#4338ca' }}>$8.99</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>per month</div>
-          </div>
-          <div style={{
-            padding: '12px 20px',
-            background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
-            borderRadius: '10px',
-            textAlign: 'center',
-            border: '2px solid #10b981'
-          }}>
-            <div style={{ fontSize: '20px', fontWeight: '700', color: '#059669' }}>$59</div>
-            <div style={{ fontSize: '12px', color: '#059669', fontWeight: '600' }}>per year (save 45%)</div>
-          </div>
+          {/* Monthly Option */}
+          <button
+            type="button"
+            data-testid="price-monthly-btn"
+            aria-pressed={billingPeriod === 'monthly'}
+            onClick={() => setBillingPeriod('monthly')}
+            style={{
+              flex: 1,
+              padding: '14px 16px',
+              background: billingPeriod === 'monthly' ? '#f5f3ff' : '#f8fafc',
+              borderRadius: '12px',
+              textAlign: 'center',
+              border: billingPeriod === 'monthly' ? '2px solid #6366f1' : '2px solid #e2e8f0',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              pointerEvents: 'auto',
+              outline: 'none'
+            }}
+            onFocus={(e) => e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.2)'}
+            onBlur={(e) => e.target.style.boxShadow = 'none'}
+          >
+            <div style={{ 
+              fontSize: '22px', 
+              fontWeight: '700', 
+              color: billingPeriod === 'monthly' ? '#4338ca' : '#64748b'
+            }}>$8.99</div>
+            <div style={{ 
+              fontSize: '12px', 
+              color: billingPeriod === 'monthly' ? '#6366f1' : 'var(--text-muted)',
+              fontWeight: billingPeriod === 'monthly' ? '600' : '400'
+            }}>per month</div>
+          </button>
+
+          {/* Yearly Option */}
+          <button
+            type="button"
+            data-testid="price-yearly-btn"
+            aria-pressed={billingPeriod === 'yearly'}
+            onClick={() => setBillingPeriod('yearly')}
+            style={{
+              flex: 1,
+              padding: '14px 16px',
+              background: billingPeriod === 'yearly' 
+                ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' 
+                : '#f8fafc',
+              borderRadius: '12px',
+              textAlign: 'center',
+              border: billingPeriod === 'yearly' ? '2px solid #10b981' : '2px solid #e2e8f0',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              pointerEvents: 'auto',
+              position: 'relative',
+              outline: 'none'
+            }}
+            onFocus={(e) => e.target.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.2)'}
+            onBlur={(e) => e.target.style.boxShadow = 'none'}
+          >
+            {/* Best Value Badge */}
+            {billingPeriod === 'yearly' && (
+              <div style={{
+                position: 'absolute',
+                top: '-10px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: '#10b981',
+                color: 'white',
+                padding: '2px 10px',
+                borderRadius: '100px',
+                fontSize: '10px',
+                fontWeight: '700',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none'
+              }}>
+                BEST VALUE
+              </div>
+            )}
+            <div style={{ 
+              fontSize: '22px', 
+              fontWeight: '700', 
+              color: billingPeriod === 'yearly' ? '#059669' : '#64748b'
+            }}>$59</div>
+            <div style={{ 
+              fontSize: '12px', 
+              color: billingPeriod === 'yearly' ? '#059669' : 'var(--text-muted)', 
+              fontWeight: '600'
+            }}>
+              per year
+              {billingPeriod === 'yearly' && <span style={{ marginLeft: '4px' }}>(save 45%)</span>}
+            </div>
+          </button>
         </div>
 
         {/* Primary CTA */}
@@ -1533,9 +1624,10 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             cursor: 'pointer',
             marginBottom: '12px',
             transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)'
+            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+            pointerEvents: 'auto'
           }}
-          onClick={onUpgrade}
+          onClick={handleUpgrade}
           onMouseOver={(e) => {
             e.target.style.transform = 'translateY(-1px)';
             e.target.style.boxShadow = '0 6px 20px rgba(99, 102, 241, 0.5)';
@@ -1558,7 +1650,8 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
             fontSize: '14px',
             cursor: 'pointer',
             padding: '8px',
-            width: '100%'
+            width: '100%',
+            pointerEvents: 'auto'
           }}
           onClick={onClose}
         >
