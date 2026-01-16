@@ -5310,7 +5310,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
             onClick={() => setCurrentView('pricing')}
             style={{marginBottom: '16px'}}
           >
-            Upgrade to Pro to Unlock
+            Upgrade to Advanced to Unlock
           </button>
         )}
 
