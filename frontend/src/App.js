@@ -9491,44 +9491,17 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
     }
   };
 
-  // Show current plan status for Pro/Advanced users
+  // Show current plan status for Pro/Advanced users (Pro users now treated as Advanced)
   if (subscription?.isPro === true) {
-    const planLabel = getTierLabel(currentPlan);
-    const canUpgradeToAdvanced = currentPlan === 'pro';
+    const effectivePlan = currentPlan === 'pro' ? 'advanced' : currentPlan;
+    const planLabel = effectivePlan === 'professional' || effectivePlan === 'advanced' ? 'Advanced' : 'Advanced';
     
     return (
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
-        <h1 className="heading-2" style={{marginBottom: '16px'}}>You're a {planLabel} Member! 🎉</h1>
+        <h1 className="heading-2" style={{marginBottom: '16px'}}>You're an {planLabel} Member! 🎉</h1>
         <p className="body-large" style={{marginBottom: '32px'}}>
-          {currentPlan === 'professional' 
-            ? 'You have full access to all features including data exports (PDF/CSV) and nutritionist sharing.'
-            : 'You have access to AI meal plans, auto-generate meals, and weekly statistics.'}
+          You have full access to all features including AI meal plans, data exports (PDF/CSV), and nutritionist sharing.
         </p>
-        
-        {canUpgradeToAdvanced && (
-          <div style={{marginBottom: '24px', padding: '20px', border: '2px solid #6366f1', borderRadius: '12px', background: 'linear-gradient(135deg, #f0f0ff 0%, #fff 100%)'}}>
-            <h3 style={{fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#4338ca'}}>Upgrade to Advanced</h3>
-            <p style={{fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px'}}>
-              Get data exports (PDF/CSV) and share reports with your nutritionist.
-            </p>
-            <button 
-              className="btn-primary" 
-              style={{marginRight: '12px'}}
-              onClick={() => handleUpgrade('professional_monthly')}
-              disabled={creating}
-            >
-              {creating ? 'Processing...' : 'Upgrade to Advanced - $19.99/mo'}
-            </button>
-            <button 
-              className="btn-secondary" 
-              style={{fontSize: '13px'}}
-              onClick={() => handleDemoActivation('professional')}
-              disabled={creating}
-            >
-              Demo Activate
-            </button>
-          </div>
-        )}
         
         <button 
           className="btn-secondary" 
