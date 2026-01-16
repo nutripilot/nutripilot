@@ -4449,6 +4449,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Personal users: Show full navigation (same for connected and non-connected)
   // NOTE: Connection to professional is DATA-SHARING ONLY - does NOT affect UI/access
   return (
+  <>
     <nav className="nav-header">
       <div className="nav-brand">
         <ResponsiveBrand />
