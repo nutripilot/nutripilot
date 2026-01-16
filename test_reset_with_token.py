@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://healthcare-portal-19.preview.emergentagent.com/api"
+BASE_URL = "https://pro-client-dashboard.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_NEW_PASSWORD = "NewTestPass123"
 
