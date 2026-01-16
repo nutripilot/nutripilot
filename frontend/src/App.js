@@ -12691,7 +12691,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               fontSize: '11px',
               color: 'var(--text-muted)'
             }}>
-              Available in Pro & Advanced plans
+              Available in Advanced plan
             </div>
           </div>
         </div>
