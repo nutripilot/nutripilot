@@ -609,8 +609,6 @@ Tracked micronutrients:
 - Monolithic `server.py` - needs to be modularized into FastAPI routers
 
 ### P1 - High Priority
-- Inefficient "Consistency Summary" calculation (makes 7 API calls, should be 1)
-- Forgot Password email is mocked (logs to console, needs Resend integration)
 - Duplicate micronutrient components should be refactored into single reusable component
 
 ### P2 - Medium Priority
@@ -621,7 +619,6 @@ Tracked micronutrients:
 - AI Daily Analysis endpoint exists but not integrated in frontend
 
 ## Mocked Features
-- Reset Password Email (logs to console)
 - Stripe Payments (uses demo mode)
 
 ## Test Accounts
