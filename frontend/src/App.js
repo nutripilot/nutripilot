@@ -10720,7 +10720,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         const meData = await meResponse.json();
         setBmi(meData.bmi);
         // Load targets_enabled from user data
-        setTargetsEnabled(meData.targets_settings?.targets_enabled || false);
+        // Targets are always enabled (no user toggle)
+        setTargetsEnabled(true);
       }
       
       // Fetch Body Fat
