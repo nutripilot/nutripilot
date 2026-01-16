@@ -1824,13 +1824,13 @@ function ProfessionalPaywallModal({ isOpen, onClose, onUpgrade }) {
   );
 }
 
-// Pro Feature Lock Component
+// Advanced Feature Lock Component
 function ProFeatureLock({ children, featureName, isPro, setShowPaywall, setPaywallFeature }) {
   const handleClick = (e) => {
     if (!isPro) {
       e.preventDefault();
       e.stopPropagation();
-      console.log('[ANALYTICS] pro_feature_clicked', { feature: featureName });
+      console.log('[ANALYTICS] advanced_feature_clicked', { feature: featureName });
       setPaywallFeature(featureName);
       setShowPaywall(true);
     }
@@ -1852,17 +1852,18 @@ function ProFeatureLock({ children, featureName, isPro, setShowPaywall, setPaywa
         position: 'absolute',
         top: '8px',
         right: '8px',
-        background: 'rgba(0,0,0,0.6)',
+        background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
         color: 'white',
         padding: '4px 8px',
         borderRadius: '6px',
-        fontSize: '12px',
+        fontSize: '11px',
+        fontWeight: '600',
         display: 'flex',
         alignItems: 'center',
         gap: '4px'
       }}>
         <span>🔒</span>
-        <span>PRO</span>
+        <span>ADVANCED</span>
       </div>
     </div>
   );
