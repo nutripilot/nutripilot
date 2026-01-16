@@ -11770,7 +11770,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           )}
         </div>
 
-        {/* Allergies Section - Pro/Advanced only */}
+        {/* Allergies Section - Advanced only */}
         {isPro && (
         <div style={{
           background: 'var(--bg-secondary, #f8fafc)',
@@ -11825,7 +11825,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             ))}
           </div>
           
-          {/* Extended allergens - Pro/Advanced */}
+          {/* Extended allergens - Advanced */}
           <div style={{ marginBottom: '12px' }}>
             <button
               type="button"
