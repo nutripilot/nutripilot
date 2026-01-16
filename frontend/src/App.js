@@ -9768,7 +9768,7 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
   );
 }
 
-// ==================== EXPORT VIEW (PRO-ONLY) ====================
+// ==================== EXPORT VIEW (ADVANCED-ONLY) ====================
 function ExportView({ token, user, subscription, setCurrentView }) {
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
