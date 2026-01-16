@@ -12190,139 +12190,16 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         </div>
       )}
       
-      {/* Body Fat Paywall Modal for Free users */}
-      {showBodyFatPaywall && (
-        <div 
-          className="modal-overlay"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px'
-          }}
-          onClick={() => setShowBodyFatPaywall(false)}
-        >
-          <div 
-            style={{
-              background: 'white',
-              borderRadius: '16px',
-              padding: '32px 28px',
-              maxWidth: '380px',
-              width: '100%',
-              textAlign: 'center',
-              boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
-              color: 'white',
-              padding: '6px 14px',
-              borderRadius: '100px',
-              fontSize: '12px',
-              fontWeight: '600',
-              marginBottom: '20px',
-              letterSpacing: '0.5px'
-            }}>
-              ADVANCED
-            </div>
-
-            <h2 style={{
-              fontSize: '22px',
-              fontWeight: '700',
-              color: 'var(--text-primary)',
-              marginBottom: '8px'
-            }}>
-              Body Fat % (Estimated)
-            </h2>
-            
-            <p style={{
-              fontSize: '14px',
-              color: 'var(--text-secondary)',
-              marginBottom: '20px',
-              lineHeight: '1.5'
-            }}>
-              Unlock body fat estimation to better understand your body composition.
-            </p>
-
-            {/* Single bullet */}
-            <div style={{
-              textAlign: 'left',
-              marginBottom: '24px',
-              background: 'var(--bg-secondary, #f8faf9)',
-              borderRadius: '10px',
-              padding: '14px 16px'
-            }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px'
-              }}>
-                <span style={{ color: 'var(--brand-primary, #4db6ac)', fontSize: '16px' }}>•</span>
-                <span style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
-                  Estimated value — for clinical accuracy use DEXA or InBody
-                </span>
-              </div>
-            </div>
-
-            <button
-              className="btn-primary"
-              style={{
-                width: '100%',
-                padding: '14px 24px',
-                borderRadius: '10px',
-                border: 'none',
-                background: 'var(--brand-primary, #4db6ac)',
-                color: 'white',
-                fontSize: '15px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                marginBottom: '12px'
-              }}
-              onClick={() => {
-                setShowBodyFatPaywall(false);
-                setCurrentView('pricing');
-              }}
-            >
-              Upgrade to Advanced
-            </button>
-
-            <button
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: '14px',
-                cursor: 'pointer',
-                padding: '8px',
-                width: '100%',
-                marginBottom: '8px'
-              }}
-              onClick={() => setShowBodyFatPaywall(false)}
-            >
-              Maybe later
-            </button>
-            
-            {/* Footnote */}
-            <div style={{
-              fontSize: '11px',
-              color: 'var(--text-muted)'
-            }}>
-              Available in Advanced plan
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Body Fat Paywall - Uses unified modal */}
+      <AdvancedPaywallModal 
+        isOpen={showBodyFatPaywall}
+        onClose={() => setShowBodyFatPaywall(false)}
+        onUpgrade={() => {
+          setShowBodyFatPaywall(false);
+          setCurrentView('pricing');
+        }}
+        featureName="Body Fat Estimation"
+      />
     </div>
   );
 }
