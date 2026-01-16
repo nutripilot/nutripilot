@@ -7426,7 +7426,8 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const isOverTarget = calorieProgress > 100;
   
   // Professional Targets - get effective targets
-  const targetsEnabled = user?.targets_settings?.targets_enabled || false;
+  // Targets are always enabled - show status if user has targets set
+  const targetsEnabled = true;
   const macroTargets = user?.targets_settings?.macro_targets || {};
   const microTargets = user?.targets_settings?.micro_targets || {};
   
