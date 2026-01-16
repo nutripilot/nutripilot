@@ -5302,9 +5302,8 @@ async def get_water_goal(current_user: dict = Depends(get_current_user)):
 
 @app.put("/api/water-goal")
 async def update_water_goal(data: WaterGoalUpdate, current_user: dict = Depends(get_current_user)):
-    """Update user's water goal (Pro/Professional only). Set to null to use default."""
-    plan = await get_user_plan(current_user["user_id"])
-    if plan == "free":
+    """Update user's water goal (Pro/Professional OR connected to professional). Set to null to use default."""
+    if not await can_access_hydration_allergies(current_user["user_id"]):
         raise HTTPException(status_code=403, detail="upgrade_required")
     
     await db.users.update_one(
