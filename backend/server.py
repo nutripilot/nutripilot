@@ -5197,12 +5197,11 @@ async def delete_body_fat(entry_id: str, current_user: dict = Depends(get_curren
 
 @app.post("/api/water")
 async def save_water_intake(entry: WaterIntakeCreate, current_user: dict = Depends(get_current_user)):
-    """Save or update water intake for a specific date (Pro/Professional only)"""
+    """Save or update water intake for a specific date (Pro/Professional OR connected to professional)"""
     user_id = current_user["user_id"]
     
-    # Check plan
-    plan = await get_user_plan(user_id)
-    if plan == "free":
+    # Check if user can access hydration/allergies (plan OR active professional connection)
+    if not await can_access_hydration_allergies(user_id):
         raise HTTPException(status_code=403, detail="upgrade_required")
     
     # Technical rate limit (even for Pro/Advanced, just for safety)
