@@ -4031,6 +4031,55 @@ async def get_average_calories(days: int = 7, week_start: str = None, current_us
             "daily_totals": daily_totals
         }
 
+
+# Get week consistency - optimized single-query endpoint
+@app.get("/api/diary/week-consistency")
+async def get_week_consistency(current_user: dict = Depends(get_current_user)):
+    """Get how many days in the current week have food logged.
+    
+    Single efficient query instead of 7 separate calls.
+    Returns days_logged (0-7) and days in the week.
+    """
+    user_id = current_user["user_id"]
+    
+    # Calculate current week's Monday and Sunday
+    today = datetime.now(timezone.utc)
+    day_of_week = today.weekday()  # Monday = 0, Sunday = 6
+    monday = today - timedelta(days=day_of_week)
+    sunday = monday + timedelta(days=6)
+    
+    start_date = monday.strftime("%Y-%m-%d")
+    end_date = sunday.strftime("%Y-%m-%d")
+    
+    # Single aggregation query to get distinct dates with entries
+    pipeline = [
+        {
+            "$match": {
+                "user_id": user_id,
+                "date": {"$gte": start_date, "$lte": end_date}
+            }
+        },
+        {
+            "$group": {
+                "_id": "$date"
+            }
+        },
+        {
+            "$count": "days_with_entries"
+        }
+    ]
+    
+    result = await db.diary_entries.aggregate(pipeline).to_list(length=1)
+    days_logged = result[0]["days_with_entries"] if result else 0
+    
+    return {
+        "days_logged": days_logged,
+        "total_days": 7,
+        "week_start": start_date,
+        "week_end": end_date
+    }
+
+
 # Get weekly totals - server-side source of truth
 @app.get("/api/diary/weekly-totals")
 async def get_weekly_totals(week_start: str, current_user: dict = Depends(get_current_user)):
