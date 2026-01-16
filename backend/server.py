@@ -3010,10 +3010,9 @@ class AllergiesUpdate(BaseModel):
 @app.put("/api/profile/allergies")
 @app.post("/api/profile/allergies")
 async def update_allergies(data: AllergiesUpdate, current_user: dict = Depends(get_current_user)):
-    """Update user's allergen selections - Pro/Professional only"""
-    # Check plan - Free users get 403
-    plan = await get_user_plan(current_user["user_id"])
-    if plan == "free":
+    """Update user's allergen selections - Pro/Professional OR connected to professional"""
+    # Check if user can access hydration/allergies (plan OR active professional connection)
+    if not await can_access_hydration_allergies(current_user["user_id"]):
         raise HTTPException(status_code=403, detail="upgrade_required")
     
     # Accept both 'allergens' and 'allergies' field names, normalize to lowercase
