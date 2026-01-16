@@ -2045,6 +2045,103 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
   );
 }
 
+// ==================== LOGOUT CONFIRM MODAL ====================
+function LogoutConfirmModal({ isOpen, onClose, onConfirm, loading }) {
+  if (!isOpen) return null;
+  
+  return (
+    <div 
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0,0,0,0.4)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+        padding: '20px'
+      }}
+      onClick={onClose}
+    >
+      <div 
+        data-testid="logout-confirm-modal"
+        style={{
+          background: 'white',
+          borderRadius: '16px',
+          padding: '28px 24px',
+          maxWidth: '360px',
+          width: '100%',
+          textAlign: 'center',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.15)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 style={{
+          fontSize: '20px',
+          fontWeight: '700',
+          color: 'var(--text-primary)',
+          marginBottom: '12px'
+        }}>
+          Log out?
+        </h2>
+        
+        <p style={{
+          fontSize: '14px',
+          color: 'var(--text-secondary)',
+          marginBottom: '24px',
+          lineHeight: '1.5'
+        }}>
+          Are you sure you want to log out?
+        </p>
+        
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button
+            data-testid="logout-cancel-btn"
+            onClick={onClose}
+            disabled={loading}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: '8px',
+              border: '1px solid #d1d5db',
+              background: 'white',
+              color: '#374151',
+              fontSize: '14px',
+              fontWeight: '500',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.6 : 1
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            data-testid="logout-confirm-btn"
+            onClick={onConfirm}
+            disabled={loading}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#dc2626',
+              color: 'white',
+              fontSize: '14px',
+              fontWeight: '600',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.6 : 1
+            }}
+          >
+            {loading ? 'Logging out...' : 'Log out'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ==================== AUTH CALLBACK (Google OAuth) ====================
 function AuthCallback({ setToken, setUser, setCurrentView }) {
   const hasProcessed = useRef(false);
