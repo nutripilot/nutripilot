@@ -22,9 +22,7 @@ const EXPORT_COOLDOWN_SECONDS = 30;
 // ==================== PERSONAL TIER DISPLAY LABELS ====================
 // Single source of truth for personal subscription tier names
 // Backend uses: 'free', 'pro', 'professional' (unchanged)
-// UI displays: 'Free', 'Pro', 'Advanced' (user-friendly labels)
-const PERSONAL_TIER_LABELS = {
-  free: 'Free',
+// UI displays: 'Free', 'Advanced' (user-friendly labels)
 // Personal tier labels - Pro users now treated as Advanced
 const PERSONAL_TIER_LABELS = {
   free: 'Free',
