@@ -6595,40 +6595,20 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   // Calculate week consistency (how many days have food logged this week)
   const loadWeekConsistency = async () => {
     try {
-      // Get current week's Monday and Sunday
-      const today = new Date();
-      const dayOfWeek = today.getDay();
-      const monday = new Date(today);
-      monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-      const sunday = new Date(monday);
-      sunday.setDate(monday.getDate() + 6);
+      // Single efficient API call instead of 7 separate calls
+      const response = await fetch(`${API_URL}/api/diary/week-consistency`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       
-      const startDate = monday.toISOString().split('T')[0];
-      const endDate = sunday.toISOString().split('T')[0];
-      
-      // Fetch diary data for each day of the week
-      let daysWithFood = 0;
-      const currentDate = new Date(monday);
-      
-      while (currentDate <= sunday) {
-        const dateStr = currentDate.toISOString().split('T')[0];
-        try {
-          const response = await fetch(`${API_URL}/api/diary/${dateStr}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          if (response.ok) {
-            const data = await response.json();
-            if (data.totals?.entry_count > 0) {
-              daysWithFood++;
-            }
-          }
-        } catch (e) {
-          // Skip errors for individual days
-        }
-        currentDate.setDate(currentDate.getDate() + 1);
+      if (response.ok) {
+        const data = await response.json();
+        setWeekConsistency({ 
+          daysLogged: data.days_logged, 
+          totalDays: data.total_days 
+        });
+      } else {
+        console.error('Error loading week consistency:', response.status);
       }
-      
-      setWeekConsistency({ daysLogged: daysWithFood, totalDays: 7 });
     } catch (err) {
       console.error('Error loading week consistency:', err);
     }
