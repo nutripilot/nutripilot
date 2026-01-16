@@ -1507,7 +1507,7 @@ function ProPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
           }}
           onClick={onUpgrade}
         >
-          Upgrade to Pro
+          Upgrade to Advanced
         </button>
 
         {/* Secondary Action */}
@@ -1655,7 +1655,7 @@ function ReportsPaywallModal({ isOpen, onClose, onUpgrade }) {
           }}
           onClick={onUpgrade}
         >
-          Upgrade to Pro
+          Upgrade to Advanced
         </button>
 
         {/* Secondary Action */}
