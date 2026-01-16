@@ -6814,8 +6814,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     setShowWaterModal(false);
   };
   
-  // Save water goal
+  // Save water goal (Advanced OR connected)
   const saveWaterGoal = async () => {
+    if (!canAccessHydrationAllergies) return;
+    
     const inputValue = parseFloat(waterGoalInput) || 0;
     const isImperial = unitsSystem === 'imperial';
     
