@@ -5247,10 +5247,8 @@ async def get_water_intake(date: str, current_user: dict = Depends(get_current_u
 
 @app.get("/api/water/range/{start_date}/{end_date}")
 async def get_water_range(start_date: str, end_date: str, current_user: dict = Depends(get_current_user)):
-    """Get water intake for a date range (Pro/Professional only)"""
-    # Check plan
-    plan = await get_user_plan(current_user["user_id"])
-    if plan == "free":
+    """Get water intake for a date range (Pro/Professional OR connected to professional)"""
+    if not await can_access_hydration_allergies(current_user["user_id"]):
         raise HTTPException(status_code=403, detail="upgrade_required")
     
     entries = await db.water_entries.find({
