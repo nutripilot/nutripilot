@@ -9085,6 +9085,44 @@ async def get_user_plan(user_id: str) -> str:
     # Fallback to isPro boolean for backwards compatibility
     return "pro" if user.get("isPro", False) else "free"
 
+
+async def can_access_hydration_allergies(user_id: str) -> bool:
+    """Check if user can access Hydration/Allergies features.
+    
+    Returns True if:
+    - User has Pro/Professional/Advanced plan, OR
+    - User is FREE but has an ACTIVE professional connection
+    
+    Past/disconnected clients do NOT get access.
+    """
+    user = await db.users.find_one({"user_id": user_id}, {
+        "_id": 0, "plan": 1, "isPro": 1, "professional_user_id": 1, "connection_status": 1, "role": 1
+    })
+    if not user:
+        return False
+    
+    # Check plan first
+    plan = user.get("plan")
+    if plan in ("pro", "professional"):
+        return True
+    if user.get("isPro", False):
+        return True
+    
+    # Professional role users always have access
+    if user.get("role") == "professional":
+        return True
+    
+    # For FREE users: check if actively connected to a professional
+    professional_user_id = user.get("professional_user_id")
+    connection_status = user.get("connection_status", "connected")
+    
+    # Only grant access if there's an active professional connection
+    if professional_user_id and connection_status == "connected":
+        return True
+    
+    return False
+
+
 async def check_professional_status(user_id: str) -> bool:
     """Check if user has Professional role or subscription"""
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1})
