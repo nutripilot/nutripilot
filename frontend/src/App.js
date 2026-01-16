@@ -4588,11 +4588,23 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
         >
           Profile
         </button>
-        <button className="btn-secondary btn-small" onClick={handleLogout}>
+        <button 
+          data-testid="logout-btn"
+          className="btn-secondary btn-small" 
+          onClick={() => setShowLogoutModal(true)}
+        >
           Logout
         </button>
       </div>
     </nav>
+    
+    <LogoutConfirmModal
+      isOpen={showLogoutModal}
+      onClose={() => setShowLogoutModal(false)}
+      onConfirm={confirmLogout}
+      loading={logoutLoading}
+    />
+  </>
   );
 }
 
