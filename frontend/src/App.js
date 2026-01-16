@@ -4353,12 +4353,26 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
 // NOTE: Navigation is identical for ALL personal users regardless of professional connection
 // Connection is DATA-SHARING only - subscription plan controls feature access
 function Navigation({ currentView, setCurrentView, handleLogout, user, subscription, setShowReportsPaywall, setShowExportPaywall, setPendingReportView }) {
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  
   const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
   // Check role for professional account type
   const isProfessionalRole = user?.role === 'professional';
   // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
   const isProfessional = isProfessionalRole || plan === 'professional';
+  
+  // Handler for confirmed logout
+  const confirmLogout = () => {
+    setLogoutLoading(true);
+    // Small delay for UX, then perform logout
+    setTimeout(() => {
+      handleLogout();
+      setLogoutLoading(false);
+      setShowLogoutModal(false);
+    }, 200);
+  };
   
   // Handler for report navigation - shows paywall for non-Pro users
   // NOTE: Professional connection does NOT affect access - only subscription plan matters
@@ -4387,35 +4401,48 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   // Professional role: Show minimal professional-only navigation
   if (isProfessionalRole) {
     return (
-      <nav className="nav-header">
-        <div className="nav-brand">
-          <ResponsiveBrand />
-        </div>
-        
-        <div className="nav-links">
-          <button 
-            data-testid="nav-professional-dashboard"
-            className={`nav-link ${currentView === 'professional-dashboard' ? 'active' : ''}`}
-            onClick={() => setCurrentView('professional-dashboard')}
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '4px',
-              background: currentView === 'professional-dashboard' ? 'rgba(79, 70, 229, 0.1)' : 'transparent',
-              color: currentView === 'professional-dashboard' ? '#4f46e5' : 'inherit'
-            }}
-          >
-            👥 Clients
-          </button>
-        </div>
+      <>
+        <nav className="nav-header">
+          <div className="nav-brand">
+            <ResponsiveBrand />
+          </div>
+          
+          <div className="nav-links">
+            <button 
+              data-testid="nav-professional-dashboard"
+              className={`nav-link ${currentView === 'professional-dashboard' ? 'active' : ''}`}
+              onClick={() => setCurrentView('professional-dashboard')}
+              style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '4px',
+                background: currentView === 'professional-dashboard' ? 'rgba(79, 70, 229, 0.1)' : 'transparent',
+                color: currentView === 'professional-dashboard' ? '#4f46e5' : 'inherit'
+              }}
+            >
+              👥 Clients
+            </button>
+          </div>
 
-        <div className="nav-user">
-          <span className="user-name">{user?.name}</span>
-          <button className="btn-secondary btn-small" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </nav>
+          <div className="nav-user">
+            <span className="user-name">{user?.name}</span>
+            <button 
+              data-testid="logout-btn"
+              className="btn-secondary btn-small" 
+              onClick={() => setShowLogoutModal(true)}
+            >
+              Logout
+            </button>
+          </div>
+        </nav>
+        
+        <LogoutConfirmModal
+          isOpen={showLogoutModal}
+          onClose={() => setShowLogoutModal(false)}
+          onConfirm={confirmLogout}
+          loading={logoutLoading}
+        />
+      </>
     );
   }
   
