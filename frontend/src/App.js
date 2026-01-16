@@ -1809,20 +1809,48 @@ function ConnectedClientBanner({ professionalName, connectionStatus, switchToNam
 function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentProfessionalName }) {
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
+  const [step, setStep] = useState(1); // 1 = enter code, 2 = confirm
+  const [confirmChecked, setConfirmChecked] = useState(false);
+  
+  // Reset state when modal closes
+  const handleClose = () => {
+    setInviteCode('');
+    setError('');
+    setStep(1);
+    setConfirmChecked(false);
+    onClose();
+  };
   
   if (!isOpen) return null;
   
-  const handleSubmit = async (e) => {
+  // Step 1: Validate and proceed to Step 2
+  const handleContinue = (e) => {
     e.preventDefault();
     setError('');
     if (!inviteCode.trim()) {
       setError('Please enter an invite code');
       return;
     }
+    // Move to confirmation step (no API call yet)
+    setStep(2);
+  };
+  
+  // Step 2: Actually call the API
+  const handleConfirmSwitch = async () => {
+    setError('');
     const result = await onSwitch(inviteCode.trim());
     if (result?.error) {
       setError(result.error);
+      // Stay on Step 2, keep code
     }
+    // On success, parent will close modal
+  };
+  
+  // Go back to Step 1, preserve entered code
+  const handleBack = () => {
+    setError('');
+    setConfirmChecked(false);
+    setStep(1);
   };
   
   return (
@@ -1838,111 +1866,241 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 1000
+        zIndex: 1000,
+        padding: '20px'
       }}
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div 
         style={{
           background: 'white',
           borderRadius: '12px',
           padding: '24px',
-          maxWidth: '400px',
-          width: '90%',
+          maxWidth: '420px',
+          width: '100%',
           boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ 
-          margin: '0 0 8px', 
-          fontSize: '18px', 
-          fontWeight: '600',
-          color: '#111827'
-        }}>
-          Switch Professional
-        </h3>
-        <p style={{ 
-          margin: '0 0 16px', 
-          fontSize: '14px', 
-          color: '#6b7280',
-          lineHeight: '1.5'
-        }}>
-          Enter a new invite code to switch from {currentProfessionalName || 'your current coach'}.
-          Your history stays in your account.
-        </p>
-        
-        <form onSubmit={handleSubmit}>
-          <input
-            type="text"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            placeholder="Enter invite code"
-            data-testid="switch-invite-code-input"
-            style={{
-              width: '100%',
-              padding: '12px',
-              border: '1px solid #d1d5db',
-              borderRadius: '8px',
-              fontSize: '14px',
-              marginBottom: '12px',
-              boxSizing: 'border-box',
-              textTransform: 'uppercase',
-              letterSpacing: '1px'
-            }}
-            autoFocus
-          />
-          
-          {error && (
-            <div style={{ 
-              color: '#dc2626', 
-              fontSize: '13px', 
-              marginBottom: '12px',
-              padding: '8px 12px',
-              background: '#fef2f2',
-              borderRadius: '6px'
+        {/* Step 1: Enter Invite Code */}
+        {step === 1 && (
+          <>
+            <h3 style={{ 
+              margin: '0 0 8px', 
+              fontSize: '18px', 
+              fontWeight: '600',
+              color: '#111827'
             }}>
-              {error}
+              Switch Professional
+            </h3>
+            <p style={{ 
+              margin: '0 0 16px', 
+              fontSize: '14px', 
+              color: '#6b7280',
+              lineHeight: '1.5'
+            }}>
+              Enter a new invite code to switch from {currentProfessionalName || 'your current coach'}.
+            </p>
+            
+            <form onSubmit={handleContinue}>
+              <input
+                type="text"
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+                placeholder="Enter invite code"
+                data-testid="switch-invite-code-input"
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  marginBottom: '12px',
+                  boxSizing: 'border-box',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px'
+                }}
+                autoFocus
+              />
+              
+              {error && (
+                <div style={{ 
+                  color: '#dc2626', 
+                  fontSize: '13px', 
+                  marginBottom: '12px',
+                  padding: '8px 12px',
+                  background: '#fef2f2',
+                  borderRadius: '6px'
+                }}>
+                  {error}
+                </div>
+              )}
+              
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  data-testid="switch-cancel-btn"
+                  style={{
+                    padding: '10px 20px',
+                    background: 'white',
+                    color: '#374151',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!inviteCode.trim()}
+                  data-testid="switch-continue-btn"
+                  style={{
+                    padding: '10px 20px',
+                    background: '#4f46e5',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    cursor: !inviteCode.trim() ? 'not-allowed' : 'pointer',
+                    opacity: !inviteCode.trim() ? 0.7 : 1
+                  }}
+                >
+                  Continue
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+        
+        {/* Step 2: Confirm Switch */}
+        {step === 2 && (
+          <>
+            <h3 style={{ 
+              margin: '0 0 12px', 
+              fontSize: '18px', 
+              fontWeight: '600',
+              color: '#111827'
+            }}>
+              Confirm Switch
+            </h3>
+            
+            <div style={{ 
+              fontSize: '14px', 
+              color: '#374151',
+              lineHeight: '1.6',
+              marginBottom: '16px'
+            }}>
+              <p style={{ margin: '0 0 8px' }}>
+                You are about to switch your professional connection.
+              </p>
+              <p style={{ margin: '0 0 8px', color: '#6b7280' }}>
+                Your history stays in your account.
+              </p>
+              <p style={{ margin: '0 0 8px', color: '#6b7280' }}>
+                Your previous professional will no longer see your new logs after switching.
+              </p>
+              <p style={{ margin: '0', fontSize: '13px', color: '#9ca3af', fontStyle: 'italic' }}>
+                Reconnection requires a new invite code.
+              </p>
             </div>
-          )}
-          
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              data-testid="switch-cancel-btn"
-              style={{
-                padding: '10px 20px',
-                background: 'white',
+            
+            {/* Confirmation Checkbox */}
+            <label 
+              data-testid="switch-confirm-checkbox-label"
+              style={{ 
+                display: 'flex', 
+                alignItems: 'flex-start', 
+                gap: '10px',
+                marginBottom: '16px',
+                cursor: 'pointer',
+                padding: '12px',
+                background: '#f9fafb',
+                borderRadius: '8px',
+                border: '1px solid #e5e7eb'
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={confirmChecked}
+                onChange={(e) => setConfirmChecked(e.target.checked)}
+                data-testid="switch-confirm-checkbox"
+                style={{
+                  width: '18px',
+                  height: '18px',
+                  marginTop: '2px',
+                  cursor: 'pointer',
+                  accentColor: '#4f46e5'
+                }}
+              />
+              <span style={{ 
+                fontSize: '14px', 
                 color: '#374151',
-                border: '1px solid #d1d5db',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: '500',
-                cursor: 'pointer'
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading || !inviteCode.trim()}
-              data-testid="switch-confirm-btn"
-              style={{
-                padding: '10px 20px',
-                background: '#4f46e5',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: '500',
-                cursor: loading || !inviteCode.trim() ? 'not-allowed' : 'pointer',
-                opacity: loading || !inviteCode.trim() ? 0.7 : 1
-              }}
-            >
-              {loading ? 'Switching...' : 'Switch Professional'}
-            </button>
-          </div>
-        </form>
+                lineHeight: '1.4'
+              }}>
+                I understand this will disconnect my previous professional.
+              </span>
+            </label>
+            
+            {error && (
+              <div style={{ 
+                color: '#dc2626', 
+                fontSize: '13px', 
+                marginBottom: '12px',
+                padding: '8px 12px',
+                background: '#fef2f2',
+                borderRadius: '6px'
+              }}>
+                {error}
+              </div>
+            )}
+            
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={handleBack}
+                disabled={loading}
+                data-testid="switch-back-btn"
+                style={{
+                  padding: '10px 20px',
+                  background: 'white',
+                  color: '#374151',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.6 : 1
+                }}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSwitch}
+                disabled={loading || !confirmChecked}
+                data-testid="switch-confirm-btn"
+                style={{
+                  padding: '10px 20px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  cursor: (loading || !confirmChecked) ? 'not-allowed' : 'pointer',
+                  opacity: (loading || !confirmChecked) ? 0.7 : 1
+                }}
+              >
+                {loading ? 'Switching...' : 'Confirm Switch'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
