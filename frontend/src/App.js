@@ -6373,7 +6373,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const [savedNote, setSavedNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   
-  // Water Intake state (Pro/Advanced only)
+  // Water Intake state (Advanced only)
   const [waterMl, setWaterMl] = useState(0);
   const [waterGoalMl, setWaterGoalMl] = useState(2000);
   const [waterGoalIsCustom, setWaterGoalIsCustom] = useState(false);
@@ -6602,7 +6602,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     }
   };
   
-  // Save water intake (Pro and Advanced) - supports increment or direct set
+  // Save water intake (Advanced) - supports increment or direct set
   const saveWater = async (amount, isDirect = false) => {
     if (!isPro) return;
     setSavingWater(true);
@@ -7705,7 +7705,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Micronutrients Section */}
             <MicronutrientsSection totals={diaryData?.totals} targetsEnabled={targetsEnabled} microTargets={microTargets} />
             
-            {/* Water Intake Card - Pro and Advanced */}
+            {/* Water Intake Card - Advanced only */}
             {isPro && (() => {
               // Conversion: 1 ml = 0.033814 fl oz
               const mlToFlOz = (ml) => (ml * 0.033814).toFixed(1);
@@ -9494,7 +9494,7 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
     }
   };
 
-  // Show current plan status for Pro/Advanced users (Pro users now treated as Advanced)
+  // Show current plan status for Advanced users (legacy Pro users treated as Advanced)
   if (subscription?.isPro === true) {
     const effectivePlan = currentPlan === 'pro' ? 'advanced' : currentPlan;
     const planLabel = effectivePlan === 'professional' || effectivePlan === 'advanced' ? 'Advanced' : 'Advanced';
