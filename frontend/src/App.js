@@ -10965,42 +10965,52 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
+  // Core save function (called by auto-save)
+  const saveProfile = async (dataToSave) => {
+    if (saveInFlightRef.current) {
+      // Queue the changes for after current save completes
+      setPendingChanges(dataToSave);
+      return;
+    }
+    
+    saveInFlightRef.current = true;
+    setSaveStatus('saving');
+    setHasUnsavedError(false);
+    
+    // Clear any "Saved" timeout
+    if (savedTimeoutRef.current) {
+      clearTimeout(savedTimeoutRef.current);
+    }
 
     try {
       // Convert displayed values to metric for backend storage
       let weightKg, heightCm;
       
-      if (formData.units_system === 'imperial') {
-        // Convert lb to kg
-        weightKg = lbToKg(parseFloat(formData.weight));
-        // Convert ft/in to cm
-        heightCm = ftInToCm(formData.heightFt, formData.heightIn);
+      if (dataToSave.units_system === 'imperial') {
+        weightKg = lbToKg(parseFloat(dataToSave.weight));
+        heightCm = ftInToCm(dataToSave.heightFt, dataToSave.heightIn);
       } else {
-        // Already metric
-        weightKg = parseFloat(formData.weight);
-        heightCm = parseFloat(formData.height);
+        weightKg = parseFloat(dataToSave.weight);
+        heightCm = parseFloat(dataToSave.height);
       }
       
-      // Round to reasonable precision for storage
-      weightKg = parseFloat(weightKg.toFixed(2));
-      heightCm = parseFloat(heightCm.toFixed(1));
+      // Handle NaN values
+      weightKg = isNaN(weightKg) ? 0 : parseFloat(weightKg.toFixed(2));
+      heightCm = isNaN(heightCm) ? 0 : parseFloat(heightCm.toFixed(1));
 
       const profileData = {
-        ...formData,
-        weight: weightKg,  // Always kg
-        height: heightCm,  // Always cm
-        age: parseInt(formData.age),
-        foods_to_avoid: formData.foods_to_avoid ? formData.foods_to_avoid.split(',').map(s => s.trim()) : [],
-        allergens: formData.allergens ? formData.allergens.split(',').map(s => s.trim()) : [],
-        cuisine_preferences: formData.cuisine_preferences ? formData.cuisine_preferences.split(',').map(s => s.trim()) : [],
-        daily_protein_target: formData.daily_protein_target ? parseFloat(formData.daily_protein_target) : null,
-        daily_carb_target: formData.daily_carb_target ? parseFloat(formData.daily_carb_target) : null,
-        daily_fat_target: formData.daily_fat_target ? parseFloat(formData.daily_fat_target) : null,
-        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null,
-        units_system: formData.units_system
+        ...dataToSave,
+        weight: weightKg,
+        height: heightCm,
+        age: parseInt(dataToSave.age) || 0,
+        foods_to_avoid: dataToSave.foods_to_avoid ? dataToSave.foods_to_avoid.split(',').map(s => s.trim()) : [],
+        allergens: dataToSave.allergens ? dataToSave.allergens.split(',').map(s => s.trim()) : [],
+        cuisine_preferences: dataToSave.cuisine_preferences ? dataToSave.cuisine_preferences.split(',').map(s => s.trim()) : [],
+        daily_protein_target: dataToSave.daily_protein_target ? parseFloat(dataToSave.daily_protein_target) : null,
+        daily_carb_target: dataToSave.daily_carb_target ? parseFloat(dataToSave.daily_carb_target) : null,
+        daily_fat_target: dataToSave.daily_fat_target ? parseFloat(dataToSave.daily_fat_target) : null,
+        daily_fiber_target: dataToSave.daily_fiber_target ? parseFloat(dataToSave.daily_fiber_target) : null,
+        units_system: dataToSave.units_system
       };
       
       // Remove imperial-specific fields before sending to backend
@@ -11022,31 +11032,103 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         // Update stored metric values for future unit switches
         setStoredMetric({ weight: weightKg, height: heightCm });
         
-        // Update BMI from response (immediate update without page reload)
+        // Update BMI from response
         if (data.bmi) {
-          console.log('[BMI] Updated from profile save:', data.bmi);
           setBmi(data.bmi);
         }
         
-        toast.success(`Profile updated! New calorie target: ${data.calorie_target} cal`);
-        
-        // Fetch updated user
+        // Update user in parent
         const userResponse = await fetch(`${API_URL}/api/auth/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const userData = await userResponse.json();
         setUser(userData);
         
-        // Don't redirect immediately - let user see updated BMI
-        setTimeout(() => setCurrentView('dashboard'), 2000);
+        setSaveStatus('saved');
+        setHasUnsavedError(false);
+        
+        // Auto-hide "Saved" after 2 seconds
+        savedTimeoutRef.current = setTimeout(() => {
+          setSaveStatus('idle');
+        }, 2000);
       } else {
-        toast.error(data.detail || 'Failed to update profile');
+        setSaveStatus('error');
+        setHasUnsavedError(true);
       }
     } catch (err) {
-      toast.error('Network error. Please try again.');
+      console.error('Profile save error:', err);
+      setSaveStatus('error');
+      setHasUnsavedError(true);
     } finally {
-      setSaving(false);
+      saveInFlightRef.current = false;
+      
+      // If there are pending changes, save them now
+      if (pendingChanges) {
+        const changesToSave = pendingChanges;
+        setPendingChanges(null);
+        // Small delay to prevent rapid consecutive saves
+        setTimeout(() => saveProfile(changesToSave), 100);
+      }
     }
+  };
+  
+  // Debounced auto-save trigger
+  const triggerAutoSave = (newFormData) => {
+    // Clear existing timeout
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+    
+    // Set new timeout for debounced save
+    saveTimeoutRef.current = setTimeout(() => {
+      saveProfile(newFormData);
+    }, 800); // 800ms debounce
+  };
+  
+  // Handle field changes with auto-save
+  const handleFieldChange = (field, value) => {
+    const newFormData = { ...formData, [field]: value };
+    setFormData(newFormData);
+    triggerAutoSave(newFormData);
+  };
+  
+  // Handle multiple field changes at once
+  const handleMultipleFieldChanges = (updates) => {
+    const newFormData = { ...formData, ...updates };
+    setFormData(newFormData);
+    triggerAutoSave(newFormData);
+  };
+  
+  // Retry save after error
+  const handleRetry = () => {
+    saveProfile(formData);
+  };
+  
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
+    };
+  }, []);
+  
+  // Warn user before leaving with unsaved changes (only on error state)
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (hasUnsavedError) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedError]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    // Auto-save handles everything now, but keep for form submission prevention
+    saveProfile(formData);
   };
 
   if (loading) {
