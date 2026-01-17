@@ -11210,7 +11210,10 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
     
     saveInFlightRef.current = true;
-    setSaveStatus('saving');
+    // Only show "Saving..." if user is not actively editing
+    if (!isUserEditing) {
+      setSaveStatus('saving');
+    }
     setHasUnsavedError(false);
     
     // Clear any "Saved" timeout
