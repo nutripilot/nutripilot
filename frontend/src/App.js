@@ -2106,6 +2106,144 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
   );
 }
 
+// ==================== AUTO-SAVE TOAST COMPONENT ====================
+// Handles mobile positioning with safe-area-inset and keyboard detection
+function AutoSaveToast({ saveStatus, onRetry }) {
+  const [bottomOffset, setBottomOffset] = useState(88);
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+  
+  // Handle viewport resize (keyboard open/close on mobile)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    const updatePosition = () => {
+      // Use VisualViewport API for keyboard detection
+      if (window.visualViewport) {
+        const viewportHeight = window.visualViewport.height;
+        const windowHeight = window.innerHeight;
+        const keyboardHeight = windowHeight - viewportHeight;
+        
+        // If keyboard is open (significant height difference), raise the toast
+        if (keyboardHeight > 100) {
+          setBottomOffset(keyboardHeight + 16);
+        } else {
+          setBottomOffset(88); // Default offset above browser bar
+        }
+      }
+    };
+    
+    // Listen to visualViewport resize for keyboard detection
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updatePosition);
+      return () => window.visualViewport.removeEventListener('resize', updatePosition);
+    }
+  }, []);
+  
+  if (saveStatus === 'idle') return null;
+  
+  // Common toast content styles
+  const toastContentStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    padding: '12px 18px',
+    background: 'white',
+    borderRadius: '12px',
+    fontSize: '14px',
+    boxShadow: '0 4px 20px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1)',
+  };
+  
+  return (
+    <div 
+      data-testid="autosave-toast"
+      style={{
+        position: 'fixed',
+        zIndex: 9999, // Above "Made with Emergent" badge
+        animation: 'slideUp 0.2s ease-out',
+        // Mobile: bottom-center with safe-area support
+        ...(isMobile ? {
+          left: '50%',
+          transform: 'translateX(-50%)',
+          bottom: `calc(env(safe-area-inset-bottom, 0px) + ${bottomOffset}px)`,
+          maxWidth: '92vw',
+          width: 'auto',
+        } : {
+          // Desktop: bottom-right
+          bottom: '24px',
+          right: '24px',
+          maxWidth: 'calc(100% - 48px)',
+        })
+      }}
+    >
+      {saveStatus === 'saving' && (
+        <div style={{
+          ...toastContentStyle,
+          gap: '10px',
+          color: '#0369a1',
+          border: '1px solid rgba(3, 105, 161, 0.15)'
+        }}>
+          <div style={{
+            width: '16px',
+            height: '16px',
+            border: '2px solid #0369a1',
+            borderTopColor: 'transparent',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite'
+          }} />
+          Saving...
+        </div>
+      )}
+      {saveStatus === 'saved' && (
+        <div style={{
+          ...toastContentStyle,
+          gap: '8px',
+          color: '#15803d',
+          border: '1px solid rgba(21, 128, 61, 0.2)'
+        }}>
+          <span style={{ fontSize: '16px' }}>✓</span>
+          Saved
+        </div>
+      )}
+      {saveStatus === 'error' && (
+        <div style={{
+          ...toastContentStyle,
+          gap: '12px',
+          color: '#dc2626',
+          border: '1px solid rgba(220, 38, 38, 0.2)'
+        }}>
+          <span>Couldn't save</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            style={{
+              padding: '6px 14px',
+              background: '#dc2626',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+              fontSize: '13px',
+              fontWeight: '600',
+              cursor: 'pointer'
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {saveStatus === 'invalid' && (
+        <div style={{
+          ...toastContentStyle,
+          gap: '8px',
+          color: '#b45309',
+          border: '1px solid rgba(180, 83, 9, 0.2)'
+        }}>
+          <span style={{ fontSize: '16px' }}>⚠</span>
+          Fix errors to save
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ==================== DISCONNECT CONFIRMATION MODAL ====================
 // Disconnect flow: Modal for client to request disconnect
 function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
