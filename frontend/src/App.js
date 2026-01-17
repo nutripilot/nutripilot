@@ -11273,39 +11273,22 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
   
-  // Handle input blur (user tapped away) - show toast after debounce if errors
+  // Handle input blur (user tapped away) - silent save if valid, no toast for errors
   const handleInputBlur = () => {
     setIsUserEditing(false);
     
-    // Clear any pending invalid toast timeout
-    if (invalidToastTimeoutRef.current) {
-      clearTimeout(invalidToastTimeoutRef.current);
-    }
-    
-    // Check for validation errors
+    // Check for validation errors - if errors exist, silently skip save
+    // Inline errors (red border + text) are the only feedback
     const hasErrors = Object.values(fieldErrors).some(err => err !== null);
     if (hasErrors) {
-      // Debounce showing toast to prevent flicker
-      invalidToastTimeoutRef.current = setTimeout(() => {
-        setSaveStatus('invalid');
-        // Scroll to first invalid field if only one error
-        const errorFields = Object.entries(fieldErrors).filter(([_, err]) => err !== null);
-        if (errorFields.length === 1) {
-          const fieldName = errorFields[0][0];
-          const fieldElement = document.querySelector(`[data-field="${fieldName}"]`);
-          if (fieldElement) {
-            fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }
-      }, 300);
-      return;
+      return; // Silent fail - inline errors show the issue
     }
     
     // Silent save (no feedback) - toast only on keyboard Done
     saveProfile(formData);
   };
   
-  // Handle keyboard Done (Enter key) - show "Saved" feedback or error toast
+  // Handle keyboard Done (Enter key) - show "Saved" feedback if valid
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
