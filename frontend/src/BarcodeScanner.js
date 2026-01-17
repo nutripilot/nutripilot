@@ -894,7 +894,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
             </div>
           )}
 
-          {/* ALWAYS render video element (hidden when not in use) */}
+          {/* Video element - always in DOM for ref access */}
           <div style={{ 
             position: 'relative',
             display: cameraStarted ? 'block' : 'none'
@@ -903,14 +903,17 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               ref={videoRef}
               style={{
                 width: '100%',
+                height: 'auto',
+                minHeight: '280px',
                 maxHeight: '400px',
                 borderRadius: '8px',
-                backgroundColor: '#000',
-                display: 'block'
+                backgroundColor: '#111',
+                display: 'block',
+                objectFit: 'cover'
               }}
-              playsInline
-              autoPlay
-              muted
+              playsInline={true}
+              autoPlay={true}
+              muted={true}
             />
             {/* Scanning frame overlay */}
             <div style={{
@@ -918,11 +921,11 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               top: '50%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
-              width: '250px',
-              height: '250px',
+              width: '220px',
+              height: '150px',
               border: '2px solid rgba(76, 175, 80, 0.8)',
               borderRadius: '12px',
-              boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)',
+              boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.4)',
               pointerEvents: 'none'
             }}>
               {/* Corner indicators */}
@@ -948,6 +951,17 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               {scanStatus === 'detected' && (
                 <span style={{ color: '#16a34a' }}>✓ Barcode detected: {detectedCode}</span>
               )}
+            </div>
+            
+            {/* Debug info (temporary) */}
+            <div style={{
+              marginTop: '8px',
+              textAlign: 'center',
+              fontSize: '11px',
+              color: '#999',
+              fontFamily: 'monospace'
+            }}>
+              camera: {debugInfo.camera} | {debugInfo.dimensions} | tracks: {debugInfo.tracks}
             </div>
             
             {/* Timeout tip */}
