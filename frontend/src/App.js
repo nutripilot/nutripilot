@@ -10785,6 +10785,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error' | 'invalid'
   const [pendingChanges, setPendingChanges] = useState(null);
   const [hasUnsavedError, setHasUnsavedError] = useState(false);
+  const [isUserEditing, setIsUserEditing] = useState(false); // Track if user is actively typing
+  const [showSavedOnBlur, setShowSavedOnBlur] = useState(false); // Show "Saved" only on blur/Done
   const saveTimeoutRef = useRef(null);
   const saveInFlightRef = useRef(false);
   const savedTimeoutRef = useRef(null);
