@@ -7710,7 +7710,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             <button 
               className="btn-secondary btn-small"
               onClick={() => {
-                if (isPro) {
+                if (hasAdvancedAccess) {
                   setShowBarcodeScanner(true);
                 } else {
                   setShowBarcodePaywall(true);
