@@ -10735,14 +10735,13 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const [targetsEnabled, setTargetsEnabled] = useState(false);
   
   // Auto-save state
-  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error' | 'invalid'
+  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
   const [pendingChanges, setPendingChanges] = useState(null);
   const [hasUnsavedError, setHasUnsavedError] = useState(false);
   const [isUserEditing, setIsUserEditing] = useState(false); // Track if user is actively typing
   const saveInFlightRef = useRef(false);
   const savedTimeoutRef = useRef(null);
   const showSavedFeedbackRef = useRef(false); // Only show "Saved" toast on keyboard Done
-  const invalidToastTimeoutRef = useRef(null); // Debounce for showing invalid toast
   
   // Validation state for ALL profile fields
   const [fieldErrors, setFieldErrors] = useState({
