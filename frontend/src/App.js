@@ -11376,10 +11376,18 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   
   // Trigger save (called on blur/Done or from dropdown changes)
   const triggerSave = (newFormData, newFieldErrors = fieldErrors) => {
+    // Clear any pending invalid toast timeout
+    if (invalidToastTimeoutRef.current) {
+      clearTimeout(invalidToastTimeoutRef.current);
+    }
+    
     // Check if there are validation errors
     const hasErrors = Object.values(newFieldErrors).some(err => err !== null);
     if (hasErrors) {
-      setSaveStatus('invalid');
+      // Debounce showing toast for dropdowns too
+      invalidToastTimeoutRef.current = setTimeout(() => {
+        setSaveStatus('invalid');
+      }, 300);
       return; // Don't save when invalid
     }
     
