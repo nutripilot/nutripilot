@@ -11323,24 +11323,15 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const handleValidatedFieldChange = (field, value, validationKey = null) => {
     const vKey = validationKey || field;
     
-    // Validate the new value
+    // Validate the new value - inline errors appear immediately
     const error = validateField(vKey, value, formData.units_system);
     const newFieldErrors = { ...fieldErrors, [vKey]: error };
     setFieldErrors(newFieldErrors);
     
-    // Update local form data only (no save)
+    // Update local form data only (no save, no toast)
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
-    
-    // While typing: only inline errors, NO toast
-    // Toast will show on blur/Done if errors remain
-    if (!Object.values(newFieldErrors).some(err => err !== null)) {
-      // Clear invalid status if all fields are now valid
-      if (saveStatus === 'invalid') {
-        setSaveStatus('idle');
-      }
-    }
-    // NO auto-save here - save only on blur
+    // NO auto-save here - save only on blur/Done
   };
   
   // Handle macro field changes with validation
@@ -11355,24 +11346,15 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     };
     const validationKey = macroKeyMap[field];
     
-    // Validate the new value
+    // Validate the new value - inline errors appear immediately
     const error = validateField(validationKey, value, formData.units_system);
     const newFieldErrors = { ...fieldErrors, [validationKey]: error };
     setFieldErrors(newFieldErrors);
     
-    // Update local form data only (no save)
+    // Update local form data only (no save, no toast)
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
-    
-    // While typing: only inline errors, NO toast
-    // Toast will show on blur/Done if errors remain
-    if (!Object.values(newFieldErrors).some(err => err !== null)) {
-      // Clear invalid status if all fields are now valid
-      if (saveStatus === 'invalid') {
-        setSaveStatus('idle');
-      }
-    }
-    // NO auto-save here - save only on blur
+    // NO auto-save here - save only on blur/Done
   };
   
   // Handle field changes for non-validated fields (dropdowns)
