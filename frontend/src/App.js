@@ -10772,6 +10772,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const [isUserEditing, setIsUserEditing] = useState(false); // Track if user is actively typing
   const saveInFlightRef = useRef(false);
   const savedTimeoutRef = useRef(null);
+  const showSavedFeedbackRef = useRef(false); // Only show "Saved" toast on keyboard Done
   
   // Validation state for ALL profile fields
   const [fieldErrors, setFieldErrors] = useState({
