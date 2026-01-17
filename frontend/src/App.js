@@ -2111,11 +2111,11 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
 function AutoSaveToast({ saveStatus, onRetry }) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   
-  // Determine what to show (saved, error, or invalid)
+  // Only show toast for saved and error states
+  // Validation errors use inline feedback only (no global toast)
   const showSaved = saveStatus === 'saved';
   const showError = saveStatus === 'error';
-  const showInvalid = saveStatus === 'invalid';
-  const isVisible = showSaved || showError || showInvalid;
+  const isVisible = showSaved || showError;
   
   // Common toast content styles - compact and polished
   const toastContentStyle = {
@@ -2166,7 +2166,7 @@ function AutoSaveToast({ saveStatus, onRetry }) {
           Saved
         </div>
       )}
-      {/* Error toast with retry */}
+      {/* Error toast with retry (network errors only) */}
       {showError && (
         <div style={{
           ...toastContentStyle,
@@ -2191,18 +2191,6 @@ function AutoSaveToast({ saveStatus, onRetry }) {
           >
             Retry
           </button>
-        </div>
-      )}
-      {/* Validation error toast - stable, no jitter */}
-      {showInvalid && !showSaved && !showError && (
-        <div style={{
-          ...toastContentStyle,
-          gap: '8px',
-          color: '#b45309',
-          border: '1px solid rgba(180, 83, 9, 0.2)'
-        }}>
-          <span style={{ fontSize: '16px' }}>⚠</span>
-          Fix errors to save
         </div>
       )}
     </div>
