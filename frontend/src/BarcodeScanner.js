@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { BrowserMultiFormatReader } from '@zxing/library';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library';
 import './BarcodeScanner.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
