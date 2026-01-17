@@ -11327,14 +11327,9 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   };
   
   // Handle input blur (user pressed Done / tapped away)
+  // This is the ONLY time we save for numeric inputs
   const handleInputBlur = () => {
     setIsUserEditing(false);
-    
-    // Clear any existing save timeout and trigger immediate save if needed
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = null;
-    }
     
     // Check for validation errors first
     const hasErrors = Object.values(fieldErrors).some(err => err !== null);
@@ -11343,19 +11338,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
       return;
     }
     
-    // If there was a successful save while typing, show "Saved" now
-    if (showSavedOnBlur) {
-      setShowSavedOnBlur(false);
-      setSaveStatus('saved');
-      savedTimeoutRef.current = setTimeout(() => {
-        setSaveStatus('idle');
-      }, 1500);
-    } else if (saveInFlightRef.current) {
-      // Save still in progress, it will show "Saved" when done
-    } else {
-      // Trigger a final save with current form data
-      saveProfile(formData);
-    }
+    // Trigger save now that user finished editing
+    saveProfile(formData);
   };
   
   // Trigger save (called on blur/Done or from dropdown changes)
