@@ -12615,6 +12615,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     onFocus={handleInputFocus}
                     onBlur={handleInputBlur}
                     onKeyDown={handleKeyDown}
+                    data-field="heightFt"
                     placeholder="5"
                     style={{ width: '70px', ...(fieldErrors.heightFt ? { borderColor: '#dc2626' } : {}) }}
                     required
@@ -12630,6 +12631,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     onFocus={handleInputFocus}
                     onBlur={handleInputBlur}
                     onKeyDown={handleKeyDown}
+                    data-field="heightIn"
                     placeholder="10"
                     style={{ width: '70px', ...(fieldErrors.heightIn ? { borderColor: '#dc2626' } : {}) }}
                   />
