@@ -339,7 +339,6 @@ function NutritionLabelForm({ barcode, onSave, onCancel }) {
 }
 
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
-  const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [cameraStarted, setCameraStarted] = useState(false);
   const [scanStatus, setScanStatus] = useState(''); // 'ready' | 'scanning' | 'detected'
@@ -348,16 +347,26 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   const [notFoundBarcode, setNotFoundBarcode] = useState(null);
   const [showAddFromLabel, setShowAddFromLabel] = useState(false);
   const [debugInfo, setDebugInfo] = useState({ camera: '', dimensions: '', tracks: 0 });
+  
+  // Refs - these persist across renders and don't trigger re-renders
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
   const scanIntervalRef = useRef(null);
   const timeoutRef = useRef(null);
   const lastDecodeTimeRef = useRef(0);
+  const scannerRunningRef = useRef(false); // CRITICAL: prevents multiple starts/stops
 
-  // Cleanup function
-  const stopCamera = useCallback(() => {
-    console.log('[CAMERA] Stopping camera...');
+  // Stop scanner - only if actually running
+  const stopScanner = useCallback(() => {
+    if (!scannerRunningRef.current) {
+      console.log('[scanner:stop] Already stopped, skipping');
+      return;
+    }
+    
+    console.log('[scanner:stop] Stopping scanner...');
+    scannerRunningRef.current = false;
+    
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
@@ -367,56 +376,282 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       timeoutRef.current = null;
     }
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      console.log('[scanner:stop] Stopping stream tracks');
+      streamRef.current.getTracks().forEach(track => {
+        track.stop();
+        console.log('[scanner:stop] Track stopped:', track.kind);
+      });
       streamRef.current = null;
     }
     if (readerRef.current) {
       try {
         readerRef.current.reset();
       } catch (e) {
-        // Ignore reset errors
+        // Ignore
       }
       readerRef.current = null;
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    
     setCameraStarted(false);
-    setScanning(false);
     setScanStatus('');
     setShowTimeoutTip(false);
     setDebugInfo({ camera: '', dimensions: '', tracks: 0 });
   }, []);
 
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
-  }, [stopCamera]);
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      stopCamera();
-      setNotFoundBarcode(null);
-      setShowAddFromLabel(false);
-      setError('');
-      setDetectedCode('');
+  // Start scanner - only if not already running
+  const startScanner = useCallback(async () => {
+    if (scannerRunningRef.current) {
+      console.log('[scanner:start] Already running, skipping');
+      return;
     }
-  }, [isOpen, stopCamera]);
-
-  const startCamera = async () => {
-    console.log('[CAMERA] Starting camera...');
+    
+    console.log('[scanner:start] Starting scanner...');
+    scannerRunningRef.current = true;
+    
     setError('');
-    setScanning(true);
     setScanStatus('');
     setShowTimeoutTip(false);
     setDebugInfo({ camera: 'starting...', dimensions: '', tracks: 0 });
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera not supported on this browser');
+        throw new Error('Camera not supported');
       }
+
+      let stream;
+      
+      // Try rear camera first
+      try {
+        console.log('[scanner:start] Requesting rear camera...');
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: 'environment' } },
+          audio: false
+        });
+      } catch (rearErr) {
+        console.log('[scanner:start] Rear failed, trying any camera:', rearErr.message);
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+      }
+
+      // Check if we were stopped while waiting for camera
+      if (!scannerRunningRef.current) {
+        console.log('[scanner:start] Stopped during camera request, aborting');
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+
+      const tracks = stream.getVideoTracks();
+      console.log('[scanner:start] Got stream with', tracks.length, 'tracks');
+      
+      // Listen for track ending (iOS can stop tracks unexpectedly)
+      tracks.forEach(track => {
+        track.onended = () => {
+          console.log('[stream:onended] Track ended unexpectedly');
+          setDebugInfo(prev => ({ ...prev, camera: 'track ended' }));
+        };
+      });
+      
+      streamRef.current = stream;
+      setDebugInfo(prev => ({ ...prev, camera: 'stream ok', tracks: tracks.length }));
+
+      const video = videoRef.current;
+      if (!video) {
+        throw new Error('Video element not found');
+      }
+
+      // iOS Safari requirements
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.playsInline = true;
+      video.muted = true;
+      video.autoplay = true;
+      
+      // Error handler
+      video.onerror = (e) => {
+        console.log('[video:error]', e);
+        setDebugInfo(prev => ({ ...prev, camera: 'video error' }));
+      };
+      
+      // Attach stream
+      video.srcObject = stream;
+
+      // Wait for metadata
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Metadata timeout')), 8000);
+        
+        const onMeta = () => {
+          video.removeEventListener('loadedmetadata', onMeta);
+          clearTimeout(timeout);
+          resolve();
+        };
+        
+        video.addEventListener('loadedmetadata', onMeta);
+        
+        if (video.readyState >= 1) {
+          video.removeEventListener('loadedmetadata', onMeta);
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+
+      // Check if stopped while waiting
+      if (!scannerRunningRef.current) {
+        console.log('[scanner:start] Stopped during metadata wait, aborting');
+        return;
+      }
+
+      // Play video
+      console.log('[scanner:start] Calling play()...');
+      try {
+        await video.play();
+      } catch (playErr) {
+        console.log('[scanner:start] Play failed:', playErr.message);
+        // Retry once
+        await new Promise(r => setTimeout(r, 200));
+        await video.play();
+      }
+
+      // Wait for dimensions
+      await new Promise(r => setTimeout(r, 300));
+      
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      console.log('[scanner:start] Video dimensions:', w, 'x', h);
+      setDebugInfo(prev => ({ ...prev, dimensions: `${w}x${h}`, camera: 'ok' }));
+
+      if (w === 0 || h === 0) {
+        throw new Error('Video has 0x0 dimensions');
+      }
+
+      // Check if stopped
+      if (!scannerRunningRef.current) {
+        console.log('[scanner:start] Stopped after play, aborting');
+        return;
+      }
+
+      setCameraStarted(true);
+      setScanStatus('ready');
+
+      // Start barcode detection
+      startBarcodeDetection();
+
+      // Timeout tip after 10s
+      timeoutRef.current = setTimeout(() => {
+        if (scannerRunningRef.current) {
+          setShowTimeoutTip(true);
+        }
+      }, 10000);
+
+    } catch (err) {
+      console.log('[scanner:start] Error:', err.message);
+      scannerRunningRef.current = false;
+      setDebugInfo(prev => ({ ...prev, camera: 'failed: ' + err.message }));
+      
+      let msg = '📷 Camera failed';
+      if (err.name === 'NotAllowedError') {
+        msg = '📷 Camera permission denied';
+      } else if (err.name === 'NotFoundError') {
+        msg = '📷 No camera found';
+      } else if (err.name === 'NotReadableError') {
+        msg = '📷 Camera in use';
+      } else {
+        msg = '📷 ' + err.message;
+      }
+      
+      setError(msg);
+      setCameraStarted(false);
+      
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+      }
+    }
+  }, []);
+
+  // Start barcode detection loop
+  const startBarcodeDetection = () => {
+    if (!videoRef.current || !scannerRunningRef.current) return;
+    
+    console.log('[scanner:start] Starting barcode detection');
+    setScanStatus('scanning');
+
+    try {
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128
+      ]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+
+      const codeReader = new BrowserMultiFormatReader(hints);
+      readerRef.current = codeReader;
+
+      // Throttled decode every 300ms
+      scanIntervalRef.current = setInterval(async () => {
+        if (!scannerRunningRef.current) return;
+        
+        const now = Date.now();
+        if (now - lastDecodeTimeRef.current < 300) return;
+        lastDecodeTimeRef.current = now;
+
+        const video = videoRef.current;
+        if (!video || video.paused || video.videoWidth === 0) return;
+
+        try {
+          const result = await codeReader.decodeFromVideoElement(video);
+          if (result && scannerRunningRef.current) {
+            const code = result.getText();
+            console.log('[scanner:detected]', code);
+            handleBarcodeDetected(code);
+          }
+        } catch (err) {
+          // NotFoundException is normal
+        }
+      }, 300);
+
+    } catch (err) {
+      console.log('[scanner:start] Detection setup failed:', err);
+      setError('Barcode detection failed');
+    }
+  };
+
+  // MAIN EFFECT: Start when modal opens, stop when it closes
+  useEffect(() => {
+    if (isOpen) {
+      // Small delay to ensure DOM is ready
+      const timer = setTimeout(() => {
+        startScanner();
+      }, 100);
+      return () => clearTimeout(timer);
+    } else {
+      stopScanner();
+      setNotFoundBarcode(null);
+      setShowAddFromLabel(false);
+      setError('');
+      setDetectedCode('');
+    }
+  }, [isOpen, startScanner, stopScanner]);
+
+  // Cleanup on unmount only
+  useEffect(() => {
+    return () => {
+      console.log('[scanner:unmount] Component unmounting');
+      scannerRunningRef.current = false;
+      if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
 
       let stream;
       
