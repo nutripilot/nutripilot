@@ -12437,7 +12437,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   type="number"
                   step="0.1"
                   value={formData.daily_carb_target}
-                  onChange={(e) => setFormData({...formData, daily_carb_target: e.target.value})}
+                  onChange={(e) => handleFieldChange('daily_carb_target', e.target.value)}
                   placeholder="Auto-calculated"
                 />
               </div>
@@ -12450,7 +12450,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   type="number"
                   step="0.1"
                   value={formData.daily_fat_target}
-                  onChange={(e) => setFormData({...formData, daily_fat_target: e.target.value})}
+                  onChange={(e) => handleFieldChange('daily_fat_target', e.target.value)}
                   placeholder="Auto-calculated"
                 />
               </div>
@@ -12461,7 +12461,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   type="number"
                   step="0.1"
                   value={formData.daily_fiber_target}
-                  onChange={(e) => setFormData({...formData, daily_fiber_target: e.target.value})}
+                  onChange={(e) => handleFieldChange('daily_fiber_target', e.target.value)}
                   placeholder="Auto-calculated"
                 />
               </div>
