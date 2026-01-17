@@ -4863,7 +4863,9 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
 // NOTE: Dashboard is identical for ALL personal users regardless of professional connection
 // Connection is DATA-SHARING only - subscription plan controls feature access
 function Dashboard({ token, user, subscription, setCurrentView, globalFavorites, toggleGlobalFavorite, isFavorited }) {
-  const isPro = subscription?.isPro === true;
+  const plan = subscription?.plan || 'free';
+  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
+  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
   const unitsSystem = user?.units_system || 'metric';
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
