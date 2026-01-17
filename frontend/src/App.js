@@ -4605,8 +4605,9 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   
-  const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
+  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
+  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
   // Check role for professional account type
   const isProfessionalRole = user?.role === 'professional';
   // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
@@ -4623,14 +4624,14 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
     }, 200);
   };
   
-  // Handler for report navigation - shows paywall for non-Pro users
+  // Handler for report navigation - shows paywall for non-Advanced users
   // NOTE: Professional connection does NOT affect access - only subscription plan matters
   const handleReportClick = (reportView) => {
     document.querySelector('.reports-dropdown > div').style.display = 'none';
     
     // Export requires Advanced plan - show Advanced paywall
     if (reportView === 'export') {
-      if (isProfessional) {
+      if (isProfessional || hasAdvancedAccess) {
         setCurrentView(reportView);
       } else {
         setPendingReportView(reportView);
@@ -4639,7 +4640,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
       return;
     }
     // Other reports require Advanced - show paywall
-    if (isPro) {
+    if (hasAdvancedAccess || isProfessional) {
       setCurrentView(reportView);
     } else {
       setPendingReportView(reportView);
