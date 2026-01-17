@@ -2109,39 +2109,35 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
 // ==================== AUTO-SAVE TOAST COMPONENT ====================
 // Handles mobile positioning with safe-area-inset and keyboard detection
 function AutoSaveToast({ saveStatus, onRetry }) {
-  const [bottomOffset, setBottomOffset] = useState(88);
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   
-  // Handle viewport resize (keyboard open/close on mobile)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    const updatePosition = () => {
-      // Use VisualViewport API for keyboard detection
-      if (window.visualViewport) {
-        const viewportHeight = window.visualViewport.height;
-        const windowHeight = window.innerHeight;
-        const keyboardHeight = windowHeight - viewportHeight;
-        
-        // If keyboard is open (significant height difference), raise the toast
-        if (keyboardHeight > 100) {
-          setBottomOffset(keyboardHeight + 16);
-        } else {
-          setBottomOffset(88); // Default offset above browser bar
-        }
-      }
-    };
-    
-    // Listen to visualViewport resize for keyboard detection
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', updatePosition);
-      return () => window.visualViewport.removeEventListener('resize', updatePosition);
-    }
-  }, []);
+  // Debounced visibility state for 'invalid' to prevent jitter while typing
+  const [debouncedInvalid, setDebouncedInvalid] = useState(false);
+  const invalidTimeoutRef = useRef(null);
   
-  // Only show toast for: saved, error, invalid states
-  // No visual feedback while saving (Done-driven UX)
-  if (saveStatus === 'idle' || saveStatus === 'saving') return null;
+  // Debounce 'invalid' state changes to avoid rapid toggling
+  useEffect(() => {
+    if (saveStatus === 'invalid') {
+      // Show after short delay to avoid flicker on quick fixes
+      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
+      invalidTimeoutRef.current = setTimeout(() => {
+        setDebouncedInvalid(true);
+      }, 150);
+    } else {
+      // Hide immediately when fixed, but clear any pending show
+      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
+      setDebouncedInvalid(false);
+    }
+    return () => {
+      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
+    };
+  }, [saveStatus]);
+  
+  // Determine what to show (saved, error, or invalid)
+  const showSaved = saveStatus === 'saved';
+  const showError = saveStatus === 'error';
+  const showInvalid = debouncedInvalid;
+  const isVisible = showSaved || showError || showInvalid;
   
   // Common toast content styles
   const toastContentStyle = {
@@ -2154,29 +2150,34 @@ function AutoSaveToast({ saveStatus, onRetry }) {
     boxShadow: '0 4px 20px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1)',
   };
   
+  // Always render the container (never unmount), toggle visibility via CSS
   return (
     <div 
       data-testid="autosave-toast"
       style={{
         position: 'fixed',
-        zIndex: 9999, // Above "Made with Emergent" badge
-        animation: 'slideUp 0.2s ease-out',
-        // Mobile: bottom-center with safe-area support
+        zIndex: 9999,
+        // Smooth transition for show/hide - no re-animation while visible
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translateY(0)' : 'translateY(8px)',
+        transition: 'opacity 0.2s ease-out, transform 0.2s ease-out',
+        pointerEvents: isVisible ? 'auto' : 'none',
+        // Stable positioning - consistent bottom offset
         ...(isMobile ? {
           left: '50%',
-          transform: 'translateX(-50%)',
-          bottom: `calc(env(safe-area-inset-bottom, 0px) + ${bottomOffset}px)`,
+          transform: isVisible ? 'translateX(-50%) translateY(0)' : 'translateX(-50%) translateY(8px)',
+          bottom: 'calc(env(safe-area-inset-bottom, 0px) + 88px)',
           maxWidth: '92vw',
           width: 'auto',
         } : {
-          // Desktop: bottom-right
           bottom: '24px',
           right: '24px',
           maxWidth: 'calc(100% - 48px)',
         })
       }}
     >
-      {saveStatus === 'saved' && (
+      {/* Saved toast */}
+      {showSaved && (
         <div style={{
           ...toastContentStyle,
           gap: '8px',
@@ -2187,7 +2188,8 @@ function AutoSaveToast({ saveStatus, onRetry }) {
           Saved
         </div>
       )}
-      {saveStatus === 'error' && (
+      {/* Error toast with retry */}
+      {showError && (
         <div style={{
           ...toastContentStyle,
           gap: '12px',
@@ -2213,7 +2215,8 @@ function AutoSaveToast({ saveStatus, onRetry }) {
           </button>
         </div>
       )}
-      {saveStatus === 'invalid' && (
+      {/* Validation error toast - stable, no jitter */}
+      {showInvalid && !showSaved && !showError && (
         <div style={{
           ...toastContentStyle,
           gap: '8px',
