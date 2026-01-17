@@ -2111,35 +2111,13 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
 function AutoSaveToast({ saveStatus, onRetry }) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   
-  // Debounced visibility state for 'invalid' to prevent jitter while typing
-  const [debouncedInvalid, setDebouncedInvalid] = useState(false);
-  const invalidTimeoutRef = useRef(null);
-  
-  // Debounce 'invalid' state changes to avoid rapid toggling
-  useEffect(() => {
-    if (saveStatus === 'invalid') {
-      // Show after short delay to avoid flicker on quick fixes
-      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
-      invalidTimeoutRef.current = setTimeout(() => {
-        setDebouncedInvalid(true);
-      }, 150);
-    } else {
-      // Hide immediately when fixed, but clear any pending show
-      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
-      setDebouncedInvalid(false);
-    }
-    return () => {
-      if (invalidTimeoutRef.current) clearTimeout(invalidTimeoutRef.current);
-    };
-  }, [saveStatus]);
-  
   // Determine what to show (saved, error, or invalid)
   const showSaved = saveStatus === 'saved';
   const showError = saveStatus === 'error';
-  const showInvalid = debouncedInvalid;
+  const showInvalid = saveStatus === 'invalid';
   const isVisible = showSaved || showError || showInvalid;
   
-  // Common toast content styles
+  // Common toast content styles - compact and polished
   const toastContentStyle = {
     display: 'flex',
     alignItems: 'center',
