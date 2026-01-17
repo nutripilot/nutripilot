@@ -931,7 +931,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
                 className="btn-secondary btn-small"
                 onClick={() => {
                   setError('');
-                  startCamera();
+                  startScanner();
                 }}
               >
                 Try Camera Again
