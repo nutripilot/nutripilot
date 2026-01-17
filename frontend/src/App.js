@@ -11439,11 +11439,11 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     triggerSave(newFormData, fieldErrors);
   };
   
-  // Handle multiple field changes at once
+  // Handle multiple field changes at once (for dropdowns)
   const handleMultipleFieldChanges = (updates) => {
     const newFormData = { ...formData, ...updates };
     setFormData(newFormData);
-    triggerAutoSave(newFormData, fieldErrors);
+    triggerSave(newFormData, fieldErrors);
   };
   
   // Retry save after error
