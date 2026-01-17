@@ -12540,6 +12540,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 onChange={(e) => handleValidatedFieldChange('weight', e.target.value, 'weight')}
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
+                onKeyDown={handleKeyDown}
                 placeholder={formData.units_system === 'imperial' ? '154' : '70'}
                 style={fieldErrors.weight ? { borderColor: '#dc2626' } : {}}
                 required
@@ -12564,6 +12565,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onChange={(e) => handleValidatedFieldChange('height', e.target.value, 'height')}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
                   placeholder="175"
                   style={fieldErrors.height ? { borderColor: '#dc2626' } : {}}
                   required
@@ -12587,6 +12589,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     onChange={(e) => handleValidatedFieldChange('heightFt', e.target.value, 'heightFt')}
                     onFocus={handleInputFocus}
                     onBlur={handleInputBlur}
+                    onKeyDown={handleKeyDown}
                     placeholder="5"
                     style={{ width: '70px', ...(fieldErrors.heightFt ? { borderColor: '#dc2626' } : {}) }}
                     required
@@ -12601,6 +12604,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     onChange={(e) => handleValidatedFieldChange('heightIn', e.target.value, 'heightIn')}
                     onFocus={handleInputFocus}
                     onBlur={handleInputBlur}
+                    onKeyDown={handleKeyDown}
                     placeholder="10"
                     style={{ width: '70px', ...(fieldErrors.heightIn ? { borderColor: '#dc2626' } : {}) }}
                   />
@@ -12624,6 +12628,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 onChange={(e) => handleValidatedFieldChange('age', e.target.value, 'age')}
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
+                onKeyDown={handleKeyDown}
                 style={fieldErrors.age ? { borderColor: '#dc2626' } : {}}
                 required
               />
