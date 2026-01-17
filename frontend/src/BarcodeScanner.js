@@ -347,6 +347,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   const [showTimeoutTip, setShowTimeoutTip] = useState(false);
   const [notFoundBarcode, setNotFoundBarcode] = useState(null);
   const [showAddFromLabel, setShowAddFromLabel] = useState(false);
+  const [debugInfo, setDebugInfo] = useState({ camera: '', dimensions: '', tracks: 0 });
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
@@ -384,6 +385,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     setScanning(false);
     setScanStatus('');
     setShowTimeoutTip(false);
+    setDebugInfo({ camera: '', dimensions: '', tracks: 0 });
   }, []);
 
   useEffect(() => {
@@ -409,75 +411,145 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     setScanning(true);
     setScanStatus('');
     setShowTimeoutTip(false);
+    setDebugInfo({ camera: 'starting...', dimensions: '', tracks: 0 });
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera not supported on this browser');
       }
 
-      // Request camera with rear-facing preference
-      const constraints = {
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
-        audio: false
-      };
+      let stream;
+      
+      // Try rear camera first, fallback to any camera
+      try {
+        console.log('[CAMERA] Trying rear camera...');
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: 'environment' } },
+          audio: false
+        });
+        console.log('[CAMERA] Got rear camera');
+      } catch (rearErr) {
+        console.log('[CAMERA] Rear camera failed, trying any camera...', rearErr.message);
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+        console.log('[CAMERA] Got front/any camera');
+      }
 
-      console.log('[CAMERA] Requesting getUserMedia...');
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      console.log('[CAMERA] Stream obtained, tracks:', stream.getVideoTracks().length);
+      const tracks = stream.getVideoTracks();
+      console.log('[CAMERA] Stream obtained, tracks:', tracks.length);
+      setDebugInfo(prev => ({ ...prev, camera: 'stream ok', tracks: tracks.length }));
       
       streamRef.current = stream;
 
-      if (!videoRef.current) {
+      const video = videoRef.current;
+      if (!video) {
         throw new Error('Video element not found');
       }
 
-      const video = videoRef.current;
-      
-      // Set critical attributes for iOS
-      video.setAttribute('playsinline', 'true');
-      video.setAttribute('webkit-playsinline', 'true');
+      // CRITICAL: Set attributes BEFORE srcObject for iOS Safari
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.playsInline = true;
       video.muted = true;
       video.autoplay = true;
       
       // Attach stream
+      console.log('[CAMERA] Attaching stream to video element...');
       video.srcObject = stream;
 
-      // Wait for video metadata
+      // Wait for loadedmetadata event
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
-          reject(new Error('Video ready timeout (10s)'));
+          reject(new Error('Video metadata timeout'));
         }, 10000);
 
-        video.onloadedmetadata = () => {
-          console.log('[CAMERA] Metadata loaded, dimensions:', video.videoWidth, 'x', video.videoHeight);
+        const onLoaded = () => {
+          video.removeEventListener('loadedmetadata', onLoaded);
           clearTimeout(timeout);
+          console.log('[CAMERA] loadedmetadata fired, readyState:', video.readyState);
           resolve();
         };
 
-        // Check if already loaded
+        video.addEventListener('loadedmetadata', onLoaded);
+
+        // If already loaded
         if (video.readyState >= 1) {
+          video.removeEventListener('loadedmetadata', onLoaded);
           clearTimeout(timeout);
+          console.log('[CAMERA] Already has metadata, readyState:', video.readyState);
           resolve();
         }
       });
 
-      // Play the video
-      try {
-        await video.play();
-        console.log('[CAMERA] Video playing');
-      } catch (playError) {
-        console.warn('[CAMERA] Play failed, retrying...', playError);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        await video.play();
+      // Play video (required for iOS Safari)
+      console.log('[CAMERA] Calling play()...');
+      await video.play();
+      console.log('[CAMERA] play() succeeded, paused:', video.paused);
+
+      // Wait a moment for dimensions to stabilize
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Verify dimensions
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      console.log('[CAMERA] Video dimensions:', w, 'x', h);
+      setDebugInfo(prev => ({ ...prev, dimensions: `${w}x${h}` }));
+
+      if (w === 0 || h === 0) {
+        // Try waiting longer
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const w2 = video.videoWidth;
+        const h2 = video.videoHeight;
+        console.log('[CAMERA] Retry dimensions:', w2, 'x', h2);
+        setDebugInfo(prev => ({ ...prev, dimensions: `${w2}x${h2}` }));
+        
+        if (w2 === 0 || h2 === 0) {
+          throw new Error('Video dimensions are 0x0');
+        }
       }
 
-      // Verify video has real dimensions
-      if (video.videoWidth === 0 || video.videoHeight === 0) {
-        throw new Error('Video has no dimensions');
+      setDebugInfo(prev => ({ ...prev, camera: 'ok' }));
+      setCameraStarted(true);
+      setScanStatus('ready');
+
+      // Start barcode detection
+      setTimeout(() => {
+        startBarcodeDetection();
+      }, 300);
+
+      // Timeout tip after 10s
+      timeoutRef.current = setTimeout(() => {
+        setShowTimeoutTip(true);
+      }, 10000);
+
+    } catch (err) {
+      console.error('[CAMERA] Error:', err.name, err.message);
+      setDebugInfo(prev => ({ ...prev, camera: 'failed: ' + err.message }));
+      
+      let errorMessage = 'Failed to start camera. ';
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        errorMessage = '📷 Camera permission denied. Please allow camera access.';
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        errorMessage = '📷 No camera found. Use manual entry.';
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        errorMessage = '📷 Camera in use by another app.';
+      } else {
+        errorMessage = `📷 ${err.message}`;
+      }
+      
+      setError(errorMessage);
+      setScanning(false);
+      setCameraStarted(false);
+      
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+    }
+  };
       }
 
       console.log('[CAMERA] Camera ready, video size:', video.videoWidth, 'x', video.videoHeight);
