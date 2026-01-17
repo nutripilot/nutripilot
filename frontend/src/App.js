@@ -12751,6 +12751,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
                   onKeyDown={handleKeyDown}
+                  data-field="protein"
                   placeholder="Auto-calculated"
                   style={macroErrors.protein ? { borderColor: '#dc2626' } : {}}
                 />
