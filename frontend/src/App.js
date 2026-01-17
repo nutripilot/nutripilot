@@ -11263,13 +11263,16 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         const userData = await userResponse.json();
         setUser(userData);
         
-        // Show "Saved" toast (save only happens on blur/Done)
-        setSaveStatus('saved');
+        // Show "Saved" toast ONLY if triggered by keyboard Done
+        if (showSavedFeedbackRef.current) {
+          setSaveStatus('saved');
+          // Auto-hide "Saved" after 1.5 seconds
+          savedTimeoutRef.current = setTimeout(() => {
+            setSaveStatus('idle');
+          }, 1500);
+        }
+        showSavedFeedbackRef.current = false; // Reset for next save
         setHasUnsavedError(false);
-        // Auto-hide "Saved" after 1.5 seconds
-        savedTimeoutRef.current = setTimeout(() => {
-          setSaveStatus('idle');
-        }, 1500);
       } else {
         setSaveStatus('error');
         setHasUnsavedError(true);
