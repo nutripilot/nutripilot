@@ -12361,7 +12361,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
 
             <div className="form-group">
               <label>Goal</label>
-              <select value={formData.goal} onChange={(e) => setFormData({...formData, goal: e.target.value})}>
+              <select value={formData.goal} onChange={(e) => handleFieldChange('goal', e.target.value)}>
                 <option value="lose">Lose Weight</option>
                 <option value="maintain">Maintain Weight</option>
                 <option value="gain">Gain Weight</option>
@@ -12372,7 +12372,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           <div className="form-row">
             <div className="form-group">
               <label>Activity Level</label>
-              <select value={formData.activity_level} onChange={(e) => setFormData({...formData, activity_level: e.target.value})}>
+              <select value={formData.activity_level} onChange={(e) => handleFieldChange('activity_level', e.target.value)}>
                 <option value="sedentary">Sedentary (little or no exercise)</option>
                 <option value="light">Light (exercise 1-3 days/week)</option>
                 <option value="moderate">Moderate (exercise 3-5 days/week)</option>
@@ -12383,7 +12383,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
 
             <div className="form-group">
               <label>Diet Type</label>
-              <select value={formData.diet_type} onChange={(e) => setFormData({...formData, diet_type: e.target.value})}>
+              <select value={formData.diet_type} onChange={(e) => handleFieldChange('diet_type', e.target.value)}>
                 <option value="regular">Regular</option>
                 <option value="high_protein">High Protein</option>
                 <option value="low_carb">Low Carb</option>
@@ -12398,7 +12398,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             <input
               type="text"
               value={formData.foods_to_avoid}
-              onChange={(e) => setFormData({...formData, foods_to_avoid: e.target.value})}
+              onChange={(e) => handleFieldChange('foods_to_avoid', e.target.value)}
               placeholder="e.g., seafood, spicy food"
             />
           </div>
@@ -12408,7 +12408,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             <input
               type="text"
               value={formData.cuisine_preferences}
-              onChange={(e) => setFormData({...formData, cuisine_preferences: e.target.value})}
+              onChange={(e) => handleFieldChange('cuisine_preferences', e.target.value)}
               placeholder="e.g., Italian, Asian, Mediterranean"
             />
           </div>
@@ -12426,7 +12426,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   type="number"
                   step="0.1"
                   value={formData.daily_protein_target}
-                  onChange={(e) => setFormData({...formData, daily_protein_target: e.target.value})}
+                  onChange={(e) => handleFieldChange('daily_protein_target', e.target.value)}
                   placeholder="Auto-calculated"
                 />
               </div>
