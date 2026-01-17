@@ -12548,6 +12548,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 max={formData.units_system === 'imperial' ? 660 : 300}
                 value={formData.weight}
                 onChange={(e) => handleValidatedFieldChange('weight', e.target.value, 'weight')}
+                onFocus={handleInputFocus}
+                onBlur={handleInputBlur}
                 placeholder={formData.units_system === 'imperial' ? '154' : '70'}
                 style={fieldErrors.weight ? { borderColor: '#dc2626' } : {}}
                 required
