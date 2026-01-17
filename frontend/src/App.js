@@ -9606,9 +9606,9 @@ function PricingView({ token, subscription, pendingReportView, setPendingReportV
   };
 
   // Show current plan status for Advanced users (legacy Pro users treated as Advanced)
-  if (subscription?.isPro === true) {
-    const effectivePlan = currentPlan === 'pro' ? 'advanced' : currentPlan;
-    const planLabel = effectivePlan === 'professional' || effectivePlan === 'advanced' ? 'Advanced' : 'Advanced';
+  const hasAdvancedAccess = subscription?.isPro === true || currentPlan === 'advanced';
+  if (hasAdvancedAccess) {
+    const planLabel = 'Advanced';
     
     return (
       <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '64px 24px', textAlign: 'center'}}>
