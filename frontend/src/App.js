@@ -11312,7 +11312,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     if (hasErrors) {
       return; // Silent fail - inline errors show the issue
     }
-    }
     
     // Only save on blur/Done - no debounced auto-save while typing
     saveProfile(newFormData);
