@@ -12510,22 +12510,38 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 <label>Protein (g)</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="1"
+                  min="0"
+                  max="400"
                   value={formData.daily_protein_target}
-                  onChange={(e) => handleFieldChange('daily_protein_target', e.target.value)}
+                  onChange={(e) => handleMacroFieldChange('daily_protein_target', e.target.value)}
                   placeholder="Auto-calculated"
+                  style={macroErrors.protein ? { borderColor: '#dc2626' } : {}}
                 />
+                {macroErrors.protein && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {macroErrors.protein}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
                 <label>Carbs (g)</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="1"
+                  min="0"
+                  max="600"
                   value={formData.daily_carb_target}
-                  onChange={(e) => handleFieldChange('daily_carb_target', e.target.value)}
+                  onChange={(e) => handleMacroFieldChange('daily_carb_target', e.target.value)}
                   placeholder="Auto-calculated"
+                  style={macroErrors.carbs ? { borderColor: '#dc2626' } : {}}
                 />
+                {macroErrors.carbs && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {macroErrors.carbs}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -12534,22 +12550,38 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 <label>Fats (g)</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="1"
+                  min="0"
+                  max="200"
                   value={formData.daily_fat_target}
-                  onChange={(e) => handleFieldChange('daily_fat_target', e.target.value)}
+                  onChange={(e) => handleMacroFieldChange('daily_fat_target', e.target.value)}
                   placeholder="Auto-calculated"
+                  style={macroErrors.fats ? { borderColor: '#dc2626' } : {}}
                 />
+                {macroErrors.fats && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {macroErrors.fats}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
                 <label>Fiber (g)</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="1"
+                  min="0"
+                  max="100"
                   value={formData.daily_fiber_target}
-                  onChange={(e) => handleFieldChange('daily_fiber_target', e.target.value)}
+                  onChange={(e) => handleMacroFieldChange('daily_fiber_target', e.target.value)}
                   placeholder="Auto-calculated"
+                  style={macroErrors.fiber ? { borderColor: '#dc2626' } : {}}
                 />
+                {macroErrors.fiber && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {macroErrors.fiber}
+                  </div>
+                )}
               </div>
             </div>
           </div>
