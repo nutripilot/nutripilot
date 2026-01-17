@@ -12288,7 +12288,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 type="number"
                 step="0.1"
                 value={formData.weight}
-                onChange={(e) => setFormData({...formData, weight: e.target.value})}
+                onChange={(e) => handleFieldChange('weight', e.target.value)}
                 placeholder={formData.units_system === 'imperial' ? '154' : '70'}
                 required
               />
@@ -12302,7 +12302,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   type="number"
                   step="1"
                   value={formData.height}
-                  onChange={(e) => setFormData({...formData, height: e.target.value})}
+                  onChange={(e) => handleFieldChange('height', e.target.value)}
                   placeholder="175"
                   required
                 />
@@ -12317,7 +12317,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     min="0"
                     max="8"
                     value={formData.heightFt}
-                    onChange={(e) => setFormData({...formData, heightFt: e.target.value})}
+                    onChange={(e) => handleFieldChange('heightFt', e.target.value)}
                     placeholder="5"
                     style={{ width: '70px' }}
                     required
@@ -12329,7 +12329,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     min="0"
                     max="11"
                     value={formData.heightIn}
-                    onChange={(e) => setFormData({...formData, heightIn: e.target.value})}
+                    onChange={(e) => handleFieldChange('heightIn', e.target.value)}
                     placeholder="10"
                     style={{ width: '70px' }}
                   />
@@ -12343,7 +12343,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               <input
                 type="number"
                 value={formData.age}
-                onChange={(e) => setFormData({...formData, age: e.target.value})}
+                onChange={(e) => handleFieldChange('age', e.target.value)}
                 required
               />
             </div>
@@ -12352,7 +12352,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           <div className="form-row">
             <div className="form-group">
               <label>Gender</label>
-              <select value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})}>
+              <select value={formData.gender} onChange={(e) => handleFieldChange('gender', e.target.value)}>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
