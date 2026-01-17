@@ -11398,11 +11398,10 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
     
-    // Show validation error immediately if invalid
-    if (Object.values(newFieldErrors).some(err => err !== null)) {
-      setSaveStatus('invalid');
-    } else {
-      // Clear invalid status if all fields are now valid, but don't save yet
+    // While typing: only inline errors, NO toast
+    // Toast will show on blur/Done if errors remain
+    if (!Object.values(newFieldErrors).some(err => err !== null)) {
+      // Clear invalid status if all fields are now valid
       if (saveStatus === 'invalid') {
         setSaveStatus('idle');
       }
