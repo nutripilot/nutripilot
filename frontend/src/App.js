@@ -11280,13 +11280,19 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         const userData = await userResponse.json();
         setUser(userData);
         
-        setSaveStatus('saved');
+        // Only show "Saved" toast if user is not actively editing (Done-driven feedback)
+        if (!isUserEditing) {
+          setSaveStatus('saved');
+          // Auto-hide "Saved" after 1.5 seconds
+          savedTimeoutRef.current = setTimeout(() => {
+            setSaveStatus('idle');
+          }, 1500);
+        } else {
+          // Save completed silently while typing - mark for showing on blur
+          setShowSavedOnBlur(true);
+          setSaveStatus('idle'); // Stay idle during typing
+        }
         setHasUnsavedError(false);
-        
-        // Auto-hide "Saved" after 2 seconds
-        savedTimeoutRef.current = setTimeout(() => {
-          setSaveStatus('idle');
-        }, 2000);
       } else {
         setSaveStatus('error');
         setHasUnsavedError(true);
@@ -11305,6 +11311,47 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         // Small delay to prevent rapid consecutive saves
         setTimeout(() => saveProfile(changesToSave), 100);
       }
+    }
+  };
+  
+  // Handle input focus (user started editing)
+  const handleInputFocus = () => {
+    setIsUserEditing(true);
+    // Hide any existing "Saved" toast when user starts editing
+    if (saveStatus === 'saved') {
+      setSaveStatus('idle');
+    }
+  };
+  
+  // Handle input blur (user pressed Done / tapped away)
+  const handleInputBlur = () => {
+    setIsUserEditing(false);
+    
+    // Clear any existing save timeout and trigger immediate save if needed
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    
+    // Check for validation errors first
+    const hasErrors = Object.values(fieldErrors).some(err => err !== null);
+    if (hasErrors) {
+      setSaveStatus('invalid');
+      return;
+    }
+    
+    // If there was a successful save while typing, show "Saved" now
+    if (showSavedOnBlur) {
+      setShowSavedOnBlur(false);
+      setSaveStatus('saved');
+      savedTimeoutRef.current = setTimeout(() => {
+        setSaveStatus('idle');
+      }, 1500);
+    } else if (saveInFlightRef.current) {
+      // Save still in progress, it will show "Saved" when done
+    } else {
+      // Trigger a final save with current form data
+      saveProfile(formData);
     }
   };
   
