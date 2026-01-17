@@ -342,63 +342,85 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [cameraStarted, setCameraStarted] = useState(false);
-  const [notFoundBarcode, setNotFoundBarcode] = useState(null); // Barcode that wasn't found
-  const [showAddFromLabel, setShowAddFromLabel] = useState(false); // Show nutrition form
+  const [scanStatus, setScanStatus] = useState(''); // 'ready' | 'scanning' | 'detected'
+  const [detectedCode, setDetectedCode] = useState('');
+  const [showTimeoutTip, setShowTimeoutTip] = useState(false);
+  const [notFoundBarcode, setNotFoundBarcode] = useState(null);
+  const [showAddFromLabel, setShowAddFromLabel] = useState(false);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
+  const scanIntervalRef = useRef(null);
+  const timeoutRef = useRef(null);
+  const lastDecodeTimeRef = useRef(0);
 
-  useEffect(() => {
-    // Cleanup on unmount
-    return () => {
-      stopCamera();
-    };
-  }, []);
-
-  // Wait for video element to be in DOM when modal opens
-  useEffect(() => {
-    if (isOpen && videoRef.current) {
-      console.log('[VIDEO] Video element is ready in DOM');
+  // Cleanup function
+  const stopCamera = useCallback(() => {
+    console.log('[CAMERA] Stopping camera...');
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
     }
-  }, [isOpen]);
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setNotFoundBarcode(null);
-      setShowAddFromLabel(false);
-      setError('');
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
-  }, [isOpen]);
-
-  const stopCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
     if (readerRef.current) {
-      readerRef.current.reset();
+      try {
+        readerRef.current.reset();
+      } catch (e) {
+        // Ignore reset errors
+      }
       readerRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setCameraStarted(false);
     setScanning(false);
-  };
+    setScanStatus('');
+    setShowTimeoutTip(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
+
+  // Reset state when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      stopCamera();
+      setNotFoundBarcode(null);
+      setShowAddFromLabel(false);
+      setError('');
+      setDetectedCode('');
+    }
+  }, [isOpen, stopCamera]);
 
   const startCamera = async () => {
     console.log('[CAMERA] Starting camera...');
     setError('');
     setScanning(true);
+    setScanStatus('');
+    setShowTimeoutTip(false);
 
     try {
-      // Check if getUserMedia is supported
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera not supported on this browser');
       }
 
-      // Request camera access - iOS Safari requires this to be from user gesture
+      // Request camera with rear-facing preference
       const constraints = {
         video: {
-          facingMode: { ideal: 'environment' } // Prefer rear camera
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
         },
         audio: false
       };
@@ -415,82 +437,65 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
       const video = videoRef.current;
       
-      // Set iOS-critical attributes BEFORE setting srcObject
-      console.log('[CAMERA] Setting video attributes...');
-      video.setAttribute('playsinline', 'true'); // Critical for iOS inline playback
-      video.setAttribute('webkit-playsinline', 'true'); // Older iOS versions
-      video.muted = true; // Required for autoplay
-      video.autoplay = true; // Enable autoplay
+      // Set critical attributes for iOS
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.muted = true;
+      video.autoplay = true;
       
-      // Now attach the stream
-      console.log('[CAMERA] Attaching stream to video...');
+      // Attach stream
       video.srcObject = stream;
 
-      // Wait for video to be ready (critical for iOS)
-      console.log('[CAMERA] Waiting for video ready...');
+      // Wait for video metadata
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
           reject(new Error('Video ready timeout (10s)'));
         }, 10000);
 
-        const checkReady = () => {
-          if (video.readyState >= 2) { // HAVE_CURRENT_DATA or higher
-            console.log('[CAMERA] Video ready state:', video.readyState);
-            clearTimeout(timeout);
-            resolve();
-          }
-        };
-
         video.onloadedmetadata = () => {
-          console.log('[CAMERA] Metadata loaded');
-          checkReady();
-        };
-        
-        video.onloadeddata = () => {
-          console.log('[CAMERA] Data loaded');
-          checkReady();
+          console.log('[CAMERA] Metadata loaded, dimensions:', video.videoWidth, 'x', video.videoHeight);
+          clearTimeout(timeout);
+          resolve();
         };
 
-        video.oncanplay = () => {
-          console.log('[CAMERA] Can play');
-          checkReady();
-        };
-
-        // Check immediately in case it's already ready
-        checkReady();
+        // Check if already loaded
+        if (video.readyState >= 1) {
+          clearTimeout(timeout);
+          resolve();
+        }
       });
 
-      // Explicitly play the video (iOS Safari requirement)
-      console.log('[CAMERA] Calling video.play()...');
+      // Play the video
       try {
         await video.play();
-        console.log('[CAMERA] ✓ Video playing successfully');
+        console.log('[CAMERA] Video playing');
       } catch (playError) {
-        console.warn('[CAMERA] Play failed:', playError.name, playError.message);
-        // Retry after short delay (iOS sometimes needs this)
+        console.warn('[CAMERA] Play failed, retrying...', playError);
         await new Promise(resolve => setTimeout(resolve, 300));
-        console.log('[CAMERA] Retrying play...');
-        await video.play();
-        console.log('[CAMERA] ✓ Video playing after retry');
-      }
-
-      // Verify video is actually playing
-      if (video.paused) {
-        console.warn('[CAMERA] Video is paused, forcing play...');
         await video.play();
       }
 
-      console.log('[CAMERA] ✓ Camera ready, starting detection');
+      // Verify video has real dimensions
+      if (video.videoWidth === 0 || video.videoHeight === 0) {
+        throw new Error('Video has no dimensions');
+      }
+
+      console.log('[CAMERA] Camera ready, video size:', video.videoWidth, 'x', video.videoHeight);
       setCameraStarted(true);
-      setScanning(true);
+      setScanStatus('ready');
 
-      // Give video a moment to stabilize before starting barcode detection
+      // Start barcode detection after short delay
       setTimeout(() => {
         startBarcodeDetection();
       }, 500);
 
+      // Set timeout for tip after 10 seconds
+      timeoutRef.current = setTimeout(() => {
+        setShowTimeoutTip(true);
+      }, 10000);
+
     } catch (err) {
-      console.error('[CAMERA] ✗ Error:', err.name, err.message, err);
+      console.error('[CAMERA] Error:', err.name, err.message);
       
       let errorMessage = 'Failed to start camera. ';
       
@@ -510,7 +515,6 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       setScanning(false);
       setCameraStarted(false);
       
-      // Clean up stream if we got one
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
@@ -520,33 +524,55 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
   const startBarcodeDetection = () => {
     if (!videoRef.current) {
-      console.warn('[BARCODE] No video element available');
+      console.warn('[BARCODE] No video element');
       return;
     }
 
-    console.log('[BARCODE] Starting barcode detection');
-    
+    console.log('[BARCODE] Starting detection with throttled scanning');
+    setScanStatus('scanning');
+
     try {
-      // Use ZXing library for reliable barcode scanning
-      const codeReader = new BrowserMultiFormatReader();
+      // Configure hints for common barcode formats
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.ITF,
+        BarcodeFormat.QR_CODE
+      ]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+
+      const codeReader = new BrowserMultiFormatReader(hints);
       readerRef.current = codeReader;
 
-      // Continuous decode from video
-      codeReader.decodeFromVideoDevice(
-        undefined, // Use current video element's stream
-        videoRef.current,
-        (result, error) => {
+      // Throttled decode loop (every 250ms)
+      scanIntervalRef.current = setInterval(async () => {
+        const now = Date.now();
+        if (now - lastDecodeTimeRef.current < 250) return;
+        lastDecodeTimeRef.current = now;
+
+        const video = videoRef.current;
+        if (!video || video.paused || video.videoWidth === 0) return;
+
+        try {
+          const result = await codeReader.decodeFromVideoElement(video);
           if (result) {
             const barcodeText = result.getText();
-            console.log('[BARCODE] Detected:', barcodeText);
+            console.log('[BARCODE] Detected:', barcodeText, 'Format:', result.getBarcodeFormat());
             handleBarcodeDetected(barcodeText);
           }
-          // Ignore errors - they're mostly "NotFoundException" during scanning
-          if (error && !error.message?.includes('NotFoundException')) {
-            console.warn('[BARCODE] Decode error:', error.message);
+        } catch (err) {
+          // NotFoundException is expected when no barcode in frame - ignore it
+          if (!err.message?.includes('NotFoundException')) {
+            console.warn('[BARCODE] Decode error:', err.message);
           }
         }
-      );
+      }, 250);
+
     } catch (err) {
       console.error('[BARCODE] Failed to start detection:', err);
       setError('Barcode detection failed. Please use manual entry.');
