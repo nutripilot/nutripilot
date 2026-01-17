@@ -11113,16 +11113,47 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   };
   
   // Debounced auto-save trigger
-  const triggerAutoSave = (newFormData) => {
+  const triggerAutoSave = (newFormData, newMacroErrors = macroErrors) => {
     // Clear existing timeout
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
+    }
+    
+    // Check if there are validation errors
+    const hasErrors = Object.values(newMacroErrors).some(err => err !== null);
+    if (hasErrors) {
+      setSaveStatus('invalid');
+      return; // Don't save when invalid
     }
     
     // Set new timeout for debounced save
     saveTimeoutRef.current = setTimeout(() => {
       saveProfile(newFormData);
     }, 800); // 800ms debounce
+  };
+  
+  // Handle macro field changes with validation
+  const handleMacroFieldChange = (field, value) => {
+    // Map field names to macro keys
+    const macroKeyMap = {
+      'daily_protein_target': 'protein',
+      'daily_carb_target': 'carbs',
+      'daily_fat_target': 'fats',
+      'daily_fiber_target': 'fiber'
+    };
+    const macroKey = macroKeyMap[field];
+    
+    // Validate the new value
+    const error = validateMacroField(macroKey, value);
+    const newMacroErrors = { ...macroErrors, [macroKey]: error };
+    setMacroErrors(newMacroErrors);
+    
+    // Update form data
+    const newFormData = { ...formData, [field]: value };
+    setFormData(newFormData);
+    
+    // Trigger auto-save (will check for errors)
+    triggerAutoSave(newFormData, newMacroErrors);
   };
   
   // Handle field changes with auto-save
