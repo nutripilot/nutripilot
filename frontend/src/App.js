@@ -10644,12 +10644,52 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const [targetsEnabled, setTargetsEnabled] = useState(false);
   
   // Auto-save state
-  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error' | 'invalid'
   const [pendingChanges, setPendingChanges] = useState(null);
   const [hasUnsavedError, setHasUnsavedError] = useState(false);
   const saveTimeoutRef = useRef(null);
   const saveInFlightRef = useRef(false);
   const savedTimeoutRef = useRef(null);
+  
+  // Macro validation state
+  const [macroErrors, setMacroErrors] = useState({
+    protein: null,
+    carbs: null,
+    fats: null,
+    fiber: null
+  });
+  
+  // Macro limits
+  const MACRO_LIMITS = {
+    protein: { min: 0, max: 400, label: 'Protein' },
+    carbs: { min: 0, max: 600, label: 'Carbs' },
+    fats: { min: 0, max: 200, label: 'Fats' },
+    fiber: { min: 0, max: 100, label: 'Fiber' }
+  };
+  
+  // Validate a single macro field
+  const validateMacroField = (field, value) => {
+    if (value === '' || value === null || value === undefined) {
+      return null; // Empty is valid (uses auto-calculated)
+    }
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) {
+      return 'Enter a valid number';
+    }
+    const limits = MACRO_LIMITS[field];
+    if (numValue < limits.min) {
+      return `Min ${limits.min} g`;
+    }
+    if (numValue > limits.max) {
+      return `Max ${limits.max} g`;
+    }
+    return null; // Valid
+  };
+  
+  // Check if any macro has validation errors
+  const hasValidationErrors = () => {
+    return Object.values(macroErrors).some(err => err !== null);
+  };
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
