@@ -622,7 +622,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         streamRef.current = null;
       }
     }
-  }, []);
+  }, [startBarcodeDetection]);
 
   // MAIN EFFECT: Start when modal opens, stop when it closes
   useEffect(() => {
