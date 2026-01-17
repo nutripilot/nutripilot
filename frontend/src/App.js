@@ -11999,13 +11999,13 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: 'center',
-            marginBottom: (isPro && bodyFat) ? '12px' : '0'
+            marginBottom: (hasAdvancedAccess && bodyFat) ? '12px' : '0'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>
                 Body Fat %
               </span>
-              {!isPro && (
+              {!hasAdvancedAccess && (
                 <span style={{
                   fontSize: '10px',
                   fontWeight: '600',
@@ -12016,7 +12016,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 }}>ADVANCED</span>
               )}
             </div>
-            {isPro && bodyFat && (
+            {hasAdvancedAccess && bodyFat && (
               <button
                 type="button"
                 onClick={() => {
