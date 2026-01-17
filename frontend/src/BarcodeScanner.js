@@ -902,15 +902,39 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               <div style={{ position: 'absolute', bottom: '-2px', left: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderLeft: '4px solid #4CAF50', borderRadius: '0 0 0 12px' }} />
               <div style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderRight: '4px solid #4CAF50', borderRadius: '0 0 12px 0' }} />
             </div>
+            
+            {/* Status message */}
             <div style={{
               marginTop: '12px',
               textAlign: 'center',
               fontSize: '14px',
-              color: '#666',
               fontWeight: '500'
             }}>
-              {scanning ? '🔍 Point at barcode...' : '✓ Ready to scan'}
+              {scanStatus === 'ready' && (
+                <span style={{ color: '#666' }}>📷 Camera ready</span>
+              )}
+              {scanStatus === 'scanning' && (
+                <span style={{ color: '#2563eb' }}>🔍 Scanning... Point at barcode</span>
+              )}
+              {scanStatus === 'detected' && (
+                <span style={{ color: '#16a34a' }}>✓ Barcode detected: {detectedCode}</span>
+              )}
             </div>
+            
+            {/* Timeout tip */}
+            {showTimeoutTip && scanStatus === 'scanning' && (
+              <div style={{
+                marginTop: '12px',
+                padding: '10px 14px',
+                background: '#fef3c7',
+                borderRadius: '8px',
+                fontSize: '13px',
+                color: '#92400e',
+                textAlign: 'center'
+              }}>
+                💡 Try better lighting or move closer to the barcode
+              </div>
+            )}
           </div>
 
           {!cameraStarted && !error && (
@@ -934,7 +958,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
                   Point your camera at a product barcode
                 </p>
                 <p style={{ fontSize: '13px', color: '#999' }}>
-                  Supported: EAN-13, UPC-A, Code 128
+                  Supported: EAN-13, EAN-8, UPC-A, Code 128
                 </p>
               </div>
               
