@@ -12572,6 +12572,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   max="250"
                   value={formData.height}
                   onChange={(e) => handleValidatedFieldChange('height', e.target.value, 'height')}
+                  onFocus={handleInputFocus}
+                  onBlur={handleInputBlur}
                   placeholder="175"
                   style={fieldErrors.height ? { borderColor: '#dc2626' } : {}}
                   required
@@ -12593,6 +12595,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     max="8"
                     value={formData.heightFt}
                     onChange={(e) => handleValidatedFieldChange('heightFt', e.target.value, 'heightFt')}
+                    onFocus={handleInputFocus}
+                    onBlur={handleInputBlur}
                     placeholder="5"
                     style={{ width: '70px', ...(fieldErrors.heightFt ? { borderColor: '#dc2626' } : {}) }}
                     required
@@ -12605,6 +12609,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     max="11"
                     value={formData.heightIn}
                     onChange={(e) => handleValidatedFieldChange('heightIn', e.target.value, 'heightIn')}
+                    onFocus={handleInputFocus}
+                    onBlur={handleInputBlur}
                     placeholder="10"
                     style={{ width: '70px', ...(fieldErrors.heightIn ? { borderColor: '#dc2626' } : {}) }}
                   />
@@ -12626,6 +12632,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 max="120"
                 value={formData.age}
                 onChange={(e) => handleValidatedFieldChange('age', e.target.value, 'age')}
+                onFocus={handleInputFocus}
+                onBlur={handleInputBlur}
                 style={fieldErrors.age ? { borderColor: '#dc2626' } : {}}
                 required
               />
