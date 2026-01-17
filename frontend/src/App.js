@@ -10642,6 +10642,14 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   
   // Targets state
   const [targetsEnabled, setTargetsEnabled] = useState(false);
+  
+  // Auto-save state
+  const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [pendingChanges, setPendingChanges] = useState(null);
+  const [hasUnsavedError, setHasUnsavedError] = useState(false);
+  const saveTimeoutRef = useRef(null);
+  const saveInFlightRef = useRef(false);
+  const savedTimeoutRef = useRef(null);
 
   // Conversion helpers
   const kgToLb = (kg) => kg * 2.20462262;
