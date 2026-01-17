@@ -676,7 +676,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     await new Promise(resolve => setTimeout(resolve, 500));
     
     // Stop camera
-    stopCamera();
+    stopScanner();
     
     try {
       // Look up barcode in backend
