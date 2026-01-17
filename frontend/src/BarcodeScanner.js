@@ -1036,7 +1036,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               </p>
               <button 
                 className="btn-primary"
-                onClick={startCamera}
+                onClick={startScanner}
                 disabled={scanning}
                 style={{ marginBottom: '20px' }}
               >
