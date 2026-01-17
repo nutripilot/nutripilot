@@ -11293,28 +11293,11 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     if (e.key === 'Enter') {
       e.preventDefault();
       
-      // Clear any pending invalid toast timeout
-      if (invalidToastTimeoutRef.current) {
-        clearTimeout(invalidToastTimeoutRef.current);
-      }
-      
-      // Check for validation errors first
+      // Check for validation errors - if errors exist, silently skip save
+      // Inline errors (red border + text) are the only feedback
       const hasErrors = Object.values(fieldErrors).some(err => err !== null);
       if (hasErrors) {
-        // Debounce showing toast
-        invalidToastTimeoutRef.current = setTimeout(() => {
-          setSaveStatus('invalid');
-          // Scroll to first invalid field if only one error
-          const errorFields = Object.entries(fieldErrors).filter(([_, err]) => err !== null);
-          if (errorFields.length === 1) {
-            const fieldName = errorFields[0][0];
-            const fieldElement = document.querySelector(`[data-field="${fieldName}"]`);
-            if (fieldElement) {
-              fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          }
-        }, 300);
-        return;
+        return; // Silent fail - inline errors show the issue
       }
       
       // Mark that we want to show feedback, then blur to trigger save
@@ -11325,19 +11308,11 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   
   // Trigger save (called on blur/Done or from dropdown changes)
   const triggerSave = (newFormData, newFieldErrors = fieldErrors) => {
-    // Clear any pending invalid toast timeout
-    if (invalidToastTimeoutRef.current) {
-      clearTimeout(invalidToastTimeoutRef.current);
-    }
-    
-    // Check if there are validation errors
+    // Check if there are validation errors - if errors exist, silently skip save
     const hasErrors = Object.values(newFieldErrors).some(err => err !== null);
     if (hasErrors) {
-      // Debounce showing toast for dropdowns too
-      invalidToastTimeoutRef.current = setTimeout(() => {
-        setSaveStatus('invalid');
-      }, 300);
-      return; // Don't save when invalid
+      return; // Silent fail - inline errors show the issue
+    }
     }
     
     // Only save on blur/Done - no debounced auto-save while typing
