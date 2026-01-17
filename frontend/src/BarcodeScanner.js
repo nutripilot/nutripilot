@@ -450,7 +450,6 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       console.log('[scanner:start] Detection setup failed:', err);
       setError('Barcode detection failed');
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Start scanner - only if not already running
