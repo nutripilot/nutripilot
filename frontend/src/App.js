@@ -12822,6 +12822,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
                   onKeyDown={handleKeyDown}
+                  data-field="fiber"
                   placeholder="Auto-calculated"
                   style={macroErrors.fiber ? { borderColor: '#dc2626' } : {}}
                 />
