@@ -10651,61 +10651,100 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   const saveInFlightRef = useRef(false);
   const savedTimeoutRef = useRef(null);
   
-  // Macro validation state
-  const [macroErrors, setMacroErrors] = useState({
+  // Validation state for ALL profile fields
+  const [fieldErrors, setFieldErrors] = useState({
+    weight: null,
+    height: null,
+    heightFt: null,
+    heightIn: null,
+    age: null,
     protein: null,
     carbs: null,
     fats: null,
     fiber: null
   });
   
-  // Macro limits
-  const MACRO_LIMITS = {
-    protein: { min: 0, max: 400, label: 'Protein' },
-    carbs: { min: 0, max: 600, label: 'Carbs' },
-    fats: { min: 0, max: 200, label: 'Fats' },
-    fiber: { min: 0, max: 100, label: 'Fiber' }
+  // Field validation limits
+  const FIELD_LIMITS = {
+    // Weight limits depend on units (will be checked dynamically)
+    weight_metric: { min: 20, max: 300, label: 'Weight', unit: 'kg' },
+    weight_imperial: { min: 44, max: 660, label: 'Weight', unit: 'lb' },
+    height_metric: { min: 50, max: 250, label: 'Height', unit: 'cm' },
+    heightFt: { min: 1, max: 8, label: 'Height (ft)', unit: 'ft' },
+    heightIn: { min: 0, max: 11, label: 'Height (in)', unit: 'in' },
+    age: { min: 10, max: 120, label: 'Age', unit: '' },
+    // Macro limits
+    protein: { min: 0, max: 400, label: 'Protein', unit: 'g', optional: true },
+    carbs: { min: 0, max: 600, label: 'Carbs', unit: 'g', optional: true },
+    fats: { min: 0, max: 200, label: 'Fats', unit: 'g', optional: true },
+    fiber: { min: 0, max: 100, label: 'Fiber', unit: 'g', optional: true }
   };
   
-  // Validate a single macro field - STRICT validation
-  const validateMacroField = (field, value) => {
-    // Empty is valid (uses auto-calculated)
+  // Sanitize input: remove spaces and thousands separators, keep only digits and decimal
+  const sanitizeNumericInput = (value) => {
     if (value === '' || value === null || value === undefined) {
-      return null;
+      return '';
+    }
+    // Remove spaces and common thousands separators
+    return String(value).replace(/[\s,]/g, '');
+  };
+  
+  // Validate a single numeric field
+  const validateField = (fieldKey, value, unitsSystem = 'metric') => {
+    const sanitized = sanitizeNumericInput(value);
+    
+    // Get the appropriate limits
+    let limits;
+    if (fieldKey === 'weight') {
+      limits = unitsSystem === 'imperial' ? FIELD_LIMITS.weight_imperial : FIELD_LIMITS.weight_metric;
+    } else if (fieldKey === 'height') {
+      limits = FIELD_LIMITS.height_metric;
+    } else {
+      limits = FIELD_LIMITS[fieldKey];
     }
     
-    // Convert to string for validation
-    const strValue = String(value);
+    if (!limits) return null; // No validation for this field
     
-    // Check for spaces anywhere in the input
-    if (/\s/.test(strValue)) {
-      return 'Invalid number (remove spaces)';
+    // Empty is valid for optional fields (macros)
+    if (sanitized === '') {
+      if (limits.optional) {
+        return null; // Optional field, empty is OK
+      }
+      return `${limits.label} is required`;
     }
     
-    // Check for valid number format: digits with optional decimal (up to 2 places)
-    if (!/^\d+(\.\d{0,2})?$/.test(strValue)) {
+    // Check for valid number format: digits with optional decimal
+    if (!/^\d+(\.\d*)?$/.test(sanitized)) {
       return 'Enter a valid number';
     }
     
     // Parse and validate range
-    const numValue = parseFloat(strValue);
+    const numValue = parseFloat(sanitized);
     if (isNaN(numValue)) {
       return 'Enter a valid number';
     }
     
-    const limits = MACRO_LIMITS[field];
     if (numValue < limits.min) {
-      return `Min ${limits.min} g`;
+      return `Min ${limits.min}${limits.unit ? ' ' + limits.unit : ''}`;
     }
     if (numValue > limits.max) {
-      return `Max ${limits.max} g`;
+      return `Max ${limits.max}${limits.unit ? ' ' + limits.unit : ''}`;
     }
+    
     return null; // Valid
   };
   
-  // Check if any macro has validation errors
+  // Check if any field has validation errors
   const hasValidationErrors = () => {
-    return Object.values(macroErrors).some(err => err !== null);
+    return Object.values(fieldErrors).some(err => err !== null);
+  };
+  
+  // Legacy alias for macro errors (for compatibility)
+  const macroErrors = {
+    protein: fieldErrors.protein,
+    carbs: fieldErrors.carbs,
+    fats: fieldErrors.fats,
+    fiber: fieldErrors.fiber
   };
 
   // Conversion helpers
