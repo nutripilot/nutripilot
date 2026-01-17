@@ -11307,14 +11307,31 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
   
-  // Handle input blur (user tapped away) - SILENT save, no toast
+  // Handle input blur (user tapped away) - show toast after debounce if errors
   const handleInputBlur = () => {
     setIsUserEditing(false);
     
-    // Check for validation errors first
+    // Clear any pending invalid toast timeout
+    if (invalidToastTimeoutRef.current) {
+      clearTimeout(invalidToastTimeoutRef.current);
+    }
+    
+    // Check for validation errors
     const hasErrors = Object.values(fieldErrors).some(err => err !== null);
     if (hasErrors) {
-      setSaveStatus('invalid');
+      // Debounce showing toast to prevent flicker
+      invalidToastTimeoutRef.current = setTimeout(() => {
+        setSaveStatus('invalid');
+        // Scroll to first invalid field if only one error
+        const errorFields = Object.entries(fieldErrors).filter(([_, err]) => err !== null);
+        if (errorFields.length === 1) {
+          const fieldName = errorFields[0][0];
+          const fieldElement = document.querySelector(`[data-field="${fieldName}"]`);
+          if (fieldElement) {
+            fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }, 300);
       return;
     }
     
@@ -11322,15 +11339,32 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     saveProfile(formData);
   };
   
-  // Handle keyboard Done (Enter key) - show "Saved" feedback
+  // Handle keyboard Done (Enter key) - show "Saved" feedback or error toast
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       
+      // Clear any pending invalid toast timeout
+      if (invalidToastTimeoutRef.current) {
+        clearTimeout(invalidToastTimeoutRef.current);
+      }
+      
       // Check for validation errors first
       const hasErrors = Object.values(fieldErrors).some(err => err !== null);
       if (hasErrors) {
-        setSaveStatus('invalid');
+        // Debounce showing toast
+        invalidToastTimeoutRef.current = setTimeout(() => {
+          setSaveStatus('invalid');
+          // Scroll to first invalid field if only one error
+          const errorFields = Object.entries(fieldErrors).filter(([_, err]) => err !== null);
+          if (errorFields.length === 1) {
+            const fieldName = errorFields[0][0];
+            const fieldElement = document.querySelector(`[data-field="${fieldName}"]`);
+            if (fieldElement) {
+              fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+        }, 300);
         return;
       }
       
