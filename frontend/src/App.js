@@ -10292,8 +10292,9 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     }
   };
   
-  // Non-Advanced: Show upgrade prompt
-  if (!isProfessional) {
+  // Non-Advanced Personal users: Show upgrade prompt
+  // Professional users always have access
+  if (!hasAdvancedAccess && !isProfessional) {
     return (
       <div className="reports-container" style={{ maxWidth: '600px', margin: '0 auto', padding: '40px 20px', textAlign: 'center' }}>
         <h1 className="heading-1" style={{ marginBottom: '16px' }}>Export Data</h1>
