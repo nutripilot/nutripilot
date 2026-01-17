@@ -11188,42 +11188,59 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }, 800); // 800ms debounce
   };
   
-  // Handle macro field changes with validation
-  const handleMacroFieldChange = (field, value) => {
-    // Map field names to macro keys
-    const macroKeyMap = {
-      'daily_protein_target': 'protein',
-      'daily_carb_target': 'carbs',
-      'daily_fat_target': 'fats',
-      'daily_fiber_target': 'fiber'
-    };
-    const macroKey = macroKeyMap[field];
+  // Handle validated field changes (for numeric fields with validation)
+  const handleValidatedFieldChange = (field, value, validationKey = null) => {
+    const vKey = validationKey || field;
     
     // Validate the new value
-    const error = validateMacroField(macroKey, value);
-    const newMacroErrors = { ...macroErrors, [macroKey]: error };
-    setMacroErrors(newMacroErrors);
+    const error = validateField(vKey, value, formData.units_system);
+    const newFieldErrors = { ...fieldErrors, [vKey]: error };
+    setFieldErrors(newFieldErrors);
     
     // Update form data
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
     
     // Trigger auto-save (will check for errors)
-    triggerAutoSave(newFormData, newMacroErrors);
+    triggerAutoSave(newFormData, newFieldErrors);
   };
   
-  // Handle field changes with auto-save
+  // Handle macro field changes with validation
+  const handleMacroFieldChange = (field, value) => {
+    // Map field names to validation keys
+    const macroKeyMap = {
+      'daily_protein_target': 'protein',
+      'daily_carb_target': 'carbs',
+      'daily_fat_target': 'fats',
+      'daily_fiber_target': 'fiber'
+    };
+    const validationKey = macroKeyMap[field];
+    
+    // Validate the new value
+    const error = validateField(validationKey, value, formData.units_system);
+    const newFieldErrors = { ...fieldErrors, [validationKey]: error };
+    setFieldErrors(newFieldErrors);
+    
+    // Update form data
+    const newFormData = { ...formData, [field]: value };
+    setFormData(newFormData);
+    
+    // Trigger auto-save (will check for errors)
+    triggerAutoSave(newFormData, newFieldErrors);
+  };
+  
+  // Handle field changes with auto-save (non-validated fields like dropdowns)
   const handleFieldChange = (field, value) => {
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
-    triggerAutoSave(newFormData);
+    triggerAutoSave(newFormData, fieldErrors);
   };
   
   // Handle multiple field changes at once
   const handleMultipleFieldChanges = (updates) => {
     const newFormData = { ...formData, ...updates };
     setFormData(newFormData);
-    triggerAutoSave(newFormData);
+    triggerAutoSave(newFormData, fieldErrors);
   };
   
   // Retry save after error
