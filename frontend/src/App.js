@@ -12117,6 +12117,83 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         )}
 
         <form onSubmit={handleSubmit} className="profile-form">
+          {/* Auto-save Status Indicator */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            marginBottom: '16px',
+            minHeight: '28px'
+          }}>
+            {saveStatus === 'saving' && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 12px',
+                background: '#f0f9ff',
+                borderRadius: '6px',
+                fontSize: '13px',
+                color: '#0369a1'
+              }}>
+                <div style={{
+                  width: '14px',
+                  height: '14px',
+                  border: '2px solid #0369a1',
+                  borderTopColor: 'transparent',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite'
+                }} />
+                Saving...
+              </div>
+            )}
+            {saveStatus === 'saved' && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                background: '#f0fdf4',
+                borderRadius: '6px',
+                fontSize: '13px',
+                color: '#15803d'
+              }}>
+                <span style={{ fontSize: '14px' }}>✓</span>
+                Saved
+              </div>
+            )}
+            {saveStatus === 'error' && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 12px',
+                background: '#fef2f2',
+                borderRadius: '6px',
+                fontSize: '13px',
+                color: '#dc2626'
+              }}>
+                <span>Couldn't save</span>
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  style={{
+                    padding: '4px 10px',
+                    background: '#dc2626',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '4px',
+                    fontSize: '12px',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Units System Toggle - Premium Segmented Control */}
           <div style={{ marginBottom: '28px' }}>
             <label style={{ 
