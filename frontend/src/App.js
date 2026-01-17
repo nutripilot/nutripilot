@@ -12391,20 +12391,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
-            <button type="submit" className="btn-primary" disabled={saving} style={{ flex: 1 }}>
-              {saving ? 'Saving...' : 'Update Profile'}
-            </button>
-            <button 
-              type="button" 
-              className="btn-secondary" 
-              onClick={() => setCurrentView('dashboard')}
-              disabled={saving}
-              style={{ flex: 1 }}
-            >
-              Cancel
-            </button>
-          </div>
         </form>
       </div>
       
