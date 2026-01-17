@@ -10216,7 +10216,7 @@ function ExportView({ token, user, subscription, setCurrentView }) {
           setPdfCooldown();
           toast.info('Too many export requests. Please wait.');
         } else if (response.status === 403) {
-          toast.error('Export requires Professional subscription');
+          toast.error('Export requires Advanced subscription');
         } else {
           toast.error(`Export failed (${response.status}). Please try again.`);
         }
