@@ -11201,7 +11201,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
 
-  // Core save function (called by auto-save)
+  // Core save function (called on blur/Done only)
   const saveProfile = async (dataToSave) => {
     if (saveInFlightRef.current) {
       // Queue the changes for after current save completes
@@ -11210,10 +11210,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
     
     saveInFlightRef.current = true;
-    // Only show "Saving..." if user is not actively editing
-    if (!isUserEditing) {
-      setSaveStatus('saving');
-    }
+    setSaveStatus('saving');
     setHasUnsavedError(false);
     
     // Clear any "Saved" timeout
