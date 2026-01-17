@@ -788,7 +788,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
 
   const handleClose = () => {
-    stopCamera();
+    stopScanner();
     onClose();
   };
 
