@@ -2139,7 +2139,9 @@ function AutoSaveToast({ saveStatus, onRetry }) {
     }
   }, []);
   
-  if (saveStatus === 'idle') return null;
+  // Only show toast for: saved, error, invalid states
+  // No visual feedback while saving (Done-driven UX)
+  if (saveStatus === 'idle' || saveStatus === 'saving') return null;
   
   // Common toast content styles
   const toastContentStyle = {
@@ -2174,24 +2176,6 @@ function AutoSaveToast({ saveStatus, onRetry }) {
         })
       }}
     >
-      {saveStatus === 'saving' && (
-        <div style={{
-          ...toastContentStyle,
-          gap: '10px',
-          color: '#0369a1',
-          border: '1px solid rgba(3, 105, 161, 0.15)'
-        }}>
-          <div style={{
-            width: '16px',
-            height: '16px',
-            border: '2px solid #0369a1',
-            borderTopColor: 'transparent',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite'
-          }} />
-          Saving...
-        </div>
-      )}
       {saveStatus === 'saved' && (
         <div style={{
           ...toastContentStyle,
