@@ -582,8 +582,25 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   const handleBarcodeDetected = async (barcodeText) => {
     console.log('[BARCODE] Looking up:', barcodeText);
     
-    // Stop scanning to prevent multiple detections
+    // Stop scanning immediately
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    
+    // Update UI
+    setScanStatus('detected');
+    setDetectedCode(barcodeText);
     setScanning(false);
+    
+    // Brief pause to show detected state
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    // Stop camera
     stopCamera();
     
     try {
