@@ -12564,6 +12564,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
                 onKeyDown={handleKeyDown}
+                data-field="weight"
                 placeholder={formData.units_system === 'imperial' ? '154' : '70'}
                 style={fieldErrors.weight ? { borderColor: '#dc2626' } : {}}
                 required
