@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://pro-client-dashboard.preview.emergentagent.com/api"
+BASE_URL = "https://diet-helper-85.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 CURRENT_PASSWORD = "NewTestPass123"  # Updated after previous reset
 NEW_PASSWORD = "FinalTestPass456"

@@ -18,7 +18,7 @@ import os
 import time
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pro-client-dashboard.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://diet-helper-85.preview.emergentagent.com').rstrip('/')
 
 # Test credentials for Professional user
 TEST_EMAIL = "logotest@test.com"
