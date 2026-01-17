@@ -9881,8 +9881,9 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
 
 // ==================== EXPORT VIEW (ADVANCED-ONLY) ====================
 function ExportView({ token, user, subscription, setCurrentView }) {
-  const isPro = subscription?.isPro === true;
   const plan = subscription?.plan || 'free';
+  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
+  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
   const isProfessional = plan === 'professional';
   
   // CSV Export state
