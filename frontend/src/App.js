@@ -11400,7 +11400,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   useEffect(() => {
     return () => {
       if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
-      if (invalidToastTimeoutRef.current) clearTimeout(invalidToastTimeoutRef.current);
     };
   }, []);
   
