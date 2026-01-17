@@ -11427,7 +11427,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
     };
   }, []);
