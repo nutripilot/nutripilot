@@ -12599,6 +12599,119 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         </form>
       </div>
       
+      {/* Sticky Auto-save Status Toast */}
+      {saveStatus !== 'idle' && (
+        <div 
+          data-testid="autosave-toast"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 900,
+            maxWidth: 'calc(100% - 48px)',
+            animation: 'slideUp 0.2s ease-out',
+            // Mobile: center horizontally
+            ...(window.innerWidth <= 640 ? {
+              right: 'auto',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              bottom: '32px', // Extra padding for iOS Safari
+            } : {})
+          }}
+        >
+          {saveStatus === 'saving' && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '12px 18px',
+              background: 'white',
+              borderRadius: '12px',
+              fontSize: '14px',
+              color: '#0369a1',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)',
+              border: '1px solid rgba(3, 105, 161, 0.1)'
+            }}>
+              <div style={{
+                width: '16px',
+                height: '16px',
+                border: '2px solid #0369a1',
+                borderTopColor: 'transparent',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite'
+              }} />
+              Saving...
+            </div>
+          )}
+          {saveStatus === 'saved' && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'white',
+              borderRadius: '12px',
+              fontSize: '14px',
+              color: '#15803d',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)',
+              border: '1px solid rgba(21, 128, 61, 0.15)'
+            }}>
+              <span style={{ fontSize: '16px' }}>✓</span>
+              Saved
+            </div>
+          )}
+          {saveStatus === 'error' && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '12px 18px',
+              background: 'white',
+              borderRadius: '12px',
+              fontSize: '14px',
+              color: '#dc2626',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)',
+              border: '1px solid rgba(220, 38, 38, 0.15)'
+            }}>
+              <span>Couldn't save</span>
+              <button
+                type="button"
+                onClick={handleRetry}
+                style={{
+                  padding: '6px 14px',
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer'
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {saveStatus === 'invalid' && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 18px',
+              background: 'white',
+              borderRadius: '12px',
+              fontSize: '14px',
+              color: '#b45309',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)',
+              border: '1px solid rgba(180, 83, 9, 0.15)'
+            }}>
+              <span style={{ fontSize: '16px' }}>⚠</span>
+              Fix errors to save
+            </div>
+          )}
+        </div>
+      )}
+      
       {/* Body Fat Modal */}
       {showBodyFatModal && (
         <div className="modal-overlay" onClick={() => setShowBodyFatModal(false)}>
