@@ -340,6 +340,7 @@ function NutritionLabelForm({ barcode, onSave, onCancel }) {
 
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
   const [error, setError] = useState('');
+  const [scanning, setScanning] = useState(false);
   const [cameraStarted, setCameraStarted] = useState(false);
   const [scanStatus, setScanStatus] = useState(''); // 'ready' | 'scanning' | 'detected'
   const [detectedCode, setDetectedCode] = useState('');
