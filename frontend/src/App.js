@@ -12774,6 +12774,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
                   onKeyDown={handleKeyDown}
+                  data-field="carbs"
                   placeholder="Auto-calculated"
                   style={macroErrors.carbs ? { borderColor: '#dc2626' } : {}}
                 />
