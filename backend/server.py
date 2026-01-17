@@ -8727,17 +8727,17 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
         "subscription_plan": user.get("subscription_plan"),
         "subscription_started_at": user.get("subscription_started_at"),
         "stripe_customer_id": user.get("stripe_customer_id"),
-        "isPro": plan in ("pro", "professional"),
-        "plan": plan  # "free", "pro", or "professional"
+        "isPro": plan in ("pro", "professional", "advanced"),
+        "plan": plan  # "free", "advanced", or "professional"
     }
 
 @app.post("/api/payments/demo-activate-pro")
-async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan: str = "pro"):
-    """Demo mode: Activate Pro/Professional without payment (for development only)"""
+async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan: str = "advanced"):
+    """Demo mode: Activate Advanced/Professional without payment (for development only)"""
     try:
         # Validate plan
-        if plan not in ("pro", "professional"):
-            plan = "pro"
+        if plan not in ("advanced", "professional"):
+            plan = "advanced"
         
         logger.warning(f"DEMO MODE: Activating {plan} for user {current_user['user_id']}")
         
