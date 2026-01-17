@@ -453,7 +453,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   };
 
   // Start scanner - only if not already running
-  const startScanner = async () => {
+  const startScanner = useCallback(async () => {
     if (scannerRunningRef.current) {
       console.log('[scanner:start] Already running, skipping');
       return;
