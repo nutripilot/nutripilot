@@ -2121,11 +2121,11 @@ function AutoSaveToast({ saveStatus, onRetry }) {
   const toastContentStyle = {
     display: 'flex',
     alignItems: 'center',
-    padding: '12px 18px',
+    padding: '10px 16px',
     background: 'white',
-    borderRadius: '12px',
-    fontSize: '14px',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1)',
+    borderRadius: '10px',
+    fontSize: '13px',
+    boxShadow: '0 2px 12px rgba(0,0,0,0.1), 0 1px 4px rgba(0,0,0,0.06)',
   };
   
   // Always render the container (never unmount), toggle visibility via CSS
