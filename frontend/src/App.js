@@ -11169,14 +11169,14 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   };
   
   // Debounced auto-save trigger
-  const triggerAutoSave = (newFormData, newMacroErrors = macroErrors) => {
+  const triggerAutoSave = (newFormData, newFieldErrors = fieldErrors) => {
     // Clear existing timeout
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
     
     // Check if there are validation errors
-    const hasErrors = Object.values(newMacroErrors).some(err => err !== null);
+    const hasErrors = Object.values(newFieldErrors).some(err => err !== null);
     if (hasErrors) {
       setSaveStatus('invalid');
       return; // Don't save when invalid
