@@ -10667,15 +10667,32 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     fiber: { min: 0, max: 100, label: 'Fiber' }
   };
   
-  // Validate a single macro field
+  // Validate a single macro field - STRICT validation
   const validateMacroField = (field, value) => {
+    // Empty is valid (uses auto-calculated)
     if (value === '' || value === null || value === undefined) {
-      return null; // Empty is valid (uses auto-calculated)
+      return null;
     }
-    const numValue = parseFloat(value);
+    
+    // Convert to string for validation
+    const strValue = String(value);
+    
+    // Check for spaces anywhere in the input
+    if (/\s/.test(strValue)) {
+      return 'Invalid number (remove spaces)';
+    }
+    
+    // Check for valid number format: digits with optional decimal (up to 2 places)
+    if (!/^\d+(\.\d{0,2})?$/.test(strValue)) {
+      return 'Enter a valid number';
+    }
+    
+    // Parse and validate range
+    const numValue = parseFloat(strValue);
     if (isNaN(numValue)) {
       return 'Enter a valid number';
     }
+    
     const limits = MACRO_LIMITS[field];
     if (numValue < limits.min) {
       return `Min ${limits.min} g`;
