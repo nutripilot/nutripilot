@@ -12722,6 +12722,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onChange={(e) => handleMacroFieldChange('daily_protein_target', e.target.value)}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
                   placeholder="Auto-calculated"
                   style={macroErrors.protein ? { borderColor: '#dc2626' } : {}}
                 />
@@ -12743,6 +12744,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onChange={(e) => handleMacroFieldChange('daily_carb_target', e.target.value)}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
                   placeholder="Auto-calculated"
                   style={macroErrors.carbs ? { borderColor: '#dc2626' } : {}}
                 />
@@ -12766,6 +12768,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onChange={(e) => handleMacroFieldChange('daily_fat_target', e.target.value)}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
                   placeholder="Auto-calculated"
                   style={macroErrors.fats ? { borderColor: '#dc2626' } : {}}
                 />
@@ -12787,6 +12790,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onChange={(e) => handleMacroFieldChange('daily_fiber_target', e.target.value)}
                   onFocus={handleInputFocus}
                   onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
                   placeholder="Auto-calculated"
                   style={macroErrors.fiber ? { borderColor: '#dc2626' } : {}}
                 />
