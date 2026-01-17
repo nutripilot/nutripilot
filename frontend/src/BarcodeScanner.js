@@ -550,49 +550,6 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       }
     }
   };
-      }
-
-      console.log('[CAMERA] Camera ready, video size:', video.videoWidth, 'x', video.videoHeight);
-      setCameraStarted(true);
-      setScanStatus('ready');
-
-      // Start barcode detection after short delay
-      setTimeout(() => {
-        startBarcodeDetection();
-      }, 500);
-
-      // Set timeout for tip after 10 seconds
-      timeoutRef.current = setTimeout(() => {
-        setShowTimeoutTip(true);
-      }, 10000);
-
-    } catch (err) {
-      console.error('[CAMERA] Error:', err.name, err.message);
-      
-      let errorMessage = 'Failed to start camera. ';
-      
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        errorMessage = '📷 Camera permission denied. Please allow camera access in your browser settings.';
-      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-        errorMessage = '📷 No camera found on this device. Please use manual barcode entry.';
-      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-        errorMessage = '📷 Camera is in use by another app. Please close other apps using the camera.';
-      } else if (err.message?.includes('timeout')) {
-        errorMessage = '📷 Camera timed out. Please try again or use manual entry.';
-      } else {
-        errorMessage = `📷 ${err.message || 'Camera error'}. Please use manual barcode entry.`;
-      }
-      
-      setError(errorMessage);
-      setScanning(false);
-      setCameraStarted(false);
-      
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
-      }
-    }
-  };
 
   const startBarcodeDetection = () => {
     if (!videoRef.current) {
