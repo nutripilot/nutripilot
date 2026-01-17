@@ -12656,6 +12656,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
                 onKeyDown={handleKeyDown}
+                data-field="age"
                 style={fieldErrors.age ? { borderColor: '#dc2626' } : {}}
                 required
               />
