@@ -2915,6 +2915,40 @@ async def calculate_onboarding_target(request: OnboardingCalcRequest, current_us
 
 @app.post("/api/profile")
 async def update_profile(profile: UserProfile, current_user: dict = Depends(get_current_user)):
+    # Validate macro targets (server-side safety check)
+    MACRO_LIMITS = {
+        'daily_protein_target': {'min': 0, 'max': 400, 'label': 'Protein'},
+        'daily_carb_target': {'min': 0, 'max': 600, 'label': 'Carbs'},
+        'daily_fat_target': {'min': 0, 'max': 200, 'label': 'Fats'},
+        'daily_fiber_target': {'min': 0, 'max': 100, 'label': 'Fiber'}
+    }
+    
+    validation_errors = []
+    profile_dict = profile.dict()
+    
+    for field, limits in MACRO_LIMITS.items():
+        value = profile_dict.get(field)
+        if value is not None:  # None is allowed (use auto-calculated)
+            if value < limits['min']:
+                validation_errors.append({
+                    'field': field,
+                    'message': f"{limits['label']} must be at least {limits['min']} g"
+                })
+            elif value > limits['max']:
+                validation_errors.append({
+                    'field': field,
+                    'message': f"{limits['label']} must not exceed {limits['max']} g"
+                })
+    
+    if validation_errors:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                'message': 'Validation failed',
+                'errors': validation_errors
+            }
+        )
+    
     # Calculate calorie target
     bmr = calculate_bmr(profile.weight, profile.height, profile.age, profile.gender)
     tdee = calculate_tdee(bmr, profile.activity_level)
