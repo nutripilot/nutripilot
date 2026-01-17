@@ -11280,19 +11280,13 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         const userData = await userResponse.json();
         setUser(userData);
         
-        // Only show "Saved" toast if user is not actively editing (Done-driven feedback)
-        if (!isUserEditing) {
-          setSaveStatus('saved');
-          // Auto-hide "Saved" after 1.5 seconds
-          savedTimeoutRef.current = setTimeout(() => {
-            setSaveStatus('idle');
-          }, 1500);
-        } else {
-          // Save completed silently while typing - mark for showing on blur
-          setShowSavedOnBlur(true);
-          setSaveStatus('idle'); // Stay idle during typing
-        }
+        // Show "Saved" toast (save only happens on blur/Done)
+        setSaveStatus('saved');
         setHasUnsavedError(false);
+        // Auto-hide "Saved" after 1.5 seconds
+        savedTimeoutRef.current = setTimeout(() => {
+          setSaveStatus('idle');
+        }, 1500);
       } else {
         setSaveStatus('error');
         setHasUnsavedError(true);
