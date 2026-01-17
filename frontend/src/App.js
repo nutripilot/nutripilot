@@ -11358,13 +11358,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
   
-  // Debounced auto-save trigger
-  const triggerAutoSave = (newFormData, newFieldErrors = fieldErrors) => {
-    // Clear existing timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-    
+  // Trigger save (called on blur/Done or from dropdown changes)
+  const triggerSave = (newFormData, newFieldErrors = fieldErrors) => {
     // Check if there are validation errors
     const hasErrors = Object.values(newFieldErrors).some(err => err !== null);
     if (hasErrors) {
