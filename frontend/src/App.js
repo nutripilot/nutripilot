@@ -11303,8 +11303,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     }
   };
   
-  // Handle input blur (user pressed Done / tapped away)
-  // This is the ONLY time we save for numeric inputs
+  // Handle input blur (user tapped away) - SILENT save, no toast
   const handleInputBlur = () => {
     setIsUserEditing(false);
     
@@ -11315,8 +11314,26 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
       return;
     }
     
-    // Trigger save now that user finished editing
+    // Silent save (no feedback) - toast only on keyboard Done
     saveProfile(formData);
+  };
+  
+  // Handle keyboard Done (Enter key) - show "Saved" feedback
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      // Check for validation errors first
+      const hasErrors = Object.values(fieldErrors).some(err => err !== null);
+      if (hasErrors) {
+        setSaveStatus('invalid');
+        return;
+      }
+      
+      // Mark that we want to show feedback, then blur to trigger save
+      showSavedFeedbackRef.current = true;
+      e.target.blur();
+    }
   };
   
   // Trigger save (called on blur/Done or from dropdown changes)
