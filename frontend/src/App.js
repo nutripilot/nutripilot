@@ -12263,6 +12263,21 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 </button>
               </div>
             )}
+            {saveStatus === 'invalid' && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                background: '#fef3c7',
+                borderRadius: '6px',
+                fontSize: '13px',
+                color: '#b45309'
+              }}>
+                <span style={{ fontSize: '14px' }}>⚠</span>
+                Fix errors to save
+              </div>
+            )}
           </div>
 
           {/* Units System Toggle - Premium Segmented Control */}
