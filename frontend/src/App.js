@@ -1683,10 +1683,10 @@ const ProfessionalPaywallModal = ({ isOpen, onClose, onUpgrade }) => (
   <AdvancedPaywallModal isOpen={isOpen} onClose={onClose} onUpgrade={onUpgrade} featureName="Export" />
 );
 
-// Advanced Feature Lock Component
-function ProFeatureLock({ children, featureName, isPro, setShowPaywall, setPaywallFeature }) {
+// Advanced Feature Lock Component (Personal users only - Pro removed)
+function ProFeatureLock({ children, featureName, hasAdvancedAccess, setShowPaywall, setPaywallFeature }) {
   const handleClick = (e) => {
-    if (!isPro) {
+    if (!hasAdvancedAccess) {
       e.preventDefault();
       e.stopPropagation();
       console.log('[ANALYTICS] advanced_feature_clicked', { feature: featureName });
@@ -1695,7 +1695,7 @@ function ProFeatureLock({ children, featureName, isPro, setShowPaywall, setPaywa
     }
   };
 
-  if (isPro) return children;
+  if (hasAdvancedAccess) return children;
 
   return (
     <div 
