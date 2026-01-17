@@ -11372,13 +11372,12 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
       return; // Don't save when invalid
     }
     
-    // Set new timeout for debounced save
-    saveTimeoutRef.current = setTimeout(() => {
-      saveProfile(newFormData);
-    }, 800); // 800ms debounce
+    // Only save on blur/Done - no debounced auto-save while typing
+    saveProfile(newFormData);
   };
   
   // Handle validated field changes (for numeric fields with validation)
+  // Updates local state only - NO network request until blur/Done
   const handleValidatedFieldChange = (field, value, validationKey = null) => {
     const vKey = validationKey || field;
     
@@ -11387,15 +11386,24 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     const newFieldErrors = { ...fieldErrors, [vKey]: error };
     setFieldErrors(newFieldErrors);
     
-    // Update form data
+    // Update local form data only (no save)
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
     
-    // Trigger auto-save (will check for errors)
-    triggerAutoSave(newFormData, newFieldErrors);
+    // Show validation error immediately if invalid
+    if (Object.values(newFieldErrors).some(err => err !== null)) {
+      setSaveStatus('invalid');
+    } else {
+      // Clear invalid status if all fields are now valid, but don't save yet
+      if (saveStatus === 'invalid') {
+        setSaveStatus('idle');
+      }
+    }
+    // NO auto-save here - save only on blur
   };
   
   // Handle macro field changes with validation
+  // Updates local state only - NO network request until blur/Done
   const handleMacroFieldChange = (field, value) => {
     // Map field names to validation keys
     const macroKeyMap = {
@@ -11411,19 +11419,29 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     const newFieldErrors = { ...fieldErrors, [validationKey]: error };
     setFieldErrors(newFieldErrors);
     
-    // Update form data
+    // Update local form data only (no save)
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
     
-    // Trigger auto-save (will check for errors)
-    triggerAutoSave(newFormData, newFieldErrors);
+    // Show validation error immediately if invalid
+    if (Object.values(newFieldErrors).some(err => err !== null)) {
+      setSaveStatus('invalid');
+    } else {
+      // Clear invalid status if all fields are now valid, but don't save yet
+      if (saveStatus === 'invalid') {
+        setSaveStatus('idle');
+      }
+    }
+    // NO auto-save here - save only on blur
   };
   
-  // Handle field changes with auto-save (non-validated fields like dropdowns)
+  // Handle field changes for non-validated fields (dropdowns)
+  // These save immediately since they're discrete selections, not typing
   const handleFieldChange = (field, value) => {
     const newFormData = { ...formData, [field]: value };
     setFormData(newFormData);
-    triggerAutoSave(newFormData, fieldErrors);
+    // Dropdowns save immediately (no typing involved)
+    triggerSave(newFormData, fieldErrors);
   };
   
   // Handle multiple field changes at once
