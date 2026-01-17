@@ -9982,12 +9982,12 @@ function ExportView({ token, user, subscription, setCurrentView }) {
     return () => clearInterval(interval);
   }, [user?.user_id]);
   
-  // Load available snapshots for Advanced users
+  // Load available snapshots for Advanced/Professional users
   useEffect(() => {
-    if (isProfessional) {
+    if (hasAdvancedAccess || isProfessional) {
       loadSnapshots();
     }
-  }, [isProfessional]);
+  }, [hasAdvancedAccess, isProfessional]);
   
   const loadSnapshots = async () => {
     try {
