@@ -8769,7 +8769,7 @@ async def demo_activate_pro(current_user: dict = Depends(get_current_user), plan
         
         return {
             "success": True,
-            "message": "Pro activated in demo mode",
+            "message": f"{plan.capitalize()} activated in demo mode",
             "isPro": True
         }
         
