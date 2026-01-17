@@ -572,7 +572,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         streamRef.current = null;
       }
     }
-  }, []);
+  }, [startBarcodeDetection]);
 
   // Start barcode detection loop
   const startBarcodeDetection = () => {
