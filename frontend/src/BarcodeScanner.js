@@ -402,6 +402,56 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     setDebugInfo({ camera: '', dimensions: '', tracks: 0 });
   }, []);
 
+  // Start barcode detection loop
+  const startBarcodeDetection = useCallback(() => {
+    if (!videoRef.current || !scannerRunningRef.current) return;
+    
+    console.log('[scanner:start] Starting barcode detection');
+    setScanStatus('scanning');
+
+    try {
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128
+      ]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+
+      const codeReader = new BrowserMultiFormatReader(hints);
+      readerRef.current = codeReader;
+
+      // Throttled decode every 300ms
+      scanIntervalRef.current = setInterval(async () => {
+        if (!scannerRunningRef.current) return;
+        
+        const now = Date.now();
+        if (now - lastDecodeTimeRef.current < 300) return;
+        lastDecodeTimeRef.current = now;
+
+        const video = videoRef.current;
+        if (!video || video.paused || video.videoWidth === 0) return;
+
+        try {
+          const result = await codeReader.decodeFromVideoElement(video);
+          if (result && scannerRunningRef.current) {
+            const code = result.getText();
+            console.log('[scanner:detected]', code);
+            handleBarcodeDetected(code);
+          }
+        } catch (err) {
+          // NotFoundException is normal
+        }
+      }, 300);
+
+    } catch (err) {
+      console.log('[scanner:start] Detection setup failed:', err);
+      setError('Barcode detection failed');
+    }
+  }, []);
+
   // Start scanner - only if not already running
   const startScanner = useCallback(async () => {
     if (scannerRunningRef.current) {
