@@ -403,7 +403,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, []);
 
   // Start barcode detection loop
-  const startBarcodeDetection = () => {
+  const startBarcodeDetection = useCallback(() => {
     if (!videoRef.current || !scannerRunningRef.current) return;
     
     console.log('[scanner:start] Starting barcode detection');
