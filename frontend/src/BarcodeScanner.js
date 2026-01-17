@@ -403,6 +403,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, []);
 
   // Start barcode detection loop
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const startBarcodeDetection = useCallback(() => {
     if (!videoRef.current || !scannerRunningRef.current) return;
     
