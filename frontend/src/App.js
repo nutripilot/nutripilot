@@ -12042,7 +12042,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             )}
           </div>
           
-          {isPro ? (
+          {hasAdvancedAccess ? (
             // Advanced users see body fat value
             bodyFat ? (
               <>
