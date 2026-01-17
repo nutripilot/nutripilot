@@ -12446,11 +12446,19 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               <input
                 type="number"
                 step="0.1"
+                min={formData.units_system === 'imperial' ? 44 : 20}
+                max={formData.units_system === 'imperial' ? 660 : 300}
                 value={formData.weight}
-                onChange={(e) => handleFieldChange('weight', e.target.value)}
+                onChange={(e) => handleValidatedFieldChange('weight', e.target.value, 'weight')}
                 placeholder={formData.units_system === 'imperial' ? '154' : '70'}
+                style={fieldErrors.weight ? { borderColor: '#dc2626' } : {}}
                 required
               />
+              {fieldErrors.weight && (
+                <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                  {fieldErrors.weight}
+                </div>
+              )}
             </div>
 
             {/* Height - conditional fields based on units */}
@@ -12460,11 +12468,19 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 <input
                   type="number"
                   step="1"
+                  min="50"
+                  max="250"
                   value={formData.height}
-                  onChange={(e) => handleFieldChange('height', e.target.value)}
+                  onChange={(e) => handleValidatedFieldChange('height', e.target.value, 'height')}
                   placeholder="175"
+                  style={fieldErrors.height ? { borderColor: '#dc2626' } : {}}
                   required
                 />
+                {fieldErrors.height && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {fieldErrors.height}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="form-group">
@@ -12473,12 +12489,12 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   <input
                     type="number"
                     step="1"
-                    min="0"
+                    min="1"
                     max="8"
                     value={formData.heightFt}
-                    onChange={(e) => handleFieldChange('heightFt', e.target.value)}
+                    onChange={(e) => handleValidatedFieldChange('heightFt', e.target.value, 'heightFt')}
                     placeholder="5"
-                    style={{ width: '70px' }}
+                    style={{ width: '70px', ...(fieldErrors.heightFt ? { borderColor: '#dc2626' } : {}) }}
                     required
                   />
                   <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>ft</span>
@@ -12488,12 +12504,17 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     min="0"
                     max="11"
                     value={formData.heightIn}
-                    onChange={(e) => handleFieldChange('heightIn', e.target.value)}
+                    onChange={(e) => handleValidatedFieldChange('heightIn', e.target.value, 'heightIn')}
                     placeholder="10"
-                    style={{ width: '70px' }}
+                    style={{ width: '70px', ...(fieldErrors.heightIn ? { borderColor: '#dc2626' } : {}) }}
                   />
                   <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>in</span>
                 </div>
+                {(fieldErrors.heightFt || fieldErrors.heightIn) && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {fieldErrors.heightFt || fieldErrors.heightIn}
+                  </div>
+                )}
               </div>
             )}
 
@@ -12501,10 +12522,18 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               <label>Age</label>
               <input
                 type="number"
+                min="10"
+                max="120"
                 value={formData.age}
-                onChange={(e) => handleFieldChange('age', e.target.value)}
+                onChange={(e) => handleValidatedFieldChange('age', e.target.value, 'age')}
+                style={fieldErrors.age ? { borderColor: '#dc2626' } : {}}
                 required
               />
+              {fieldErrors.age && (
+                <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                  {fieldErrors.age}
+                </div>
+              )}
             </div>
           </div>
 
