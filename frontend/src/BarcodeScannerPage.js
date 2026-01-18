@@ -3,18 +3,18 @@ import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
-// Full-screen barcode scanner page - NOT a modal
 export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, token }) {
   // State
+  const [phase, setPhase] = useState('ready'); // ready | starting | scanning | detected | notfound | error
   const [error, setError] = useState('');
-  const [cameraStarted, setCameraStarted] = useState(false);
-  const [cameraReady, setCameraReady] = useState(false);
-  const [scanStatus, setScanStatus] = useState('idle'); // idle | scanning | detected
   const [detectedCode, setDetectedCode] = useState('');
   const [notFoundBarcode, setNotFoundBarcode] = useState(null);
-  const [showAddFromLabel, setShowAddFromLabel] = useState(false);
+  const [showNutritionForm, setShowNutritionForm] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
   const [lookingUp, setLookingUp] = useState(false);
+  
+  // Debug state (TEMP)
+  const [debugInfo, setDebugInfo] = useState({ readyState: 0, width: 0, height: 0 });
 
   // Refs
   const videoRef = useRef(null);
@@ -23,56 +23,53 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
   const scanIntervalRef = useRef(null);
   const mountedRef = useRef(true);
 
-  // Cleanup function
+  // Cleanup
   const cleanup = useCallback(() => {
     console.log('[SCANNER] Cleanup');
-    
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
-    
     if (readerRef.current) {
       try { readerRef.current.reset(); } catch(e) {}
       readerRef.current = null;
     }
-    
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(t => {
-        console.log('[SCANNER] Stopping track:', t.label);
+        console.log('[SCANNER] Stop track:', t.label);
         t.stop();
       });
       streamRef.current = null;
     }
-    
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-    
-    setCameraReady(false);
-    setCameraStarted(false);
   }, []);
 
-  // Start camera - called on user gesture
+  // START CAMERA - ONLY called from button onClick (user gesture)
   const startCamera = useCallback(async () => {
-    if (streamRef.current) return;
-    
-    console.log('[SCANNER] Starting camera...');
+    console.log('[SCANNER] startCamera (user gesture)');
+    setPhase('starting');
     setError('');
-    setCameraStarted(true);
-    setCameraReady(false);
-    setScanStatus('idle');
+
+    const video = videoRef.current;
+    if (!video) {
+      setError('Video element not found');
+      setPhase('error');
+      return;
+    }
 
     try {
-      // Get camera
+      // Get camera stream
       let stream;
       try {
+        console.log('[SCANNER] Requesting rear camera...');
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
       } catch (e) {
-        console.log('[SCANNER] Rear camera failed:', e.name);
+        console.log('[SCANNER] Rear failed:', e.name, ', trying any camera');
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
 
@@ -84,44 +81,64 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
       streamRef.current = stream;
       console.log('[SCANNER] Got stream, tracks:', stream.getVideoTracks().length);
 
-      const video = videoRef.current;
-      if (!video) throw new Error('Video element not found');
-
-      // iOS Safari requirements
+      // iOS flags - set BOTH property AND attribute
       video.playsInline = true;
       video.muted = true;
       video.autoplay = true;
       video.setAttribute('playsinline', '');
       video.setAttribute('muted', '');
       video.setAttribute('autoplay', '');
-      
+
+      // Set srcObject
       video.srcObject = stream;
       console.log('[SCANNER] srcObject set');
 
-      // Wait for metadata
+      // Wait for loadedmetadata
       await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Video timeout')), 10000);
+        const timeout = setTimeout(() => reject(new Error('Video metadata timeout')), 10000);
         const handler = () => {
           video.removeEventListener('loadedmetadata', handler);
           clearTimeout(timeout);
+          console.log('[SCANNER] loadedmetadata:', video.videoWidth, 'x', video.videoHeight);
           resolve();
         };
         video.addEventListener('loadedmetadata', handler);
         if (video.readyState >= 1) {
           video.removeEventListener('loadedmetadata', handler);
           clearTimeout(timeout);
+          console.log('[SCANNER] Already has metadata, readyState:', video.readyState);
           resolve();
         }
       });
 
-      console.log('[SCANNER] Metadata loaded:', video.videoWidth, 'x', video.videoHeight);
-
-      // Play
+      // Play video
+      console.log('[SCANNER] Calling play()...');
       await video.play();
-      console.log('[SCANNER] Video playing');
+      console.log('[SCANNER] Playing, paused:', video.paused);
 
-      setCameraReady(true);
-      setScanStatus('scanning');
+      // Update debug
+      setDebugInfo({
+        readyState: video.readyState,
+        width: video.videoWidth,
+        height: video.videoHeight
+      });
+
+      // Check for 0x0 after 1 second
+      setTimeout(() => {
+        if (videoRef.current && mountedRef.current) {
+          const v = videoRef.current;
+          setDebugInfo({
+            readyState: v.readyState,
+            width: v.videoWidth,
+            height: v.videoHeight
+          });
+          if (v.videoWidth === 0 || v.videoHeight === 0) {
+            console.warn('[SCANNER] Video still 0x0 after 1s');
+          }
+        }
+      }, 1000);
+
+      setPhase('scanning');
 
       // Setup barcode reader
       const hints = new Map();
@@ -137,130 +154,93 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
       let lastDecode = 0;
       scanIntervalRef.current = setInterval(async () => {
         if (!streamRef.current || !videoRef.current || !readerRef.current) return;
-        
         const now = Date.now();
         if (now - lastDecode < 200) return;
         lastDecode = now;
-
         const v = videoRef.current;
         if (v.paused || v.videoWidth === 0) return;
-
         try {
           const result = await readerRef.current.decodeFromVideoElement(v);
           if (result && mountedRef.current) {
-            console.log('[SCANNER] Barcode found:', result.getText());
+            console.log('[SCANNER] Found:', result.getText());
             handleBarcodeDetected(result.getText());
           }
-        } catch (e) {
-          // Normal - no barcode in frame
-        }
+        } catch (e) { /* no barcode in frame */ }
       }, 200);
 
     } catch (err) {
       console.error('[SCANNER] Error:', err);
-      let msg = 'Camera failed to start';
-      if (err.name === 'NotAllowedError') msg = 'Camera permission denied. Please allow camera access in your browser settings.';
-      else if (err.name === 'NotFoundError') msg = 'No camera found on this device.';
-      else if (err.name === 'NotReadableError') msg = 'Camera is being used by another app.';
+      let msg = 'Camera failed';
+      if (err.name === 'NotAllowedError') msg = 'Camera permission denied. Allow camera access in Settings.';
+      else if (err.name === 'NotFoundError') msg = 'No camera found.';
+      else if (err.name === 'NotReadableError') msg = 'Camera in use by another app.';
+      else msg = err.message || 'Camera failed';
       setError(msg);
-      setCameraStarted(false);
+      setPhase('error');
     }
   }, []);
 
   // Handle barcode detected
   const handleBarcodeDetected = useCallback(async (code) => {
     console.log('[SCANNER] Processing:', code);
-    
-    // Stop scanning
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
-    
-    setScanStatus('detected');
+    setPhase('detected');
     setDetectedCode(code);
-    
-    // Brief visual feedback
     await new Promise(r => setTimeout(r, 300));
-    
-    // Lookup
     await lookupBarcode(code);
   }, []);
 
-  // Lookup barcode in database
+  // Lookup barcode
   const lookupBarcode = useCallback(async (code) => {
     setLookingUp(true);
-    
     try {
       const res = await fetch(`${API_URL}/api/barcode/lookup`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ barcode: code })
       });
-
       if (res.ok) {
         const product = await res.json();
-        console.log('[SCANNER] Product found:', product.product_name);
+        console.log('[SCANNER] Product:', product.product_name);
         cleanup();
         onProductFound(product);
         onClose();
       } else if (res.status === 404) {
-        console.log('[SCANNER] Product not found');
+        console.log('[SCANNER] Not found');
         setNotFoundBarcode(code);
+        setPhase('notfound');
         cleanup();
       } else {
         const err = await res.json().catch(() => ({}));
         setError(err.detail || 'Lookup failed');
-        // Allow retry
-        setScanStatus('idle');
-        if (streamRef.current) {
-          setScanStatus('scanning');
-          // Restart decode loop
-          let lastDecode = 0;
-          scanIntervalRef.current = setInterval(async () => {
-            if (!streamRef.current || !videoRef.current || !readerRef.current) return;
-            const now = Date.now();
-            if (now - lastDecode < 200) return;
-            lastDecode = now;
-            const v = videoRef.current;
-            if (v.paused || v.videoWidth === 0) return;
-            try {
-              const result = await readerRef.current.decodeFromVideoElement(v);
-              if (result && mountedRef.current) {
-                handleBarcodeDetected(result.getText());
-              }
-            } catch (e) {}
-          }, 200);
-        }
+        setPhase('error');
       }
     } catch (err) {
       console.error('[SCANNER] Network error:', err);
-      setError('Network error. Please try again.');
+      setError('Network error');
+      setPhase('error');
     } finally {
       setLookingUp(false);
     }
-  }, [token, cleanup, onProductFound, onClose, handleBarcodeDetected]);
+  }, [token, cleanup, onProductFound, onClose]);
 
-  // Manual barcode submit
+  // Manual submit
   const handleManualSubmit = useCallback(async (e) => {
     e.preventDefault();
     if (!manualBarcode.trim()) return;
-    
-    // Stop camera if running
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
-    
-    setScanStatus('detected');
+    setPhase('detected');
     setDetectedCode(manualBarcode.trim());
     await lookupBarcode(manualBarcode.trim());
   }, [manualBarcode, lookupBarcode]);
 
-  // Close handler
+  // Close
   const handleClose = useCallback(() => {
     cleanup();
     onClose();
@@ -269,31 +249,27 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
   // Scan another
   const handleScanAnother = useCallback(() => {
     setNotFoundBarcode(null);
-    setShowAddFromLabel(false);
+    setShowNutritionForm(false);
     setError('');
     setDetectedCode('');
-    setScanStatus('idle');
     setManualBarcode('');
-    setCameraStarted(false);
-    // User needs to tap Start again
+    setPhase('ready');
   }, []);
 
-  // Search food database
+  // Search food
   const handleSearchFood = useCallback(() => {
     cleanup();
     onOpenFoodSearch(notFoundBarcode);
     onClose();
   }, [cleanup, onOpenFoodSearch, onClose, notFoundBarcode]);
 
-  // Prevent body scroll
+  // Prevent scroll
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = '';
-    };
+    return () => { document.body.style.overflow = ''; };
   }, []);
 
-  // Cleanup on unmount
+  // Mount/unmount
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -302,7 +278,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
     };
   }, [cleanup]);
 
-  // Nutrition form for custom foods
+  // Nutrition Form Component
   const NutritionForm = () => {
     const [productName, setProductName] = useState('');
     const [calories, setCalories] = useState('');
@@ -315,17 +291,11 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
     const handleSave = async (e) => {
       e.preventDefault();
       if (!productName.trim() || !calories) return;
-      
       setSaving(true);
-      setFormError('');
-      
       try {
         const res = await fetch(`${API_URL}/api/barcode/custom-nutrition`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({
             barcode: notFoundBarcode,
             product_name: productName.trim(),
@@ -335,143 +305,107 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
             fats_per_100g: parseFloat(fats) || 0
           })
         });
-
         if (res.ok) {
           const product = await res.json();
           onProductFound(product);
           onClose();
         } else {
           const err = await res.json().catch(() => ({}));
-          setFormError(err.detail || 'Failed to save');
+          setFormError(err.detail || 'Failed');
         }
-      } catch (err) {
-        setFormError('Network error');
-      } finally {
-        setSaving(false);
-      }
+      } catch { setFormError('Network error'); }
+      finally { setSaving(false); }
     };
 
+    const inputStyle = { width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' };
+
     return (
-      <form onSubmit={handleSave} style={{ padding: '20px' }}>
-        <h3 style={{ marginBottom: '16px' }}>Add Nutrition Info</h3>
-        <p style={{ fontSize: '14px', color: '#666', marginBottom: '16px' }}>Barcode: {notFoundBarcode}</p>
-        
-        {formError && (
-          <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
-            {formError}
-          </div>
-        )}
-
-        <div style={{ marginBottom: '16px' }}>
-          <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Product Name *</label>
-          <input
-            type="text"
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-            placeholder="e.g. Greek Yogurt"
-            required
-            style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }}
-          />
+      <div style={{ position: 'fixed', inset: 0, background: '#fff', zIndex: 9999, overflow: 'auto' }}>
+        <div style={{ padding: '16px', borderBottom: '1px solid #eee', display: 'flex', alignItems: 'center' }}>
+          <button onClick={handleClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', marginRight: '12px' }}>←</button>
+          <h2 style={{ margin: 0, fontSize: '18px' }}>Add Nutrition</h2>
         </div>
-
-        <div style={{ marginBottom: '16px' }}>
-          <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Calories per 100g *</label>
-          <input
-            type="number"
-            value={calories}
-            onChange={(e) => setCalories(e.target.value)}
-            placeholder="e.g. 97"
-            min="0"
-            required
-            style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Protein (g)</label>
-            <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)} placeholder="0" min="0" step="0.1"
-              style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }} />
+        <form onSubmit={handleSave} style={{ padding: '20px' }}>
+          <p style={{ fontSize: '14px', color: '#666', marginBottom: '16px' }}>Barcode: {notFoundBarcode}</p>
+          {formError && <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>{formError}</div>}
+          <div style={{ marginBottom: '16px' }}>
+            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Product Name *</label>
+            <input type="text" value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g. Greek Yogurt" required style={inputStyle} />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Carbs (g)</label>
-            <input type="number" value={carbs} onChange={(e) => setCarbs(e.target.value)} placeholder="0" min="0" step="0.1"
-              style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }} />
+          <div style={{ marginBottom: '16px' }}>
+            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Calories per 100g *</label>
+            <input type="number" value={calories} onChange={(e) => setCalories(e.target.value)} placeholder="e.g. 97" min="0" required style={inputStyle} />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Fats (g)</label>
-            <input type="number" value={fats} onChange={(e) => setFats(e.target.value)} placeholder="0" min="0" step="0.1"
-              style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '8px', boxSizing: 'border-box' }} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Protein</label>
+              <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)} placeholder="0" min="0" step="0.1" style={inputStyle} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Carbs</label>
+              <input type="number" value={carbs} onChange={(e) => setCarbs(e.target.value)} placeholder="0" min="0" step="0.1" style={inputStyle} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>Fats</label>
+              <input type="number" value={fats} onChange={(e) => setFats(e.target.value)} placeholder="0" min="0" step="0.1" style={inputStyle} />
+            </div>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button type="button" onClick={() => setShowAddFromLabel(false)} style={{ flex: 1, padding: '14px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} style={{ flex: 1, padding: '14px', fontSize: '16px', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-            {saving ? 'Saving...' : 'Save & Add'}
-          </button>
-        </div>
-      </form>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <button type="button" onClick={() => setShowNutritionForm(false)} style={{ flex: 1, padding: '14px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Cancel</button>
+            <button type="submit" disabled={saving} style={{ flex: 1, padding: '14px', fontSize: '16px', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>{saving ? 'Saving...' : 'Save'}</button>
+          </div>
+        </form>
+      </div>
     );
   };
 
-  // Not found view
-  if (notFoundBarcode) {
-    if (showAddFromLabel) {
-      return (
-        <div style={{ position: 'fixed', inset: 0, background: '#fff', zIndex: 9999, overflow: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', padding: '16px', borderBottom: '1px solid #eee' }}>
-            <button onClick={handleClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', marginRight: '12px' }}>←</button>
-            <h2 style={{ margin: 0, fontSize: '18px' }}>Add Nutrition</h2>
-          </div>
-          <NutritionForm />
-        </div>
-      );
-    }
-
+  // Not Found View
+  if (phase === 'notfound' && notFoundBarcode) {
+    if (showNutritionForm) return <NutritionForm />;
     return (
       <div style={{ position: 'fixed', inset: 0, background: '#fff', zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '16px', borderBottom: '1px solid #eee' }}>
+        <div style={{ padding: '16px', borderBottom: '1px solid #eee', display: 'flex', alignItems: 'center' }}>
           <button onClick={handleClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', marginRight: '12px' }}>←</button>
-          <h2 style={{ margin: 0, fontSize: '18px' }}>Product Not Found</h2>
+          <h2 style={{ margin: 0, fontSize: '18px' }}>Not Found</h2>
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ fontSize: '64px', marginBottom: '20px' }}>🔍</div>
           <p style={{ color: '#666', marginBottom: '8px' }}>Barcode:</p>
           <p style={{ fontWeight: '600', marginBottom: '32px', fontSize: '18px' }}>{notFoundBarcode}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '300px' }}>
-            <button onClick={() => setShowAddFromLabel(true)} style={{ padding: '16px', fontSize: '16px', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-              Enter Nutrition from Label
-            </button>
-            <button onClick={handleSearchFood} style={{ padding: '16px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-              Search Food Database
-            </button>
-            <button onClick={handleScanAnother} style={{ padding: '16px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
-              Scan Another Barcode
-            </button>
+            <button onClick={() => setShowNutritionForm(true)} style={{ padding: '16px', fontSize: '16px', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Enter Nutrition</button>
+            <button onClick={handleSearchFood} style={{ padding: '16px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Search Database</button>
+            <button onClick={handleScanAnother} style={{ padding: '16px', fontSize: '16px', background: '#e5e7eb', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Scan Another</button>
           </div>
         </div>
       </div>
     );
   }
 
-  // Main scanner view - FULL SCREEN
+  // MAIN SCANNER VIEW
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      width: '100vw',
-      height: '100vh',
-      background: '#000',
-      zIndex: 9999,
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      {/* Top bar */}
+    <>
+      {/* VIDEO - ALWAYS rendered, full screen, z-index 1 */}
+      <video
+        ref={videoRef}
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          objectFit: 'cover',
+          background: '#000',
+          zIndex: 1
+        }}
+        playsInline
+        muted
+        autoPlay
+      />
+
+      {/* TOP BAR - z-index 3 */}
       <div style={{
-        position: 'absolute',
+        position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
@@ -479,8 +413,8 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        zIndex: 10,
-        background: 'linear-gradient(to bottom, rgba(0,0,0,0.7), transparent)'
+        background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)',
+        zIndex: 3
       }}>
         <button
           onClick={handleClose}
@@ -492,10 +426,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
             height: '44px',
             fontSize: '20px',
             color: '#fff',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
+            cursor: 'pointer'
           }}
         >
           ←
@@ -504,26 +435,29 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         <div style={{ width: '44px' }} />
       </div>
 
-      {/* Video - always rendered, full screen */}
-      <video
-        ref={videoRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          background: '#000'
-        }}
-        playsInline
-        muted
-        autoPlay
-      />
+      {/* DEBUG INFO (TEMP) - z-index 3 */}
+      <div style={{
+        position: 'fixed',
+        top: '70px',
+        left: '16px',
+        background: 'rgba(0,0,0,0.7)',
+        color: '#0f0',
+        padding: '8px 12px',
+        borderRadius: '8px',
+        fontSize: '12px',
+        fontFamily: 'monospace',
+        zIndex: 3
+      }}>
+        ready={debugInfo.readyState} | {debugInfo.width}x{debugInfo.height}
+        {debugInfo.width === 0 && phase === 'scanning' && (
+          <div style={{ color: '#f00', marginTop: '4px' }}>⚠ Video not rendering (0x0)</div>
+        )}
+      </div>
 
-      {/* Guide frame overlay - only when scanning */}
-      {cameraReady && scanStatus === 'scanning' && (
+      {/* GUIDE FRAME - z-index 2, pointer-events none */}
+      {phase === 'scanning' && (
         <div style={{
-          position: 'absolute',
+          position: 'fixed',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
@@ -532,7 +466,8 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           border: '3px solid #4CAF50',
           borderRadius: '12px',
           boxShadow: '0 0 0 9999px rgba(0,0,0,0.5)',
-          zIndex: 5
+          zIndex: 2,
+          pointerEvents: 'none'
         }}>
           <div style={{
             position: 'absolute',
@@ -548,35 +483,17 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* Status overlay */}
-      {scanStatus === 'detected' && (
+      {/* START BUTTON - z-index 3 (user gesture required) */}
+      {phase === 'ready' && (
         <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          background: 'rgba(76, 175, 80, 0.9)',
-          padding: '20px 40px',
-          borderRadius: '12px',
-          zIndex: 10
-        }}>
-          <div style={{ color: '#fff', fontSize: '18px', fontWeight: '600' }}>
-            ✓ {lookingUp ? 'Looking up...' : `Found: ${detectedCode}`}
-          </div>
-        </div>
-      )}
-
-      {/* Start button - shown before camera starts */}
-      {!cameraStarted && !error && (
-        <div style={{
-          position: 'absolute',
+          position: 'fixed',
           inset: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'rgba(0,0,0,0.8)',
-          zIndex: 10
+          background: 'rgba(0,0,0,0.85)',
+          zIndex: 3
         }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>📷</div>
           <button
@@ -592,18 +509,49 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
               cursor: 'pointer'
             }}
           >
-            Start Scanning
+            Start scanning
           </button>
-          <p style={{ color: '#999', marginTop: '16px', fontSize: '14px' }}>
-            Tap to activate camera
-          </p>
+          <p style={{ color: '#999', marginTop: '16px', fontSize: '14px' }}>Tap to activate camera</p>
         </div>
       )}
 
-      {/* Error state */}
-      {error && (
+      {/* STARTING STATE - z-index 3 */}
+      {phase === 'starting' && (
         <div style={{
-          position: 'absolute',
+          position: 'fixed',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(0,0,0,0.7)',
+          zIndex: 3
+        }}>
+          <div style={{ color: '#fff', fontSize: '18px' }}>Starting camera...</div>
+        </div>
+      )}
+
+      {/* DETECTED STATE - z-index 3 */}
+      {phase === 'detected' && (
+        <div style={{
+          position: 'fixed',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          background: 'rgba(76, 175, 80, 0.9)',
+          padding: '20px 40px',
+          borderRadius: '12px',
+          zIndex: 3
+        }}>
+          <div style={{ color: '#fff', fontSize: '18px', fontWeight: '600' }}>
+            {lookingUp ? 'Looking up...' : `✓ ${detectedCode}`}
+          </div>
+        </div>
+      )}
+
+      {/* ERROR STATE - z-index 3 */}
+      {phase === 'error' && (
+        <div style={{
+          position: 'fixed',
           inset: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -611,14 +559,12 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           justifyContent: 'center',
           background: 'rgba(0,0,0,0.9)',
           padding: '20px',
-          zIndex: 10
+          zIndex: 3
         }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
-          <p style={{ color: '#fff', textAlign: 'center', marginBottom: '24px', maxWidth: '300px' }}>
-            {error}
-          </p>
+          <p style={{ color: '#fff', textAlign: 'center', marginBottom: '24px', maxWidth: '300px' }}>{error}</p>
           <button
-            onClick={() => { setError(''); setCameraStarted(false); }}
+            onClick={() => setPhase('ready')}
             style={{
               padding: '14px 32px',
               fontSize: '16px',
@@ -626,8 +572,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
               color: '#fff',
               border: 'none',
               borderRadius: '8px',
-              cursor: 'pointer',
-              marginBottom: '12px'
+              cursor: 'pointer'
             }}
           >
             Try Again
@@ -635,15 +580,15 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* Bottom panel - manual entry */}
+      {/* BOTTOM PANEL - manual entry - z-index 3 */}
       <div style={{
-        position: 'absolute',
+        position: 'fixed',
         bottom: 0,
         left: 0,
         right: 0,
         padding: '20px',
-        background: 'linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.7), transparent)',
-        zIndex: 10
+        background: 'linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.6), transparent)',
+        zIndex: 3
       }}>
         <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '8px' }}>
           <input
@@ -657,14 +602,14 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
               fontSize: '16px',
               border: 'none',
               borderRadius: '8px',
-              background: 'rgba(255,255,255,0.9)'
+              background: 'rgba(255,255,255,0.95)'
             }}
           />
           <button
             type="submit"
             disabled={!manualBarcode.trim() || lookingUp}
             style={{
-              padding: '14px 24px',
+              padding: '14px 20px',
               fontSize: '16px',
               fontWeight: '600',
               background: '#4CAF50',
@@ -679,7 +624,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           </button>
         </form>
       </div>
-    </div>
+    </>
   );
 }
 
