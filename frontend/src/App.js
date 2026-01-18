@@ -9010,17 +9010,18 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
-      {/* Barcode Scanner Modal */}
-      <BarcodeScanner
-        isOpen={showBarcodeScanner}
-        onClose={() => setShowBarcodeScanner(false)}
-        onProductFound={handleProductFound}
-        onOpenFoodSearch={() => {
-          setShowBarcodeScanner(false);
-          setShowFoodModal(true);
-        }}
-        token={token}
-      />
+      {/* Barcode Scanner - Full Screen Page (not modal) */}
+      {showBarcodeScanner && (
+        <BarcodeScannerPage
+          onClose={() => setShowBarcodeScanner(false)}
+          onProductFound={handleProductFound}
+          onOpenFoodSearch={() => {
+            setShowBarcodeScanner(false);
+            setShowFoodModal(true);
+          }}
+          token={token}
+        />
+      )}
 
       {/* Barcode Scanner Paywall - Uses unified modal */}
       <AdvancedPaywallModal 
