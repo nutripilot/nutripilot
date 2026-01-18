@@ -580,15 +580,15 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* BOTTOM PANEL - manual entry - z-index 3 */}
+      {/* BOTTOM PANEL - manual entry - z-index 10 */}
       <div style={{
-        position: 'fixed',
+        position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
         padding: '20px',
         background: 'linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.6), transparent)',
-        zIndex: 3
+        zIndex: 10
       }}>
         <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '8px' }}>
           <input
