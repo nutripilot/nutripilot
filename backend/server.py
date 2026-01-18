@@ -7906,21 +7906,20 @@ async def lookup_barcode_product(barcode: str, db, user_id: str = None):
 @app.post("/api/barcode/scan")
 async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
     """Look up product by barcode using Open Food Facts API (legacy endpoint)"""
-    # Check if user has Pro or Professional plan
+    # Check if user has Advanced or Professional access
     user = await db.users.find_one({"user_id": current_user["user_id"]})
-    user_plan = user.get("plan", "free") if user else "free"
-    if user_plan not in ("pro", "professional"):
-        raise HTTPException(status_code=403, detail="Barcode scanner requires Pro or Professional plan")
+    plan = normalize_plan(user.get("plan") if user else None, user.get("isPro", False) if user else False)
+    if not has_advanced_access(plan) and plan != "professional":
+        raise HTTPException(status_code=403, detail="Barcode scanner requires Advanced plan")
     return await lookup_barcode_product(request.barcode, db, current_user["user_id"])
 
 @app.post("/api/barcode/lookup")
 async def lookup_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
     """Look up product by barcode using Open Food Facts API"""
-    # Check if user has paid access (Advanced or Professional)
+    # Check if user has Advanced or Professional access
     user = await db.users.find_one({"user_id": current_user["user_id"]})
-    user_plan = user.get("plan", "free") if user else "free"
-    user_is_pro = user.get("isPro", False) if user else False
-    if user_plan not in ("pro", "professional", "advanced") and not user_is_pro:
+    plan = normalize_plan(user.get("plan") if user else None, user.get("isPro", False) if user else False)
+    if not has_advanced_access(plan) and plan != "professional":
         raise HTTPException(status_code=403, detail="Barcode scanner requires Advanced plan")
     return await lookup_barcode_product(request.barcode, db, current_user["user_id"])
 
