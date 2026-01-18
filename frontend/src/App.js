@@ -12,7 +12,7 @@ import { YearlyReportsView } from './YearlyReportsView';
 import { DailyReportView } from './DailyReportView';
 import ProfessionalDashboard from './ProfessionalDashboard';
 import ProfessionalTrialOnboarding from './ProfessionalTrialOnboarding';
-import { hasAdvancedAccess, hasPaidAccess, isProfessionalRole } from './utils/planUtils';
+import { hasAdvancedAccess, hasPaidAccess, isProfessionalRole, normalizePlan, logPlanSelfTest } from './utils/planUtils';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
