@@ -6267,7 +6267,7 @@ function MicronutrientsSection({ totals, targetsEnabled = false, microTargets = 
     if (!target || target === 0) return null;
     const percent = (intake / target) * 100;
     if (percent < 80) return { label: 'Low', color: '#f59e0b' };
-    if (percent > 120) return { label: 'High', color: '#ef4444' };
+    if (percent > 110) return { label: 'High', color: '#ef4444' };
     return { label: 'OK', color: '#22c55e' };
   };
   
@@ -7555,7 +7555,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
     if (!target || target === 0) return null;
     const percent = (intake / target) * 100;
     if (percent < 80) return { label: 'Low', color: '#f59e0b' };
-    if (percent > 120) return { label: 'High', color: '#ef4444' };
+    if (percent > 110) return { label: 'High', color: '#ef4444' };
     return { label: 'OK', color: '#22c55e' };
   };
   
