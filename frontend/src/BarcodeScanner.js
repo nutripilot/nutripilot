@@ -166,63 +166,149 @@ function NutritionLabelForm({ barcode, onSave, onCancel, token }) {
   );
 }
 
-// Main scanner component - STABLE, no remounting
+// Main scanner component
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
   // ============================================
-  // UI STATE - These can change without affecting camera
+  // UI STATE
   // ============================================
   const [error, setError] = useState('');
   const [cameraReady, setCameraReady] = useState(false);
-  const [scanStatus, setScanStatus] = useState('idle'); // idle | scanning | detected
+  const [scanStatus, setScanStatus] = useState('idle'); // idle | scanning | detected | needs-tap
   const [detectedCode, setDetectedCode] = useState('');
   const [showTimeoutTip, setShowTimeoutTip] = useState(false);
   const [notFoundBarcode, setNotFoundBarcode] = useState(null);
   const [showAddFromLabel, setShowAddFromLabel] = useState(false);
   const [debugLog, setDebugLog] = useState([]);
+  const [showDebugPanel, setShowDebugPanel] = useState(true);
 
   // ============================================
-  // REFS - Camera resources NEVER trigger re-renders
+  // REFS - Camera resources
   // ============================================
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
   const scanIntervalRef = useRef(null);
   const timeoutRef = useRef(null);
-  const startCountRef = useRef(0); // Track how many times start was called
-  const stopCountRef = useRef(0); // Track how many times stop was called
+  const healthIntervalRef = useRef(null);
   const mountedRef = useRef(true);
-  const streamActiveRef = useRef(false); // TRUE when we have an active stream
+  const streamActiveRef = useRef(false);
+  const retryCountRef = useRef(0);
+  const userGestureRef = useRef(false); // Track if we have user gesture
 
   // ============================================
-  // DEBUG LOGGER
+  // DEBUG LOGGER - stores all logs for copy
   // ============================================
-  const log = useCallback((msg) => {
+  const logRef = useRef([]);
+  
+  const log = useCallback((msg, isError = false) => {
     const timestamp = ts();
-    console.log(`[SCANNER ${timestamp}] ${msg}`);
-    setDebugLog(prev => [...prev.slice(-14), `${timestamp}: ${msg}`]);
+    const entry = `[${timestamp}] ${msg}`;
+    console.log(`[SCANNER] ${entry}`);
+    if (isError) console.error(`[SCANNER ERROR] ${entry}`);
+    
+    logRef.current.push(entry);
+    // Keep last 100 entries
+    if (logRef.current.length > 100) {
+      logRef.current = logRef.current.slice(-100);
+    }
+    
+    setDebugLog(prev => [...prev.slice(-30), entry]);
   }, []);
 
+  // Copy logs to clipboard
+  const copyLogs = useCallback(async () => {
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    const track = stream?.getVideoTracks()[0];
+    
+    // Add current state snapshot
+    const snapshot = [
+      '=== CURRENT STATE SNAPSHOT ===',
+      `Time: ${new Date().toISOString()}`,
+      `Video: readyState=${video?.readyState}, paused=${video?.paused}, currentTime=${video?.currentTime?.toFixed(2)}, dimensions=${video?.videoWidth}x${video?.videoHeight}`,
+      `Stream: id=${stream?.id || 'null'}, active=${stream?.active}`,
+      `Track: readyState=${track?.readyState || 'null'}, muted=${track?.muted}, enabled=${track?.enabled}`,
+      track ? `Track settings: ${JSON.stringify(track.getSettings())}` : 'No track',
+      '=== END SNAPSHOT ===',
+      '',
+      '=== FULL LOG ===',
+      ...logRef.current
+    ].join('\n');
+    
+    try {
+      await navigator.clipboard.writeText(snapshot);
+      log('📋 Logs copied to clipboard!');
+      alert('Logs copied to clipboard!');
+    } catch (e) {
+      // Fallback for iOS
+      const textArea = document.createElement('textarea');
+      textArea.value = snapshot;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        log('📋 Logs copied (fallback)!');
+        alert('Logs copied to clipboard!');
+      } catch (e2) {
+        log('❌ Copy failed: ' + e2.message, true);
+        alert('Copy failed. Logs in console.');
+      }
+      document.body.removeChild(textArea);
+    }
+  }, [log]);
+
   // ============================================
-  // STOP SCANNER - ONLY called on explicit close or unmount
+  // VIDEO HEALTH CHECK - periodic monitoring
+  // ============================================
+  const logVideoHealth = useCallback(() => {
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    const track = stream?.getVideoTracks()[0];
+    
+    if (!video || !stream) return;
+    
+    const health = {
+      v_ready: video.readyState,
+      v_paused: video.paused,
+      v_time: video.currentTime?.toFixed(1),
+      v_dim: `${video.videoWidth}x${video.videoHeight}`,
+      s_active: stream.active,
+      t_state: track?.readyState || 'none',
+      t_muted: track?.muted,
+      t_enabled: track?.enabled
+    };
+    
+    log(`📊 Health: ${JSON.stringify(health)}`);
+    
+    // Detect black screen conditions
+    if (track && track.readyState !== 'live') {
+      log('⚠️ TRACK NOT LIVE - may cause black screen', true);
+    }
+    if (video.readyState < 2) {
+      log('⚠️ VIDEO NOT READY - readyState < 2', true);
+    }
+  }, [log]);
+
+  // ============================================
+  // STOP SCANNER - ONLY on explicit close/unmount
   // ============================================
   const stopScanner = useCallback((reason) => {
-    stopCountRef.current += 1;
-    const stopId = stopCountRef.current;
+    log(`🛑 STOP called: ${reason}`);
+    console.trace(`[SCANNER] stopScanner - reason: ${reason}`);
     
-    log(`🛑 STOP #${stopId} called: ${reason}`);
-    console.trace(`[SCANNER] stopScanner trace #${stopId} - reason: ${reason}`);
-    
-    // Mark stream as inactive FIRST
     streamActiveRef.current = false;
     
-    // Clear scanning interval
+    // Clear intervals
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
-      log(`  Cleared scan interval`);
     }
-    
-    // Clear timeout
+    if (healthIntervalRef.current) {
+      clearInterval(healthIntervalRef.current);
+      healthIntervalRef.current = null;
+    }
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
@@ -230,123 +316,135 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     
     // Reset reader
     if (readerRef.current) {
-      try { 
-        readerRef.current.reset(); 
-        log(`  Reset barcode reader`);
-      } catch(e) {
-        log(`  Reader reset error: ${e.message}`);
-      }
+      try { readerRef.current.reset(); } catch(e) {}
       readerRef.current = null;
     }
     
-    // Stop all tracks
+    // Stop tracks
     if (streamRef.current) {
-      const stream = streamRef.current;
-      log(`  Stopping stream: ${stream.id}`);
-      const tracks = stream.getTracks();
+      const tracks = streamRef.current.getTracks();
       tracks.forEach(track => {
-        log(`  Stopping track: ${track.kind} state=${track.readyState} enabled=${track.enabled}`);
+        log(`  Stopping track: ${track.label} state=${track.readyState}`);
         console.trace(`[SCANNER] Stopping track: ${track.label}`);
         track.stop();
       });
       streamRef.current = null;
     }
     
-    // Clear video srcObject
+    // Clear video srcObject but keep video element mounted
     if (videoRef.current) {
       videoRef.current.srcObject = null;
-      log(`  Cleared video srcObject`);
     }
     
-    // Reset UI state
     setCameraReady(false);
-    log(`✅ STOP #${stopId} complete`);
+    log(`✅ STOP complete: ${reason}`);
   }, [log]);
 
   // ============================================
-  // START SCANNER - Called ONCE per modal open
+  // AUTO-RESTART on unexpected stream end (max 1 retry)
   // ============================================
-  const startScanner = useCallback(async () => {
-    // GUARD: Already have an active stream
-    if (streamActiveRef.current) {
-      log('⚠️ START blocked - stream already active');
+  const handleUnexpectedEnd = useCallback((reason) => {
+    log(`⚠️ UNEXPECTED END: ${reason}`, true);
+    
+    if (retryCountRef.current >= 1) {
+      log('❌ Max retries (1) reached, not restarting', true);
+      setError('Camera stopped unexpectedly. Please close and reopen scanner.');
       return;
     }
     
-    // GUARD: Already have a stream ref
+    if (!streamActiveRef.current || !mountedRef.current) {
+      log('  Not restarting - scanner not active or unmounted');
+      return;
+    }
+    
+    retryCountRef.current += 1;
+    log(`🔄 AUTO-RESTART attempt ${retryCountRef.current}`);
+    
+    // Clear old stream without calling full stopScanner
     if (streamRef.current) {
-      log('⚠️ START blocked - streamRef not null');
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    
+    // Restart after brief delay
+    setTimeout(() => {
+      if (mountedRef.current && streamActiveRef.current) {
+        startCamera();
+      }
+    }, 500);
+  }, [log]);
+
+  // ============================================
+  // START CAMERA - core camera initialization
+  // ============================================
+  const startCamera = useCallback(async () => {
+    if (streamRef.current) {
+      log('⚠️ startCamera blocked - stream exists');
       return;
     }
     
-    startCountRef.current += 1;
-    const startId = startCountRef.current;
-    
-    log(`🚀 START #${startId} scanner`);
-    
-    // Mark as active immediately to prevent double-starts
-    streamActiveRef.current = true;
-    
-    // Reset UI
+    log('🚀 startCamera starting...');
     setError('');
     setCameraReady(false);
     setScanStatus('idle');
-    setShowTimeoutTip(false);
 
     try {
-      // Request camera access
+      // Request camera
       let stream;
       try {
-        log(`  Requesting rear camera...`);
+        log('  Requesting rear camera...');
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: { 
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
           audio: false
         });
       } catch (e) {
-        log(`  Rear failed (${e.name}), trying any camera`);
+        log(`  Rear failed: ${e.name}, trying any camera`);
         stream = await navigator.mediaDevices.getUserMedia({
           video: true,
           audio: false
         });
       }
 
-      // Check if we should abort (unmounted or closed during async)
       if (!mountedRef.current) {
-        log(`  ❌ Aborted - component unmounted during getUserMedia`);
-        stream.getTracks().forEach(t => {
-          console.trace('[SCANNER] Cleanup track - unmounted during getUserMedia');
-          t.stop();
-        });
-        streamActiveRef.current = false;
+        log('  Aborted - unmounted during getUserMedia');
+        stream.getTracks().forEach(t => t.stop());
         return;
       }
-      
-      // Store stream ref
+
       streamRef.current = stream;
+      streamActiveRef.current = true;
       
-      // Log stream info
+      // Log stream details
       const tracks = stream.getVideoTracks();
-      log(`  Got stream: id=${stream.id}, tracks=${tracks.length}`);
+      log(`  Stream: id=${stream.id}, tracks=${tracks.length}`);
       
-      // Set up track monitoring with timestamps
       tracks.forEach(track => {
-        const trackLabel = track.label || 'unknown';
-        log(`  Track: "${trackLabel}" state=${track.readyState} enabled=${track.enabled}`);
+        const settings = track.getSettings();
+        log(`  Track: "${track.label}" state=${track.readyState} enabled=${track.enabled}`);
+        log(`  Settings: ${JSON.stringify(settings)}`);
         
+        // Monitor track events for unexpected stops
         track.onended = () => {
-          const endTs = ts();
-          log(`⚠️ TRACK ENDED [${endTs}]: "${trackLabel}"`);
-          console.trace(`[SCANNER ${endTs}] Track ended: ${trackLabel}`);
+          const t = ts();
+          log(`⚠️ TRACK ENDED [${t}]: ${track.label}`, true);
+          console.trace(`[SCANNER ${t}] Track ended unexpectedly`);
+          handleUnexpectedEnd('track.onended');
         };
         
         track.onmute = () => {
-          const muteTs = ts();
-          log(`⚠️ TRACK MUTED [${muteTs}]: "${trackLabel}"`);
-          console.trace(`[SCANNER ${muteTs}] Track muted: ${trackLabel}`);
+          log(`⚠️ TRACK MUTED [${ts()}]: ${track.label}`, true);
+          console.trace(`[SCANNER] Track muted`);
         };
         
         track.onunmute = () => {
-          log(`  Track unmuted: "${trackLabel}"`);
+          log(`✓ Track unmuted: ${track.label}`);
         };
       });
 
@@ -356,87 +454,84 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         throw new Error('Video element not found');
       }
 
-      // iOS Safari requirements - set via property assignment (more reliable)
-      video.playsInline = true;
+      // iOS requirements - set BEFORE srcObject
       video.muted = true;
+      video.playsInline = true;
       video.autoplay = true;
+      video.setAttribute('muted', '');
       video.setAttribute('playsinline', '');
       video.setAttribute('webkit-playsinline', '');
-      video.setAttribute('muted', '');
       video.setAttribute('autoplay', '');
       
-      log(`  Setting srcObject on video...`);
+      log('  Setting srcObject...');
       video.srcObject = stream;
 
-      // Wait for metadata with promise
+      // Wait for metadata
       await new Promise((resolve, reject) => {
-        const metaTimeout = setTimeout(() => {
-          log(`  ❌ Video metadata timeout after 10s`);
-          reject(new Error('Video metadata timeout'));
-        }, 10000);
+        const timeout = setTimeout(() => reject(new Error('Metadata timeout')), 10000);
         
         const onMeta = () => {
           video.removeEventListener('loadedmetadata', onMeta);
-          clearTimeout(metaTimeout);
-          log(`  Video metadata loaded: ${video.videoWidth}x${video.videoHeight}`);
+          clearTimeout(timeout);
+          log(`  Metadata loaded: ${video.videoWidth}x${video.videoHeight}`);
           resolve();
         };
         
         video.addEventListener('loadedmetadata', onMeta);
-        
-        // Already have metadata
         if (video.readyState >= 1) {
           video.removeEventListener('loadedmetadata', onMeta);
-          clearTimeout(metaTimeout);
-          log(`  Video already has metadata: readyState=${video.readyState}`);
+          clearTimeout(timeout);
+          log(`  Already have metadata: readyState=${video.readyState}`);
           resolve();
         }
       });
 
-      // Check again after metadata
-      if (!mountedRef.current || !streamActiveRef.current) {
-        log(`  ❌ Aborted - unmounted/inactive during metadata wait`);
-        stopScanner('aborted-during-metadata');
-        return;
-      }
-
-      // Play video
-      log(`  Playing video...`);
+      // Play video - this is where iOS can fail without user gesture
+      log('  Calling play()...');
       try {
         await video.play();
-        log(`  Video playing: paused=${video.paused}`);
-      } catch (e) {
-        log(`  Play failed: ${e.message}, retrying after 200ms...`);
-        await new Promise(r => setTimeout(r, 200));
-        await video.play();
-        log(`  Play retry succeeded`);
-      }
-
-      // Wait for video dimensions
-      await new Promise(r => setTimeout(r, 300));
-      log(`  Video dimensions: ${video.videoWidth}x${video.videoHeight}`);
-
-      // Verify track is still alive
-      const currentTrack = streamRef.current?.getVideoTracks()[0];
-      if (currentTrack) {
-        log(`  Track health check: state=${currentTrack.readyState}, enabled=${currentTrack.enabled}`);
-        if (currentTrack.readyState !== 'live') {
-          throw new Error(`Track not live: ${currentTrack.readyState}`);
+        log(`  Play succeeded: paused=${video.paused}`);
+      } catch (playError) {
+        log(`  Play failed: ${playError.name} - ${playError.message}`, true);
+        
+        // iOS requires user gesture - show tap button
+        if (playError.name === 'NotAllowedError') {
+          log('  Showing "Tap to Start" button');
+          setScanStatus('needs-tap');
+          return; // Don't proceed until user taps
+        }
+        
+        // Retry once after delay
+        await new Promise(r => setTimeout(r, 300));
+        try {
+          await video.play();
+          log('  Play retry succeeded');
+        } catch (e2) {
+          throw new Error(`Play failed after retry: ${e2.message}`);
         }
       }
 
-      // Camera is ready
+      // Small delay for video to stabilize
+      await new Promise(r => setTimeout(r, 200));
+      
+      // Verify track is live
+      const currentTrack = streamRef.current?.getVideoTracks()[0];
+      if (currentTrack?.readyState !== 'live') {
+        throw new Error(`Track not live: ${currentTrack?.readyState}`);
+      }
+
+      log(`  Video dimensions: ${video.videoWidth}x${video.videoHeight}`);
+      logVideoHealth();
+
       setCameraReady(true);
       setScanStatus('scanning');
-      log(`✅ Camera ready, starting decode loop`);
+      log('✅ Camera ready');
 
-      // Create barcode reader
+      // Start barcode reader
       const hints = new Map();
       hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.UPC_A,
-        BarcodeFormat.UPC_E,
+        BarcodeFormat.EAN_13, BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
         BarcodeFormat.CODE_128
       ]);
       hints.set(DecodeHintType.TRY_HARDER, true);
@@ -446,72 +541,99 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
       // Decode loop
       let lastDecode = 0;
-      let loopCount = 0;
       scanIntervalRef.current = setInterval(async () => {
-        // Safety checks - abort if not active
-        if (!streamActiveRef.current || !streamRef.current || !videoRef.current || !mountedRef.current) {
-          return;
-        }
+        if (!streamActiveRef.current || !streamRef.current || !videoRef.current) return;
         
         const now = Date.now();
         if (now - lastDecode < 300) return;
         lastDecode = now;
-        loopCount++;
-
-        // Periodic health log every 10 iterations
-        if (loopCount % 10 === 0) {
-          const track = streamRef.current?.getVideoTracks()[0];
-          if (track) {
-            log(`📊 Loop #${loopCount}: track=${track.readyState}`);
-          }
-        }
 
         const v = videoRef.current;
         if (!v || v.paused || v.videoWidth === 0) return;
 
         try {
           const result = await reader.decodeFromVideoElement(v);
-          if (result && streamActiveRef.current && mountedRef.current) {
-            const code = result.getText();
-            log(`🎯 DETECTED: ${code}`);
-            handleBarcodeFound(code);
+          if (result && streamActiveRef.current) {
+            log(`🎯 DETECTED: ${result.getText()}`);
+            handleBarcodeFound(result.getText());
           }
         } catch (e) {
-          // NotFoundException is normal - barcode not in frame
+          // NotFoundException is normal
         }
       }, 300);
 
-      // Timeout tip after 10s
-      timeoutRef.current = setTimeout(() => {
-        if (streamActiveRef.current && mountedRef.current) {
-          setShowTimeoutTip(true);
+      // Health check every 2 seconds
+      healthIntervalRef.current = setInterval(() => {
+        if (streamActiveRef.current) {
+          logVideoHealth();
         }
+      }, 2000);
+
+      // Timeout tip
+      timeoutRef.current = setTimeout(() => {
+        if (streamActiveRef.current) setShowTimeoutTip(true);
       }, 10000);
 
     } catch (err) {
-      log(`❌ ERROR: ${err.name} - ${err.message}`);
-      console.error('[SCANNER] Start error:', err);
-      
+      log(`❌ ERROR: ${err.name} - ${err.message}`, true);
       streamActiveRef.current = false;
       
-      let msg = '📷 Camera failed';
-      if (err.name === 'NotAllowedError') msg = '📷 Camera permission denied. Please allow camera access.';
-      else if (err.name === 'NotFoundError') msg = '📷 No camera found on this device.';
-      else if (err.name === 'NotReadableError') msg = '📷 Camera is being used by another app.';
-      else if (err.name === 'OverconstrainedError') msg = '📷 Camera constraints not supported.';
+      let msg = 'Camera failed to start';
+      if (err.name === 'NotAllowedError') msg = 'Camera permission denied';
+      else if (err.name === 'NotFoundError') msg = 'No camera found';
+      else if (err.name === 'NotReadableError') msg = 'Camera in use by another app';
       
       setError(msg);
-      stopScanner('error');
     }
-  }, [log, stopScanner]);
+  }, [log, logVideoHealth, handleUnexpectedEnd]);
+
+  // ============================================
+  // TAP TO START - for iOS user gesture requirement
+  // ============================================
+  const handleTapToStart = useCallback(async () => {
+    log('👆 Tap to Start pressed');
+    userGestureRef.current = true;
+    
+    const video = videoRef.current;
+    if (!video) return;
+    
+    try {
+      await video.play();
+      log('  Play after tap succeeded');
+      setCameraReady(true);
+      setScanStatus('scanning');
+      
+      // Start decode loop if not running
+      if (!scanIntervalRef.current && readerRef.current) {
+        let lastDecode = 0;
+        scanIntervalRef.current = setInterval(async () => {
+          if (!streamActiveRef.current || !streamRef.current || !videoRef.current) return;
+          const now = Date.now();
+          if (now - lastDecode < 300) return;
+          lastDecode = now;
+          const v = videoRef.current;
+          if (!v || v.paused || v.videoWidth === 0) return;
+          try {
+            const result = await readerRef.current.decodeFromVideoElement(v);
+            if (result && streamActiveRef.current) {
+              log(`🎯 DETECTED: ${result.getText()}`);
+              handleBarcodeFound(result.getText());
+            }
+          } catch (e) {}
+        }, 300);
+      }
+    } catch (e) {
+      log(`  Play after tap failed: ${e.message}`, true);
+      setError('Could not start camera. Please try again.');
+    }
+  }, [log]);
 
   // ============================================
   // HANDLE BARCODE FOUND
   // ============================================
   const handleBarcodeFound = useCallback(async (code) => {
-    log(`Processing barcode: ${code}`);
+    log(`Processing: ${code}`);
     
-    // Stop scanning but keep stream briefly for visual feedback
     if (scanIntervalRef.current) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
@@ -519,14 +641,10 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     
     setScanStatus('detected');
     setDetectedCode(code);
-
-    // Brief visual feedback
     await new Promise(r => setTimeout(r, 500));
     
-    // Now stop camera
     stopScanner('barcode-detected');
 
-    // Lookup product
     try {
       const response = await fetch(`${API_URL}/api/barcode/lookup`, {
         method: 'POST',
@@ -539,19 +657,19 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
       if (response.ok) {
         const product = await response.json();
-        log(`Product found: ${product.product_name}`);
+        log(`Found: ${product.product_name}`);
         onProductFound(product);
         onClose();
       } else if (response.status === 404) {
-        log('Product not found in database');
+        log('Product not found');
         setNotFoundBarcode(code);
       } else {
         const err = await response.json().catch(() => ({}));
         setError(err.detail || 'Lookup failed');
       }
     } catch (err) {
-      log(`Lookup error: ${err.message}`);
-      setError('Network error during lookup');
+      log(`Lookup error: ${err.message}`, true);
+      setError('Network error');
     }
   }, [log, stopScanner, token, onProductFound, onClose]);
 
@@ -563,7 +681,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, [handleBarcodeFound]);
 
   const handleClose = useCallback(() => {
-    log('👆 Close button clicked');
+    log('👆 Close clicked');
     stopScanner('user-close');
     onClose();
   }, [log, stopScanner, onClose]);
@@ -578,9 +696,10 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     setError('');
     setDetectedCode('');
     setScanStatus('idle');
-    streamActiveRef.current = false; // Reset flag so start can proceed
-    startScanner();
-  }, [startScanner]);
+    retryCountRef.current = 0;
+    streamActiveRef.current = false;
+    startCamera();
+  }, [startCamera]);
 
   const handleSearchFood = useCallback(() => {
     const code = notFoundBarcode;
@@ -590,48 +709,91 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, [notFoundBarcode, stopScanner, onOpenFoodSearch, onClose]);
 
   // ============================================
-  // EFFECT: Start camera when modal opens
-  // DEPENDENCIES: ONLY isOpen - no other deps that could trigger restart
+  // GLOBAL EVENT LISTENERS for iOS debugging
   // ============================================
   useEffect(() => {
-    log(`🔄 Modal isOpen effect: ${isOpen}`);
-    
+    if (!isOpen) return;
+
+    const onVisibilityChange = () => {
+      log(`📱 visibilitychange: ${document.visibilityState}`);
+      if (document.visibilityState === 'hidden' && streamRef.current) {
+        log('  Page hidden with active stream');
+      }
+    };
+
+    const onPageHide = () => {
+      log('📱 pagehide event', true);
+    };
+
+    const onBlur = () => {
+      log('📱 window blur');
+    };
+
+    const onFocus = () => {
+      log('📱 window focus');
+      // Check if stream is still alive after focus
+      const track = streamRef.current?.getVideoTracks()[0];
+      if (track) {
+        log(`  Track after focus: state=${track.readyState} enabled=${track.enabled}`);
+      }
+    };
+
+    const onOrientationChange = () => {
+      log(`📱 orientationchange: ${window.orientation || screen.orientation?.angle}`);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('orientationchange', onOrientationChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('orientationchange', onOrientationChange);
+    };
+  }, [isOpen, log]);
+
+  // ============================================
+  // EFFECT: Start camera when modal opens
+  // ============================================
+  useEffect(() => {
     if (isOpen) {
-      // Reset all UI state for fresh open
+      log('🔓 Modal opened');
       setNotFoundBarcode(null);
       setShowAddFromLabel(false);
       setError('');
       setDetectedCode('');
       setScanStatus('idle');
+      setShowTimeoutTip(false);
+      retryCountRef.current = 0;
+      logRef.current = [];
       setDebugLog([]);
-      streamActiveRef.current = false; // Ensure clean start
+      userGestureRef.current = true; // Modal open IS from user click
       
-      // Start after brief delay for DOM to be ready
+      // Start camera immediately (we have user gesture from clicking "Scan Barcode")
       const timer = setTimeout(() => {
         if (mountedRef.current) {
-          startScanner();
+          startCamera();
         }
-      }, 150);
+      }, 100);
       
-      return () => {
-        clearTimeout(timer);
-        // NOTE: Do NOT stop scanner here - this cleanup runs on every re-render
-        // We only stop on explicit close or unmount
-        log(`  Effect cleanup (but NOT stopping scanner)`);
-      };
+      return () => clearTimeout(timer);
     }
-    // When isOpen becomes false, handleClose() will have already called stopScanner
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ============================================
-  // EFFECT: Component mount/unmount tracking
+  // EFFECT: Mount/unmount tracking
   // ============================================
   useEffect(() => {
     mountedRef.current = true;
-    log('📍 Component mounted');
+    log('📍 Mounted');
     
     return () => {
-      log('📍 Component unmounting');
+      log('📍 Unmounting');
       console.trace('[SCANNER] Component unmounting');
       mountedRef.current = false;
       stopScanner('unmount');
@@ -639,7 +801,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ============================================
-  // RENDER - Don't render if closed
+  // RENDER
   // ============================================
   if (!isOpen) return null;
 
@@ -672,13 +834,13 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
             <p style={{ color: '#666', marginBottom: '24px' }}>Barcode: {notFoundBarcode}</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <button className="btn-primary" onClick={() => setShowAddFromLabel(true)}>
-                📝 Enter Nutrition from Label
+                Enter Nutrition from Label
               </button>
               <button className="btn-secondary" onClick={handleSearchFood}>
-                🔎 Search Food Database
+                Search Food Database
               </button>
               <button className="btn-secondary" onClick={handleScanAnother}>
-                📷 Scan Another
+                Scan Another
               </button>
             </div>
           </div>
@@ -690,9 +852,9 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   // Main scanner view
   return (
     <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ margin: 0 }}>Scan Barcode</h2>
+      <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <h2 style={{ margin: 0, fontSize: '18px' }}>Scan Barcode</h2>
           <button className="modal-close" onClick={handleClose}>×</button>
         </div>
 
@@ -703,22 +865,27 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           </div>
         ) : (
           <>
-            {/* Video container */}
+            {/* VIDEO CONTAINER - Fixed size, no transitions, always mounted */}
             <div style={{ 
               position: 'relative',
+              width: '100%',
+              height: '280px',
               background: '#000',
               borderRadius: '12px',
-              overflow: 'hidden',
-              minHeight: '280px'
+              overflow: 'hidden'
+              // NO transitions, filters, or backdrop
             }}>
+              {/* Video element - ALWAYS rendered, never conditionally removed */}
               <video
                 ref={videoRef}
                 style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
                   width: '100%',
-                  height: 'auto',
-                  minHeight: '280px',
-                  display: 'block',
-                  objectFit: 'cover'
+                  height: '100%',
+                  objectFit: 'cover',
+                  // NO display:none or visibility:hidden ever
                 }}
                 playsInline
                 muted
@@ -726,22 +893,53 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               />
               
               {/* Scanning overlay */}
-              {cameraReady && (
+              {cameraReady && scanStatus === 'scanning' && (
                 <div style={{
                   position: 'absolute',
                   top: '50%',
                   left: '50%',
                   transform: 'translate(-50%, -50%)',
-                  width: '220px',
-                  height: '120px',
+                  width: '200px',
+                  height: '100px',
                   border: '3px solid #4CAF50',
                   borderRadius: '8px',
-                  boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)'
+                  boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)',
+                  pointerEvents: 'none'
                 }} />
               )}
               
+              {/* Tap to Start button for iOS */}
+              {scanStatus === 'needs-tap' && (
+                <div style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(0,0,0,0.7)'
+                }}>
+                  <button
+                    onClick={handleTapToStart}
+                    style={{
+                      padding: '16px 32px',
+                      fontSize: '18px',
+                      background: '#4CAF50',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Tap to Start Camera
+                  </button>
+                </div>
+              )}
+              
               {/* Loading state */}
-              {!cameraReady && !error && (
+              {!cameraReady && !error && scanStatus !== 'needs-tap' && (
                 <div style={{
                   position: 'absolute',
                   top: '50%',
@@ -756,48 +954,80 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               )}
             </div>
 
-            {/* Status indicator */}
-            <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '14px' }}>
-              {scanStatus === 'scanning' && <span style={{ color: '#2563eb' }}>🔍 Point camera at barcode</span>}
+            {/* Status */}
+            <div style={{ textAlign: 'center', marginTop: '8px', fontSize: '14px' }}>
+              {scanStatus === 'scanning' && <span style={{ color: '#2563eb' }}>🔍 Point at barcode</span>}
               {scanStatus === 'detected' && <span style={{ color: '#16a34a' }}>✓ Found: {detectedCode}</span>}
-            </div>
-
-            {/* Debug log - visible for testing */}
-            <div style={{
-              marginTop: '8px',
-              padding: '8px',
-              background: '#1a1a2e',
-              borderRadius: '4px',
-              fontSize: '10px',
-              fontFamily: 'monospace',
-              color: '#4ade80',
-              maxHeight: '120px',
-              overflowY: 'auto'
-            }}>
-              <div style={{ color: '#fbbf24', marginBottom: '4px' }}>Debug Log (check Safari Web Inspector for traces):</div>
-              {debugLog.map((line, i) => <div key={i}>{line}</div>)}
+              {scanStatus === 'needs-tap' && <span style={{ color: '#f59e0b' }}>Tap button to start</span>}
             </div>
 
             {/* Timeout tip */}
             {showTimeoutTip && scanStatus === 'scanning' && (
               <div style={{
-                marginTop: '12px',
-                padding: '10px',
+                marginTop: '8px',
+                padding: '8px',
                 background: '#fef3c7',
-                borderRadius: '8px',
-                fontSize: '13px',
+                borderRadius: '6px',
+                fontSize: '12px',
                 color: '#92400e',
                 textAlign: 'center'
               }}>
-                💡 Try better lighting or move closer to the barcode
+                💡 Try better lighting or move closer
               </div>
             )}
+
+            {/* DEBUG PANEL */}
+            <div style={{ marginTop: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <button
+                  onClick={() => setShowDebugPanel(!showDebugPanel)}
+                  style={{ fontSize: '11px', color: '#666', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                >
+                  {showDebugPanel ? '▼ Debug Log' : '▶ Debug Log'}
+                </button>
+                <button
+                  onClick={copyLogs}
+                  style={{
+                    fontSize: '11px',
+                    padding: '4px 8px',
+                    background: '#3b82f6',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  📋 Copy Logs
+                </button>
+              </div>
+              
+              {showDebugPanel && (
+                <div style={{
+                  padding: '8px',
+                  background: '#0f172a',
+                  borderRadius: '6px',
+                  fontSize: '9px',
+                  fontFamily: 'monospace',
+                  color: '#4ade80',
+                  maxHeight: '150px',
+                  overflowY: 'auto',
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-all'
+                }}>
+                  {debugLog.length === 0 ? 'Waiting for logs...' : debugLog.map((line, i) => (
+                    <div key={i} style={{ color: line.includes('⚠️') || line.includes('❌') ? '#f87171' : line.includes('✅') || line.includes('✓') ? '#4ade80' : '#94a3b8' }}>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <ManualBarcodeInput onSubmit={handleManualBarcode} />
           </>
         )}
 
-        <div style={{ marginTop: '16px', textAlign: 'center' }}>
+        <div style={{ marginTop: '12px', textAlign: 'center' }}>
           <button className="btn-secondary" onClick={handleClose}>Cancel</button>
         </div>
       </div>
