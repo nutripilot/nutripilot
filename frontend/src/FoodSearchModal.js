@@ -413,6 +413,8 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
       carbs: selectedFood.carbs_per_100g * ratio,
       fats: selectedFood.fats_per_100g * ratio,
       fiber: selectedFood.fiber_per_100g ? selectedFood.fiber_per_100g * ratio : 0,
+      // Sugar: NULL if not present (never auto-fill 0)
+      sugar: selectedFood.sugar_per_100g != null ? selectedFood.sugar_per_100g * ratio : null,
       sodium: selectedFood.sodium_per_100g ? selectedFood.sodium_per_100g * ratio : null,
       potassium: selectedFood.potassium_per_100g ? selectedFood.potassium_per_100g * ratio : null,
       calcium: selectedFood.calcium_per_100g ? selectedFood.calcium_per_100g * ratio : null,
