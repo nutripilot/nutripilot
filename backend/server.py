@@ -2729,12 +2729,18 @@ async def get_targets(current_user: dict = Depends(get_current_user)):
     
     # Build effective targets (merge profile defaults with custom targets)
     macro_targets = targets_settings.get("macro_targets", {})
+    
+    # Calculate default sugar target: 25% of carbs target or 50g
+    carbs_target = macro_targets.get("carbs_g") or profile.get("daily_carb_target")
+    default_sugar_target = round(carbs_target * 0.25) if carbs_target else 50
+    
     effective_macro_targets = {
         "calories_kcal": macro_targets.get("calories_kcal") or profile.get("calorie_target"),
         "protein_g": macro_targets.get("protein_g") or profile.get("daily_protein_target"),
         "carbs_g": macro_targets.get("carbs_g") or profile.get("daily_carb_target"),
         "fat_g": macro_targets.get("fat_g") or profile.get("daily_fat_target"),
-        "fiber_g": macro_targets.get("fiber_g") or profile.get("daily_fiber_target")
+        "fiber_g": macro_targets.get("fiber_g") or profile.get("daily_fiber_target"),
+        "sugar_g": macro_targets.get("sugar_g") or default_sugar_target
     }
     
     # Default micro targets (standard adult RDA)
