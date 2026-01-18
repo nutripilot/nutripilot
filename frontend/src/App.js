@@ -4605,12 +4605,12 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   const [logoutLoading, setLogoutLoading] = useState(false);
   
   const plan = subscription?.plan || 'free';
-  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
-  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
+  // Use centralized helper for Advanced access check
+  const userHasAdvancedAccess = hasAdvancedAccess(plan);
   // Check role for professional account type
-  const isProfessionalRole = user?.role === 'professional';
-  // Check both role (new accounts) and plan (legacy/upgraded accounts) for feature access
-  const isProfessional = isProfessionalRole || plan === 'professional';
+  const userIsProfessionalRole = isProfessionalRole(user?.role);
+  // Professional has full access
+  const isProfessional = userIsProfessionalRole || plan === 'professional';
   
   // Handler for confirmed logout
   const confirmLogout = () => {
@@ -4630,7 +4630,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
     
     // Export requires Advanced plan - show Advanced paywall
     if (reportView === 'export') {
-      if (isProfessional || hasAdvancedAccess) {
+      if (isProfessional || userHasAdvancedAccess) {
         setCurrentView(reportView);
       } else {
         setPendingReportView(reportView);
@@ -4639,7 +4639,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
       return;
     }
     // Other reports require Advanced - show paywall
-    if (hasAdvancedAccess || isProfessional) {
+    if (userHasAdvancedAccess || isProfessional) {
       setCurrentView(reportView);
     } else {
       setPendingReportView(reportView);
@@ -4648,7 +4648,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
   };
   
   // Professional role: Show minimal professional-only navigation
-  if (isProfessionalRole) {
+  if (userIsProfessionalRole) {
     return (
       <>
         <nav className="nav-header">
