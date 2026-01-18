@@ -440,7 +440,10 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           if (result && scannerRunningRef.current) {
             const code = result.getText();
             console.log('[scanner:detected]', code);
-            handleBarcodeDetected(code);
+            // Use ref to get latest handler
+            if (handleBarcodeDetectedRef.current) {
+              handleBarcodeDetectedRef.current(code);
+            }
           }
         } catch (err) {
           // NotFoundException is normal
