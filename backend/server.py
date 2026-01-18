@@ -12681,6 +12681,22 @@ async def generate_daily_pdf(date: str, current_user: dict):
     bmi_value = None
     bmi_category = None
     
+    # Get user's macro targets for PDF
+    targets_settings = user.get("targets_settings", {}) if user else {}
+    macro_targets = targets_settings.get("macro_targets", {})
+    # Calculate default sugar target: 25% of carbs or 50g
+    carbs_target = macro_targets.get("carbs_g") or profile.get("daily_carb_target")
+    default_sugar_target = round(carbs_target * 0.25) if carbs_target else 50
+    
+    effective_targets = {
+        "calories": macro_targets.get("calories_kcal") or profile.get("calorie_target"),
+        "protein": macro_targets.get("protein_g") or profile.get("daily_protein_target"),
+        "carbs": macro_targets.get("carbs_g") or profile.get("daily_carb_target"),
+        "fat": macro_targets.get("fat_g") or profile.get("daily_fat_target"),
+        "fiber": macro_targets.get("fiber_g") or profile.get("daily_fiber_target"),
+        "sugar": macro_targets.get("sugar_g") or default_sugar_target
+    }
+    
     # Get Body Fat % from profile
     body_fat_percent = profile.get("body_fat_percent")
     
