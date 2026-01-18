@@ -3,7 +3,7 @@ import './App.css';
 import { ToastContainer, toast } from './Toast';
 import { FoodSearchModal } from './FoodSearchModal';
 import { WeightChart } from './WeightChart';
-import { BarcodeScanner } from './BarcodeScanner';
+import { BarcodeScannerPage } from './BarcodeScannerPage';
 import { ProductResult } from './ProductResult';
 import Brand, { ResponsiveBrand } from './components/Brand';
 import { ReportsView } from './ReportsView';
