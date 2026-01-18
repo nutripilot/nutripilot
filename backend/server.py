@@ -9101,17 +9101,47 @@ async def check_pro_status(user_id: str) -> bool:
         return True
     return user.get("isPro", False)
 
+def normalize_plan(plan: str, is_pro: bool = False) -> str:
+    """Normalize plan value to 'free' or 'advanced' for Supabase compatibility.
+    
+    Mapping:
+    - 'advanced' -> 'advanced'
+    - 'pro' -> 'advanced' (legacy)
+    - 'professional' -> 'professional' (keep for professional role users)
+    - isPro=True -> 'advanced' (legacy fallback)
+    - null/unknown -> 'free'
+    """
+    if plan == "professional":
+        return "professional"  # Keep professional for professional role users
+    if plan in ("advanced", "pro"):
+        return "advanced"
+    if is_pro:
+        return "advanced"
+    return "free"
+
+
+def has_advanced_access(plan: str) -> bool:
+    """Check if user has advanced (paid personal) access.
+    
+    Returns True only for 'advanced' plan.
+    Professional users have their own role-based access.
+    """
+    return plan == "advanced"
+
+
 async def get_user_plan(user_id: str) -> str:
-    """Get user's plan: 'free', 'advanced', 'pro', or 'professional'"""
+    """Get user's normalized plan: 'free', 'advanced', or 'professional'.
+    
+    Always returns one of these three values for Supabase compatibility.
+    """
     user = await db.users.find_one({"user_id": user_id})
     if not user:
         return "free"
-    # Support both old isPro boolean and new plan field
+    
     plan = user.get("plan")
-    if plan in ("free", "pro", "professional", "advanced"):
-        return plan
-    # Fallback to isPro boolean for backwards compatibility
-    return "pro" if user.get("isPro", False) else "free"
+    is_pro = user.get("isPro", False)
+    
+    return normalize_plan(plan, is_pro)
 
 
 async def can_access_hydration_allergies(user_id: str) -> bool:
