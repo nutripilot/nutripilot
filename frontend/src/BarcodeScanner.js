@@ -625,21 +625,30 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   }, [startBarcodeDetection]);
 
   // MAIN EFFECT: Start when modal opens, stop when it closes
+  // Using refs to avoid re-triggering on callback changes
+  const startScannerRef = useRef(startScanner);
+  const stopScannerRef = useRef(stopScanner);
+  
+  useEffect(() => {
+    startScannerRef.current = startScanner;
+    stopScannerRef.current = stopScanner;
+  }, [startScanner, stopScanner]);
+  
   useEffect(() => {
     if (isOpen) {
       // Small delay to ensure DOM is ready
       const timer = setTimeout(() => {
-        startScanner();
+        startScannerRef.current();
       }, 100);
       return () => clearTimeout(timer);
     } else {
-      stopScanner();
+      stopScannerRef.current();
       setNotFoundBarcode(null);
       setShowAddFromLabel(false);
       setError('');
       setDetectedCode('');
     }
-  }, [isOpen, startScanner, stopScanner]);
+  }, [isOpen]); // Only re-run when isOpen changes
 
   // Cleanup on unmount only
   useEffect(() => {
