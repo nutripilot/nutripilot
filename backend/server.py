@@ -4356,12 +4356,17 @@ async def get_diary(date: str, current_user: dict = Depends(get_current_user)):
     }).to_list(length=1000)
     
     # SERVER-SIDE CALCULATION: Totals with proper rounding
+    # Sugar: sum only entries with non-null sugar values (NULL-safe)
+    sugar_values = [e.get("sugar") for e in entries if e.get("sugar") is not None]
+    sugar_total = round(sum(sugar_values), 1) if sugar_values else None
+    
     totals = {
         "calories": round(sum(e.get("calories", 0) for e in entries)),  # 0 decimals
         "protein": round(sum(e.get("protein", 0) for e in entries), 1),  # 1 decimal
         "carbs": round(sum(e.get("carbs", 0) for e in entries), 1),
         "fats": round(sum(e.get("fats", 0) for e in entries), 1),
         "fiber": round(sum(e.get("fiber", 0) for e in entries), 1),
+        "sugar": sugar_total,  # NULL if no entries have sugar data
         "entry_count": len(entries),
         # Micronutrients (skip if not present on food - defaults to 0)
         "sodium": round(sum(e.get("sodium", 0) for e in entries), 1),  # mg
@@ -6794,9 +6799,9 @@ async def export_client_csv(
     
     if type == "dailyTotals":
         if is_imperial:
-            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "water_fl_oz"])
+            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sugar_g", "water_fl_oz"])
         else:
-            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "water_ml"])
+            writer.writerow(["date", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sugar_g", "water_ml"])
         
         entries = await db.diary_entries.find({
             "user_id": client_id,
@@ -6813,19 +6818,26 @@ async def export_client_csv(
         for entry in entries:
             date = entry.get("date")
             if date not in daily:
-                daily[date] = {"calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0}
+                daily[date] = {"calories": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "sugar": None}
             daily[date]["calories"] += entry.get("calories", 0) or 0
             daily[date]["protein"] += entry.get("protein", 0) or 0
             daily[date]["carbs"] += entry.get("carbs", 0) or 0
             daily[date]["fat"] += entry.get("fats", 0) or 0
             daily[date]["fiber"] += entry.get("fiber", 0) or 0
+            # Sugar: sum only if present (NULL-safe)
+            entry_sugar = entry.get("sugar")
+            if entry_sugar is not None:
+                if daily[date]["sugar"] is None:
+                    daily[date]["sugar"] = 0
+                daily[date]["sugar"] += entry_sugar
         
         for date in sorted(daily.keys()):
             d = daily[date]
             water = water_by_date.get(date, 0)
             if is_imperial:
                 water = round(water * 0.033814, 1)
-            writer.writerow([date, round(d["calories"]), round(d["protein"],1), round(d["carbs"],1), round(d["fat"],1), round(d["fiber"],1), water])
+            sugar_val = round(d["sugar"], 1) if d["sugar"] is not None else ""
+            writer.writerow([date, round(d["calories"]), round(d["protein"],1), round(d["carbs"],1), round(d["fat"],1), round(d["fiber"],1), sugar_val, water])
     
     elif type == "foodLogs":
         if is_imperial:
