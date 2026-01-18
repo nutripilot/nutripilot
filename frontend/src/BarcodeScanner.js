@@ -357,6 +357,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
   const timeoutRef = useRef(null);
   const lastDecodeTimeRef = useRef(0);
   const scannerRunningRef = useRef(false); // CRITICAL: prevents multiple starts/stops
+  const handleBarcodeDetectedRef = useRef(null); // Ref to avoid stale closures
 
   // Stop scanner - only if actually running
   const stopScanner = useCallback(() => {
