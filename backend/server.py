@@ -8205,6 +8205,7 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
         "carbs_per_100g": round(request.carbs_per_100g, 1),
         "fats_per_100g": round(request.fats_per_100g, 1),
         "fiber_per_100g": round(request.fiber_per_100g, 1),
+        "sugar_per_100g": round(request.sugar_per_100g, 1) if request.sugar_per_100g is not None else None,  # NULL if not provided
         "sodium_per_100g": round(request.sodium_per_100g, 1),
         "allergens": request.allergens,
         "source": "user_custom",
