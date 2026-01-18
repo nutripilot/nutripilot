@@ -11256,8 +11256,9 @@ async def export_csv(
     
     # Professional-only check
     is_professional = await check_professional_status(user_id)
-    if not is_professional:
-        raise HTTPException(status_code=403, detail="Upgrade to Professional")
+    has_paid_access = await check_paid_access(user_id)
+    if not has_paid_access:
+        raise HTTPException(status_code=403, detail="Upgrade to Advanced")
     
     # Get user's unit preference
     user = await db.users.find_one({"user_id": current_user["user_id"]}, {"_id": 0, "profile": 1})
