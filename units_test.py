@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 # Configuration
-BASE_URL = "https://diet-helper-85.preview.emergentagent.com/api"
+BASE_URL = "https://clientconnect-8.preview.emergentagent.com/api"
 TEST_USER_EMAIL = "metricuser@test.com"
 TEST_USER_PASSWORD = "Test1234"
 TEST_USER_NAME = "Metric Test User"

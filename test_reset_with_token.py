@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://diet-helper-85.preview.emergentagent.com/api"
+BASE_URL = "https://clientconnect-8.preview.emergentagent.com/api"
 TEST_EMAIL = "test@test.com"
 TEST_NEW_PASSWORD = "NewTestPass123"
 
