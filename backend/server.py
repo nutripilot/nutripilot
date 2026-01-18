@@ -9180,15 +9180,11 @@ async def can_access_hydration_allergies(user_id: str) -> bool:
 
 
 async def check_professional_status(user_id: str) -> bool:
-    """Check if user has Professional role or subscription"""
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1})
+    """Check if user has Professional role"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1})
     if not user:
         return False
-    # Check role first (new professional accounts), then plan (legacy/upgraded)
-    if user.get("role") == "professional":
-        return True
-    plan = await get_user_plan(user_id)
-    return plan == "professional"
+    return user.get("role") == "professional"
 
 async def check_paid_access(user_id: str) -> bool:
     """Check if user has any paid access (Advanced or Professional)"""
@@ -9198,12 +9194,9 @@ async def check_paid_access(user_id: str) -> bool:
     # Professional role always has access
     if user.get("role") == "professional":
         return True
-    # Check isPro flag (set by subscription)
-    if user.get("isPro") == True:
-        return True
-    # Check plan
-    plan = await get_user_plan(user_id)
-    return plan in ("professional", "advanced", "pro")
+    # Check normalized plan
+    plan = normalize_plan(user.get("plan"), user.get("isPro", False))
+    return plan in ("professional", "advanced")
 
 
 # ==================== QUICK LOOKUP RATE LIMITING (FREE TIER) ====================
