@@ -10797,7 +10797,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     protein: null,
     carbs: null,
     fats: null,
-    fiber: null
+    fiber: null,
+    sugar: null
   });
   
   // Field validation limits
@@ -10813,7 +10814,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     protein: { min: 0, max: 400, label: 'Protein', unit: 'g', optional: true },
     carbs: { min: 0, max: 600, label: 'Carbs', unit: 'g', optional: true },
     fats: { min: 0, max: 200, label: 'Fats', unit: 'g', optional: true },
-    fiber: { min: 0, max: 100, label: 'Fiber', unit: 'g', optional: true }
+    fiber: { min: 0, max: 100, label: 'Fiber', unit: 'g', optional: true },
+    sugar: { min: 0, max: 150, label: 'Sugar', unit: 'g', optional: true }
   };
   
   // Sanitize input: remove spaces and thousands separators, keep only digits and decimal
