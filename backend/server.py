@@ -9091,15 +9091,15 @@ async def create_portal_session(request: dict, current_user: dict = Depends(get_
 # Micronutrient Summary, Pattern Detection, Actionable Recommendations
 
 async def check_pro_status(user_id: str) -> bool:
-    """Check if user has Pro subscription (pro or professional plan)"""
+    """Check if user has paid access (Advanced or Professional)"""
     user = await db.users.find_one({"user_id": user_id})
     if not user:
         return False
-    # Support both old isPro boolean and new plan field
-    plan = user.get("plan", "free")
-    if plan in ("pro", "professional"):
+    # Professional role always has access
+    if user.get("role") == "professional":
         return True
-    return user.get("isPro", False)
+    plan = normalize_plan(user.get("plan"), user.get("isPro", False))
+    return plan in ("advanced", "professional")
 
 def normalize_plan(plan: str, is_pro: bool = False) -> str:
     """Normalize plan value to 'free' or 'advanced' for Supabase compatibility.
