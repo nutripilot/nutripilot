@@ -8727,8 +8727,8 @@ async def get_user_subscription(current_user: dict = Depends(get_current_user)):
         "subscription_plan": user.get("subscription_plan"),
         "subscription_started_at": user.get("subscription_started_at"),
         "stripe_customer_id": user.get("stripe_customer_id"),
-        "isPro": plan in ("pro", "professional", "advanced"),
-        "plan": plan  # "free", "advanced", or "professional"
+        "isPro": plan in ("advanced", "professional"),  # Legacy: true for any paid plan
+        "plan": plan  # Normalized: "free", "advanced", or "professional"
     }
 
 @app.post("/api/payments/demo-activate-pro")
