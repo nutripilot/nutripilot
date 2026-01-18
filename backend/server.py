@@ -13679,7 +13679,7 @@ async def export_pdf(
                     continue
                 if day not in daily_data:
                     daily_data[day] = {
-                        "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0,
+                        "calories": 0, "protein": 0, "carbs": 0, "fats": 0, "fiber": 0, "sugar": None,
                         "has_macro_data": False
                     }
                 daily_data[day]["calories"] += entry.get("calories", 0) or 0
@@ -13687,6 +13687,12 @@ async def export_pdf(
                 daily_data[day]["carbs"] += entry.get("carbs", 0) or 0
                 daily_data[day]["fats"] += entry.get("fats", 0) or 0
                 daily_data[day]["fiber"] += entry.get("fiber", 0) or 0
+                # Sugar: sum only if present (NULL-safe)
+                entry_sugar = entry.get("sugar")
+                if entry_sugar is not None:
+                    if daily_data[day]["sugar"] is None:
+                        daily_data[day]["sugar"] = 0
+                    daily_data[day]["sugar"] += entry_sugar
                 if entry.get("calories") or entry.get("protein") or entry.get("carbs") or entry.get("fats"):
                     daily_data[day]["has_macro_data"] = True
                     months_with_data.add(day[:7])  # YYYY-MM
