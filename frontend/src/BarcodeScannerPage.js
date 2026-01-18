@@ -403,9 +403,9 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         autoPlay
       />
 
-      {/* TOP BAR - z-index 3 */}
+      {/* TOP BAR - z-index 10 */}
       <div style={{
-        position: 'fixed',
+        position: 'absolute',
         top: 0,
         left: 0,
         right: 0,
@@ -414,7 +414,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         alignItems: 'center',
         justifyContent: 'space-between',
         background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)',
-        zIndex: 3
+        zIndex: 10
       }}>
         <button
           onClick={handleClose}
