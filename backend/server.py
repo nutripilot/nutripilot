@@ -3538,6 +3538,22 @@ async def startup_event():
         logger.info("[STARTUP] Created indexes for trial_reminder_logs")
     except Exception as e:
         logger.warning(f"[STARTUP] Could not create trial_reminder_logs indexes: {e}")
+    
+    # Create indexes for user_custom_foods (user-scoped barcode lookups)
+    try:
+        await db.user_custom_foods.create_index(
+            [("owner_user_id", 1), ("barcode", 1)],
+            unique=True,
+            sparse=True,  # Allow null barcodes
+            name="user_custom_foods_user_barcode_idx"
+        )
+        await db.user_custom_foods.create_index(
+            [("owner_user_id", 1)],
+            name="user_custom_foods_owner_idx"
+        )
+        logger.info("[STARTUP] Created indexes for user_custom_foods")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not create user_custom_foods indexes: {e}")
 
 # Food Search API
 # English synonym mappings (bidirectional)
