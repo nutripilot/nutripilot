@@ -465,6 +465,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     
     console.log('[scanner:start] Starting scanner...');
     scannerRunningRef.current = true;
+    setScanning(true); // Show "Starting camera..." on button
     
     setError('');
     setScanStatus('');
