@@ -76,6 +76,8 @@
   border: 2px solid var(--border-light);
   border-radius: 8px;
   overflow: hidden;
+  width: 100%;
+  min-height: 300px;
 }
 
 #barcode-reader video {
