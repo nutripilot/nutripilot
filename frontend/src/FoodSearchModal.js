@@ -98,7 +98,7 @@ const CreateCustomFoodForm = ({ initialName, onSave, onCancel, saving }) => {
   };
   
   return (
-    <form onSubmit={handleSubmit} className="create-custom-food-form">
+    <div className="create-custom-food-form">
       <div className="form-header">
         <h3 style={{ margin: 0, fontSize: '16px' }}>Create Custom Food</h3>
         <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
@@ -106,96 +106,102 @@ const CreateCustomFoodForm = ({ initialName, onSave, onCancel, saving }) => {
         </p>
       </div>
       
-      <div className="form-row">
-        <label>Name *</label>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Food name"
-          required
-          autoFocus
-        />
+      {/* Scrollable form fields container for iOS */}
+      <div className="form-scroll-container">
+        <form id="create-food-form" onSubmit={handleSubmit}>
+          <div className="form-row">
+            <label>Name *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Food name"
+              required
+              autoFocus
+            />
+          </div>
+          
+          <div className="form-row">
+            <label>Brand (optional)</label>
+            <input
+              type="text"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              placeholder="Brand name"
+            />
+          </div>
+          
+          <div className="form-grid">
+            <div className="form-row">
+              <label>Calories *</label>
+              <input
+                type="number"
+                value={calories}
+                onChange={(e) => setCalories(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="1"
+                required
+              />
+            </div>
+            <div className="form-row">
+              <label>Protein (g)</label>
+              <input
+                type="number"
+                value={protein}
+                onChange={(e) => setProtein(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="0.1"
+              />
+            </div>
+            <div className="form-row">
+              <label>Carbs (g)</label>
+              <input
+                type="number"
+                value={carbs}
+                onChange={(e) => setCarbs(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="0.1"
+              />
+            </div>
+            <div className="form-row">
+              <label>Fat (g)</label>
+              <input
+                type="number"
+                value={fat}
+                onChange={(e) => setFat(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="0.1"
+              />
+            </div>
+            <div className="form-row">
+              <label>Fiber (g)</label>
+              <input
+                type="number"
+                value={fiber}
+                onChange={(e) => setFiber(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="0.1"
+              />
+            </div>
+          </div>
+        </form>
       </div>
       
-      <div className="form-row">
-        <label>Brand (optional)</label>
-        <input
-          type="text"
-          value={brand}
-          onChange={(e) => setBrand(e.target.value)}
-          placeholder="Brand name"
-        />
-      </div>
-      
-      <div className="form-grid">
-        <div className="form-row">
-          <label>Calories *</label>
-          <input
-            type="number"
-            value={calories}
-            onChange={(e) => setCalories(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="1"
-            required
-          />
-        </div>
-        <div className="form-row">
-          <label>Protein (g)</label>
-          <input
-            type="number"
-            value={protein}
-            onChange={(e) => setProtein(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-          />
-        </div>
-        <div className="form-row">
-          <label>Carbs (g)</label>
-          <input
-            type="number"
-            value={carbs}
-            onChange={(e) => setCarbs(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-          />
-        </div>
-        <div className="form-row">
-          <label>Fat (g)</label>
-          <input
-            type="number"
-            value={fat}
-            onChange={(e) => setFat(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-          />
-        </div>
-        <div className="form-row">
-          <label>Fiber (g)</label>
-          <input
-            type="number"
-            value={fiber}
-            onChange={(e) => setFiber(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-          />
-        </div>
-      </div>
-      
+      {/* Fixed action buttons outside scroll container */}
       <div className="form-actions">
         <button type="button" className="btn-secondary btn-small" onClick={onCancel} disabled={saving}>
           Cancel
         </button>
-        <button type="submit" className="btn-primary btn-small" disabled={!isValid || saving}>
+        <button type="submit" form="create-food-form" className="btn-primary btn-small" disabled={!isValid || saving}>
           {saving ? 'Saving...' : 'Create & Select'}
         </button>
       </div>
-    </form>
+    </div>
   );
 };
 
