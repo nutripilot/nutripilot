@@ -382,18 +382,18 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
     );
   }
 
-  // MAIN SCANNER VIEW
+  // MAIN SCANNER VIEW - wrapped in container with high z-index
   return (
-    <>
-      {/* VIDEO - ALWAYS rendered, full screen, z-index 1 */}
+    <div style={{ position: 'fixed', inset: 0, zIndex: 99999 }}>
+      {/* VIDEO - ALWAYS rendered, full screen */}
       <video
         ref={videoRef}
         style={{
-          position: 'fixed',
+          position: 'absolute',
           top: 0,
           left: 0,
-          width: '100vw',
-          height: '100vh',
+          width: '100%',
+          height: '100%',
           objectFit: 'cover',
           background: '#000',
           zIndex: 1
