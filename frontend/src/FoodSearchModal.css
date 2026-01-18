@@ -210,6 +210,65 @@
   flex: 1;
 }
 
+/* Create Custom Food Form Styles */
+.create-custom-food-form {
+  background: var(--bg-section, #f9fafb);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 8px 0;
+}
+
+.create-custom-food-form .form-header {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light, #e5e7eb);
+}
+
+.create-custom-food-form .form-row {
+  margin-bottom: 12px;
+}
+
+.create-custom-food-form .form-row label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #6b7280);
+  margin-bottom: 4px;
+}
+
+.create-custom-food-form .form-row input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-medium, #d1d5db);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.create-custom-food-form .form-row input:focus {
+  outline: none;
+  border-color: var(--brand-primary, #4f46e5);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+}
+
+.create-custom-food-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.create-custom-food-form .form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light, #e5e7eb);
+}
+
+.create-custom-food-form .form-actions button {
+  flex: 1;
+}
+
 @media (max-width: 809px) {
   .modal-overlay {
     padding: 10px;
@@ -236,5 +295,9 @@
   .calculated-macros {
     flex-wrap: wrap;
     gap: 8px;
+  }
+  
+  .create-custom-food-form .form-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
