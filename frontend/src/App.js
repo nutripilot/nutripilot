@@ -5779,19 +5779,19 @@ function MealCard({ mealType, meal, onSwap, onFavorite, onAddToDiary, isSwapping
 // ==================== WEEKLY VIEW ====================
 function WeeklyView({ token, user, subscription, setCurrentView }) {
   const plan = subscription?.plan || 'free';
-  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
-  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
+  // Use centralized helper for Advanced access check
+  const userHasAdvancedAccess = hasAdvancedAccess(plan);
   const [showPaywall, setShowPaywall] = useState(false);
   
   // Track advanced feature click on mount for non-Advanced users
   useEffect(() => {
-    if (!hasAdvancedAccess) {
+    if (!userHasAdvancedAccess) {
       console.log('[ANALYTICS] advanced_feature_clicked', { feature: 'weekly_view' });
       setShowPaywall(true);
     }
-  }, [hasAdvancedAccess]);
+  }, [userHasAdvancedAccess]);
   
-  if (!hasAdvancedAccess) {
+  if (!userHasAdvancedAccess) {
     return (
       <>
         <ProPaywallModal 
