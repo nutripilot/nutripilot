@@ -758,6 +758,7 @@ class MealEntryCreate(BaseModel):
     carbs: float
     fats: float
     fiber: Optional[float] = None
+    sugar: Optional[float] = None  # g - NULL if not tracked
     # Micronutrients (optional - skip if not available)
     sodium: Optional[float] = None  # mg
     potassium: Optional[float] = None  # mg
