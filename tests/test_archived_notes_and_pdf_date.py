@@ -16,7 +16,7 @@ import os
 import uuid
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://clientconnect-8.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ios-scanner-fix.preview.emergentagent.com')
 
 # Test credentials
 PROFESSIONAL_EMAIL = "testpro@test.com"
