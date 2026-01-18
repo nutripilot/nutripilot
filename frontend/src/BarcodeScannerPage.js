@@ -548,10 +548,10 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* ERROR STATE - z-index 3 */}
+      {/* ERROR STATE - z-index 10 */}
       {phase === 'error' && (
         <div style={{
-          position: 'fixed',
+          position: 'absolute',
           inset: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -559,7 +559,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           justifyContent: 'center',
           background: 'rgba(0,0,0,0.9)',
           padding: '20px',
-          zIndex: 3
+          zIndex: 10
         }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
           <p style={{ color: '#fff', textAlign: 'center', marginBottom: '24px', maxWidth: '300px' }}>{error}</p>
