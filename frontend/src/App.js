@@ -12,6 +12,7 @@ import { YearlyReportsView } from './YearlyReportsView';
 import { DailyReportView } from './DailyReportView';
 import ProfessionalDashboard from './ProfessionalDashboard';
 import ProfessionalTrialOnboarding from './ProfessionalTrialOnboarding';
+import { hasAdvancedAccess, hasPaidAccess, isProfessionalRole } from './utils/planUtils';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -21,14 +22,12 @@ const EXPORT_COOLDOWN_SECONDS = 30;
 
 // ==================== PERSONAL TIER DISPLAY LABELS ====================
 // Single source of truth for personal subscription tier names
-// Backend uses: 'free', 'pro', 'professional' (unchanged)
+// Backend returns normalized: 'free', 'advanced', 'professional'
 // UI displays: 'Free', 'Advanced' (user-friendly labels)
-// Personal tier labels - Legacy Pro users treated as Advanced
 const PERSONAL_TIER_LABELS = {
   free: 'Free',
-  pro: 'Advanced',  // Legacy Pro users treated as Advanced
   advanced: 'Advanced',
-  professional: 'Advanced'
+  professional: 'Professional'  // For professional role users
 };
 
 // Helper to get display label for a tier
