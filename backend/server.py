@@ -12596,12 +12596,17 @@ async def generate_daily_pdf(date: str, current_user: dict):
         raise HTTPException(status_code=404, detail="No daily data for selected date")
     
     # Calculate totals (same aggregation as Today view)
+    # Sugar: NULL-safe sum (only include entries that have sugar data)
+    sugar_values = [e.get("sugar") for e in entries if e.get("sugar") is not None]
+    sugar_total = sum(sugar_values) if sugar_values else None
+    
     totals = {
         "calories": 0,
         "protein": 0,
         "carbs": 0,
         "fats": 0,
         "fiber": 0,
+        "sugar": sugar_total,
         "calcium": 0,
         "potassium": 0,
         "sodium": 0,
