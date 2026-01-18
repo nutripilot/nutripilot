@@ -8103,10 +8103,12 @@ class UserCustomFoodRequest(BaseModel):
 @app.post("/api/user-custom-foods")
 async def create_user_custom_food(request: UserCustomFoodRequest, current_user: dict = Depends(get_current_user)):
     """
-    Create a user-only custom food from barcode not found flow.
+    Create a user-only custom food (Supabase RLS-compatible).
     
     This food is ONLY visible to the creating user and does NOT pollute the global database.
     Next time the same user scans the same barcode, this custom food will be returned.
+    
+    RLS-equivalent: INSERT allowed only with user_id = auth.uid()
     """
     # Check if user has Advanced or Professional access
     user = await db.users.find_one({"user_id": current_user["user_id"]})
@@ -8116,6 +8118,7 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
     
     barcode = request.barcode.strip()
     name = request.name.strip()
+    user_id = current_user["user_id"]
     
     if not name:
         raise HTTPException(status_code=400, detail="Product name is required")
@@ -8130,10 +8133,11 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
     # Generate unique food ID
     food_id = str(uuid.uuid4())
     
-    # Prepare the custom food data
+    # Prepare the custom food data (Supabase-ready schema)
     custom_food_data = {
         "food_id": food_id,
-        "owner_user_id": current_user["user_id"],
+        "user_id": user_id,  # Canonical field for Supabase RLS
+        "owner_user_id": user_id,  # Legacy field for backward compatibility
         "barcode": barcode if barcode else None,
         "name": name,
         "serving_unit": request.serving_unit,
@@ -8150,9 +8154,10 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
     }
     
     # Check if user already has a custom food with this barcode
+    # RLS-equivalent: UPDATE allowed only if user_id = auth.uid()
     if barcode:
         existing = await db.user_custom_foods.find_one({
-            "owner_user_id": current_user["user_id"],
+            "$or": [{"user_id": user_id}, {"owner_user_id": user_id}],
             "barcode": barcode
         })
         
@@ -8161,6 +8166,7 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
             await db.user_custom_foods.update_one(
                 {"_id": existing["_id"]},
                 {"$set": {
+                    "user_id": user_id,  # Ensure canonical field is set
                     "name": name,
                     "serving_unit": request.serving_unit,
                     "calories_per_100g": custom_food_data["calories_per_100g"],
@@ -8173,16 +8179,25 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
                     "updated_at": datetime.now(timezone.utc).isoformat()
                 }}
             )
-            logger.info(f"Updated user custom food for barcode {barcode} by user {current_user['user_id']}")
             custom_food_data["food_id"] = existing.get("food_id", food_id)
+            
+            # Dev-only log
+            if os.environ.get("DEBUG_RLS"):
+                logger.debug(f"[RLS] Update: food_id={custom_food_data['food_id']}, user_id={user_id}, source=user_custom")
         else:
             # Insert new custom food
             await db.user_custom_foods.insert_one(custom_food_data.copy())
-            logger.info(f"Created user custom food '{name}' for barcode {barcode} by user {current_user['user_id']}")
+            
+            # Dev-only log
+            if os.environ.get("DEBUG_RLS"):
+                logger.debug(f"[RLS] Insert: food_id={food_id}, user_id={user_id}, source=user_custom")
     else:
         # No barcode - just insert new custom food
         await db.user_custom_foods.insert_one(custom_food_data.copy())
-        logger.info(f"Created user custom food '{name}' (no barcode) by user {current_user['user_id']}")
+        
+        # Dev-only log
+        if os.environ.get("DEBUG_RLS"):
+            logger.debug(f"[RLS] Insert: food_id={food_id}, user_id={user_id}, source=user_custom (no barcode)")
     
     return {
         "success": True,
@@ -8198,7 +8213,8 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
         "allergens": custom_food_data["allergens"],
         "source": "user_custom",
         "is_user_custom": True,
-        "custom_label": "Custom (you)"
+        "custom_label": "Custom (you)",
+        "user_id": user_id
     }
 
 
