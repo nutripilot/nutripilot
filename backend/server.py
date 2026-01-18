@@ -12817,7 +12817,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
     # 3) Macros Table (includes Calories)
     macros_table_section = build_macros_table(
         totals['calories'], totals['protein'], totals['carbs'], 
-        totals['fats'], totals['fiber'], styles, is_average=False
+        totals['fats'], totals['fiber'], styles, is_average=False, sugar=totals.get('sugar')
     )
     story.append(KeepTogether(macros_table_section))
     
