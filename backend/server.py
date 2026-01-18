@@ -13617,7 +13617,7 @@ async def export_pdf(
             # 3) Macros Table (with Calories)
             if days_with_data > 0:
                 macros_table_section = build_macros_table(
-                    avg_cals, avg_protein, avg_carbs, avg_fats, avg_fiber, styles, is_average=True
+                    avg_cals, avg_protein, avg_carbs, avg_fats, avg_fiber, styles, is_average=True, sugar=avg_sugar
                 )
                 story.append(KeepTogether(macros_table_section))
             else:
