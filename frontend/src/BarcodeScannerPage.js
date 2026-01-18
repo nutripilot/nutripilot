@@ -515,16 +515,16 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* STARTING STATE - z-index 3 */}
+      {/* STARTING STATE - z-index 10 */}
       {phase === 'starting' && (
         <div style={{
-          position: 'fixed',
+          position: 'absolute',
           inset: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           background: 'rgba(0,0,0,0.7)',
-          zIndex: 3
+          zIndex: 10
         }}>
           <div style={{ color: '#fff', fontSize: '18px' }}>Starting camera...</div>
         </div>
