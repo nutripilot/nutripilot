@@ -697,6 +697,7 @@ class MacroTargets(BaseModel):
     carbs_g: Optional[float] = None  # Uses profile daily_carb_target if null
     fat_g: Optional[float] = None  # Uses profile daily_fat_target if null
     fiber_g: Optional[float] = None  # Uses profile daily_fiber_target if null
+    sugar_g: Optional[float] = None  # Default: 25% of carbs target or 50g
 
 class TargetsSettings(BaseModel):
     targets_enabled: bool = False
