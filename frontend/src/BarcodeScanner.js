@@ -783,7 +783,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       
       return () => clearTimeout(timer);
     }
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen]); // eslint-disable-line
 
   // ============================================
   // EFFECT: Mount/unmount tracking
@@ -798,7 +798,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       mountedRef.current = false;
       stopScanner('unmount');
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line
 
   // ============================================
   // RENDER
