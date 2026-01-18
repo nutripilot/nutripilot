@@ -11243,6 +11243,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         daily_carb_target: dataToSave.daily_carb_target ? parseFloat(dataToSave.daily_carb_target) : null,
         daily_fat_target: dataToSave.daily_fat_target ? parseFloat(dataToSave.daily_fat_target) : null,
         daily_fiber_target: dataToSave.daily_fiber_target ? parseFloat(dataToSave.daily_fiber_target) : null,
+        daily_sugar_target: dataToSave.daily_sugar_target ? parseInt(dataToSave.daily_sugar_target) : null,
         units_system: dataToSave.units_system
       };
       
