@@ -487,13 +487,16 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
       {phase === 'ready' && (
         <div style={{
           position: 'absolute',
-          inset: 0,
+          top: '80px',
+          left: 0,
+          right: 0,
+          bottom: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           background: 'rgba(0,0,0,0.85)',
-          zIndex: 10
+          zIndex: 5
         }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>📷</div>
           <button
