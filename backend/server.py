@@ -7777,19 +7777,21 @@ async def fetch_from_open_food_facts(barcode: str) -> dict:
 
 async def lookup_barcode_product(barcode: str, db, user_id: str = None):
     """
-    Shared barcode lookup logic.
+    Shared barcode lookup logic (Supabase RLS-compatible).
     
-    FLOW (STRICT ORDER):
-    1. Check NutriPilot internal foods DB first (by barcode)
-    2. Check user's custom foods (user-only, by owner_user_id + barcode)
-    3. Check barcode_products cache (previously fetched OFF products)
+    FLOW (STRICT ORDER - matches Supabase RLS SELECT policy):
+    1. Check NutriPilot internal foods DB first (by barcode) - global, read-only
+    2. Check user's custom foods (user_id = current user) - user-owned
+    3. Check barcode_products cache (user_id IS NULL) - global, read-only
     4. IF not found → fetch from Open Food Facts API
-    5. Cache OFF result in internal DB with source="open_food_facts"
+    5. Cache OFF result in barcode_products with user_id=NULL (global cache)
+    
+    RLS-equivalent: SELECT allowed if user_id = auth.uid() OR user_id IS NULL
     """
     barcode = barcode.strip()
     
     try:
-        # ========== STEP 1: Check internal foods database first ==========
+        # ========== STEP 1: Check internal foods database first (global, read-only) ==========
         internal_food = await db.foods.find_one({"barcode": barcode})
         
         if internal_food:
@@ -7797,6 +7799,11 @@ async def lookup_barcode_product(barcode: str, db, user_id: str = None):
             product_name = internal_food.get("name", "")
             if contains_pork(product_name):
                 raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+            
+            food_id = internal_food.get("food_id")
+            # Dev-only log (Supabase RLS debug)
+            if os.environ.get("DEBUG_RLS"):
+                logger.debug(f"[RLS] Lookup: food_id={food_id}, user_id=None (global), source=internal")
             
             # Return in expected format for barcode scanner
             return {
@@ -7812,21 +7819,34 @@ async def lookup_barcode_product(barcode: str, db, user_id: str = None):
                 "sodium_per_100g": internal_food.get("sodium_per_100g", 0),
                 "serving_size": "100g",
                 "source": "internal",
-                "food_id": internal_food.get("food_id"),
+                "food_id": food_id,
                 "allergens": internal_food.get("allergens", []),
+                "user_id": None,  # Global food - no owner
             }
         
-        # ========== STEP 2: Check user's custom foods (user-only) ==========
+        # ========== STEP 2: Check user's custom foods (user_id = current user) ==========
         if user_id:
             user_custom_food = await db.user_custom_foods.find_one({
-                "owner_user_id": user_id,
+                "user_id": user_id,
                 "barcode": barcode
             })
+            
+            # Fallback: check legacy field name
+            if not user_custom_food:
+                user_custom_food = await db.user_custom_foods.find_one({
+                    "owner_user_id": user_id,
+                    "barcode": barcode
+                })
             
             if user_custom_food:
                 product_name = user_custom_food.get("name", "")
                 if contains_pork(product_name):
                     raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
+                
+                food_id = user_custom_food.get("food_id")
+                # Dev-only log (Supabase RLS debug)
+                if os.environ.get("DEBUG_RLS"):
+                    logger.debug(f"[RLS] Lookup: food_id={food_id}, user_id={user_id}, source=user_custom")
                 
                 return {
                     "barcode": barcode,
@@ -7841,13 +7861,14 @@ async def lookup_barcode_product(barcode: str, db, user_id: str = None):
                     "sodium_per_100g": user_custom_food.get("sodium_per_100g", 0),
                     "serving_size": user_custom_food.get("serving_unit", "g"),
                     "source": "user_custom",
-                    "food_id": user_custom_food.get("food_id"),
+                    "food_id": food_id,
                     "allergens": user_custom_food.get("allergens", []),
                     "is_user_custom": True,
-                    "custom_label": "Custom (you)"
+                    "custom_label": "Custom (you)",
+                    "user_id": user_id,  # User-owned food
                 }
         
-        # ========== STEP 3: Check barcode_products cache ==========
+        # ========== STEP 3: Check barcode_products cache (global, user_id IS NULL) ==========
         cached_product = await db.barcode_products.find_one({"barcode": barcode})
         
         if cached_product:
