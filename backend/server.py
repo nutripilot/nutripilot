@@ -9100,21 +9100,29 @@ async def check_pro_status(user_id: str) -> bool:
     return plan in ("advanced", "professional")
 
 def normalize_plan(plan: str, is_pro: bool = False) -> str:
-    """Normalize plan value to 'free' or 'advanced' for Supabase compatibility.
+    """Normalize plan value to canonical form for Supabase compatibility.
+    
+    CANONICAL VALUES: 'free', 'advanced', 'professional'
     
     Mapping:
-    - 'advanced' -> 'advanced'
-    - 'pro' -> 'advanced' (legacy)
+    - 'advanced', 'pro', 'gold', 'premium' -> 'advanced'
     - 'professional' -> 'professional' (keep for professional role users)
     - isPro=True -> 'advanced' (legacy fallback)
-    - null/unknown -> 'free'
+    - null/unknown/'free'/'basic' -> 'free'
     """
     if plan == "professional":
         return "professional"  # Keep professional for professional role users
-    if plan in ("advanced", "pro"):
+    
+    # Map all legacy paid tier names to 'advanced'
+    advanced_values = ("advanced", "pro", "gold", "premium")
+    if plan in advanced_values:
         return "advanced"
+    
+    # Legacy isPro flag support
     if is_pro:
         return "advanced"
+    
+    # Everything else (null, 'free', 'basic', unknown) -> 'free'
     return "free"
 
 
