@@ -260,7 +260,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           <div 
             id="barcode-reader" 
             ref={scannerRef}
-            style={{ width: '100%', minHeight: '300px' }}
+            className="barcode-reader-container"
           />
 
           <div className="barcode-instructions">
