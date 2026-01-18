@@ -13716,12 +13716,16 @@ async def export_pdf(
             avg_carbs = 0
             avg_fats = 0
             avg_fiber = 0
+            avg_sugar = None
             if days_with_data > 0:
                 total_cals = sum(d["calories"] for d in daily_data.values())
                 total_protein = sum(d["protein"] for d in daily_data.values())
                 total_carbs = sum(d["carbs"] for d in daily_data.values())
                 total_fats = sum(d["fats"] for d in daily_data.values())
                 total_fiber = sum(d["fiber"] for d in daily_data.values())
+                # Sugar: NULL-safe average (only days with sugar data)
+                sugar_values = [d["sugar"] for d in daily_data.values() if d.get("sugar") is not None]
+                avg_sugar = round(sum(sugar_values) / len(sugar_values), 1) if sugar_values else None
                 avg_cals = round(total_cals / days_with_data, 1)
                 avg_protein = round(total_protein / days_with_data, 1)
                 avg_carbs = round(total_carbs / days_with_data, 1)
