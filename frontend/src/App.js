@@ -7950,7 +7950,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
               {/* Sugar Card - Only show if any sugar data exists */}
               {diaryData?.totals?.sugar != null && (
               <div className="macro-card">
-                <div className="macro-icon-circle sugar" style={{ background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)' }}>🍬</div>
+                <div className="macro-icon-circle sugar">🍬</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.sugar || 0)}g</span>
                   <span className="macro-label-premium">
