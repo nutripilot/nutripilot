@@ -483,17 +483,17 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* START BUTTON - z-index 3 (user gesture required) */}
+      {/* START BUTTON - z-index 10 (user gesture required) */}
       {phase === 'ready' && (
         <div style={{
-          position: 'fixed',
+          position: 'absolute',
           inset: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           background: 'rgba(0,0,0,0.85)',
-          zIndex: 3
+          zIndex: 10
         }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>📷</div>
           <button
