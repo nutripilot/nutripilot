@@ -9801,17 +9801,18 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
               setChecking(false);
               toast.success('Payment successful! You are now an Advanced member.');
               
-              // Re-fetch user info to update isPro status
+              // Re-fetch user info to update plan status
               try {
                 const meResponse = await fetch(`${API_URL}/api/me`, {
                   headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (meResponse.ok) {
                   const meData = await meResponse.json();
+                  const normalizedPlan = normalizePlan(meData.plan, meData.isPro);
                   setSubscription({
-                    status: meData.isPro ? 'active' : 'free',
-                    plan: meData.subscription_plan,
-                    isPro: meData.isPro
+                    status: normalizedPlan !== 'free' ? 'active' : 'free',
+                    plan: normalizedPlan,
+                    isPro: hasAdvancedAccess(normalizedPlan) || normalizedPlan === 'professional'
                   });
                 }
               } catch (err) {
