@@ -435,9 +435,9 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         <div style={{ width: '44px' }} />
       </div>
 
-      {/* DEBUG INFO (TEMP) - z-index 3 */}
+      {/* DEBUG INFO (TEMP) - z-index 10 */}
       <div style={{
-        position: 'fixed',
+        position: 'absolute',
         top: '70px',
         left: '16px',
         background: 'rgba(0,0,0,0.7)',
@@ -446,7 +446,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         borderRadius: '8px',
         fontSize: '12px',
         fontFamily: 'monospace',
-        zIndex: 3
+        zIndex: 10
       }}>
         ready={debugInfo.readyState} | {debugInfo.width}x{debugInfo.height}
         {debugInfo.width === 0 && phase === 'scanning' && (
