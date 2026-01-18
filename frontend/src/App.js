@@ -7053,6 +7053,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           carbs: foodData.carbs,
           fats: foodData.fats,
           fiber: foodData.fiber || 0,
+          sugar: foodData.sugar,  // NULL-safe - pass through if available
           // Micronutrients (pass through if available)
           sodium: foodData.sodium,
           potassium: foodData.potassium,
