@@ -9010,9 +9010,10 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
         </div>
       )}
 
-      {/* Barcode Scanner - Full Screen Page (not modal) */}
+      {/* Barcode Scanner Modal */}
       {showBarcodeScanner && (
-        <BarcodeScannerPage
+        <BarcodeScanner
+          isOpen={showBarcodeScanner}
           onClose={() => setShowBarcodeScanner(false)}
           onProductFound={handleProductFound}
           onOpenFoodSearch={() => {
