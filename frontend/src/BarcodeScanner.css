@@ -9,15 +9,15 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 20px;
+  padding: 16px;
 }
 
+/* Fixed modal dimensions - prevents layout shift */
 .barcode-modal-content {
   background: var(--bg-card);
   border-radius: 12px;
-  max-width: 500px;
-  width: 100%;
-  max-height: 90vh;
+  width: min(92vw, 420px);
+  max-height: 88vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0px 20px 60px rgba(0, 0, 0, 0.3);
@@ -28,69 +28,166 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24px;
+  padding: 20px;
   border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 
 .barcode-modal-body {
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .barcode-modal-footer {
   display: flex;
   gap: 12px;
-  padding: 24px;
+  padding: 16px 20px;
   border-top: 1px solid var(--border-light);
   justify-content: flex-end;
+  flex-shrink: 0;
 }
 
 .barcode-error {
   background: rgba(255, 0, 0, 0.1);
   border: 1px solid rgba(255, 0, 0, 0.3);
   border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 16px;
+  padding: 12px;
   text-align: center;
+  flex-shrink: 0;
 }
 
 .barcode-error p {
   color: #ef4444;
-  margin-bottom: 12px;
-}
-
-.barcode-instructions {
-  margin-top: 20px;
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.barcode-instructions p {
-  margin: 8px 0;
+  margin-bottom: 8px;
   font-size: 14px;
 }
 
-/* Override html5-qrcode styles */
-#barcode-reader {
-  border: 2px solid var(--border-light);
+/* Fixed-size camera box - prevents layout shift when stream loads */
+.barcode-camera-box {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 50vh;
+  background: #000;
   border-radius: 8px;
   overflow: hidden;
-  width: 100%;
-  min-height: 300px;
+  position: relative;
+  flex-shrink: 0;
 }
 
+/* Placeholder shown before camera starts */
+.barcode-camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.6);
+  background: #1a1a1a;
+  gap: 8px;
+}
+
+.barcode-camera-placeholder .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.barcode-camera-placeholder p {
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Scanner container inside camera box */
+#barcode-reader {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+/* Video fills camera box without affecting layout */
 #barcode-reader video {
-  width: 100%;
-  border-radius: 8px;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+  border-radius: 0;
 }
 
+/* Hide html5-qrcode internal controls */
 #barcode-reader__dashboard {
   display: none !important;
 }
 
 #barcode-reader__scan_region {
   border: none !important;
+  min-height: unset !important;
+}
+
+#barcode-reader img {
+  display: none !important;
+}
+
+/* Instructions section - stable spacing */
+.barcode-instructions {
+  text-align: center;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  padding: 4px 0;
+}
+
+.barcode-instructions p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Manual entry section - stable spacing */
+.barcode-manual-entry {
+  flex-shrink: 0;
+}
+
+.barcode-manual-entry p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.barcode-manual-entry .input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.barcode-manual-entry input {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+}
+
+/* Looking up overlay */
+.barcode-lookup-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  border-radius: 8px;
 }
 
 /* Product Result Card */
