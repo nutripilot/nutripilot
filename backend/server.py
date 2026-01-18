@@ -9102,13 +9102,13 @@ async def check_pro_status(user_id: str) -> bool:
     return user.get("isPro", False)
 
 async def get_user_plan(user_id: str) -> str:
-    """Get user's plan: 'free', 'pro', or 'professional'"""
+    """Get user's plan: 'free', 'advanced', 'pro', or 'professional'"""
     user = await db.users.find_one({"user_id": user_id})
     if not user:
         return "free"
     # Support both old isPro boolean and new plan field
     plan = user.get("plan")
-    if plan in ("free", "pro", "professional"):
+    if plan in ("free", "pro", "professional", "advanced"):
         return plan
     # Fallback to isPro boolean for backwards compatibility
     return "pro" if user.get("isPro", False) else "free"
