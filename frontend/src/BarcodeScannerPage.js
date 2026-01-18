@@ -454,10 +454,10 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         )}
       </div>
 
-      {/* GUIDE FRAME - z-index 2, pointer-events none */}
+      {/* GUIDE FRAME - z-index 5, pointer-events none */}
       {phase === 'scanning' && (
         <div style={{
-          position: 'fixed',
+          position: 'absolute',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
@@ -466,7 +466,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           border: '3px solid #4CAF50',
           borderRadius: '12px',
           boxShadow: '0 0 0 9999px rgba(0,0,0,0.5)',
-          zIndex: 2,
+          zIndex: 5,
           pointerEvents: 'none'
         }}>
           <div style={{
