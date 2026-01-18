@@ -12807,6 +12807,32 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   </div>
                 )}
               </div>
+
+              <div className="form-group">
+                <label>Daily Sugar Limit (g)</label>
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="150"
+                  value={formData.daily_sugar_target}
+                  onChange={(e) => handleMacroFieldChange('daily_sugar_target', e.target.value)}
+                  onFocus={handleInputFocus}
+                  onBlur={handleInputBlur}
+                  onKeyDown={handleKeyDown}
+                  data-field="sugar"
+                  placeholder="50"
+                  style={macroErrors.sugar ? { borderColor: '#dc2626' } : {}}
+                />
+                <span style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', display: 'block' }}>
+                  Recommended max: 50g/day
+                </span>
+                {macroErrors.sugar && (
+                  <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
+                    {macroErrors.sugar}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
