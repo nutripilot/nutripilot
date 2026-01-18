@@ -12768,9 +12768,10 @@ async def export_pdf(
             }
             print(f"[PDF Export] Ownership verified, generating PDF for client: {client.get('name')}")
         else:
-            # Personal user - must have professional subscription tier to export
-            if not is_professional:
-                raise HTTPException(status_code=403, detail="Upgrade to Professional")
+            # Personal user - must have paid subscription tier (Advanced or Professional) to export
+            has_paid_access = await check_paid_access(user_id)
+            if not has_paid_access:
+                raise HTTPException(status_code=403, detail="Upgrade to Advanced")
             # Personal users export their OWN data, clientId is ignored
             print(f"[PDF Export] Personal user exporting own data, user_id={user_id}")
         
