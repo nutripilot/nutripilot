@@ -319,7 +319,21 @@
     gap: 8px;
   }
   
+  /* Mobile-specific create form adjustments */
+  .create-custom-food-form {
+    max-height: 55vh;
+  }
+  
+  .create-custom-food-form .form-scroll-container {
+    max-height: 40vh;
+  }
+  
   .create-custom-food-form .form-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .create-custom-food-form .form-row input {
+    font-size: 16px; /* Prevent iOS zoom */
+    padding: 12px;
   }
 }
