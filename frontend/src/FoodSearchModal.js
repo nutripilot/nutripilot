@@ -351,6 +351,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
           carbs_per_100g: foodData.carbs_per_100g,
           fats_per_100g: foodData.fats_per_100g,
           fiber_per_100g: foodData.fiber_per_100g,
+          sugar_per_100g: foodData.sugar_per_100g,  // NULL if not provided
           sodium_per_100g: 0,
           allergens: []
         })
@@ -361,7 +362,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
         
         // Dev-only log
         if (process.env.NODE_ENV !== 'production') {
-          console.log('[CustomFood] Created:', { food_id: newFood.food_id, name: newFood.name });
+          console.log('[CustomFood] Created:', { food_id: newFood.food_id, name: newFood.name, has_sugar: newFood.sugar_per_100g != null });
         }
         
         // Create food object for selection
@@ -373,6 +374,7 @@ export function FoodSearchModal({ isOpen, onClose, onAddFood, mealType, token, u
           carbs_per_100g: newFood.carbs_per_100g,
           fats_per_100g: newFood.fats_per_100g,
           fiber_per_100g: newFood.fiber_per_100g || 0,
+          sugar_per_100g: newFood.sugar_per_100g,  // May be null
           sodium_per_100g: 0,
           is_user_custom: true,
           custom_label: 'Custom (you)'
