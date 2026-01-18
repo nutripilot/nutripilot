@@ -13444,13 +13444,16 @@ async def export_pdf(
                 total_carbs = sum(d["carbs"] for d in daily_data.values())
                 total_fats = sum(d["fats"] for d in daily_data.values())
                 total_fiber = sum(d["fiber"] for d in daily_data.values())
+                # Sugar: NULL-safe average (only days with sugar data)
+                sugar_values = [d["sugar"] for d in daily_data.values() if d.get("sugar") is not None]
+                avg_sugar = round(sum(sugar_values) / len(sugar_values), 1) if sugar_values else None
             
                 avg_carbs = round(total_carbs / days_with_data, 1)
                 avg_fats = round(total_fats / days_with_data, 1)
                 avg_fiber = round(total_fiber / days_with_data, 1)
             
                 macros_table_section = build_macros_table(
-                    avg_cals, avg_protein, avg_carbs, avg_fats, avg_fiber, styles, is_average=True
+                    avg_cals, avg_protein, avg_carbs, avg_fats, avg_fiber, styles, is_average=True, sugar=avg_sugar
                 )
                 story.append(KeepTogether(macros_table_section))
             else:
