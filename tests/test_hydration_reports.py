@@ -7,7 +7,7 @@ import requests
 import os
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ios-scanner-fix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://nutritrack-upgrade.preview.emergentagent.com')
 
 # Test credentials for Professional user
 TEST_EMAIL = "logotest@test.com"

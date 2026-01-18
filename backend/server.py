@@ -212,7 +212,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         FRONTEND_URL,
-        "https://ios-scanner-fix.preview.emergentagent.com",
+        "https://nutritrack-upgrade.preview.emergentagent.com",
         "https://nutripilot.net",
         "https://www.nutripilot.net",
         "http://localhost:3000",  # Allow local development
