@@ -7535,12 +7535,17 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
   const microTargets = user?.targets_settings?.micro_targets || {};
   
   // Effective macro targets (custom or profile defaults)
+  // Sugar default: 25% of carbs target or 50g
+  const carbsTarget = macroTargets.carbs_g || user?.profile?.daily_carb_target;
+  const defaultSugarTarget = carbsTarget ? Math.round(carbsTarget * 0.25) : 50;
+  
   const effectiveTargets = {
     calories: macroTargets.calories_kcal || user?.profile?.calorie_target,
     protein: macroTargets.protein_g || user?.profile?.daily_protein_target,
     carbs: macroTargets.carbs_g || user?.profile?.daily_carb_target,
     fat: macroTargets.fat_g || user?.profile?.daily_fat_target,
-    fiber: macroTargets.fiber_g || user?.profile?.daily_fiber_target
+    fiber: macroTargets.fiber_g || user?.profile?.daily_fiber_target,
+    sugar: macroTargets.sugar_g || defaultSugarTarget
   };
   
   // Helper: Get target status text (Low/OK/High)
