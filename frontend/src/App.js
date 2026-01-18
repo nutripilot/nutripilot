@@ -9883,8 +9883,8 @@ function PaymentSuccess({ token, setSubscription, setCurrentView, pendingReportV
 // ==================== EXPORT VIEW (ADVANCED-ONLY) ====================
 function ExportView({ token, user, subscription, setCurrentView }) {
   const plan = subscription?.plan || 'free';
-  // Advanced is the ONLY paid tier for Personal users (Pro fully removed)
-  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
+  // Use centralized helper for Advanced access check
+  const userHasAdvancedAccess = hasAdvancedAccess(plan);
   const isProfessional = plan === 'professional';
   
   // CSV Export state
@@ -9985,10 +9985,10 @@ function ExportView({ token, user, subscription, setCurrentView }) {
   
   // Load available snapshots for Advanced/Professional users
   useEffect(() => {
-    if (hasAdvancedAccess || isProfessional) {
+    if (userHasAdvancedAccess || isProfessional) {
       loadSnapshots();
     }
-  }, [hasAdvancedAccess, isProfessional]);
+  }, [userHasAdvancedAccess, isProfessional]);
   
   const loadSnapshots = async () => {
     try {
