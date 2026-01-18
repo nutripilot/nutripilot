@@ -66,6 +66,7 @@ Build a comprehensive nutrition tracking and meal planning application with prof
 - [ ] iOS testing for barcode scanner black screen fix (user verification pending)
 
 ### P1 (High)
+- [x] Sugar (total) nutrient tracking (COMPLETED Jan 18, 2026)
 - [ ] Supabase migration preparation (plan normalization DONE)
 
 ### P2 (Medium)
