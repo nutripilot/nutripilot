@@ -251,40 +251,43 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
             </div>
           )}
 
-          {lookingUp && (
-            <div style={{ textAlign: 'center', padding: '20px' }}>
-              <p>Looking up product...</p>
-            </div>
-          )}
-
-          <div 
-            id="barcode-reader" 
-            ref={scannerRef}
-            className="barcode-reader-container"
-          />
+          {/* Fixed-size camera box - prevents layout shift */}
+          <div className="barcode-camera-box">
+            {/* Placeholder shown before/during camera init */}
+            {!scanning && !lookingUp && (
+              <div className="barcode-camera-placeholder">
+                <div className="spinner"></div>
+                <p>Starting camera...</p>
+              </div>
+            )}
+            
+            {/* Scanner container - always rendered, video fills this */}
+            <div 
+              id="barcode-reader" 
+              ref={scannerRef}
+            />
+            
+            {/* Looking up overlay */}
+            {lookingUp && (
+              <div className="barcode-lookup-overlay">
+                Looking up product...
+              </div>
+            )}
+          </div>
 
           <div className="barcode-instructions">
             <p>📱 Point your camera at a product barcode</p>
           </div>
 
-          {/* Manual entry */}
-          <form onSubmit={handleManualSubmit} style={{ marginTop: '20px' }}>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-              Or enter barcode manually:
-            </p>
-            <div style={{ display: 'flex', gap: '8px' }}>
+          {/* Manual entry - stable section */}
+          <div className="barcode-manual-entry">
+            <p>Or enter barcode manually:</p>
+            <form onSubmit={handleManualSubmit} className="input-row">
               <input
                 type="text"
                 value={manualBarcode}
                 onChange={(e) => setManualBarcode(e.target.value)}
                 placeholder="Enter barcode number"
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  fontSize: '16px',
-                  border: '1px solid var(--border-medium)',
-                  borderRadius: '8px'
-                }}
               />
               <button 
                 type="submit" 
@@ -293,8 +296,8 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               >
                 Look Up
               </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
 
         <div className="barcode-modal-footer">
