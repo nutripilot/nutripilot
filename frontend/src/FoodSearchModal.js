@@ -79,6 +79,7 @@ const CreateCustomFoodForm = ({ initialName, onSave, onCancel, saving }) => {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
   const [fiber, setFiber] = useState('');
+  const [sugar, setSugar] = useState('');
   
   const isValid = name.trim() && calories && !isNaN(parseFloat(calories));
   
@@ -93,7 +94,8 @@ const CreateCustomFoodForm = ({ initialName, onSave, onCancel, saving }) => {
       protein_per_100g: parseFloat(protein) || 0,
       carbs_per_100g: parseFloat(carbs) || 0,
       fats_per_100g: parseFloat(fat) || 0,
-      fiber_per_100g: parseFloat(fiber) || 0
+      fiber_per_100g: parseFloat(fiber) || 0,
+      sugar_per_100g: sugar.trim() !== '' ? parseFloat(sugar) : null  // NULL if empty
     });
   };
   
@@ -184,6 +186,17 @@ const CreateCustomFoodForm = ({ initialName, onSave, onCancel, saving }) => {
                 value={fiber}
                 onChange={(e) => setFiber(e.target.value)}
                 placeholder="0"
+                min="0"
+                step="0.1"
+              />
+            </div>
+            <div className="form-row">
+              <label>Sugars (g)</label>
+              <input
+                type="number"
+                value={sugar}
+                onChange={(e) => setSugar(e.target.value)}
+                placeholder="—"
                 min="0"
                 step="0.1"
               />
