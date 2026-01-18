@@ -697,7 +697,7 @@ class MacroTargets(BaseModel):
     carbs_g: Optional[float] = None  # Uses profile daily_carb_target if null
     fat_g: Optional[float] = None  # Uses profile daily_fat_target if null
     fiber_g: Optional[float] = None  # Uses profile daily_fiber_target if null
-    sugar_g: Optional[float] = None  # Default: 25% of carbs target or 50g
+    sugar_g: Optional[float] = None  # Default: 50g (independent limit, not derived from carbs)
 
 class TargetsSettings(BaseModel):
     targets_enabled: bool = False
@@ -2730,9 +2730,8 @@ async def get_targets(current_user: dict = Depends(get_current_user)):
     # Build effective targets (merge profile defaults with custom targets)
     macro_targets = targets_settings.get("macro_targets", {})
     
-    # Calculate default sugar target: 25% of carbs target or 50g
-    carbs_target = macro_targets.get("carbs_g") or profile.get("daily_carb_target")
-    default_sugar_target = round(carbs_target * 0.25) if carbs_target else 50
+    # Sugar target: independent limit, default 50g (NOT derived from carbs)
+    default_sugar_target = 50
     
     effective_macro_targets = {
         "calories_kcal": macro_targets.get("calories_kcal") or profile.get("calorie_target"),
@@ -2740,7 +2739,7 @@ async def get_targets(current_user: dict = Depends(get_current_user)):
         "carbs_g": macro_targets.get("carbs_g") or profile.get("daily_carb_target"),
         "fat_g": macro_targets.get("fat_g") or profile.get("daily_fat_target"),
         "fiber_g": macro_targets.get("fiber_g") or profile.get("daily_fiber_target"),
-        "sugar_g": macro_targets.get("sugar_g") or default_sugar_target
+        "sugar_g": macro_targets.get("sugar_g") or profile.get("daily_sugar_target") or default_sugar_target
     }
     
     # Default micro targets (standard adult RDA)
@@ -12684,9 +12683,8 @@ async def generate_daily_pdf(date: str, current_user: dict):
     # Get user's macro targets for PDF
     targets_settings = user.get("targets_settings", {}) if user else {}
     macro_targets = targets_settings.get("macro_targets", {})
-    # Calculate default sugar target: 25% of carbs or 50g
-    carbs_target = macro_targets.get("carbs_g") or profile.get("daily_carb_target")
-    default_sugar_target = round(carbs_target * 0.25) if carbs_target else 50
+    # Sugar target: independent limit, default 50g (NOT derived from carbs)
+    default_sugar_target = 50
     
     effective_targets = {
         "calories": macro_targets.get("calories_kcal") or profile.get("calorie_target"),
@@ -12694,7 +12692,7 @@ async def generate_daily_pdf(date: str, current_user: dict):
         "carbs": macro_targets.get("carbs_g") or profile.get("daily_carb_target"),
         "fat": macro_targets.get("fat_g") or profile.get("daily_fat_target"),
         "fiber": macro_targets.get("fiber_g") or profile.get("daily_fiber_target"),
-        "sugar": macro_targets.get("sugar_g") or default_sugar_target
+        "sugar": macro_targets.get("sugar_g") or profile.get("daily_sugar_target") or default_sugar_target
     }
     
     # Get Body Fat % from profile
