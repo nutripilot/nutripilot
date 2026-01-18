@@ -12150,10 +12150,11 @@ def build_professional_pdf_header(user: dict, report_type: str, date_range: str,
 
 
 # PDF Table Builder Helpers
-def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average=False):
+def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average=False, sugar=None):
     """
     Build a professional Macros table for PDF reports.
     Returns a list of flowables (section title + table).
+    sugar: Optional sugar value. Only shown if not None.
     """
     from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
     from reportlab.lib import colors
@@ -12197,6 +12198,10 @@ def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average
         [Paragraph("Fat", cell_style), Paragraph(str(round(fats, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
         [Paragraph("Fiber", cell_style), Paragraph(str(round(fiber, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
     ]
+    
+    # Add sugar row only if data is available
+    if sugar is not None:
+        table_data.append([Paragraph("Sugar", cell_style), Paragraph(str(round(sugar, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)])
     
     # Create table
     macros_table = Table(table_data, colWidths=[2.5*inch, 1.5*inch, 1.2*inch])
