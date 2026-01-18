@@ -4028,6 +4028,7 @@ async def add_meal_entry(entry: MealEntryCreate, request: Request, current_user:
         "carbs": round(entry.carbs, 1),
         "fats": round(entry.fats, 1),
         "fiber": round(entry.fiber, 1) if entry.fiber else 0,
+        "sugar": round(entry.sugar, 1) if entry.sugar is not None else None,  # NULL-safe
         # Micronutrients (store if provided, default to 0)
         "sodium": round(entry.sodium, 1) if entry.sodium else 0,
         "potassium": round(entry.potassium, 1) if entry.potassium else 0,
