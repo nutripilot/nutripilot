@@ -10945,6 +10945,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
           daily_carb_target: data.daily_carb_target || '',
           daily_fat_target: data.daily_fat_target || '',
           daily_fiber_target: data.daily_fiber_target || '',
+          daily_sugar_target: data.daily_sugar_target || '',
           units_system: units
         });
         
