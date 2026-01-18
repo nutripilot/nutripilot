@@ -859,10 +859,52 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         </div>
 
         {error ? (
-          <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
-            {error}
+          <>
+            <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
+              {error}
+            </div>
+            
+            {/* DEBUG PANEL - always show for troubleshooting */}
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <span style={{ fontSize: '11px', color: '#666' }}>Debug Log</span>
+                <button
+                  onClick={copyLogs}
+                  style={{
+                    fontSize: '11px',
+                    padding: '4px 8px',
+                    background: '#3b82f6',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  📋 Copy Logs
+                </button>
+              </div>
+              <div style={{
+                padding: '8px',
+                background: '#0f172a',
+                borderRadius: '6px',
+                fontSize: '9px',
+                fontFamily: 'monospace',
+                color: '#4ade80',
+                maxHeight: '100px',
+                overflowY: 'auto',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all'
+              }}>
+                {debugLog.length === 0 ? 'No logs yet' : debugLog.map((line, i) => (
+                  <div key={i} style={{ color: line.includes('⚠️') || line.includes('❌') ? '#f87171' : '#94a3b8' }}>
+                    {line}
+                  </div>
+                ))}
+              </div>
+            </div>
+            
             <ManualBarcodeInput onSubmit={handleManualBarcode} />
-          </div>
+          </>
         ) : (
           <>
             {/* VIDEO CONTAINER - Fixed size, no transitions, always mounted */}
