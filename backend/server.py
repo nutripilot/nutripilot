@@ -7937,12 +7937,14 @@ class CustomNutritionRequest(BaseModel):
 async def save_custom_nutrition(request: CustomNutritionRequest, current_user: dict = Depends(get_current_user)):
     """
     Save custom nutrition data for a barcode with missing nutrition.
-    This creates/updates a cached product that will be used for future scans.
+    
+    USER-SCOPED: This saves to user_custom_foods collection, NOT the global barcode_products.
+    Each user's custom nutrition entries are private and only visible to them.
     
     BARCODE POLICY:
     - Does NOT overwrite existing verified internal foods (db.foods)
-    - Only updates barcode_products cache
-    - Tags with source="user_custom"
+    - Saves to user_custom_foods with owner_user_id (user-scoped, private)
+    - Other users cannot see this entry
     """
     # Check if user has Advanced or Professional access
     user = await db.users.find_one({"user_id": current_user["user_id"]})
@@ -7951,12 +7953,17 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
         raise HTTPException(status_code=403, detail="Custom nutrition requires Advanced plan")
     
     barcode = request.barcode.strip()
+    user_id = current_user["user_id"]
     
     if not barcode:
         raise HTTPException(status_code=400, detail="Barcode is required")
     
     if request.calories_per_100g < 0:
         raise HTTPException(status_code=400, detail="Calories cannot be negative")
+    
+    # Check if product contains pork
+    if contains_pork(request.product_name):
+        raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
     
     # BARCODE POLICY: Check if barcode exists in internal verified foods - do NOT overwrite
     internal_food = await db.foods.find_one({"barcode": barcode})
@@ -7966,42 +7973,66 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
             detail="Cannot overwrite verified food. This barcode is already in the internal database."
         )
     
-    # Prepare the product data
-    product_data = {
+    # Generate unique food ID for new entries
+    food_id = str(uuid.uuid4())
+    
+    # Prepare the user-scoped custom food data
+    custom_food_data = {
+        "food_id": food_id,
+        "owner_user_id": user_id,  # USER-SCOPED: This makes it private to this user
         "barcode": barcode,
-        "product_name": request.product_name,
+        "name": request.product_name,
+        "serving_unit": "g",
         "calories_per_100g": round(request.calories_per_100g, 1),
         "protein_per_100g": round(request.protein_per_100g, 1),
         "carbs_per_100g": round(request.carbs_per_100g, 1),
         "fats_per_100g": round(request.fats_per_100g, 1),
         "fiber_per_100g": 0,
-        "sugar_per_100g": 0,
         "sodium_per_100g": 0,
-        "serving_size": "100g",
+        "allergens": [],
         "source": "user_custom",
-        "created_by": current_user["user_id"],
-        "nutrition_data_incomplete": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
-    # Update or insert in barcode_products collection (NOT internal foods)
-    result = await db.barcode_products.update_one(
-        {"barcode": barcode},
-        {"$set": product_data, "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}},
-        upsert=True
-    )
+    # Check if user already has a custom food with this barcode (user-scoped uniqueness)
+    existing = await db.user_custom_foods.find_one({
+        "owner_user_id": user_id,
+        "barcode": barcode
+    })
     
-    logger.info(f"Saved custom nutrition for barcode {barcode} by user {current_user['user_id']}")
+    if existing:
+        # Update existing user-scoped custom food
+        await db.user_custom_foods.update_one(
+            {"owner_user_id": user_id, "barcode": barcode},
+            {"$set": {
+                "name": request.product_name,
+                "calories_per_100g": custom_food_data["calories_per_100g"],
+                "protein_per_100g": custom_food_data["protein_per_100g"],
+                "carbs_per_100g": custom_food_data["carbs_per_100g"],
+                "fats_per_100g": custom_food_data["fats_per_100g"],
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        food_id = existing.get("food_id", food_id)
+        logger.info(f"Updated user-scoped custom nutrition for barcode {barcode} by user {user_id}")
+    else:
+        # Insert new user-scoped custom food
+        await db.user_custom_foods.insert_one(custom_food_data.copy())
+        logger.info(f"Created user-scoped custom nutrition for barcode {barcode} by user {user_id}")
     
     return {
         "success": True,
+        "food_id": food_id,
         "barcode": barcode,
         "product_name": request.product_name,
-        "calories_per_100g": product_data["calories_per_100g"],
-        "protein_per_100g": product_data["protein_per_100g"],
-        "carbs_per_100g": product_data["carbs_per_100g"],
-        "fats_per_100g": product_data["fats_per_100g"],
-        "source": "user_custom"
+        "calories_per_100g": custom_food_data["calories_per_100g"],
+        "protein_per_100g": custom_food_data["protein_per_100g"],
+        "carbs_per_100g": custom_food_data["carbs_per_100g"],
+        "fats_per_100g": custom_food_data["fats_per_100g"],
+        "source": "user_custom",
+        "is_user_custom": True,
+        "custom_label": "Custom (you)"
     }
 
 
