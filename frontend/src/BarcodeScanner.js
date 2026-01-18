@@ -756,7 +756,12 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       console.error('[BARCODE] Lookup error:', err);
       setError('Failed to connect to server. Please check your connection and try again.');
     }
-  };
+  }, [token, onProductFound, onClose, onOpenFoodSearch]);
+
+  // Keep ref updated with latest handler
+  useEffect(() => {
+    handleBarcodeDetectedRef.current = handleBarcodeDetected;
+  }, [handleBarcodeDetected]);
 
   // Handle creating custom food from nutrition label
   const handleSaveCustomFood = async (customFoodData) => {
