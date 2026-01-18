@@ -1180,12 +1180,18 @@ toast.error(msg);
         const data = await response.json();
         setUser(data);
         
+        // Normalize plan using canonical helper (Supabase-ready)
+        const normalizedPlan = normalizePlan(data.plan, data.isPro);
+        
         // Set subscription from /api/me response
         setSubscription({
-          status: data.isPro ? 'active' : 'free',
-          plan: data.plan || 'free',  // "free", "pro", or "professional"
-          isPro: data.isPro
+          status: normalizedPlan !== 'free' ? 'active' : 'free',
+          plan: normalizedPlan,  // Normalized: "free", "advanced", or "professional"
+          isPro: normalizedPlan === 'advanced' || normalizedPlan === 'professional'
         });
+        
+        // Self-test: log plan normalization once (dev only)
+        logPlanSelfTest(data);
         
         // Professional users: check if trial onboarding is needed
         if (data.role === 'professional') {
