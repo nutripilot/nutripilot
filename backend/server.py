@@ -7945,11 +7945,12 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     - Only updates barcode_products cache
     - Tags with source="user_custom"
     """
-    # Check if user has Pro or Professional plan
+    # Check if user has paid access (Advanced or Professional)
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     user_plan = user.get("plan", "free") if user else "free"
-    if user_plan not in ("pro", "professional"):
-        raise HTTPException(status_code=403, detail="Custom nutrition requires Pro or Professional plan")
+    user_is_pro = user.get("isPro", False) if user else False
+    if user_plan not in ("pro", "professional", "advanced") and not user_is_pro:
+        raise HTTPException(status_code=403, detail="Custom nutrition requires Advanced plan")
     
     barcode = request.barcode.strip()
     
