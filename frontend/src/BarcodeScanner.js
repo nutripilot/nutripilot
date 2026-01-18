@@ -595,6 +595,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
       // Start barcode detection
       startBarcodeDetection();
+      setScanning(false); // Camera started successfully
 
       // Timeout tip after 10s
       timeoutRef.current = setTimeout(() => {
@@ -606,6 +607,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     } catch (err) {
       console.log('[scanner:start] Error:', err.message);
       scannerRunningRef.current = false;
+      setScanning(false);
       setDebugInfo(prev => ({ ...prev, camera: 'failed: ' + err.message }));
       
       let msg = '📷 Camera failed';
