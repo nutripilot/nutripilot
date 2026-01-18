@@ -89,7 +89,7 @@ function NutritionLabelForm({ barcode, onSave, onCancel, token }) {
         const savedProduct = await response.json();
         onSave(savedProduct);
       } else {
-        const errData = await response.json();
+        const errData = await response.json().catch(() => ({}));
         setError(errData.detail || 'Failed to save');
       }
     } catch (err) {
@@ -123,66 +123,31 @@ function NutritionLabelForm({ barcode, onSave, onCancel, token }) {
 
       <div style={{ marginBottom: '16px' }}>
         <label style={{ fontSize: '14px', fontWeight: '500' }}>Product Name *</label>
-        <input
-          type="text"
-          value={productName}
-          onChange={(e) => setProductName(e.target.value)}
-          placeholder="e.g. Greek Yogurt"
-          style={inputStyle}
-          required
-        />
+        <input type="text" value={productName} onChange={(e) => setProductName(e.target.value)}
+          placeholder="e.g. Greek Yogurt" style={inputStyle} required />
       </div>
 
       <div style={{ marginBottom: '16px' }}>
         <label style={{ fontSize: '14px', fontWeight: '500' }}>Calories per 100g *</label>
-        <input
-          type="number"
-          value={calories}
-          onChange={(e) => setCalories(e.target.value)}
-          placeholder="e.g. 97"
-          min="0"
-          step="1"
-          style={inputStyle}
-          required
-        />
+        <input type="number" value={calories} onChange={(e) => setCalories(e.target.value)}
+          placeholder="e.g. 97" min="0" step="1" style={inputStyle} required />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
         <div>
           <label style={{ fontSize: '14px', fontWeight: '500' }}>Protein (g)</label>
-          <input
-            type="number"
-            value={protein}
-            onChange={(e) => setProtein(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-            style={inputStyle}
-          />
+          <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)}
+            placeholder="0" min="0" step="0.1" style={inputStyle} />
         </div>
         <div>
           <label style={{ fontSize: '14px', fontWeight: '500' }}>Carbs (g)</label>
-          <input
-            type="number"
-            value={carbs}
-            onChange={(e) => setCarbs(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-            style={inputStyle}
-          />
+          <input type="number" value={carbs} onChange={(e) => setCarbs(e.target.value)}
+            placeholder="0" min="0" step="0.1" style={inputStyle} />
         </div>
         <div>
           <label style={{ fontSize: '14px', fontWeight: '500' }}>Fats (g)</label>
-          <input
-            type="number"
-            value={fats}
-            onChange={(e) => setFats(e.target.value)}
-            placeholder="0"
-            min="0"
-            step="0.1"
-            style={inputStyle}
-          />
+          <input type="number" value={fats} onChange={(e) => setFats(e.target.value)}
+            placeholder="0" min="0" step="0.1" style={inputStyle} />
         </div>
       </div>
 
@@ -198,134 +163,160 @@ function NutritionLabelForm({ barcode, onSave, onCancel, token }) {
   );
 }
 
+// Main scanner component
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
-  // UI state only - does NOT affect scanner lifecycle
-  const [error, setError] = useState('');
-  const [cameraReady, setCameraReady] = useState(false);
-  const [scanStatus, setScanStatus] = useState('idle'); // idle | scanning | detected
-  const [detectedCode, setDetectedCode] = useState('');
-  const [showTimeoutTip, setShowTimeoutTip] = useState(false);
-  const [notFoundBarcode, setNotFoundBarcode] = useState(null);
-  const [showAddFromLabel, setShowAddFromLabel] = useState(false);
+  // UI state - changes here should NOT affect camera stream
+  const [uiState, setUiState] = useState({
+    error: '',
+    cameraReady: false,
+    scanStatus: 'idle',
+    detectedCode: '',
+    showTimeoutTip: false,
+    notFoundBarcode: null,
+    showAddFromLabel: false
+  });
   
-  // Refs - persist across renders, no re-init on state changes
+  // CRITICAL: All scanner resources in refs - never in state
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
-  const scanLoopRef = useRef(null);
-  const isRunningRef = useRef(false);
-  const timeoutTipRef = useRef(null);
+  const scanIntervalRef = useRef(null);
+  const timeoutRef = useRef(null);
+  const mountedRef = useRef(false);
+  const startedRef = useRef(false);
 
-  // Stop everything
-  const cleanup = () => {
-    console.log('[scanner] cleanup called, isRunning:', isRunningRef.current);
-    isRunningRef.current = false;
+  // Helper to update UI without affecting refs
+  const updateUI = (updates) => {
+    setUiState(prev => ({ ...prev, ...updates }));
+  };
+
+  // CLEANUP - only called on explicit close or unmount
+  const stopScanner = () => {
+    console.log('[SCANNER] stopScanner called');
     
-    if (scanLoopRef.current) {
-      clearInterval(scanLoopRef.current);
-      scanLoopRef.current = null;
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
     }
-    if (timeoutTipRef.current) {
-      clearTimeout(timeoutTipRef.current);
-      timeoutTipRef.current = null;
+    
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
+    
     if (readerRef.current) {
       try { readerRef.current.reset(); } catch(e) {}
       readerRef.current = null;
     }
+    
     if (streamRef.current) {
-      console.log('[scanner] stopping tracks');
-      streamRef.current.getTracks().forEach(t => {
-        console.log('[scanner] track.stop():', t.kind, t.readyState);
-        t.stop();
+      console.log('[SCANNER] Stopping media tracks...');
+      const tracks = streamRef.current.getTracks();
+      tracks.forEach(track => {
+        console.log('[SCANNER] Stopping track:', track.kind, track.readyState);
+        track.stop();
       });
       streamRef.current = null;
     }
+    
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    
+    startedRef.current = false;
   };
 
-  // Start camera and scanner
+  // START SCANNER - called once when modal opens
   const startScanner = async () => {
-    if (isRunningRef.current) {
-      console.log('[scanner] already running, skip start');
+    // Guard: only start once
+    if (startedRef.current || streamRef.current) {
+      console.log('[SCANNER] Already started, skipping');
       return;
     }
     
-    console.log('[scanner] starting...');
-    isRunningRef.current = true;
-    setError('');
-    setCameraReady(false);
-    setScanStatus('idle');
-    setShowTimeoutTip(false);
+    console.log('[SCANNER] Starting scanner...');
+    startedRef.current = true;
+    updateUI({ error: '', cameraReady: false, scanStatus: 'idle', showTimeoutTip: false });
 
     try {
-      // Get camera stream
+      // Request camera
       let stream;
       try {
+        console.log('[SCANNER] Requesting rear camera...');
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { exact: 'environment' } },
           audio: false
         });
       } catch (e) {
-        console.log('[scanner] rear camera failed, trying any');
+        console.log('[SCANNER] Rear failed, trying any camera:', e.message);
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user' },
           audio: false
         });
       }
 
-      // Check if stopped during async
-      if (!isRunningRef.current) {
-        console.log('[scanner] stopped during getUserMedia');
+      // Check if component still mounted and modal still open
+      if (!mountedRef.current) {
+        console.log('[SCANNER] Component unmounted during camera request');
         stream.getTracks().forEach(t => t.stop());
         return;
       }
 
       streamRef.current = stream;
-      console.log('[scanner] got stream, tracks:', stream.getVideoTracks().length);
+      console.log('[SCANNER] Got stream, tracks:', stream.getVideoTracks().length);
 
-      // Setup video element
+      // Attach to video element
       const video = videoRef.current;
       if (!video) {
-        throw new Error('No video element');
+        throw new Error('Video element not found');
       }
 
+      // iOS Safari requirements
       video.setAttribute('playsinline', 'true');
       video.setAttribute('webkit-playsinline', 'true');
+      video.playsInline = true;
       video.muted = true;
       video.autoplay = true;
       video.srcObject = stream;
 
-      // Wait for video ready
+      // Wait for video to be ready
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('Video timeout')), 10000);
-        video.onloadedmetadata = () => {
+        
+        const onReady = () => {
+          video.removeEventListener('loadedmetadata', onReady);
           clearTimeout(timeout);
           resolve();
         };
+        
+        video.addEventListener('loadedmetadata', onReady);
+        
+        // Already ready
         if (video.readyState >= 1) {
+          video.removeEventListener('loadedmetadata', onReady);
           clearTimeout(timeout);
           resolve();
         }
       });
 
-      // Check if stopped
-      if (!isRunningRef.current) {
-        console.log('[scanner] stopped during video setup');
+      // Play video
+      console.log('[SCANNER] Playing video...');
+      await video.play().catch(e => {
+        console.log('[SCANNER] Play failed, retrying:', e.message);
+        return new Promise(r => setTimeout(r, 200)).then(() => video.play());
+      });
+
+      // Wait for dimensions
+      await new Promise(r => setTimeout(r, 300));
+      console.log('[SCANNER] Video size:', video.videoWidth, 'x', video.videoHeight);
+
+      if (!mountedRef.current) {
+        console.log('[SCANNER] Unmounted after video setup');
+        stopScanner();
         return;
       }
 
-      await video.play();
-      console.log('[scanner] video playing, size:', video.videoWidth, 'x', video.videoHeight);
-
-      if (video.videoWidth === 0) {
-        await new Promise(r => setTimeout(r, 500));
-      }
-
-      setCameraReady(true);
-      setScanStatus('scanning');
+      updateUI({ cameraReady: true, scanStatus: 'scanning' });
 
       // Create barcode reader
       const hints = new Map();
@@ -341,71 +332,73 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
       const reader = new BrowserMultiFormatReader(hints);
       readerRef.current = reader;
 
-      // Scan loop - runs every 300ms
-      let lastScan = 0;
-      scanLoopRef.current = setInterval(async () => {
-        if (!isRunningRef.current || !videoRef.current) return;
+      // Start decode loop
+      let lastDecode = 0;
+      scanIntervalRef.current = setInterval(async () => {
+        if (!streamRef.current || !videoRef.current) return;
         
         const now = Date.now();
-        if (now - lastScan < 300) return;
-        lastScan = now;
+        if (now - lastDecode < 300) return;
+        lastDecode = now;
 
         const v = videoRef.current;
         if (!v || v.paused || v.videoWidth === 0) return;
 
         try {
           const result = await reader.decodeFromVideoElement(v);
-          if (result && isRunningRef.current) {
+          if (result && streamRef.current) {
             const code = result.getText();
-            console.log('[scanner] DETECTED:', code);
-            handleDetection(code);
+            console.log('[SCANNER] BARCODE DETECTED:', code);
+            handleBarcodeFound(code);
           }
         } catch (e) {
-          // NotFoundException is normal
+          // NotFoundException is expected - no barcode visible
         }
       }, 300);
 
-      // Show tip after 10s
-      timeoutTipRef.current = setTimeout(() => {
-        if (isRunningRef.current) {
-          setShowTimeoutTip(true);
+      // Timeout tip
+      timeoutRef.current = setTimeout(() => {
+        if (streamRef.current) {
+          updateUI({ showTimeoutTip: true });
         }
       }, 10000);
 
+      console.log('[SCANNER] Scanner started successfully');
+
     } catch (err) {
-      console.log('[scanner] error:', err.message);
-      isRunningRef.current = false;
+      console.error('[SCANNER] Start error:', err.name, err.message);
+      startedRef.current = false;
       
       let msg = '📷 Camera failed to start';
       if (err.name === 'NotAllowedError') msg = '📷 Camera permission denied';
       else if (err.name === 'NotFoundError') msg = '📷 No camera found';
-      else if (err.name === 'NotReadableError') msg = '📷 Camera in use by another app';
+      else if (err.name === 'NotReadableError') msg = '📷 Camera in use';
       
-      setError(msg);
-      cleanup();
+      updateUI({ error: msg });
+      stopScanner();
     }
   };
 
-  // Handle barcode detection
-  const handleDetection = async (code) => {
-    console.log('[scanner] handling detection:', code);
+  // Handle detected barcode
+  const handleBarcodeFound = async (code) => {
+    console.log('[SCANNER] Processing barcode:', code);
     
-    // Stop scanning
-    if (scanLoopRef.current) {
-      clearInterval(scanLoopRef.current);
-      scanLoopRef.current = null;
+    // Stop the decode loop but keep camera running briefly
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
     }
     
-    setScanStatus('detected');
-    setDetectedCode(code);
+    updateUI({ scanStatus: 'detected', detectedCode: code });
 
-    // Brief pause then lookup
-    await new Promise(r => setTimeout(r, 400));
+    // Brief visual feedback
+    await new Promise(r => setTimeout(r, 500));
     
-    // Stop camera
-    cleanup();
-    setCameraReady(false);
+    // Now stop camera
+    stopScanner();
+    updateUI({ cameraReady: false });
 
+    // Lookup product
     try {
       const response = await fetch(`${API_URL}/api/barcode/lookup`, {
         method: 'POST',
@@ -418,25 +411,32 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
 
       if (response.ok) {
         const product = await response.json();
-        console.log('[scanner] product found:', product.product_name);
+        console.log('[SCANNER] Product found:', product.product_name);
         onProductFound(product);
         onClose();
       } else if (response.status === 404) {
-        console.log('[scanner] product not found');
-        setNotFoundBarcode(code);
+        console.log('[SCANNER] Product not found');
+        updateUI({ notFoundBarcode: code });
       } else {
         const err = await response.json().catch(() => ({}));
-        setError(err.detail || 'Lookup failed');
+        updateUI({ error: err.detail || 'Lookup failed' });
       }
     } catch (err) {
-      console.log('[scanner] lookup error:', err);
-      setError('Network error');
+      console.error('[SCANNER] Lookup error:', err);
+      updateUI({ error: 'Network error' });
     }
   };
 
-  // Manual barcode submission
-  const handleManualSubmit = async (code) => {
-    await handleDetection(code);
+  // Manual barcode entry
+  const handleManualBarcode = async (code) => {
+    await handleBarcodeFound(code);
+  };
+
+  // Close handler
+  const handleClose = () => {
+    console.log('[SCANNER] Close requested');
+    stopScanner();
+    onClose();
   };
 
   // Save custom nutrition
@@ -445,54 +445,65 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     onClose();
   };
 
-  // Handle close
-  const handleClose = () => {
-    cleanup();
-    onClose();
+  // Scan another
+  const handleScanAnother = () => {
+    updateUI({ notFoundBarcode: null, error: '', detectedCode: '', scanStatus: 'idle' });
+    startScanner();
   };
 
-  // Search OpenFoodFacts
+  // Search food database
   const handleSearchFood = () => {
-    cleanup();
-    onOpenFoodSearch(notFoundBarcode);
+    const code = uiState.notFoundBarcode;
+    stopScanner();
+    onOpenFoodSearch(code);
     onClose();
   };
 
-  // MAIN EFFECT: Start on open, cleanup on close/unmount
+  // EFFECT: Track mounted state
   useEffect(() => {
-    if (isOpen) {
-      // Reset state
-      setNotFoundBarcode(null);
-      setShowAddFromLabel(false);
-      setError('');
-      setDetectedCode('');
-      setScanStatus('idle');
-      
-      // Start after brief delay for DOM
-      const t = setTimeout(() => {
-        startScanner();
-      }, 150);
-      
-      return () => {
-        clearTimeout(t);
-        cleanup();
-      };
-    } else {
-      cleanup();
-    }
-  }, [isOpen]);
-
-  // Cleanup on unmount
-  useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      console.log('[scanner] unmount cleanup');
-      cleanup();
+      mountedRef.current = false;
     };
   }, []);
 
+  // EFFECT: Start on open, stop on close - NO other dependencies
+  useEffect(() => {
+    if (isOpen) {
+      console.log('[SCANNER] Modal opened');
+      // Reset UI state
+      setUiState({
+        error: '',
+        cameraReady: false,
+        scanStatus: 'idle',
+        detectedCode: '',
+        showTimeoutTip: false,
+        notFoundBarcode: null,
+        showAddFromLabel: false
+      });
+      // Start after DOM ready
+      const timer = setTimeout(startScanner, 200);
+      return () => clearTimeout(timer);
+    } else {
+      console.log('[SCANNER] Modal closed');
+      stopScanner();
+    }
+  }, [isOpen]); // ONLY isOpen - nothing else
+
+  // EFFECT: Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      console.log('[SCANNER] Component unmounting');
+      stopScanner();
+    };
+  }, []);
+
+  // Don't render if not open
   if (!isOpen) return null;
 
-  // Show nutrition form
+  const { error, cameraReady, scanStatus, detectedCode, showTimeoutTip, notFoundBarcode, showAddFromLabel } = uiState;
+
+  // Nutrition form view
   if (showAddFromLabel && notFoundBarcode) {
     return (
       <div className="modal-overlay" onClick={handleClose}>
@@ -501,7 +512,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           <NutritionLabelForm
             barcode={notFoundBarcode}
             onSave={handleSaveCustom}
-            onCancel={() => setShowAddFromLabel(false)}
+            onCancel={() => updateUI({ showAddFromLabel: false })}
             token={token}
           />
         </div>
@@ -509,7 +520,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     );
   }
 
-  // Show "not found" options
+  // Not found view
   if (notFoundBarcode) {
     return (
       <div className="modal-overlay" onClick={handleClose}>
@@ -518,20 +529,15 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           <div style={{ textAlign: 'center', padding: '20px' }}>
             <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
             <h3 style={{ marginBottom: '12px' }}>Product Not Found</h3>
-            <p style={{ color: '#666', marginBottom: '24px' }}>
-              Barcode: {notFoundBarcode}
-            </p>
+            <p style={{ color: '#666', marginBottom: '24px' }}>Barcode: {notFoundBarcode}</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <button className="btn-primary" onClick={() => setShowAddFromLabel(true)}>
+              <button className="btn-primary" onClick={() => updateUI({ showAddFromLabel: true })}>
                 📝 Enter Nutrition from Label
               </button>
               <button className="btn-secondary" onClick={handleSearchFood}>
                 🔎 Search Food Database
               </button>
-              <button className="btn-secondary" onClick={() => {
-                setNotFoundBarcode(null);
-                startScanner();
-              }}>
+              <button className="btn-secondary" onClick={handleScanAnother}>
                 📷 Scan Another
               </button>
             </div>
@@ -541,6 +547,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     );
   }
 
+  // Main scanner view
   return (
     <div className="modal-overlay" onClick={handleClose}>
       <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()}>
@@ -549,16 +556,14 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
           <button className="modal-close" onClick={handleClose}>×</button>
         </div>
 
-        {error && (
+        {error ? (
           <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
             {error}
-            <ManualBarcodeInput onSubmit={handleManualSubmit} />
+            <ManualBarcodeInput onSubmit={handleManualBarcode} />
           </div>
-        )}
-
-        {!error && (
+        ) : (
           <>
-            {/* Video container */}
+            {/* Video container - NEVER recreated */}
             <div style={{ 
               position: 'relative',
               background: '#000',
@@ -580,7 +585,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
                 autoPlay
               />
               
-              {/* Scanning frame overlay */}
+              {/* Scanning overlay */}
               {cameraReady && (
                 <div style={{
                   position: 'absolute',
@@ -595,7 +600,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
                 }} />
               )}
               
-              {/* Loading indicator */}
+              {/* Loading */}
               {!cameraReady && !error && (
                 <div style={{
                   position: 'absolute',
@@ -611,14 +616,10 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               )}
             </div>
 
-            {/* Status */}
+            {/* Status text */}
             <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '14px' }}>
-              {scanStatus === 'scanning' && (
-                <span style={{ color: '#2563eb' }}>🔍 Point camera at barcode</span>
-              )}
-              {scanStatus === 'detected' && (
-                <span style={{ color: '#16a34a' }}>✓ Found: {detectedCode}</span>
-              )}
+              {scanStatus === 'scanning' && <span style={{ color: '#2563eb' }}>🔍 Point camera at barcode</span>}
+              {scanStatus === 'detected' && <span style={{ color: '#16a34a' }}>✓ Found: {detectedCode}</span>}
             </div>
 
             {/* Timeout tip */}
@@ -636,15 +637,12 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
               </div>
             )}
 
-            {/* Manual entry */}
-            <ManualBarcodeInput onSubmit={handleManualSubmit} />
+            <ManualBarcodeInput onSubmit={handleManualBarcode} />
           </>
         )}
 
         <div style={{ marginTop: '16px', textAlign: 'center' }}>
-          <button className="btn-secondary" onClick={handleClose}>
-            Cancel
-          </button>
+          <button className="btn-secondary" onClick={handleClose}>Cancel</button>
         </div>
       </div>
     </div>
