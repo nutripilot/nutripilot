@@ -8154,6 +8154,7 @@ class UserCustomFoodRequest(BaseModel):
     carbs_per_100g: float
     fats_per_100g: float
     fiber_per_100g: float = 0
+    sugar_per_100g: Optional[float] = None  # NULL if not provided (Supabase-ready)
     sodium_per_100g: float = 0
     allergens: List[str] = []
 
