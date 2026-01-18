@@ -9148,7 +9148,7 @@ async def can_access_hydration_allergies(user_id: str) -> bool:
     """Check if user can access Hydration/Allergies features.
     
     Returns True if:
-    - User has Pro/Professional/Advanced plan, OR
+    - User has Advanced or Professional plan, OR
     - User is FREE but has an ACTIVE professional connection
     
     Past/disconnected clients do NOT get access.
@@ -9159,15 +9159,13 @@ async def can_access_hydration_allergies(user_id: str) -> bool:
     if not user:
         return False
     
-    # Check plan first
-    plan = user.get("plan")
-    if plan in ("pro", "professional"):
-        return True
-    if user.get("isPro", False):
-        return True
-    
     # Professional role users always have access
     if user.get("role") == "professional":
+        return True
+    
+    # Normalize and check plan
+    plan = normalize_plan(user.get("plan"), user.get("isPro", False))
+    if plan in ("advanced", "professional"):
         return True
     
     # For FREE users: check if actively connected to a professional
