@@ -3737,7 +3737,8 @@ function ProfileSetup({ token, setUser, setCurrentView, user }) {
         daily_protein_target: formData.daily_protein_target ? parseFloat(formData.daily_protein_target) : null,
         daily_carb_target: formData.daily_carb_target ? parseFloat(formData.daily_carb_target) : null,
         daily_fat_target: formData.daily_fat_target ? parseFloat(formData.daily_fat_target) : null,
-        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null
+        daily_fiber_target: formData.daily_fiber_target ? parseFloat(formData.daily_fiber_target) : null,
+        daily_sugar_target: formData.daily_sugar_target ? parseInt(formData.daily_sugar_target) : null
       };
 
       const response = await fetch(`${API_URL}/api/profile`, {
