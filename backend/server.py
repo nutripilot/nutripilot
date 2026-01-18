@@ -7916,11 +7916,12 @@ async def scan_barcode(request: BarcodeRequest, current_user: dict = Depends(get
 @app.post("/api/barcode/lookup")
 async def lookup_barcode(request: BarcodeRequest, current_user: dict = Depends(get_current_user)):
     """Look up product by barcode using Open Food Facts API"""
-    # Check if user has Pro or Professional plan
+    # Check if user has paid access (Advanced or Professional)
     user = await db.users.find_one({"user_id": current_user["user_id"]})
     user_plan = user.get("plan", "free") if user else "free"
-    if user_plan not in ("pro", "professional"):
-        raise HTTPException(status_code=403, detail="Barcode scanner requires Pro or Professional plan")
+    user_is_pro = user.get("isPro", False) if user else False
+    if user_plan not in ("pro", "professional", "advanced") and not user_is_pro:
+        raise HTTPException(status_code=403, detail="Barcode scanner requires Advanced plan")
     return await lookup_barcode_product(request.barcode, db, current_user["user_id"])
 
 
