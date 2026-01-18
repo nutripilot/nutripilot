@@ -4062,6 +4062,7 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
         daily_carb_target: null,
         daily_fat_target: null,
         daily_fiber_target: null,
+        daily_sugar_target: null,
         units_system: unitsSystem  // Save user's unit preference
       };
 
