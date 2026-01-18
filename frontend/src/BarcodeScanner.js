@@ -398,6 +398,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     }
     
     setCameraStarted(false);
+    setScanning(false);
     setScanStatus('');
     setShowTimeoutTip(false);
     setDebugInfo({ camera: '', dimensions: '', tracks: 0 });
