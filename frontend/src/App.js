@@ -10633,13 +10633,13 @@ function ExportView({ token, user, subscription, setCurrentView }) {
 // ==================== PROFILE EDIT ====================
 function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnectedClient, connectionStatus, setShowDisconnectModal, user, onSwitchClick }) {
   const plan = subscription?.plan || 'free';
-  // Advanced is the ONLY paid tier for Personal users (Pro removed)
-  const hasAdvancedAccess = plan === 'advanced' || subscription?.isPro === true;
+  // Use centralized helper for Advanced access check
+  const userHasAdvancedAccess = hasAdvancedAccess(plan);
   
   // Helper: Can access Hydration/Allergies features
   // TRUE if: Advanced plan OR actively connected to a professional (not past/disconnected)
   const isActivelyConnected = isConnectedClient && connectionStatus === 'connected';
-  const canAccessHydrationAllergies = hasAdvancedAccess || isActivelyConnected;
+  const canAccessHydrationAllergies = userHasAdvancedAccess || isActivelyConnected;
   
   const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
   
