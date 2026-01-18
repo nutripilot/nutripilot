@@ -9207,15 +9207,15 @@ RATE_LIMIT_BURST = 5     # max burst requests
 DUPLICATE_WINDOW = 3     # seconds to detect duplicate entries
 
 async def is_free_plan(user_id: str) -> bool:
-    """Check if user is on FREE plan (not Pro or Advanced)"""
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1})
+    """Check if user is on FREE plan (not Advanced or Professional)"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1, "isPro": 1})
     if not user:
         return True  # Default to free if no user found
     # Professional role users are not subject to these limits
     if user.get("role") == "professional":
         return False
-    plan = await get_user_plan(user_id)
-    return plan not in ["pro", "professional"]
+    plan = normalize_plan(user.get("plan"), user.get("isPro", False))
+    return plan == "free"
 
 async def check_quick_lookup_limit(user_id: str) -> dict:
     """Check and update quick lookup counter for FREE users. Returns status."""
