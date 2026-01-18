@@ -1,417 +1,333 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library';
 import './BarcodeScanner.css';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
-// Manual Barcode Input Component
+// Manual barcode input component
 function ManualBarcodeInput({ onSubmit }) {
   const [barcode, setBarcode] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = () => {
-    const trimmedBarcode = barcode.trim();
-    if (trimmedBarcode && !loading) {
-      console.log('[MANUAL BARCODE] Submitting:', trimmedBarcode);
-      setLoading(true);
-      onSubmit(trimmedBarcode);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!barcode.trim()) return;
+    setLoading(true);
+    try {
+      await onSubmit(barcode.trim());
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div style={{ 
-      marginTop: '32px', 
-      paddingTop: '24px', 
-      borderTop: '1px solid #eee' 
-    }}>
-      <p style={{ fontSize: '14px', color: '#666', marginBottom: '12px' }}>
+    <form onSubmit={handleSubmit} style={{ marginTop: '24px' }}>
+      <div style={{ marginBottom: '12px', fontSize: '14px', color: '#666' }}>
         Or enter barcode manually:
-      </p>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+      </div>
+      <div style={{ display: 'flex', gap: '8px' }}>
         <input
           type="text"
-          placeholder="Enter barcode number"
           value={barcode}
           onChange={(e) => setBarcode(e.target.value)}
-          onKeyPress={(e) => {
-            if (e.key === 'Enter') {
-              handleSubmit();
-            }
-          }}
+          placeholder="Enter barcode number"
           style={{
             flex: 1,
-            padding: '10px',
+            padding: '12px',
+            fontSize: '16px',
             border: '1px solid #ddd',
-            borderRadius: '4px',
-            fontSize: '16px'
+            borderRadius: '8px'
           }}
         />
         <button
           className="btn-primary"
-          onClick={handleSubmit}
-          disabled={!barcode.trim() || loading}
-          style={{
-            padding: '10px 20px',
-            fontSize: '14px',
-            whiteSpace: 'nowrap'
-          }}
+          type="submit"
+          disabled={loading || !barcode.trim()}
         >
-          {loading ? 'Searching...' : 'Search'}
+          {loading ? '...' : 'Look Up'}
         </button>
       </div>
-    </div>
+    </form>
   );
 }
 
-// ==================== NUTRITION LABEL FORM ====================
-function NutritionLabelForm({ barcode, onSave, onCancel }) {
-  const [name, setName] = useState('');
-  const [servingUnit, setServingUnit] = useState('g');
+// Nutrition form for custom foods
+function NutritionLabelForm({ barcode, onSave, onCancel, token }) {
+  const [productName, setProductName] = useState('');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fats, setFats] = useState('');
-  const [fiber, setFiber] = useState('');
-  const [sodium, setSodium] = useState('');
   const [saving, setSaving] = useState(false);
-  
-  const inputStyle = {
-    width: '100%',
-    padding: '10px 12px',
-    border: '1px solid var(--border-color, #ddd)',
-    borderRadius: '8px',
-    fontSize: '15px'
-  };
-  
-  const labelStyle = {
-    display: 'block',
-    marginBottom: '6px',
-    fontWeight: '500',
-    fontSize: '13px',
-    color: 'var(--text-secondary)'
-  };
-  
+  const [error, setError] = useState('');
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!name.trim()) return;
-    if (!calories || parseFloat(calories) < 0) return;
+    if (!productName.trim() || !calories || parseFloat(calories) < 0) return;
     
     setSaving(true);
+    setError('');
+    
     try {
-      await onSave({
-        name: name.trim(),
-        serving_unit: servingUnit,
-        calories: parseFloat(calories) || 0,
-        protein: parseFloat(protein) || 0,
-        carbs: parseFloat(carbs) || 0,
-        fats: parseFloat(fats) || 0,
-        fiber: parseFloat(fiber) || 0,
-        sodium: parseFloat(sodium) || 0,
-        allergens: []
+      const response = await fetch(`${API_URL}/api/barcode/custom-nutrition`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          barcode,
+          product_name: productName.trim(),
+          calories_per_100g: parseFloat(calories),
+          protein_per_100g: parseFloat(protein) || 0,
+          carbs_per_100g: parseFloat(carbs) || 0,
+          fats_per_100g: parseFloat(fats) || 0
+        })
       });
+
+      if (response.ok) {
+        const savedProduct = await response.json();
+        onSave(savedProduct);
+      } else {
+        const errData = await response.json();
+        setError(errData.detail || 'Failed to save');
+      }
+    } catch (err) {
+      setError('Network error');
     } finally {
       setSaving(false);
     }
   };
-  
+
+  const inputStyle = {
+    width: '100%',
+    padding: '12px',
+    fontSize: '16px',
+    border: '1px solid #ddd',
+    borderRadius: '8px',
+    marginTop: '4px'
+  };
+
   return (
     <form onSubmit={handleSubmit}>
-      {/* Barcode display */}
-      {barcode && (
-        <div style={{ 
-          padding: '10px 14px', 
-          background: 'var(--bg-secondary, #f8fafc)', 
-          borderRadius: '8px',
-          marginBottom: '16px',
-          fontSize: '13px',
-          color: 'var(--text-muted)'
-        }}>
-          Barcode: <strong>{barcode}</strong>
+      <h3 style={{ marginBottom: '16px' }}>Add Nutrition Info</h3>
+      <p style={{ fontSize: '14px', color: '#666', marginBottom: '16px' }}>
+        Barcode: {barcode}
+      </p>
+      
+      {error && (
+        <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
+          {error}
         </div>
       )}
-      
-      {/* Product Name - Required */}
+
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>
-          Product Name <span style={{ color: '#ef4444' }}>*</span>
-        </label>
+        <label style={{ fontSize: '14px', fontWeight: '500' }}>Product Name *</label>
         <input
           type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g., Chocolate Protein Bar"
-          required
+          value={productName}
+          onChange={(e) => setProductName(e.target.value)}
+          placeholder="e.g. Greek Yogurt"
           style={inputStyle}
-          data-testid="custom-food-name"
+          required
         />
       </div>
-      
-      {/* Serving Unit */}
+
       <div style={{ marginBottom: '16px' }}>
-        <label style={labelStyle}>Serving Unit</label>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => setServingUnit('g')}
-            style={{
-              flex: 1,
-              padding: '10px',
-              border: '1px solid var(--border-color, #ddd)',
-              borderRadius: '8px',
-              background: servingUnit === 'g' ? 'var(--brand-primary, #4CAF50)' : 'white',
-              color: servingUnit === 'g' ? 'white' : 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: '500'
-            }}
-          >
-            Grams (g)
-          </button>
-          <button
-            type="button"
-            onClick={() => setServingUnit('ml')}
-            style={{
-              flex: 1,
-              padding: '10px',
-              border: '1px solid var(--border-color, #ddd)',
-              borderRadius: '8px',
-              background: servingUnit === 'ml' ? 'var(--brand-primary, #4CAF50)' : 'white',
-              color: servingUnit === 'ml' ? 'white' : 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: '500'
-            }}
-          >
-            Milliliters (ml)
-          </button>
-        </div>
+        <label style={{ fontSize: '14px', fontWeight: '500' }}>Calories per 100g *</label>
+        <input
+          type="number"
+          value={calories}
+          onChange={(e) => setCalories(e.target.value)}
+          placeholder="e.g. 97"
+          min="0"
+          step="1"
+          style={inputStyle}
+          required
+        />
       </div>
-      
-      <div style={{ 
-        padding: '12px', 
-        background: '#f0fdf4', 
-        borderRadius: '8px',
-        marginBottom: '16px',
-        fontSize: '12px',
-        color: '#166534'
-      }}>
-        Enter values per 100{servingUnit}
-      </div>
-      
-      {/* Required: Calories and Macros */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
         <div>
-          <label style={labelStyle}>
-            Calories <span style={{ color: '#ef4444' }}>*</span>
-          </label>
-          <input
-            type="number"
-            value={calories}
-            onChange={(e) => setCalories(e.target.value)}
-            placeholder="0"
-            required
-            min="0"
-            step="1"
-            style={inputStyle}
-            data-testid="custom-food-calories"
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>
-            Protein (g) <span style={{ color: '#ef4444' }}>*</span>
-          </label>
+          <label style={{ fontSize: '14px', fontWeight: '500' }}>Protein (g)</label>
           <input
             type="number"
             value={protein}
             onChange={(e) => setProtein(e.target.value)}
             placeholder="0"
-            required
             min="0"
             step="0.1"
             style={inputStyle}
-            data-testid="custom-food-protein"
           />
         </div>
         <div>
-          <label style={labelStyle}>
-            Carbs (g) <span style={{ color: '#ef4444' }}>*</span>
-          </label>
+          <label style={{ fontSize: '14px', fontWeight: '500' }}>Carbs (g)</label>
           <input
             type="number"
             value={carbs}
             onChange={(e) => setCarbs(e.target.value)}
             placeholder="0"
-            required
             min="0"
             step="0.1"
             style={inputStyle}
-            data-testid="custom-food-carbs"
           />
         </div>
         <div>
-          <label style={labelStyle}>
-            Fat (g) <span style={{ color: '#ef4444' }}>*</span>
-          </label>
+          <label style={{ fontSize: '14px', fontWeight: '500' }}>Fats (g)</label>
           <input
             type="number"
             value={fats}
             onChange={(e) => setFats(e.target.value)}
             placeholder="0"
-            required
             min="0"
             step="0.1"
             style={inputStyle}
-            data-testid="custom-food-fats"
           />
         </div>
       </div>
-      
-      {/* Optional: Fiber and Sodium */}
-      <div style={{ 
-        borderTop: '1px solid var(--border-color, #eee)', 
-        paddingTop: '16px',
-        marginBottom: '16px'
-      }}>
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
-          Optional
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div>
-            <label style={labelStyle}>Fiber (g)</label>
-            <input
-              type="number"
-              value={fiber}
-              onChange={(e) => setFiber(e.target.value)}
-              placeholder="0"
-              min="0"
-              step="0.1"
-              style={inputStyle}
-              data-testid="custom-food-fiber"
-            />
-          </div>
-          <div>
-            <label style={labelStyle}>Sodium (mg)</label>
-            <input
-              type="number"
-              value={sodium}
-              onChange={(e) => setSodium(e.target.value)}
-              placeholder="0"
-              min="0"
-              step="1"
-              style={inputStyle}
-              data-testid="custom-food-sodium"
-            />
-          </div>
-        </div>
-      </div>
-      
-      {/* Buttons */}
-      <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="btn-secondary"
-          disabled={saving}
-          style={{ flex: 1 }}
-        >
+
+      <div style={{ display: 'flex', gap: '12px' }}>
+        <button type="button" className="btn-secondary" onClick={onCancel} style={{ flex: 1 }}>
           Cancel
         </button>
-        <button
-          type="submit"
-          className="btn-primary"
-          disabled={saving || !name.trim() || !calories}
-          style={{ flex: 1 }}
-          data-testid="save-custom-food-btn"
-        >
-          {saving ? 'Saving...' : 'Save & Add'}
+        <button type="submit" className="btn-primary" disabled={saving} style={{ flex: 1 }}>
+          {saving ? 'Saving...' : 'Save & Add to Diary'}
         </button>
-      </div>
-      
-      <div style={{ 
-        fontSize: '11px', 
-        color: 'var(--text-muted)', 
-        marginTop: '16px',
-        textAlign: 'center'
-      }}>
-        This will be saved as your custom food and linked to this barcode.
       </div>
     </form>
   );
 }
 
 export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSearch, token }) {
+  // UI state only - does NOT affect scanner lifecycle
   const [error, setError] = useState('');
-  const [scanning, setScanning] = useState(false);
-  const [cameraStarted, setCameraStarted] = useState(false);
-  const [scanStatus, setScanStatus] = useState(''); // 'ready' | 'scanning' | 'detected'
+  const [cameraReady, setCameraReady] = useState(false);
+  const [scanStatus, setScanStatus] = useState('idle'); // idle | scanning | detected
   const [detectedCode, setDetectedCode] = useState('');
   const [showTimeoutTip, setShowTimeoutTip] = useState(false);
   const [notFoundBarcode, setNotFoundBarcode] = useState(null);
   const [showAddFromLabel, setShowAddFromLabel] = useState(false);
-  const [debugInfo, setDebugInfo] = useState({ camera: '', dimensions: '', tracks: 0 });
   
-  // Refs - these persist across renders and don't trigger re-renders
+  // Refs - persist across renders, no re-init on state changes
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
-  const scanIntervalRef = useRef(null);
-  const timeoutRef = useRef(null);
-  const lastDecodeTimeRef = useRef(0);
-  const scannerRunningRef = useRef(false); // CRITICAL: prevents multiple starts/stops
-  const handleBarcodeDetectedRef = useRef(null); // Ref to avoid stale closures
+  const scanLoopRef = useRef(null);
+  const isRunningRef = useRef(false);
+  const timeoutTipRef = useRef(null);
 
-  // Stop scanner - only if actually running
-  const stopScanner = useCallback(() => {
-    if (!scannerRunningRef.current) {
-      console.log('[scanner:stop] Already stopped, skipping');
-      return;
-    }
+  // Stop everything
+  const cleanup = () => {
+    console.log('[scanner] cleanup called, isRunning:', isRunningRef.current);
+    isRunningRef.current = false;
     
-    console.log('[scanner:stop] Stopping scanner...');
-    scannerRunningRef.current = false;
-    
-    if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
-      scanIntervalRef.current = null;
+    if (scanLoopRef.current) {
+      clearInterval(scanLoopRef.current);
+      scanLoopRef.current = null;
     }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    if (streamRef.current) {
-      console.log('[scanner:stop] Stopping stream tracks');
-      streamRef.current.getTracks().forEach(track => {
-        track.stop();
-        console.log('[scanner:stop] Track stopped:', track.kind);
-      });
-      streamRef.current = null;
+    if (timeoutTipRef.current) {
+      clearTimeout(timeoutTipRef.current);
+      timeoutTipRef.current = null;
     }
     if (readerRef.current) {
-      try {
-        readerRef.current.reset();
-      } catch (e) {
-        // Ignore
-      }
+      try { readerRef.current.reset(); } catch(e) {}
       readerRef.current = null;
+    }
+    if (streamRef.current) {
+      console.log('[scanner] stopping tracks');
+      streamRef.current.getTracks().forEach(t => {
+        console.log('[scanner] track.stop():', t.kind, t.readyState);
+        t.stop();
+      });
+      streamRef.current = null;
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-    
-    setCameraStarted(false);
-    setScanning(false);
-    setScanStatus('');
-    setShowTimeoutTip(false);
-    setDebugInfo({ camera: '', dimensions: '', tracks: 0 });
-  }, []);
+  };
 
-  // Start barcode detection loop
-  const startBarcodeDetection = useCallback(() => {
-    if (!videoRef.current || !scannerRunningRef.current) return;
+  // Start camera and scanner
+  const startScanner = async () => {
+    if (isRunningRef.current) {
+      console.log('[scanner] already running, skip start');
+      return;
+    }
     
-    console.log('[scanner:start] Starting barcode detection');
-    setScanStatus('scanning');
+    console.log('[scanner] starting...');
+    isRunningRef.current = true;
+    setError('');
+    setCameraReady(false);
+    setScanStatus('idle');
+    setShowTimeoutTip(false);
 
     try {
+      // Get camera stream
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: 'environment' } },
+          audio: false
+        });
+      } catch (e) {
+        console.log('[scanner] rear camera failed, trying any');
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+      }
+
+      // Check if stopped during async
+      if (!isRunningRef.current) {
+        console.log('[scanner] stopped during getUserMedia');
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+
+      streamRef.current = stream;
+      console.log('[scanner] got stream, tracks:', stream.getVideoTracks().length);
+
+      // Setup video element
+      const video = videoRef.current;
+      if (!video) {
+        throw new Error('No video element');
+      }
+
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.muted = true;
+      video.autoplay = true;
+      video.srcObject = stream;
+
+      // Wait for video ready
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Video timeout')), 10000);
+        video.onloadedmetadata = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        if (video.readyState >= 1) {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+
+      // Check if stopped
+      if (!isRunningRef.current) {
+        console.log('[scanner] stopped during video setup');
+        return;
+      }
+
+      await video.play();
+      console.log('[scanner] video playing, size:', video.videoWidth, 'x', video.videoHeight);
+
+      if (video.videoWidth === 0) {
+        await new Promise(r => setTimeout(r, 500));
+      }
+
+      setCameraReady(true);
+      setScanStatus('scanning');
+
+      // Create barcode reader
       const hints = new Map();
       hints.set(DecodeHintType.POSSIBLE_FORMATS, [
         BarcodeFormat.EAN_13,
@@ -421,487 +337,202 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
         BarcodeFormat.CODE_128
       ]);
       hints.set(DecodeHintType.TRY_HARDER, true);
+      
+      const reader = new BrowserMultiFormatReader(hints);
+      readerRef.current = reader;
 
-      const codeReader = new BrowserMultiFormatReader(hints);
-      readerRef.current = codeReader;
-
-      // Throttled decode every 300ms
-      scanIntervalRef.current = setInterval(async () => {
-        if (!scannerRunningRef.current) return;
+      // Scan loop - runs every 300ms
+      let lastScan = 0;
+      scanLoopRef.current = setInterval(async () => {
+        if (!isRunningRef.current || !videoRef.current) return;
         
         const now = Date.now();
-        if (now - lastDecodeTimeRef.current < 300) return;
-        lastDecodeTimeRef.current = now;
+        if (now - lastScan < 300) return;
+        lastScan = now;
 
-        const video = videoRef.current;
-        if (!video || video.paused || video.videoWidth === 0) return;
+        const v = videoRef.current;
+        if (!v || v.paused || v.videoWidth === 0) return;
 
         try {
-          const result = await codeReader.decodeFromVideoElement(video);
-          if (result && scannerRunningRef.current) {
+          const result = await reader.decodeFromVideoElement(v);
+          if (result && isRunningRef.current) {
             const code = result.getText();
-            console.log('[scanner:detected]', code);
-            // Use ref to get latest handler
-            if (handleBarcodeDetectedRef.current) {
-              handleBarcodeDetectedRef.current(code);
-            }
+            console.log('[scanner] DETECTED:', code);
+            handleDetection(code);
           }
-        } catch (err) {
+        } catch (e) {
           // NotFoundException is normal
         }
       }, 300);
 
-    } catch (err) {
-      console.log('[scanner:start] Detection setup failed:', err);
-      setError('Barcode detection failed');
-    }
-  }, []);
-
-  // Start scanner - only if not already running
-  const startScanner = useCallback(async () => {
-    if (scannerRunningRef.current) {
-      console.log('[scanner:start] Already running, skipping');
-      return;
-    }
-    
-    console.log('[scanner:start] Starting scanner...');
-    scannerRunningRef.current = true;
-    setScanning(true); // Show "Starting camera..." on button
-    
-    setError('');
-    setScanStatus('');
-    setShowTimeoutTip(false);
-    setDebugInfo({ camera: 'starting...', dimensions: '', tracks: 0 });
-
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera not supported');
-      }
-
-      let stream;
-      
-      // Try rear camera first
-      try {
-        console.log('[scanner:start] Requesting rear camera...');
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { exact: 'environment' } },
-          audio: false
-        });
-      } catch (rearErr) {
-        console.log('[scanner:start] Rear failed, trying any camera:', rearErr.message);
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user' },
-          audio: false
-        });
-      }
-
-      // Check if we were stopped while waiting for camera
-      if (!scannerRunningRef.current) {
-        console.log('[scanner:start] Stopped during camera request, aborting');
-        stream.getTracks().forEach(t => t.stop());
-        return;
-      }
-
-      const tracks = stream.getVideoTracks();
-      console.log('[scanner:start] Got stream with', tracks.length, 'tracks');
-      
-      // Listen for track ending (iOS can stop tracks unexpectedly)
-      tracks.forEach(track => {
-        track.onended = () => {
-          console.log('[stream:onended] Track ended unexpectedly');
-          setDebugInfo(prev => ({ ...prev, camera: 'track ended' }));
-        };
-      });
-      
-      streamRef.current = stream;
-      setDebugInfo(prev => ({ ...prev, camera: 'stream ok', tracks: tracks.length }));
-
-      const video = videoRef.current;
-      if (!video) {
-        throw new Error('Video element not found');
-      }
-
-      // iOS Safari requirements
-      video.setAttribute('playsinline', 'true');
-      video.setAttribute('webkit-playsinline', 'true');
-      video.playsInline = true;
-      video.muted = true;
-      video.autoplay = true;
-      
-      // Error handler
-      video.onerror = (e) => {
-        console.log('[video:error]', e);
-        setDebugInfo(prev => ({ ...prev, camera: 'video error' }));
-      };
-      
-      // Attach stream
-      video.srcObject = stream;
-
-      // Wait for metadata
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Metadata timeout')), 8000);
-        
-        const onMeta = () => {
-          video.removeEventListener('loadedmetadata', onMeta);
-          clearTimeout(timeout);
-          resolve();
-        };
-        
-        video.addEventListener('loadedmetadata', onMeta);
-        
-        if (video.readyState >= 1) {
-          video.removeEventListener('loadedmetadata', onMeta);
-          clearTimeout(timeout);
-          resolve();
-        }
-      });
-
-      // Check if stopped while waiting
-      if (!scannerRunningRef.current) {
-        console.log('[scanner:start] Stopped during metadata wait, aborting');
-        return;
-      }
-
-      // Play video
-      console.log('[scanner:start] Calling play()...');
-      try {
-        await video.play();
-      } catch (playErr) {
-        console.log('[scanner:start] Play failed:', playErr.message);
-        // Retry once
-        await new Promise(r => setTimeout(r, 200));
-        await video.play();
-      }
-
-      // Wait for dimensions
-      await new Promise(r => setTimeout(r, 300));
-      
-      const w = video.videoWidth;
-      const h = video.videoHeight;
-      console.log('[scanner:start] Video dimensions:', w, 'x', h);
-      setDebugInfo(prev => ({ ...prev, dimensions: `${w}x${h}`, camera: 'ok' }));
-
-      if (w === 0 || h === 0) {
-        throw new Error('Video has 0x0 dimensions');
-      }
-
-      // Check if stopped
-      if (!scannerRunningRef.current) {
-        console.log('[scanner:start] Stopped after play, aborting');
-        return;
-      }
-
-      setCameraStarted(true);
-      setScanStatus('ready');
-
-      // Start barcode detection
-      startBarcodeDetection();
-      setScanning(false); // Camera started successfully
-
-      // Timeout tip after 10s
-      timeoutRef.current = setTimeout(() => {
-        if (scannerRunningRef.current) {
+      // Show tip after 10s
+      timeoutTipRef.current = setTimeout(() => {
+        if (isRunningRef.current) {
           setShowTimeoutTip(true);
         }
       }, 10000);
 
     } catch (err) {
-      console.log('[scanner:start] Error:', err.message);
-      scannerRunningRef.current = false;
-      setScanning(false);
-      setDebugInfo(prev => ({ ...prev, camera: 'failed: ' + err.message }));
+      console.log('[scanner] error:', err.message);
+      isRunningRef.current = false;
       
-      let msg = '📷 Camera failed';
-      if (err.name === 'NotAllowedError') {
-        msg = '📷 Camera permission denied';
-      } else if (err.name === 'NotFoundError') {
-        msg = '📷 No camera found';
-      } else if (err.name === 'NotReadableError') {
-        msg = '📷 Camera in use';
-      } else {
-        msg = '📷 ' + err.message;
-      }
+      let msg = '📷 Camera failed to start';
+      if (err.name === 'NotAllowedError') msg = '📷 Camera permission denied';
+      else if (err.name === 'NotFoundError') msg = '📷 No camera found';
+      else if (err.name === 'NotReadableError') msg = '📷 Camera in use by another app';
       
       setError(msg);
-      setCameraStarted(false);
-      
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-        streamRef.current = null;
-      }
+      cleanup();
     }
-  }, [startBarcodeDetection]);
+  };
 
-  // MAIN EFFECT: Start when modal opens, stop when it closes
-  // Using refs to avoid re-triggering on callback changes
-  const startScannerRef = useRef(startScanner);
-  const stopScannerRef = useRef(stopScanner);
-  
-  useEffect(() => {
-    startScannerRef.current = startScanner;
-    stopScannerRef.current = stopScanner;
-  }, [startScanner, stopScanner]);
-  
+  // Handle barcode detection
+  const handleDetection = async (code) => {
+    console.log('[scanner] handling detection:', code);
+    
+    // Stop scanning
+    if (scanLoopRef.current) {
+      clearInterval(scanLoopRef.current);
+      scanLoopRef.current = null;
+    }
+    
+    setScanStatus('detected');
+    setDetectedCode(code);
+
+    // Brief pause then lookup
+    await new Promise(r => setTimeout(r, 400));
+    
+    // Stop camera
+    cleanup();
+    setCameraReady(false);
+
+    try {
+      const response = await fetch(`${API_URL}/api/barcode/lookup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ barcode: code })
+      });
+
+      if (response.ok) {
+        const product = await response.json();
+        console.log('[scanner] product found:', product.product_name);
+        onProductFound(product);
+        onClose();
+      } else if (response.status === 404) {
+        console.log('[scanner] product not found');
+        setNotFoundBarcode(code);
+      } else {
+        const err = await response.json().catch(() => ({}));
+        setError(err.detail || 'Lookup failed');
+      }
+    } catch (err) {
+      console.log('[scanner] lookup error:', err);
+      setError('Network error');
+    }
+  };
+
+  // Manual barcode submission
+  const handleManualSubmit = async (code) => {
+    await handleDetection(code);
+  };
+
+  // Save custom nutrition
+  const handleSaveCustom = (product) => {
+    onProductFound(product);
+    onClose();
+  };
+
+  // Handle close
+  const handleClose = () => {
+    cleanup();
+    onClose();
+  };
+
+  // Search OpenFoodFacts
+  const handleSearchFood = () => {
+    cleanup();
+    onOpenFoodSearch(notFoundBarcode);
+    onClose();
+  };
+
+  // MAIN EFFECT: Start on open, cleanup on close/unmount
   useEffect(() => {
     if (isOpen) {
-      // Small delay to ensure DOM is ready
-      const timer = setTimeout(() => {
-        startScannerRef.current();
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      stopScannerRef.current();
+      // Reset state
       setNotFoundBarcode(null);
       setShowAddFromLabel(false);
       setError('');
       setDetectedCode('');
+      setScanStatus('idle');
+      
+      // Start after brief delay for DOM
+      const t = setTimeout(() => {
+        startScanner();
+      }, 150);
+      
+      return () => {
+        clearTimeout(t);
+        cleanup();
+      };
+    } else {
+      cleanup();
     }
-  }, [isOpen]); // Only re-run when isOpen changes
+  }, [isOpen]);
 
-  // Cleanup on unmount only
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      console.log('[scanner:unmount] Component unmounting');
-      scannerRunningRef.current = false;
-      if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-      }
+      console.log('[scanner] unmount cleanup');
+      cleanup();
     };
   }, []);
 
-  const handleBarcodeDetected = useCallback(async (barcodeText) => {
-    console.log('[BARCODE] Looking up:', barcodeText);
-    
-    // Stop scanning immediately
-    if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
-      scanIntervalRef.current = null;
-    }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    
-    // Update UI
-    setScanStatus('detected');
-    setDetectedCode(barcodeText);
-    setScanning(false);
-    
-    // Brief pause to show detected state
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Stop camera - use ref to avoid stale closure
-    scannerRunningRef.current = false;
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
-    }
-    if (readerRef.current) {
-      try { readerRef.current.reset(); } catch(e) {}
-      readerRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setCameraStarted(false);
-    
-    try {
-      // Look up barcode in backend
-      const endpoint = `${API_URL}/api/barcode/lookup`;
-      console.log('[BARCODE] API call to:', endpoint);
-      
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ barcode: barcodeText })
-      });
-
-      console.log('[BARCODE] Response status:', response.status);
-
-      if (response.ok) {
-        const productData = await response.json();
-        console.log('[BARCODE] Product found:', productData.product_name);
-        
-        // Check for data quality warning from OFF
-        if (productData.warning || productData.nutrition_data_incomplete) {
-          console.log('[BARCODE] Warning: Some nutrition data may be missing');
-        }
-        
-        // Log source for debugging
-        console.log('[BARCODE] Source:', productData.source || 'unknown');
-        
-        onProductFound(productData);
-        onClose();
-      } else if (response.status === 404) {
-        // Product not found - show options screen
-        console.log('[BARCODE] Product not found, showing options');
-        setNotFoundBarcode(barcodeText);
-        setError('');
-      } else {
-        // Other error
-        let errorMsg = 'Error looking up product';
-        try {
-          const errorData = await response.json();
-          errorMsg = errorData.detail || errorMsg;
-        } catch (parseError) {
-          if (response.status === 403) {
-            errorMsg = 'Barcode scanner requires Pro plan';
-          }
-        }
-        console.warn('[BARCODE] Error:', errorMsg);
-        setError(errorMsg);
-      }
-    } catch (err) {
-      console.error('[BARCODE] Lookup error:', err);
-      setError('Failed to connect to server. Please check your connection and try again.');
-    }
-  }, [token, onProductFound, onClose, onOpenFoodSearch]);
-
-  // Keep ref updated with latest handler
-  useEffect(() => {
-    handleBarcodeDetectedRef.current = handleBarcodeDetected;
-  }, [handleBarcodeDetected]);
-
-  // Handle creating custom food from nutrition label
-  const handleSaveCustomFood = async (customFoodData) => {
-    try {
-      const response = await fetch(`${API_URL}/api/user-custom-foods`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          barcode: notFoundBarcode || '',
-          name: customFoodData.name,
-          serving_unit: customFoodData.serving_unit || 'g',
-          calories_per_100g: customFoodData.calories,
-          protein_per_100g: customFoodData.protein,
-          carbs_per_100g: customFoodData.carbs,
-          fats_per_100g: customFoodData.fats,
-          fiber_per_100g: customFoodData.fiber || 0,
-          sodium_per_100g: customFoodData.sodium || 0,
-          allergens: customFoodData.allergens || []
-        })
-      });
-
-      if (response.ok) {
-        const savedFood = await response.json();
-        console.log('[BARCODE] Custom food saved:', savedFood);
-        
-        // Convert to product format and pass to parent
-        onProductFound({
-          barcode: notFoundBarcode,
-          product_name: savedFood.name,
-          calories_per_100g: savedFood.calories_per_100g,
-          protein_per_100g: savedFood.protein_per_100g,
-          carbs_per_100g: savedFood.carbs_per_100g,
-          fats_per_100g: savedFood.fats_per_100g,
-          fiber_per_100g: savedFood.fiber_per_100g,
-          sodium_per_100g: savedFood.sodium_per_100g,
-          allergens: savedFood.allergens,
-          source: 'user_custom',
-          is_user_custom: true,
-          custom_label: 'Custom (you)'
-        });
-        onClose();
-      } else {
-        const errorData = await response.json();
-        setError(errorData.detail || 'Failed to save custom food');
-      }
-    } catch (err) {
-      console.error('[BARCODE] Error saving custom food:', err);
-      setError('Failed to save custom food. Please try again.');
-    }
-  };
-
-
-  const handleClose = () => {
-    stopScanner();
-    onClose();
-  };
-
   if (!isOpen) return null;
 
-  // ==================== PRODUCT NOT FOUND VIEW ====================
-  if (notFoundBarcode && !showAddFromLabel) {
+  // Show nutrition form
+  if (showAddFromLabel && notFoundBarcode) {
     return (
-      <div className="barcode-modal-overlay" onClick={handleClose}>
-        <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()}>
-          <div className="barcode-modal-header">
-            <h2 className="heading-3">Product Not Found</h2>
-            <button className="modal-close" onClick={handleClose}>×</button>
-          </div>
-          
-          <div className="barcode-modal-body" style={{ textAlign: 'center', padding: '24px' }}>
-            <div style={{ 
-              fontSize: '48px', 
-              marginBottom: '16px' 
-            }}>📦</div>
-            
-            <p style={{ 
-              fontSize: '16px', 
-              color: 'var(--text-primary)', 
-              marginBottom: '8px',
-              fontWeight: '500'
-            }}>
-              Barcode not found
+      <div className="modal-overlay" onClick={handleClose}>
+        <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()}>
+          <button className="modal-close" onClick={handleClose}>×</button>
+          <NutritionLabelForm
+            barcode={notFoundBarcode}
+            onSave={handleSaveCustom}
+            onCancel={() => setShowAddFromLabel(false)}
+            token={token}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Show "not found" options
+  if (notFoundBarcode) {
+    return (
+      <div className="modal-overlay" onClick={handleClose}>
+        <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()}>
+          <button className="modal-close" onClick={handleClose}>×</button>
+          <div style={{ textAlign: 'center', padding: '20px' }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
+            <h3 style={{ marginBottom: '12px' }}>Product Not Found</h3>
+            <p style={{ color: '#666', marginBottom: '24px' }}>
+              Barcode: {notFoundBarcode}
             </p>
-            
-            <p style={{ 
-              fontSize: '13px', 
-              color: 'var(--text-muted)', 
-              marginBottom: '24px' 
-            }}>
-              {notFoundBarcode}
-            </p>
-            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {/* Option A: Search by name */}
-              <button
-                className="btn-secondary"
-                onClick={() => {
-                  if (onOpenFoodSearch) {
-                    onOpenFoodSearch();
-                  } else {
-                    onClose();
-                  }
-                }}
-                style={{ width: '100%', padding: '14px' }}
-                data-testid="search-by-name-btn"
-              >
-                🔍 Search by name
+              <button className="btn-primary" onClick={() => setShowAddFromLabel(true)}>
+                📝 Enter Nutrition from Label
               </button>
-              
-              {/* Option B: Add from nutrition label */}
-              <button
-                className="btn-primary"
-                onClick={() => setShowAddFromLabel(true)}
-                style={{ width: '100%', padding: '14px' }}
-                data-testid="add-from-label-btn"
-              >
-                📋 Add from nutrition label
+              <button className="btn-secondary" onClick={handleSearchFood}>
+                🔎 Search Food Database
               </button>
-              
-              {/* Option C: Cancel */}
-              <button
-                onClick={handleClose}
-                style={{ 
-                  width: '100%', 
-                  padding: '12px',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  fontSize: '14px'
-                }}
-              >
-                Cancel
+              <button className="btn-secondary" onClick={() => {
+                setNotFoundBarcode(null);
+                startScanner();
+              }}>
+                📷 Scan Another
               </button>
             </div>
           </div>
@@ -910,192 +541,114 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     );
   }
 
-  // ==================== ADD FROM NUTRITION LABEL FORM ====================
-  if (showAddFromLabel) {
-    return (
-      <div className="barcode-modal-overlay" onClick={handleClose}>
-        <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
-          <div className="barcode-modal-header">
-            <h2 className="heading-3">Add from Nutrition Label</h2>
-            <button className="modal-close" onClick={handleClose}>×</button>
-          </div>
-          
-          <div className="barcode-modal-body">
-            {error && (
-              <div style={{ 
-                padding: '12px', 
-                background: '#fef2f2', 
-                borderRadius: '8px', 
-                marginBottom: '16px',
-                color: '#dc2626',
-                fontSize: '13px'
-              }}>
-                {error}
-              </div>
-            )}
-            
-            <NutritionLabelForm 
-              barcode={notFoundBarcode}
-              onSave={handleSaveCustomFood}
-              onCancel={() => {
-                setShowAddFromLabel(false);
-                setNotFoundBarcode(null);
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ==================== DEFAULT SCANNER VIEW ====================
   return (
-    <div className="barcode-modal-overlay" onClick={handleClose}>
-      <div className="barcode-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="barcode-modal-header">
-          <h2 className="heading-3">Scan Barcode</h2>
+    <div className="modal-overlay" onClick={handleClose}>
+      <div className="modal-content barcode-modal" onClick={e => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <h2 style={{ margin: 0 }}>Scan Barcode</h2>
           <button className="modal-close" onClick={handleClose}>×</button>
         </div>
 
-        <div className="barcode-modal-body">
-          {error && (
-            <div className="barcode-error">
-              <p>{error}</p>
-              <button 
-                className="btn-secondary btn-small"
-                onClick={() => {
-                  setError('');
-                  startScanner();
-                }}
-              >
-                Try Camera Again
-              </button>
-              <ManualBarcodeInput onSubmit={handleBarcodeDetected} />
-            </div>
-          )}
+        {error && (
+          <div style={{ padding: '12px', background: '#fee2e2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px' }}>
+            {error}
+            <ManualBarcodeInput onSubmit={handleManualSubmit} />
+          </div>
+        )}
 
-          {/* Video element - always in DOM for ref access */}
-          <div style={{ 
-            position: 'relative',
-            display: cameraStarted ? 'block' : 'none'
-          }}>
-            <video
-              ref={videoRef}
-              style={{
-                width: '100%',
-                height: 'auto',
-                minHeight: '280px',
-                maxHeight: '400px',
-                borderRadius: '8px',
-                backgroundColor: '#111',
-                display: 'block',
-                objectFit: 'cover'
-              }}
-              playsInline={true}
-              autoPlay={true}
-              muted={true}
-            />
-            {/* Scanning frame overlay */}
-            <div style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '220px',
-              height: '150px',
-              border: '2px solid rgba(76, 175, 80, 0.8)',
+        {!error && (
+          <>
+            {/* Video container */}
+            <div style={{ 
+              position: 'relative',
+              background: '#000',
               borderRadius: '12px',
-              boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.4)',
-              pointerEvents: 'none'
+              overflow: 'hidden',
+              minHeight: '280px'
             }}>
-              {/* Corner indicators */}
-              <div style={{ position: 'absolute', top: '-2px', left: '-2px', width: '30px', height: '30px', borderTop: '4px solid #4CAF50', borderLeft: '4px solid #4CAF50', borderRadius: '12px 0 0 0' }} />
-              <div style={{ position: 'absolute', top: '-2px', right: '-2px', width: '30px', height: '30px', borderTop: '4px solid #4CAF50', borderRight: '4px solid #4CAF50', borderRadius: '0 12px 0 0' }} />
-              <div style={{ position: 'absolute', bottom: '-2px', left: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderLeft: '4px solid #4CAF50', borderRadius: '0 0 0 12px' }} />
-              <div style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '30px', height: '30px', borderBottom: '4px solid #4CAF50', borderRight: '4px solid #4CAF50', borderRadius: '0 0 12px 0' }} />
-            </div>
-            
-            {/* Status message */}
-            <div style={{
-              marginTop: '12px',
-              textAlign: 'center',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}>
-              {scanStatus === 'ready' && (
-                <span style={{ color: '#666' }}>📷 Camera ready</span>
+              <video
+                ref={videoRef}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  minHeight: '280px',
+                  display: 'block',
+                  objectFit: 'cover'
+                }}
+                playsInline
+                muted
+                autoPlay
+              />
+              
+              {/* Scanning frame overlay */}
+              {cameraReady && (
+                <div style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '220px',
+                  height: '120px',
+                  border: '3px solid #4CAF50',
+                  borderRadius: '8px',
+                  boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)'
+                }} />
               )}
+              
+              {/* Loading indicator */}
+              {!cameraReady && !error && (
+                <div style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  color: '#fff',
+                  textAlign: 'center'
+                }}>
+                  <div style={{ fontSize: '24px', marginBottom: '8px' }}>📷</div>
+                  <div>Starting camera...</div>
+                </div>
+              )}
+            </div>
+
+            {/* Status */}
+            <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '14px' }}>
               {scanStatus === 'scanning' && (
-                <span style={{ color: '#2563eb' }}>🔍 Scanning... Point at barcode</span>
+                <span style={{ color: '#2563eb' }}>🔍 Point camera at barcode</span>
               )}
               {scanStatus === 'detected' && (
-                <span style={{ color: '#16a34a' }}>✓ Barcode detected: {detectedCode}</span>
+                <span style={{ color: '#16a34a' }}>✓ Found: {detectedCode}</span>
               )}
             </div>
-            
-            {/* Debug info (temporary) */}
-            <div style={{
-              marginTop: '8px',
-              textAlign: 'center',
-              fontSize: '11px',
-              color: '#999',
-              fontFamily: 'monospace'
-            }}>
-              camera: {debugInfo.camera} | {debugInfo.dimensions} | tracks: {debugInfo.tracks}
-            </div>
-            
+
             {/* Timeout tip */}
             {showTimeoutTip && scanStatus === 'scanning' && (
               <div style={{
                 marginTop: '12px',
-                padding: '10px 14px',
+                padding: '10px',
                 background: '#fef3c7',
                 borderRadius: '8px',
                 fontSize: '13px',
                 color: '#92400e',
                 textAlign: 'center'
               }}>
-                💡 Try better lighting or move closer to the barcode
+                💡 Try better lighting or move closer
               </div>
             )}
-          </div>
 
-          {!cameraStarted && !error && (
-            <div style={{
-              textAlign: 'center',
-              padding: '40px 20px'
-            }}>
-              <p style={{ marginBottom: '20px', fontSize: '16px' }}>
-                📷 Ready to scan
-              </p>
-              <button 
-                className="btn-primary"
-                onClick={startScanner}
-                disabled={scanning}
-                style={{ marginBottom: '20px' }}
-              >
-                {scanning ? 'Starting camera...' : 'Start Camera'}
-              </button>
-              <div className="barcode-instructions" style={{ marginTop: '24px' }}>
-                <p style={{ fontSize: '14px', color: '#666' }}>
-                  Point your camera at a product barcode
-                </p>
-                <p style={{ fontSize: '13px', color: '#999' }}>
-                  Supported: EAN-13, EAN-8, UPC-A, Code 128
-                </p>
-              </div>
-              
-              <ManualBarcodeInput onSubmit={handleBarcodeDetected} />
-            </div>
-          )}
-        </div>
+            {/* Manual entry */}
+            <ManualBarcodeInput onSubmit={handleManualSubmit} />
+          </>
+        )}
 
-        <div className="barcode-modal-footer">
+        <div style={{ marginTop: '16px', textAlign: 'center' }}>
           <button className="btn-secondary" onClick={handleClose}>
-            {cameraStarted ? 'Stop & Close' : 'Cancel'}
+            Cancel
           </button>
         </div>
       </div>
     </div>
   );
 }
+
+export default BarcodeScanner;
