@@ -624,7 +624,7 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
           </button>
         </form>
       </div>
-    </>
+    </div>
   );
 }
 
