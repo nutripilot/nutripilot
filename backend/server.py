@@ -8220,9 +8220,16 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
 
 @app.get("/api/user-custom-foods")
 async def get_user_custom_foods(current_user: dict = Depends(get_current_user)):
-    """Get all custom foods created by the current user."""
+    """
+    Get all custom foods created by the current user (Supabase RLS-compatible).
+    
+    RLS-equivalent: SELECT allowed if user_id = auth.uid()
+    """
+    user_id = current_user["user_id"]
+    
+    # Query user's own foods only (RLS: user_id = auth.uid())
     foods = await db.user_custom_foods.find(
-        {"owner_user_id": current_user["user_id"]},
+        {"$or": [{"user_id": user_id}, {"owner_user_id": user_id}]},
         {"_id": 0}
     ).to_list(length=500)
     
@@ -8232,6 +8239,40 @@ async def get_user_custom_foods(current_user: dict = Depends(get_current_user)):
         food["custom_label"] = "Custom (you)"
     
     return {"foods": foods, "count": len(foods)}
+
+
+@app.delete("/api/user-custom-foods/{food_id}")
+async def delete_user_custom_food(food_id: str, current_user: dict = Depends(get_current_user)):
+    """
+    Delete a user's custom food (Supabase RLS-compatible).
+    
+    RLS-equivalent: DELETE allowed only if user_id = auth.uid()
+    Global foods (user_id IS NULL) cannot be deleted.
+    """
+    user_id = current_user["user_id"]
+    
+    # Find the food first to verify ownership
+    food = await db.user_custom_foods.find_one({"food_id": food_id})
+    
+    if not food:
+        raise HTTPException(status_code=404, detail="Custom food not found")
+    
+    # Check ownership (RLS: user_id = auth.uid())
+    food_owner = food.get("user_id") or food.get("owner_user_id")
+    if food_owner != user_id:
+        raise HTTPException(status_code=403, detail="You can only delete your own custom foods")
+    
+    # Delete the food
+    result = await db.user_custom_foods.delete_one({"food_id": food_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=500, detail="Failed to delete custom food")
+    
+    # Dev-only log
+    if os.environ.get("DEBUG_RLS"):
+        logger.debug(f"[RLS] Delete: food_id={food_id}, user_id={user_id}")
+    
+    return {"success": True, "deleted_food_id": food_id}
 
 
 # ==================== PAYMENT ENDPOINTS ====================
