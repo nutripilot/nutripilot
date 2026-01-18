@@ -12159,11 +12159,12 @@ def build_professional_pdf_header(user: dict, report_type: str, date_range: str,
 
 
 # PDF Table Builder Helpers
-def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average=False, sugar=None):
+def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average=False, sugar=None, targets=None):
     """
     Build a professional Macros table for PDF reports.
     Returns a list of flowables (section title + table).
     sugar: Optional sugar value. Only shown if not None.
+    targets: Optional dict with macro targets {calories, protein, carbs, fat, fiber, sugar}
     """
     from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
     from reportlab.lib import colors
@@ -12198,22 +12199,40 @@ def build_macros_table(calories, protein, carbs, fats, fiber, styles, is_average
     suffix = "/day" if is_average else ""
     title = "Macros (Daily Average)" if is_average else "Macros"
     
-    # Build table data
-    table_data = [
-        [Paragraph("Nutrient", header_cell_style), Paragraph("Value", header_cell_style), Paragraph("Unit", header_cell_style)],
-        [Paragraph("Calories", cell_style), Paragraph(str(round(calories, 1)), cell_style), Paragraph(f"kcal{suffix}", cell_style)],
-        [Paragraph("Protein", cell_style), Paragraph(str(round(protein, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
-        [Paragraph("Carbs", cell_style), Paragraph(str(round(carbs, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
-        [Paragraph("Fat", cell_style), Paragraph(str(round(fats, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
-        [Paragraph("Fiber", cell_style), Paragraph(str(round(fiber, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
-    ]
+    # Determine if we have targets to show
+    show_targets = targets is not None and any(targets.get(k) for k in ['calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar'])
     
-    # Add sugar row only if data is available
-    if sugar is not None:
-        table_data.append([Paragraph("Sugar", cell_style), Paragraph(str(round(sugar, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)])
+    # Build table data with optional Target column
+    if show_targets:
+        table_data = [
+            [Paragraph("Nutrient", header_cell_style), Paragraph("Value", header_cell_style), Paragraph("Target", header_cell_style), Paragraph("Unit", header_cell_style)],
+            [Paragraph("Calories", cell_style), Paragraph(str(round(calories, 1)), cell_style), Paragraph(str(round(targets.get('calories') or 0)) if targets.get('calories') else "-", cell_style), Paragraph(f"kcal{suffix}", cell_style)],
+            [Paragraph("Protein", cell_style), Paragraph(str(round(protein, 1)), cell_style), Paragraph(str(round(targets.get('protein') or 0)) if targets.get('protein') else "-", cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Carbs", cell_style), Paragraph(str(round(carbs, 1)), cell_style), Paragraph(str(round(targets.get('carbs') or 0)) if targets.get('carbs') else "-", cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Fat", cell_style), Paragraph(str(round(fats, 1)), cell_style), Paragraph(str(round(targets.get('fat') or 0)) if targets.get('fat') else "-", cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Fiber", cell_style), Paragraph(str(round(fiber, 1)), cell_style), Paragraph(str(round(targets.get('fiber') or 0)) if targets.get('fiber') else "-", cell_style), Paragraph(f"g{suffix}", cell_style)],
+        ]
+        # Add sugar row
+        if sugar is not None:
+            sugar_target = str(round(targets.get('sugar') or 0)) if targets.get('sugar') else "-"
+            table_data.append([Paragraph("Sugar", cell_style), Paragraph(str(round(sugar, 1)), cell_style), Paragraph(sugar_target, cell_style), Paragraph(f"g{suffix}", cell_style)])
+        col_widths = [2*inch, 1.2*inch, 1.2*inch, 1*inch]
+    else:
+        table_data = [
+            [Paragraph("Nutrient", header_cell_style), Paragraph("Value", header_cell_style), Paragraph("Unit", header_cell_style)],
+            [Paragraph("Calories", cell_style), Paragraph(str(round(calories, 1)), cell_style), Paragraph(f"kcal{suffix}", cell_style)],
+            [Paragraph("Protein", cell_style), Paragraph(str(round(protein, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Carbs", cell_style), Paragraph(str(round(carbs, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Fat", cell_style), Paragraph(str(round(fats, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+            [Paragraph("Fiber", cell_style), Paragraph(str(round(fiber, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)],
+        ]
+        # Add sugar row only if data is available
+        if sugar is not None:
+            table_data.append([Paragraph("Sugar", cell_style), Paragraph(str(round(sugar, 1)), cell_style), Paragraph(f"g{suffix}", cell_style)])
+        col_widths = [2.5*inch, 1.5*inch, 1.2*inch]
     
     # Create table
-    macros_table = Table(table_data, colWidths=[2.5*inch, 1.5*inch, 1.2*inch])
+    macros_table = Table(table_data, colWidths=col_widths)
     macros_table.setStyle(TableStyle([
         # Header row
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f8faf8')),
