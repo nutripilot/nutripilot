@@ -8234,6 +8234,7 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
                     "carbs_per_100g": custom_food_data["carbs_per_100g"],
                     "fats_per_100g": custom_food_data["fats_per_100g"],
                     "fiber_per_100g": custom_food_data["fiber_per_100g"],
+                    "sugar_per_100g": custom_food_data["sugar_per_100g"],  # NULL if not provided
                     "sodium_per_100g": custom_food_data["sodium_per_100g"],
                     "allergens": request.allergens,
                     "updated_at": datetime.now(timezone.utc).isoformat()
@@ -8269,6 +8270,7 @@ async def create_user_custom_food(request: UserCustomFoodRequest, current_user: 
         "carbs_per_100g": custom_food_data["carbs_per_100g"],
         "fats_per_100g": custom_food_data["fats_per_100g"],
         "fiber_per_100g": custom_food_data["fiber_per_100g"],
+        "sugar_per_100g": custom_food_data["sugar_per_100g"],  # NULL if not provided
         "sodium_per_100g": custom_food_data["sodium_per_100g"],
         "allergens": custom_food_data["allergens"],
         "source": "user_custom",
