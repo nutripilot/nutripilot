@@ -667,7 +667,7 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     };
   }, []);
 
-  const handleBarcodeDetected = async (barcodeText) => {
+  const handleBarcodeDetected = useCallback(async (barcodeText) => {
     console.log('[BARCODE] Looking up:', barcodeText);
     
     // Stop scanning immediately
@@ -688,8 +688,20 @@ export function BarcodeScanner({ isOpen, onClose, onProductFound, onOpenFoodSear
     // Brief pause to show detected state
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    // Stop camera
-    stopScanner();
+    // Stop camera - use ref to avoid stale closure
+    scannerRunningRef.current = false;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    if (readerRef.current) {
+      try { readerRef.current.reset(); } catch(e) {}
+      readerRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraStarted(false);
     
     try {
       // Look up barcode in backend
