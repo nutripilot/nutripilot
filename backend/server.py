@@ -3540,16 +3540,27 @@ async def startup_event():
         logger.warning(f"[STARTUP] Could not create trial_reminder_logs indexes: {e}")
     
     # Create indexes for user_custom_foods (user-scoped barcode lookups)
+    # Supports both legacy (owner_user_id) and new (user_id) field names
     try:
         await db.user_custom_foods.create_index(
-            [("owner_user_id", 1), ("barcode", 1)],
+            [("user_id", 1), ("barcode", 1)],
             unique=True,
             sparse=True,  # Allow null barcodes
             name="user_custom_foods_user_barcode_idx"
         )
         await db.user_custom_foods.create_index(
-            [("owner_user_id", 1)],
-            name="user_custom_foods_owner_idx"
+            [("owner_user_id", 1), ("barcode", 1)],
+            sparse=True,  # Allow null barcodes (legacy index)
+            name="user_custom_foods_legacy_owner_barcode_idx"
+        )
+        await db.user_custom_foods.create_index(
+            [("user_id", 1)],
+            name="user_custom_foods_user_idx"
+        )
+        await db.user_custom_foods.create_index(
+            [("food_id", 1)],
+            unique=True,
+            name="user_custom_foods_food_id_idx"
         )
         logger.info("[STARTUP] Created indexes for user_custom_foods")
     except Exception as e:
