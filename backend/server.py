@@ -3687,7 +3687,17 @@ def normalize_search_query(query: str) -> list:
 
 @app.get("/api/foods")
 async def search_foods(q: str = "", query: str = "", limit: int = 50, current_user: dict = Depends(get_current_user)):
-    """Search for foods by name with professional prioritization"""
+    """
+    Search for foods by name (Supabase RLS-compatible).
+    
+    Returns:
+    - Public foods (user_id IS NULL) from db.foods
+    - User's custom foods (user_id = current user) from db.user_custom_foods
+    
+    RLS-equivalent: SELECT allowed if user_id = auth.uid() OR user_id IS NULL
+    """
+    user_id = current_user["user_id"]
+    
     # Support both 'q' and 'query' parameters for backward compatibility
     query = q or query
     
@@ -3695,9 +3705,10 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
     if query and contains_pork(query):
         raise HTTPException(status_code=400, detail=PORK_ERROR_MESSAGE)
     
+    # Search global foods (db.foods - user_id IS NULL implicitly)
     if not query:
         # Return common staple foods first when no query
-        all_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
+        global_foods = await db.foods.find({}, {"_id": 0}).to_list(length=500)
     else:
         # State keywords that should filter, not expand the search
         state_keywords = {'raw', 'dry', 'uncooked', 'cooked', 'boiled', 'baked', 'grilled'}
@@ -3719,18 +3730,45 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
         if food_terms:
             # Search for foods matching ANY food term
             regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in food_terms]
-            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+            global_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
             
             # If state terms specified, filter to only those states
             if state_terms:
                 def matches_state(food_name: str) -> bool:
                     name_lower = food_name.lower()
                     return any(state in name_lower for state in state_terms)
-                all_foods = [f for f in all_foods if matches_state(f.get('name', ''))]
+                global_foods = [f for f in global_foods if matches_state(f.get('name', ''))]
         else:
             # Only state terms - search by state
             regex_patterns = [{"name": {"$regex": term, "$options": "i"}} for term in state_terms]
-            all_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+            global_foods = await db.foods.find({"$or": regex_patterns}, {"_id": 0}).to_list(length=500)
+    
+    # Search user's custom foods (user_id = current user)
+    user_custom_foods = []
+    if query:
+        # Search user's custom foods by name
+        user_custom_foods = await db.user_custom_foods.find(
+            {
+                "$or": [{"user_id": user_id}, {"owner_user_id": user_id}],
+                "name": {"$regex": query, "$options": "i"}
+            },
+            {"_id": 0}
+        ).to_list(length=100)
+    else:
+        # Return all user's custom foods when no query
+        user_custom_foods = await db.user_custom_foods.find(
+            {"$or": [{"user_id": user_id}, {"owner_user_id": user_id}]},
+            {"_id": 0}
+        ).to_list(length=100)
+    
+    # Mark custom foods and add to results
+    for food in user_custom_foods:
+        food["is_user_custom"] = True
+        food["custom_label"] = "Custom (you)"
+        food["source"] = "user_custom"
+    
+    # Combine results: user's custom foods + global foods
+    all_foods = user_custom_foods + global_foods
     
     # Filter out any pork products from results
     filtered_foods = [food for food in all_foods if not contains_pork(food.get("name", ""))]
@@ -3753,6 +3791,10 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
         name = food.get('name', '')
         name_lower = name.lower()
         score = 0
+        
+        # 0. User's custom foods get highest priority
+        if food.get('is_user_custom'):
+            score += 2000
         
         # 1. Exact match gets highest priority
         if query_lower and query_lower == name_lower:
@@ -3811,6 +3853,11 @@ async def search_foods(q: str = "", query: str = "", limit: int = 50, current_us
     
     # Sort by priority score (descending), then alphabetically
     sorted_foods = sorted(filtered_foods, key=lambda f: (-calculate_priority(f), f.get('name', '')))
+    
+    # Dev-only log
+    if os.environ.get("DEBUG_RLS"):
+        custom_count = len([f for f in sorted_foods[:limit] if f.get('is_user_custom')])
+        logger.debug(f"[RLS] Food search: user_id={user_id}, query='{query}', custom_foods={custom_count}, total={len(sorted_foods[:limit])}")
     
     return sorted_foods[:limit]
 
