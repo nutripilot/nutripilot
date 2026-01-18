@@ -9160,6 +9160,21 @@ async def check_professional_status(user_id: str) -> bool:
     plan = await get_user_plan(user_id)
     return plan == "professional"
 
+async def check_paid_access(user_id: str) -> bool:
+    """Check if user has any paid access (Advanced or Professional)"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "role": 1, "plan": 1, "isPro": 1})
+    if not user:
+        return False
+    # Professional role always has access
+    if user.get("role") == "professional":
+        return True
+    # Check isPro flag (set by subscription)
+    if user.get("isPro") == True:
+        return True
+    # Check plan
+    plan = await get_user_plan(user_id)
+    return plan in ("professional", "advanced", "pro")
+
 
 # ==================== QUICK LOOKUP RATE LIMITING (FREE TIER) ====================
 QUICK_LOOKUP_LIMIT = 20  # max lookups per 24h for FREE users
