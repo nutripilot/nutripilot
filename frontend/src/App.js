@@ -7952,18 +7952,25 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   </span>
                 </div>
               </div>
-              {/* Sugar Card - Only show if any sugar data exists */}
-              {diaryData?.totals?.sugar != null && (
+              {/* Sugar Card - Always show with target (like other macros) */}
               <div className="macro-card">
                 <div className="macro-icon-circle sugar">🍬</div>
                 <div className="macro-content">
                   <span className="macro-value-premium">{Math.round(diaryData?.totals?.sugar || 0)}g</span>
                   <span className="macro-label-premium">
                     Sugar
+                    {targetsEnabled && effectiveTargets.sugar && (
+                      <>
+                        {' '}/ {Math.round(effectiveTargets.sugar)}g
+                        {(() => {
+                          const status = getTargetStatus(diaryData?.totals?.sugar || 0, effectiveTargets.sugar);
+                          return status ? <span style={{ marginLeft: 6, color: status.color, fontWeight: 600 }}>{status.label}</span> : null;
+                        })()}
+                      </>
+                    )}
                   </span>
                 </div>
               </div>
-              )}
             </div>
             
             {/* Micronutrients Section */}
