@@ -30,6 +30,21 @@ Build a comprehensive nutrition tracking and meal planning application with prof
 
 ## What's Been Implemented
 
+### Jan 18, 2026 - Sugar (Total) Nutrient Tracking
+- **Backend API**:
+  - Added `sugar` field to `MealEntryCreate` model
+  - Added `sugar` to diary entry storage in `/api/diary/entry`
+  - Added `sugar` to daily totals in `/api/diary/{date}` (NULL-safe aggregation)
+  - Added `sugar_g` column to personal CSV export (`/api/export/csv`)
+  - Added `sugar_g` column to professional CSV export (`/api/professional/clients/{client_id}/export/csv`)
+  - Added `sugar` row to PDF macros table (`build_macros_table` function with optional sugar param)
+  - Added sugar aggregation to weekly, monthly, and yearly PDF reports
+- **Frontend**:
+  - Added `sugar` field passthrough in `handleAddFood` function (App.js)
+  - Added Sugar card display in Today view (conditionally shown when sugar data exists)
+  - FoodSearchModal already supports `sugar_per_100g` in food data
+- **Result**: Users can now track total sugar intake with full data export support
+
 ### Jan 18, 2026 - Plan Normalization for Supabase
 - **Backend**: Added `normalize_plan()` and `has_advanced_access()` helpers
 - **Frontend**: Created `/src/utils/planUtils.js` with centralized access helpers
