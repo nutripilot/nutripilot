@@ -7973,14 +7973,16 @@ class CustomNutritionRequest(BaseModel):
 @app.post("/api/barcode/custom-nutrition")
 async def save_custom_nutrition(request: CustomNutritionRequest, current_user: dict = Depends(get_current_user)):
     """
-    Save custom nutrition data for a barcode with missing nutrition.
+    Save custom nutrition data for a barcode (Supabase RLS-compatible).
     
-    USER-SCOPED: This saves to user_custom_foods collection, NOT the global barcode_products.
+    USER-SCOPED: Saves to user_custom_foods with user_id = current user.
     Each user's custom nutrition entries are private and only visible to them.
+    
+    RLS-equivalent: INSERT allowed only with user_id = auth.uid()
     
     BARCODE POLICY:
     - Does NOT overwrite existing verified internal foods (db.foods)
-    - Saves to user_custom_foods with owner_user_id (user-scoped, private)
+    - Saves to user_custom_foods with user_id (user-scoped, private)
     - Other users cannot see this entry
     """
     # Check if user has Advanced or Professional access
@@ -8013,10 +8015,11 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     # Generate unique food ID for new entries
     food_id = str(uuid.uuid4())
     
-    # Prepare the user-scoped custom food data
+    # Prepare the user-scoped custom food data (Supabase-ready schema)
     custom_food_data = {
         "food_id": food_id,
-        "owner_user_id": user_id,  # USER-SCOPED: This makes it private to this user
+        "user_id": user_id,  # Canonical field for Supabase RLS (user_id = auth.uid())
+        "owner_user_id": user_id,  # Legacy field for backward compatibility
         "barcode": barcode,
         "name": request.product_name,
         "serving_unit": "g",
@@ -8033,16 +8036,18 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
     }
     
     # Check if user already has a custom food with this barcode (user-scoped uniqueness)
+    # RLS-equivalent: UPDATE allowed only if user_id = auth.uid()
     existing = await db.user_custom_foods.find_one({
-        "owner_user_id": user_id,
+        "$or": [{"user_id": user_id}, {"owner_user_id": user_id}],
         "barcode": barcode
     })
     
     if existing:
         # Update existing user-scoped custom food
         await db.user_custom_foods.update_one(
-            {"owner_user_id": user_id, "barcode": barcode},
+            {"_id": existing["_id"]},
             {"$set": {
+                "user_id": user_id,  # Ensure canonical field is set
                 "name": request.product_name,
                 "calories_per_100g": custom_food_data["calories_per_100g"],
                 "protein_per_100g": custom_food_data["protein_per_100g"],
@@ -8052,11 +8057,18 @@ async def save_custom_nutrition(request: CustomNutritionRequest, current_user: d
             }}
         )
         food_id = existing.get("food_id", food_id)
-        logger.info(f"Updated user-scoped custom nutrition for barcode {barcode} by user {user_id}")
+        
+        # Dev-only log (Supabase RLS debug)
+        if os.environ.get("DEBUG_RLS"):
+            logger.debug(f"[RLS] Update: food_id={food_id}, user_id={user_id}, source=user_custom")
     else:
         # Insert new user-scoped custom food
         await db.user_custom_foods.insert_one(custom_food_data.copy())
-        logger.info(f"Created user-scoped custom nutrition for barcode {barcode} by user {user_id}")
+        
+        # Dev-only log (Supabase RLS debug)
+        if os.environ.get("DEBUG_RLS"):
+            logger.debug(f"[RLS] Insert: food_id={food_id}, user_id={user_id}, source=user_custom")
+    
     
     return {
         "success": True,
