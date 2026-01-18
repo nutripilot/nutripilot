@@ -10882,7 +10882,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
     protein: fieldErrors.protein,
     carbs: fieldErrors.carbs,
     fats: fieldErrors.fats,
-    fiber: fieldErrors.fiber
+    fiber: fieldErrors.fiber,
+    sugar: fieldErrors.sugar
   };
 
   // Conversion helpers
