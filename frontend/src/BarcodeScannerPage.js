@@ -530,17 +530,17 @@ export function BarcodeScannerPage({ onClose, onProductFound, onOpenFoodSearch, 
         </div>
       )}
 
-      {/* DETECTED STATE - z-index 3 */}
+      {/* DETECTED STATE - z-index 10 */}
       {phase === 'detected' && (
         <div style={{
-          position: 'fixed',
+          position: 'absolute',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
           background: 'rgba(76, 175, 80, 0.9)',
           padding: '20px 40px',
           borderRadius: '12px',
-          zIndex: 3
+          zIndex: 10
         }}>
           <div style={{ color: '#fff', fontSize: '18px', fontWeight: '600' }}>
             {lookingUp ? 'Looking up...' : `✓ ${detectedCode}`}
