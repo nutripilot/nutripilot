@@ -8625,8 +8625,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
         "email": user.get("email"),
         "name": user.get("name"),
         "role": user.get("role", "user"),  # "user" or "professional"
-        "isPro": plan in ("pro", "professional", "advanced"),
-        "plan": plan,  # "free", "advanced", or "professional"
+        "isPro": plan in ("advanced", "professional"),  # Legacy: true for any paid plan
+        "plan": plan,  # Normalized: "free", "advanced", or "professional"
         "professional_user_id": professional_user_id,  # Client (Connected) mode: linked professional
         "professional_name": professional_name,  # Client (Connected) mode: professional's name
         "connection_status": user.get("connection_status", "connected") if professional_user_id else None,  # Disconnect flow: status
