@@ -11387,7 +11387,8 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
       'daily_protein_target': 'protein',
       'daily_carb_target': 'carbs',
       'daily_fat_target': 'fats',
-      'daily_fiber_target': 'fiber'
+      'daily_fiber_target': 'fiber',
+      'daily_sugar_target': 'sugar'
     };
     const validationKey = macroKeyMap[field];
     
