@@ -318,7 +318,7 @@ function SharedNutritionistView({ shareToken }) {
         padding: '20px'
       }}>
         <div style={{ 
-          background: 'white', 
+          background: 'var(--bg-card)', 
           padding: '40px', 
           borderRadius: '16px',
           textAlign: 'center',
@@ -344,7 +344,7 @@ function SharedNutritionistView({ shareToken }) {
       <div style={{
         maxWidth: '800px',
         margin: '0 auto 24px auto',
-        background: 'white',
+        background: 'var(--bg-card)',
         borderRadius: '16px',
         padding: '20px 24px',
         boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
@@ -409,7 +409,7 @@ function SharedNutritionistView({ shareToken }) {
           <>
             {/* Date Navigation (Read-Only) */}
             <div style={{ 
-              background: 'white', 
+              background: 'var(--bg-card)', 
               borderRadius: '12px', 
               padding: '16px', 
               marginBottom: '16px',
@@ -476,7 +476,7 @@ function SharedNutritionistView({ shareToken }) {
               padding: '12px',
               fontSize: '13px',
               color: 'var(--text-secondary)',
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '12px',
               marginBottom: '16px'
             }}>
@@ -488,7 +488,7 @@ function SharedNutritionistView({ shareToken }) {
 
             {/* Daily Totals */}
             <div style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '12px',
               padding: '20px',
               marginBottom: '16px'
@@ -581,7 +581,7 @@ function SharedNutritionistView({ shareToken }) {
             {/* Timeline - Static text only, no inputs */}
             {data.entries && data.entries.length > 0 && (
               <div style={{
-                background: 'white',
+                background: 'var(--bg-card)',
                 borderRadius: '12px',
                 padding: '20px',
                 marginBottom: '16px'
@@ -647,7 +647,7 @@ function SharedNutritionistView({ shareToken }) {
             {/* Daily Note - Static text only */}
             {data.daily_note?.note_text && (
               <div style={{
-                background: 'white',
+                background: 'var(--bg-card)',
                 borderRadius: '12px',
                 padding: '20px',
                 marginBottom: '16px'
@@ -680,7 +680,7 @@ function SharedNutritionistView({ shareToken }) {
             {/* Empty State */}
             {(!data.entries || data.entries.length === 0) && (
               <div style={{
-                background: 'white',
+                background: 'var(--bg-card)',
                 borderRadius: '12px',
                 padding: '40px',
                 textAlign: 'center',
@@ -691,7 +691,7 @@ function SharedNutritionistView({ shareToken }) {
             )}
           </>
         ) : activeTab === 'weekly' && weeklyReport ? (
-          <div style={{ background: 'white', borderRadius: '12px', padding: '20px' }}>
+          <div style={{ background: 'var(--bg-card)', borderRadius: '12px', padding: '20px' }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Weekly Report</h3>
             
             {/* Overview */}
@@ -1432,7 +1432,7 @@ function AdvancedPaywallModal({ isOpen, onClose, onUpgrade, featureName }) {
     >
       <div 
         style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '16px',
           padding: '22px 20px',
           width: '94vw',
@@ -1878,7 +1878,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
     >
       <div 
         style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '12px',
           padding: '24px',
           maxWidth: '420px',
@@ -1948,7 +1948,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
                   data-testid="switch-cancel-btn"
                   style={{
                     padding: '10px 20px',
-                    background: 'white',
+                    background: 'var(--bg-card)',
                     color: '#374151',
                     border: '1px solid #d1d5db',
                     borderRadius: '8px',
@@ -2072,7 +2072,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
                 data-testid="switch-back-btn"
                 style={{
                   padding: '10px 20px',
-                  background: 'white',
+                  background: 'var(--bg-card)',
                   color: '#374151',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
@@ -2127,7 +2127,7 @@ function AutoSaveToast({ saveStatus, onRetry }) {
     display: 'flex',
     alignItems: 'center',
     padding: '10px 16px',
-    background: 'white',
+    background: 'var(--bg-card)',
     borderRadius: '10px',
     fontSize: '13px',
     boxShadow: '0 2px 12px rgba(0,0,0,0.1), 0 1px 4px rgba(0,0,0,0.06)',
@@ -2227,7 +2227,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
       <div 
         data-testid="disconnect-confirm-modal"
         style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '16px',
           padding: '28px 24px',
           maxWidth: '360px',
@@ -2266,7 +2266,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
               padding: '12px 16px',
               borderRadius: '8px',
               border: '1px solid #d1d5db',
-              background: 'white',
+              background: 'var(--bg-card)',
               color: '#374151',
               fontSize: '14px',
               fontWeight: '500',
@@ -2323,7 +2323,7 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm, loading }) {
       <div 
         data-testid="logout-confirm-modal"
         style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           borderRadius: '16px',
           padding: '28px 24px',
           maxWidth: '360px',
@@ -2361,7 +2361,7 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm, loading }) {
               padding: '12px 16px',
               borderRadius: '8px',
               border: '1px solid #d1d5db',
-              background: 'white',
+              background: 'var(--bg-card)',
               color: '#374151',
               fontSize: '14px',
               fontWeight: '500',
@@ -2628,7 +2628,7 @@ function LoginView({ setToken, setCurrentView }) {
             padding: '12px 16px',
             borderRadius: '8px',
             border: '1px solid var(--border-color, #e5e7eb)',
-            background: 'white',
+            background: 'var(--bg-card)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -2774,7 +2774,7 @@ function LoginView({ setToken, setCurrentView }) {
             className="modal-content"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '16px',
               padding: '32px',
               width: '100%',
@@ -2995,7 +2995,7 @@ function RegisterView({ setToken, setCurrentView }) {
             padding: '12px 16px',
             borderRadius: '8px',
             border: '1px solid var(--border-color, #e5e7eb)',
-            background: 'white',
+            background: 'var(--bg-card)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -4109,7 +4109,7 @@ function OnboardingFlow({ token, setUser, setCurrentView, user }) {
   };
 
   const cardStyle = {
-    background: 'white',
+    background: 'var(--bg-card)',
     borderRadius: '16px',
     padding: '48px 40px',
     width: '100%',
@@ -8141,7 +8141,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                     style={{
                       flex: 1,
                       padding: '8px 4px',
-                      background: 'white',
+                      background: 'var(--bg-card)',
                       border: '1px solid #bae6fd',
                       borderRadius: '6px',
                       fontSize: '12px',
@@ -8298,7 +8298,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           {/* Global Empty State - shows ONLY when entire day has 0 foods */}
           {diaryData?.totals?.entry_count === 0 && !showFirstSuccessMessage && (
             <div style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '16px',
               padding: '40px 24px',
               marginBottom: '24px',
@@ -8336,7 +8336,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
 
             return (
               <div key={key} className="diary-meal-section" style={{
-                background: 'white',
+                background: 'var(--bg-card)',
                 border: '1px solid #E5E7EB',
                 borderRadius: '12px',
                 padding: '20px',
@@ -8640,7 +8640,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       {/* Daily Timeline / History View */}
       {diaryData?.entries?.length > 0 && (
         <div style={{
-          background: 'white',
+          background: 'var(--bg-card)',
           border: '1px solid #E5E7EB',
           borderRadius: '12px',
           padding: '20px',
@@ -8796,7 +8796,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
 
       {/* Daily Notes Section */}
       <div style={{
-        background: 'white',
+        background: 'var(--bg-card)',
         border: '1px solid #E5E7EB',
         borderRadius: '12px',
         padding: '16px 20px',
@@ -11648,7 +11648,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             onClick={(e) => e.target === e.currentTarget && setShowConnectModal(false)}
           >
             <div style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '16px',
               padding: '24px',
               maxWidth: '400px',
@@ -11826,7 +11826,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   data-testid="demo-disable-btn"
                   style={{
                     padding: '8px 14px',
-                    background: 'white',
+                    background: 'var(--bg-card)',
                     color: '#92400e',
                     border: '1px solid #fcd34d',
                     borderRadius: '8px',
@@ -12384,7 +12384,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 display: 'flex',
                 gap: '8px',
                 alignItems: 'center',
-                background: 'white',
+                background: 'var(--bg-card)',
                 border: '1px solid #e5e7eb',
                 borderRadius: '8px',
                 padding: '8px 12px'
@@ -13013,7 +13013,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   padding: '12px',
                   border: '1px solid #E5E7EB',
                   borderRadius: '8px',
-                  background: 'white',
+                  background: 'var(--bg-card)',
                   color: 'var(--text-secondary)',
                   fontSize: '14px',
                   fontWeight: '500',
