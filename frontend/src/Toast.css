@@ -14,14 +14,15 @@
   align-items: center;
   gap: 12px;
   padding: 14px 20px;
-  background: #FFFFFF;
+  background: var(--bg-card);
   border-radius: 14px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-md);
   min-width: 280px;
   max-width: 400px;
   pointer-events: auto;
   animation: slideIn 0.3s ease;
   border-left: 4px solid;
+  color: var(--text-primary);
 }
 
 @keyframes slideIn {
@@ -36,18 +37,18 @@
 }
 
 .toast-success {
-  border-left-color: #3D9970;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F0F9F5 100%);
+  border-left-color: var(--success-color);
+  background: var(--bg-card);
 }
 
 .toast-error {
-  border-left-color: #C9544D;
-  background: linear-gradient(135deg, #FFFFFF 0%, #FDF1F0 100%);
+  border-left-color: var(--error-color);
+  background: var(--bg-card);
 }
 
 .toast-info {
-  border-left-color: #2F8F8B;
-  background: linear-gradient(135deg, #FFFFFF 0%, #E5F2F1 100%);
+  border-left-color: var(--brand-primary);
+  background: var(--bg-card);
 }
 
 .toast-icon {
