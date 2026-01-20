@@ -3710,7 +3710,7 @@ function ProfileSetup({ token, setUser, setCurrentView, user }) {
     daily_carb_target: '',
     daily_fat_target: '',
     daily_fiber_target: '',
-    daily_sugar_target: ''
+    daily_sugar_target: 50
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
