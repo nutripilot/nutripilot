@@ -427,7 +427,7 @@ function SharedNutritionistView({ shareToken }) {
                 style={{
                   padding: '8px 12px',
                   border: 'none',
-                  background: 'var(--bg-secondary, #f1f5f9)',
+                  background: 'var(--bg-section)',
                   borderRadius: '8px',
                   fontSize: '14px',
                   cursor: 'pointer',
@@ -459,7 +459,7 @@ function SharedNutritionistView({ shareToken }) {
                 style={{
                   padding: '8px 12px',
                   border: 'none',
-                  background: 'var(--bg-secondary, #f1f5f9)',
+                  background: 'var(--bg-section)',
                   borderRadius: '8px',
                   fontSize: '14px',
                   cursor: 'pointer',
@@ -8509,7 +8509,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                                 }}
                                 title="Edit grams"
                                 style={{
-                                  background: 'var(--bg-secondary, #f1f5f9)',
+                                  background: 'var(--bg-section)',
                                   border: 'none',
                                   padding: '6px 10px',
                                   borderRadius: '6px',
