@@ -935,6 +935,14 @@ function App() {
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState({ status: 'free', plan: null });
   
+  // Initialize theme on app boot
+  useEffect(() => {
+    initializeTheme();
+    // Subscribe to system theme changes for "system" mode
+    const unsubscribe = subscribeToSystemThemeChanges();
+    return unsubscribe;
+  }, []);
+  
   // Shared view state (for nutritionist access)
   const [sharedToken, setSharedToken] = useState(null);
   
