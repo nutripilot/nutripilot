@@ -3140,7 +3140,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               style={{
                 padding: '8px 14px',
                 background: 'var(--bg-card)',
-                color: '#374151',
+                color: 'var(--text-secondary)',
                 border: '1px solid #d1d5db',
                 borderRadius: '6px',
                 fontSize: '13px',
@@ -3199,7 +3199,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               style={{
                 padding: '8px 14px',
                 background: 'var(--bg-card)',
-                color: '#374151',
+                color: 'var(--text-secondary)',
                 border: '1px solid #d1d5db',
                 borderRadius: '6px',
                 fontSize: '13px',
@@ -3515,7 +3515,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
                 style={{
                   padding: '10px 20px',
                   background: 'var(--bg-card)',
-                  color: '#374151',
+                  color: 'var(--text-secondary)',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
                   fontSize: '14px',
