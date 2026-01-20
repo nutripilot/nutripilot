@@ -7962,13 +7962,13 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   <span className="macro-label-premium">
                     Sugar
                     {targetsEnabled && effectiveTargets.sugar && (
-                      <>
-                        {' '}/ {Math.round(effectiveTargets.sugar)}g
+                      <span style={{ marginLeft: '4px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                        / {Math.round(effectiveTargets.sugar)}g
                         {(() => {
                           const status = getTargetStatus(diaryData?.totals?.sugar || 0, effectiveTargets.sugar);
-                          return status ? <span style={{ marginLeft: 6, color: status.color, fontWeight: 600 }}>{status.label}</span> : null;
+                          return status ? <span style={{ marginLeft: '4px', color: status.color, fontWeight: '500' }}>{status.label}</span> : null;
                         })()}
-                      </>
+                      </span>
                     )}
                   </span>
                 </div>
