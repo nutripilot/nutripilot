@@ -2024,7 +2024,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
                 marginBottom: '16px',
                 cursor: 'pointer',
                 padding: '12px',
-                background: '#f9fafb',
+                background: 'var(--bg-section)',
                 borderRadius: '8px',
                 border: '1px solid #e5e7eb'
               }}
@@ -12924,7 +12924,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                 <div style={{
                   marginTop: '8px',
                   padding: '12px',
-                  background: '#f9fafb',
+                  background: 'var(--bg-section)',
                   borderRadius: '8px',
                   fontSize: '12px',
                   color: 'var(--text-secondary)',
