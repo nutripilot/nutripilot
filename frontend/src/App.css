@@ -927,7 +927,7 @@ body {
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   padding: 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   margin-bottom: 12px;
 }
@@ -1476,7 +1476,7 @@ body {
 .diary-meal-section {
   width: 100%;
   box-sizing: border-box;
-  background: white;
+  background: var(--bg-card);
   border: 1px solid var(--border-light, #E5E7EB);
   border-radius: 12px;
   padding: 20px;
@@ -1613,7 +1613,7 @@ body {
   flex: 1;
   padding: 10px 16px;
   border: 1.5px solid var(--border-medium);
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   font-family: 'Satoshi', sans-serif;
   font-size: 14px;
@@ -1717,7 +1717,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: 12px;
   border: 1px solid var(--border-light);
   box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.04);
@@ -1769,7 +1769,7 @@ body {
   justify-content: center;
   gap: 8px;
   padding: 20px 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: 12px;
   border: 1px solid var(--border-light);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -1843,7 +1843,7 @@ body {
   grid-column: 1 / -1;
   text-align: center;
   padding: 24px 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   border: 1px dashed #D1D5DB;
   margin: 8px 0;
@@ -1881,7 +1881,7 @@ body {
 }
 
 .food-entry-card {
-  background: white;
+  background: var(--bg-card);
   border: 1px solid #EEF2F7;
   border-radius: 10px;
   padding: 14px;
@@ -2373,7 +2373,7 @@ body {
 .generated-meals-summary {
   margin-bottom: 20px;
   padding: 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   border: 1px solid var(--border-light);
 }
@@ -2407,7 +2407,7 @@ body {
 }
 
 .generated-meal-card {
-  background: white;
+  background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 8px;
   padding: 16px;
