@@ -12809,7 +12809,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
               </div>
 
               <div className="form-group">
-                <label>Daily Sugar Limit (g)</label>
+                <label>Sugar (g)</label>
                 <input
                   type="number"
                   step="1"
@@ -12824,9 +12824,6 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   placeholder="50"
                   style={macroErrors.sugar ? { borderColor: '#dc2626' } : {}}
                 />
-                <span style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px', display: 'block' }}>
-                  Recommended max: 50g/day
-                </span>
                 {macroErrors.sugar && (
                   <div style={{ color: '#dc2626', fontSize: '12px', marginTop: '4px' }}>
                     {macroErrors.sugar}
