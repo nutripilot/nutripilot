@@ -4919,6 +4919,7 @@ Return ONLY valid JSON:
     total_protein = sum(m["totals"]["protein"] for m in meal_plan["meals"])
     total_carbs = sum(m["totals"]["carbs"] for m in meal_plan["meals"])
     total_fats = sum(m["totals"]["fats"] for m in meal_plan["meals"])
+    total_fiber = sum(m["totals"]["fiber"] for m in meal_plan["meals"])
     
     return {
         "calories_remaining": round(calories_remaining, 1),
@@ -4929,7 +4930,8 @@ Return ONLY valid JSON:
             "calories": round(total_calories, 1),
             "protein": round(total_protein, 1),
             "carbs": round(total_carbs, 1),
-            "fats": round(total_fats, 1)
+            "fats": round(total_fats, 1),
+            "fiber": round(total_fiber, 1)
         }
     }
 
