@@ -6546,7 +6546,7 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
                       alignItems: 'center',
                       gap: '8px',
                       padding: '8px 10px',
-                      background: 'var(--bg-secondary, #f9fafb)',
+                      background: 'var(--bg-section)',
                       borderRadius: '8px'
                     }}
                   >
