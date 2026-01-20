@@ -9328,7 +9328,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: '#f3f4f6',
+                    background: 'var(--bg-section)',
                     border: 'none',
                     borderRadius: '8px',
                     cursor: 'pointer'
@@ -9425,7 +9425,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: '#f3f4f6',
+                    background: 'var(--bg-section)',
                     border: 'none',
                     borderRadius: '8px',
                     cursor: 'pointer'
@@ -9490,7 +9490,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: '#f3f4f6',
+                    background: 'var(--bg-section)',
                     border: 'none',
                     borderRadius: '8px',
                     cursor: 'pointer'
@@ -11716,7 +11716,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                     style={{
                       flex: 1,
                       padding: '12px',
-                      background: '#f3f4f6',
+                      background: 'var(--bg-section)',
                       color: 'var(--text-primary)',
                       border: 'none',
                       borderRadius: '8px',
