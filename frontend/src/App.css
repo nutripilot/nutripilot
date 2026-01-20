@@ -1803,12 +1803,12 @@ body {
 
 .macro-icon-circle.fiber {
   background: var(--brand-light);
-  color: #16a34a;
+  color: var(--health-green);
 }
 
 .macro-icon-circle.sugar {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--warning-light);
+  color: var(--warning-color);
 }
 
 .macro-content {
