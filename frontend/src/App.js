@@ -10696,6 +10696,24 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
   
   const [showBodyFatPaywall, setShowBodyFatPaywall] = useState(false);
   
+  // Theme state
+  const [theme, setTheme] = useState(getStoredTheme());
+  const [resolvedTheme, setResolvedTheme] = useState(resolveTheme(getStoredTheme()));
+  
+  // Subscribe to system theme changes
+  useEffect(() => {
+    const unsubscribe = subscribeToSystemThemeChanges((newResolved) => {
+      setResolvedTheme(newResolved);
+    });
+    return unsubscribe;
+  }, []);
+  
+  const handleThemeChange = (newTheme) => {
+    setTheme(newTheme);
+    const resolved = onThemeChange(newTheme);
+    setResolvedTheme(resolved);
+  };
+  
   // Coach/Professional connection state
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connectCode, setConnectCode] = useState('');
