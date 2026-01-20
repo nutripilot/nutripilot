@@ -50,11 +50,11 @@
 }
 
 .stat-value.trend-down {
-  color: #10b981;
+  color: var(--success-color);
 }
 
 .stat-value.trend-up {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 .weight-chart-svg {
