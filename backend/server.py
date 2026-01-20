@@ -2928,7 +2928,8 @@ async def update_profile(profile: UserProfile, current_user: dict = Depends(get_
         'daily_protein_target': {'min': 0, 'max': 400, 'label': 'Protein'},
         'daily_carb_target': {'min': 0, 'max': 600, 'label': 'Carbs'},
         'daily_fat_target': {'min': 0, 'max': 200, 'label': 'Fats'},
-        'daily_fiber_target': {'min': 0, 'max': 100, 'label': 'Fiber'}
+        'daily_fiber_target': {'min': 0, 'max': 100, 'label': 'Fiber'},
+        'daily_sugar_target': {'min': 0, 'max': 150, 'label': 'Sugar'}
     }
     
     validation_errors = []
