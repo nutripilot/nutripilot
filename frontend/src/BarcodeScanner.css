@@ -52,8 +52,8 @@
 }
 
 .barcode-error {
-  background: rgba(255, 0, 0, 0.1);
-  border: 1px solid rgba(255, 0, 0, 0.3);
+  background: var(--error-light);
+  border: 1px solid var(--error-color);
   border-radius: 8px;
   padding: 12px;
   text-align: center;
@@ -61,7 +61,7 @@
 }
 
 .barcode-error p {
-  color: #ef4444;
+  color: var(--error-color);
   margin-bottom: 8px;
   font-size: 14px;
 }
