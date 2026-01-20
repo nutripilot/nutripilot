@@ -1949,7 +1949,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
                   style={{
                     padding: '10px 20px',
                     background: 'var(--bg-card)',
-                    color: '#374151',
+                    color: 'var(--text-secondary)',
                     border: '1px solid #d1d5db',
                     borderRadius: '8px',
                     fontSize: '14px',
@@ -1996,7 +1996,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
             
             <div style={{ 
               fontSize: '14px', 
-              color: '#374151',
+              color: 'var(--text-secondary)',
               lineHeight: '1.6',
               marginBottom: '16px'
             }}>
@@ -2044,7 +2044,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
               />
               <span style={{ 
                 fontSize: '14px', 
-                color: '#374151',
+                color: 'var(--text-secondary)',
                 lineHeight: '1.4'
               }}>
                 I understand this will disconnect my previous professional.
@@ -2073,7 +2073,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
                 style={{
                   padding: '10px 20px',
                   background: 'var(--bg-card)',
-                  color: '#374151',
+                  color: 'var(--text-secondary)',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
                   fontSize: '14px',
@@ -2267,7 +2267,7 @@ function DisconnectConfirmModal({ isOpen, onClose, onConfirm, loading }) {
               borderRadius: '8px',
               border: '1px solid #d1d5db',
               background: 'var(--bg-card)',
-              color: '#374151',
+              color: 'var(--text-secondary)',
               fontSize: '14px',
               fontWeight: '500',
               cursor: 'pointer'
@@ -2362,7 +2362,7 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm, loading }) {
               borderRadius: '8px',
               border: '1px solid #d1d5db',
               background: 'var(--bg-card)',
-              color: '#374151',
+              color: 'var(--text-secondary)',
               fontSize: '14px',
               fontWeight: '500',
               cursor: loading ? 'not-allowed' : 'pointer',
