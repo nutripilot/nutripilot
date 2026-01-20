@@ -63,18 +63,18 @@
 }
 
 .toast-success .toast-icon {
-  background: rgba(61, 153, 112, 0.12);
-  color: #3D9970;
+  background: var(--success-light);
+  color: var(--success-color);
 }
 
 .toast-error .toast-icon {
-  background: rgba(201, 84, 77, 0.12);
-  color: #C9544D;
+  background: var(--error-light);
+  color: var(--error-color);
 }
 
 .toast-info .toast-icon {
-  background: rgba(47, 143, 139, 0.12);
-  color: #2F8F8B;
+  background: var(--brand-light);
+  color: var(--brand-primary);
 }
 
 .toast-message {
