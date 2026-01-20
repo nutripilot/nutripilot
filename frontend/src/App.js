@@ -12870,6 +12870,61 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
             </div>
           </div>
 
+          {/* Theme Section */}
+          <div className="profile-section" style={{ marginTop: '24px' }}>
+            <h2 className="section-title">Appearance</h2>
+            <div className="form-group">
+              <label>Theme</label>
+              <div style={{
+                display: 'flex',
+                gap: '8px',
+                marginTop: '8px'
+              }}>
+                {[
+                  { value: 'system', label: 'System', icon: '💻' },
+                  { value: 'light', label: 'Light', icon: '☀️' },
+                  { value: 'dark', label: 'Dark', icon: '🌙' }
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => handleThemeChange(option.value)}
+                    style={{
+                      flex: 1,
+                      padding: '12px 16px',
+                      border: theme === option.value ? '2px solid var(--brand-primary)' : '1px solid var(--border-medium)',
+                      borderRadius: '10px',
+                      background: theme === option.value ? 'var(--brand-light)' : 'var(--bg-card)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '4px',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <span style={{ fontSize: '20px' }}>{option.icon}</span>
+                    <span style={{
+                      fontSize: '13px',
+                      fontWeight: theme === option.value ? '600' : '500',
+                      color: theme === option.value ? 'var(--brand-primary)' : 'var(--text-primary)'
+                    }}>
+                      {option.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p style={{ 
+                fontSize: '12px', 
+                color: 'var(--text-muted)', 
+                marginTop: '8px',
+                marginBottom: 0 
+              }}>
+                {theme === 'system' ? 'Follows your device setting' : `Using ${theme} mode`}
+              </p>
+            </div>
+          </div>
+
         </form>
       </div>
       
