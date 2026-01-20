@@ -4778,7 +4778,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 width: '100%',
                 padding: '10px 16px',
                 border: 'none',
-                backgroundColor: currentView === 'weekly-reports' ? 'var(--bg-secondary)' : 'white',
+                backgroundColor: currentView === 'weekly-reports' ? 'var(--bg-section)' : 'var(--bg-card)',
                 textAlign: 'left',
                 cursor: 'pointer',
                 fontSize: '14px'
