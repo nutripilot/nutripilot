@@ -1894,7 +1894,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
               margin: '0 0 8px', 
               fontSize: '18px', 
               fontWeight: '600',
-              color: '#111827'
+              color: 'var(--text-primary)'
             }}>
               Switch Professional
             </h3>
@@ -1989,7 +1989,7 @@ function SwitchProfessionalModal({ isOpen, onClose, onSwitch, loading, currentPr
               margin: '0 0 12px', 
               fontSize: '18px', 
               fontWeight: '600',
-              color: '#111827'
+              color: 'var(--text-primary)'
             }}>
               Confirm Switch
             </h3>
