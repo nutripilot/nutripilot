@@ -404,7 +404,7 @@ const ClientRow = React.memo(({ client, onViewClient, isSelected, onToggleSelect
                 fontWeight: '600', 
                 padding: '2px 6px', 
                 borderRadius: '4px',
-                background: '#f3f4f6',
+                background: 'var(--bg-section)',
                 color: '#6b7280',
                 textTransform: 'uppercase',
                 letterSpacing: '0.3px'
@@ -1259,7 +1259,7 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
       {/* Read-only banner for past clients */}
       {isDisabled && (
         <div style={{ 
-          background: '#f3f4f6', 
+          background: 'var(--bg-section)', 
           border: '1px solid #d1d5db', 
           borderRadius: '8px', 
           padding: '10px 14px', 
@@ -1396,7 +1396,7 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
                 style={{
                   flex: 1,
                   padding: '10px',
-                  background: '#f3f4f6',
+                  background: 'var(--bg-section)',
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer'
@@ -1594,7 +1594,7 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
       {/* Read-only banner for past clients */}
       {isDisabled && (
         <div style={{ 
-          background: '#f3f4f6', 
+          background: 'var(--bg-section)', 
           border: '1px solid #d1d5db', 
           borderRadius: '8px', 
           padding: '10px 14px', 
@@ -1766,7 +1766,7 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
                 style={{
                   flex: 1,
                   padding: '10px',
-                  background: '#f3f4f6',
+                  background: 'var(--bg-section)',
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer'
@@ -2168,7 +2168,7 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
             onClick={onClose}
             style={{
               padding: '10px 20px',
-              background: '#f3f4f6',
+              background: 'var(--bg-section)',
               border: 'none',
               borderRadius: '8px',
               fontSize: '14px',
@@ -3233,7 +3233,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
       {/* Past Client Banner - shown for disconnected clients (no undo) */}
       {connectionStatus === 'disconnected' && (
         <div style={{
-          background: '#f3f4f6',
+          background: 'var(--bg-section)',
           border: '1px solid #e5e7eb',
           borderRadius: '10px',
           padding: '16px',
