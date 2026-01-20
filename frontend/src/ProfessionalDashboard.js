@@ -3496,7 +3496,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               margin: '0 0 12px', 
               fontSize: '18px', 
               fontWeight: '600',
-              color: '#111827'
+              color: 'var(--text-primary)'
             }}>
               Are you sure you want to disconnect this client?
             </h3>
