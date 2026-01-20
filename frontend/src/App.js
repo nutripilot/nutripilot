@@ -5586,6 +5586,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                 <span>P: {generatedMeals.totals.protein}g</span>
                 <span>C: {generatedMeals.totals.carbs}g</span>
                 <span>F: {generatedMeals.totals.fats}g</span>
+                <span>Fi: {generatedMeals.totals.fiber != null ? `${generatedMeals.totals.fiber}g` : '—'}</span>
               </div>
             </div>
 
@@ -5598,6 +5599,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                     <span>P: {meal.totals.protein}g</span>
                     <span>C: {meal.totals.carbs}g</span>
                     <span>F: {meal.totals.fats}g</span>
+                    <span>Fi: {meal.totals.fiber != null ? `${meal.totals.fiber}g` : '—'}</span>
                   </div>
                   <div className="meal-foods">
                     {meal.foods.map((food, foodIndex) => (
