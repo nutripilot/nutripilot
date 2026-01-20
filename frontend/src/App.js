@@ -8162,7 +8162,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
             {/* Professional Note Card - Professional only */}
             {isProfessional && (
             <div style={{
-              background: 'var(--bg-secondary, #f0fdf4)',
+              background: 'var(--bg-section)',
               borderRadius: '10px',
               padding: '14px 16px',
               marginTop: '16px',
