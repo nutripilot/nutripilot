@@ -5423,6 +5423,9 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
             </div>
           )}
         </div>
+        <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px', marginBottom: 0 }}>
+          Tip: You can search multiple foods at once (use + or commas).
+        </p>
 
         {queryResult && (
           <div className="food-lookup-results">
