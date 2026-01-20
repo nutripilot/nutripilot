@@ -1038,7 +1038,7 @@ const ClientsSection = ({ token, onViewClient }) => {
                   justifyContent: 'space-between', 
                   alignItems: 'center', 
                   padding: '12px 16px', 
-                  background: '#f9fafb', 
+                  background: 'var(--bg-section)', 
                   borderRadius: '8px', 
                   border: '1px solid #e5e7eb',
                   opacity: 0.85
@@ -1891,7 +1891,7 @@ const NotesHistoryPreview = ({ token, clientId, onViewAll }) => {
               data-testid={`notes-preview-item-${idx}`}
               style={{
                 padding: '10px 12px',
-                background: '#f9fafb',
+                background: 'var(--bg-section)',
                 border: '1px solid #e5e7eb',
                 borderRadius: '6px',
                 borderLeft: note.is_important ? '3px solid #dc2626' : '3px solid #d1d5db'
@@ -2094,7 +2094,7 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
                   key={note.note_id || index}
                   style={{
                     padding: '16px',
-                    background: '#f9fafb',
+                    background: 'var(--bg-section)',
                     border: '1px solid #e5e7eb',
                     borderRadius: '8px',
                     borderLeft: note.is_important ? '4px solid #dc2626' : '4px solid #9ca3af'
