@@ -6317,7 +6317,7 @@ function MicronutrientsSection({ totals, targetsEnabled = false, microTargets = 
     <div style={{
       marginTop: '14px',
       padding: '14px',
-      background: 'var(--bg-card, white)',
+      background: 'var(--bg-card)',
       borderRadius: '10px',
       border: '1px solid var(--border-light, #e5e7eb)'
     }}>
@@ -6464,7 +6464,7 @@ function WeeklyMicronutrientsSection({ micronutrientAverages, daysTracked }) {
     <div style={{
       marginTop: '16px',
       padding: '16px',
-      background: 'var(--bg-card, white)',
+      background: 'var(--bg-card)',
       borderRadius: '12px',
       border: '1px solid var(--border-light, #e5e7eb)'
     }}>
