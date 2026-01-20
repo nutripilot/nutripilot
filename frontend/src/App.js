@@ -8012,7 +8012,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
               
               return (
             <div data-testid="water-intake-card" style={{
-              background: 'var(--bg-secondary, #f0f9ff)',
+              background: 'var(--bg-section)',
               borderRadius: '10px',
               padding: '14px 16px',
               marginTop: '16px',
