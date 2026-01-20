@@ -216,7 +216,7 @@ const InviteCodesSection = ({ token }) => {
         
         {availableCount > 0 && (
           <button onClick={copyAllAvailableCodes}
-            style={{ padding: '8px 16px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)' }}>
+            style={{ padding: '8px 16px', background: 'var(--bg-card)', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)' }}>
             Copy available codes ({availableCount})
           </button>
         )}
@@ -257,7 +257,7 @@ const InviteCodesSection = ({ token }) => {
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {isAvailable && (
-                    <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>
+                    <button onClick={() => copyCode(c.code)} style={{ padding: '6px 12px', background: 'var(--bg-card)', border: '1px solid #d1d5db', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}>Copy</button>
                   )}
                 </div>
               </div>
@@ -876,7 +876,7 @@ const ClientsSection = ({ token, onViewClient }) => {
                 top: '100%',
                 right: 0,
                 marginTop: '4px',
-                background: 'white',
+                background: 'var(--bg-card)',
                 border: '1px solid #e5e7eb',
                 borderRadius: '8px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
@@ -1072,7 +1072,7 @@ const ClientsSection = ({ token, onViewClient }) => {
                   data-testid={`view-past-client-${client.client_user_id}`}
                   style={{
                     padding: '6px 12px',
-                    background: 'white',
+                    background: 'var(--bg-card)',
                     color: '#6b7280',
                     border: '1px solid #d1d5db',
                     borderRadius: '6px',
@@ -1380,7 +1380,7 @@ const CoachNoteTab = ({ token, clientId, isDisabled = false }) => {
           zIndex: 1000
         }}>
           <div style={{
-            background: 'white',
+            background: 'var(--bg-card)',
             borderRadius: '12px',
             padding: '24px',
             maxWidth: '400px',
@@ -1750,7 +1750,7 @@ const ProfessionalNotesSection = ({ token, clientId, isDisabled = false }) => {
           zIndex: 1000
         }}>
           <div style={{
-            background: 'white',
+            background: 'var(--bg-card)',
             borderRadius: '12px',
             padding: '24px',
             maxWidth: '400px',
@@ -2036,7 +2036,7 @@ const ArchivedNotesModal = ({ isOpen, onClose, token, clientId }) => {
       <div 
         data-testid="archived-notes-modal"
         style={{
-        background: 'white',
+        background: 'var(--bg-card)',
         borderRadius: '12px',
         maxWidth: '600px',
         width: '100%',
@@ -3139,7 +3139,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               data-testid="decline-disconnect-btn"
               style={{
                 padding: '8px 14px',
-                background: 'white',
+                background: 'var(--bg-card)',
                 color: '#374151',
                 border: '1px solid #d1d5db',
                 borderRadius: '6px',
@@ -3198,7 +3198,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
               data-testid="decline-switch-btn"
               style={{
                 padding: '8px 14px',
-                background: 'white',
+                background: 'var(--bg-card)',
                 color: '#374151',
                 border: '1px solid #d1d5db',
                 borderRadius: '6px',
@@ -3483,7 +3483,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
         >
           <div 
             style={{
-              background: 'white',
+              background: 'var(--bg-card)',
               borderRadius: '12px',
               padding: '24px',
               maxWidth: '400px',
@@ -3514,7 +3514,7 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
                 data-testid="disconnect-cancel-btn"
                 style={{
                   padding: '10px 20px',
-                  background: 'white',
+                  background: 'var(--bg-card)',
                   color: '#374151',
                   border: '1px solid #d1d5db',
                   borderRadius: '8px',
@@ -3746,7 +3746,7 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
             onClick={() => setShowPlansExpanded(!showPlansExpanded)}
             style={{
               padding: '12px 24px',
-              background: 'white',
+              background: 'var(--bg-card)',
               color: '#6366f1',
               border: 'none',
               borderRadius: '8px',
@@ -3824,7 +3824,7 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
                 style={{
                   width: '100%',
                   padding: '10px 16px',
-                  background: 'white',
+                  background: 'var(--bg-card)',
                   color: '#6366f1',
                   border: '2px solid #6366f1',
                   borderRadius: '8px',
@@ -3844,7 +3844,7 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
                 border: '2px solid #6366f1',
                 borderRadius: '10px',
                 padding: '20px',
-                background: 'white',
+                background: 'var(--bg-card)',
                 position: 'relative'
               }}
             >
@@ -3920,7 +3920,7 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
               alignItems: 'center',
               gap: '6px',
               padding: '8px 14px',
-              background: 'white',
+              background: 'var(--bg-card)',
               color: '#6366f1',
               border: '1px solid #c7d2fe',
               borderRadius: '8px',
