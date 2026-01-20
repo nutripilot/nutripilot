@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { toast } from './Toast';
+import { 
+  getStoredTheme, 
+  onThemeChange, 
+  resolveTheme, 
+  subscribeToSystemThemeChanges 
+} from './utils/themeUtils';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
