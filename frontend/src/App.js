@@ -6367,7 +6367,7 @@ function MicronutrientsSection({ totals, targetsEnabled = false, microTargets = 
               alignItems: 'center',
               gap: '6px',
               padding: '6px 8px',
-              background: 'var(--bg-secondary, #f9fafb)',
+              background: 'var(--bg-section)',
               borderRadius: '6px'
             }}
           >
