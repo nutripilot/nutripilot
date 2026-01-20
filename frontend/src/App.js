@@ -5489,6 +5489,10 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                         <span className="macro-value">{item.fats}g</span>
                         <span className="macro-label">fats</span>
                       </div>
+                      <div className="macro-item">
+                        <span className="macro-value">{item.fiber != null ? `${item.fiber}g` : '—'}</span>
+                        <span className="macro-label">fiber</span>
+                      </div>
                     </div>
                     
                     {(() => {
@@ -5505,11 +5509,12 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                         calories: Math.round((item.calories / gramsNum) * 100),
                         protein: Math.round((item.protein / gramsNum) * 100 * 10) / 10,
                         carbs: Math.round((item.carbs / gramsNum) * 100 * 10) / 10,
-                        fats: Math.round((item.fats / gramsNum) * 100 * 10) / 10
+                        fats: Math.round((item.fats / gramsNum) * 100 * 10) / 10,
+                        fiber: item.fiber != null ? Math.round((item.fiber / gramsNum) * 100 * 10) / 10 : null
                       };
                       
                       // Debug log
-                      console.log("Per100 debug", { grams: item.grams, gramsNum, totals: {calories: item.calories, protein: item.protein, carbs: item.carbs, fats: item.fats}, per100 });
+                      console.log("Per100 debug", { grams: item.grams, gramsNum, totals: {calories: item.calories, protein: item.protein, carbs: item.carbs, fats: item.fats, fiber: item.fiber}, per100 });
                       
                       return (
                         <div className="food-per-100g">
@@ -5518,6 +5523,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                           <span>P: {per100.protein}g</span>
                           <span>C: {per100.carbs}g</span>
                           <span>F: {per100.fats}g</span>
+                          <span>Fi: {per100.fiber != null ? `${per100.fiber}g` : '—'}</span>
                         </div>
                       );
                     })()}
