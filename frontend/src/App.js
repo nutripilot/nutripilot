@@ -536,12 +536,12 @@ function SharedNutritionistView({ shareToken }) {
             {/* Daily Micronutrients (read-only) */}
             {data.totals?.micronutrients?.has_data && (
               <div style={{
-                background: 'white',
+                background: 'var(--bg-card)',
                 borderRadius: '12px',
                 padding: '20px',
                 marginBottom: '16px'
               }}>
-                <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600' }}>Micronutrients</h3>
+                <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)' }}>Micronutrients</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
                   {[
                     { key: 'calcium_mg', label: 'Calcium', unit: 'mg', icon: '🦴' },
@@ -561,7 +561,7 @@ function SharedNutritionistView({ shareToken }) {
                         alignItems: 'center',
                         gap: '8px',
                         padding: '8px 10px',
-                        background: '#f9fafb',
+                        background: 'var(--bg-section)',
                         borderRadius: '8px'
                       }}>
                         <span style={{ fontSize: '14px' }}>{micro.icon}</span>
