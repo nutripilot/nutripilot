@@ -3566,6 +3566,22 @@ const ClientDetailView = ({ token, client, onBack, userId, onClientUpdated }) =>
 function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
   const [viewingClient, setViewingClient] = useState(null);
   const [showPlansExpanded, setShowPlansExpanded] = useState(false);
+  
+  // Theme state
+  const [theme, setTheme] = useState(getStoredTheme());
+  
+  // Subscribe to system theme changes
+  useEffect(() => {
+    const unsubscribe = subscribeToSystemThemeChanges();
+    return unsubscribe;
+  }, []);
+  
+  const handleThemeToggle = () => {
+    // Cycle through: system -> light -> dark -> system
+    const nextTheme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
+    setTheme(nextTheme);
+    onThemeChange(nextTheme);
+  };
 
   // Check role first (professional account), then plan as fallback (legacy/upgraded)
   const isProfessionalAccount = user?.role === 'professional' || user?.plan === 'professional';
