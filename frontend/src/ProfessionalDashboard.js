@@ -3735,10 +3735,31 @@ function ProfessionalDashboard({ token, user, setCurrentView, setUser }) {
           )}
         </div>
         
-        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', width: '100%' }}>
-          Manage your invite codes and view client data.
-        </p>
+        {/* Theme Toggle */}
+        <button
+          onClick={handleThemeToggle}
+          title={`Theme: ${theme === 'system' ? 'System' : theme === 'light' ? 'Light' : 'Dark'}`}
+          style={{
+            padding: '8px 12px',
+            background: 'var(--bg-section)',
+            border: '1px solid var(--border-medium)',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '14px',
+            color: 'var(--text-primary)'
+          }}
+        >
+          <span>{theme === 'system' ? '💻' : theme === 'light' ? '☀️' : '🌙'}</span>
+          <span style={{ fontSize: '12px' }}>{theme === 'system' ? 'Auto' : theme === 'light' ? 'Light' : 'Dark'}</span>
+        </button>
       </div>
+      
+      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+        Manage your invite codes and view client data.
+      </p>
 
       {/* Trial Expired CTA Banner */}
       {trialExpired && !hasPaidPlan && (
