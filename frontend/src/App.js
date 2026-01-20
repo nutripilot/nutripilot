@@ -314,7 +314,7 @@ function SharedNutritionistView({ shareToken }) {
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center',
-        background: 'var(--bg-secondary, #f8fafc)',
+        background: 'var(--bg-section)',
         padding: '20px'
       }}>
         <div style={{ 
@@ -335,7 +335,7 @@ function SharedNutritionistView({ shareToken }) {
   return (
     <div style={{ 
       minHeight: '100vh', 
-      background: 'var(--bg-secondary, #f8fafc)',
+      background: 'var(--bg-section)',
       padding: '20px'
     }}>
       <ToastContainer />
@@ -7822,7 +7822,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
           {/* Balance options - professional behavior + edge cases */}
           {balanceOptions && (
             <div style={{
-              background: 'var(--bg-secondary, #f8fafc)',
+              background: 'var(--bg-section)',
               borderRadius: '10px',
               padding: '14px 16px',
               marginTop: '12px'
@@ -8229,7 +8229,7 @@ function DiaryView({ token, user, subscription, setCurrentView, globalFavorites,
       {/* End-of-Day Summary */}
       {endOfDaySummary && (
         <div style={{
-          background: 'var(--bg-secondary, #f8fafc)',
+          background: 'var(--bg-section)',
           borderRadius: '10px',
           padding: '14px 18px',
           marginBottom: '20px',
@@ -11489,7 +11489,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         <div 
           data-testid="coach-professional-section"
           style={{
-            background: 'var(--bg-secondary, #f8fafc)',
+            background: 'var(--bg-section)',
             borderRadius: '12px',
             padding: '16px 20px',
             marginBottom: '24px'
@@ -11898,7 +11898,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
 
         {/* BMI Section - Health Metric with Range Bar */}
         <div style={{
-          background: 'var(--bg-secondary, #f8fafc)',
+          background: 'var(--bg-section)',
           borderRadius: '12px',
           padding: '16px 20px',
           marginBottom: '24px'
@@ -12051,7 +12051,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
 
         {/* Body Fat Section - ADVANCED only */}
         <div style={{
-          background: 'var(--bg-secondary, #f8fafc)',
+          background: 'var(--bg-section)',
           borderRadius: '12px',
           padding: '16px 20px',
           marginBottom: '24px'
@@ -12218,7 +12218,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         {/* Allergies Section - Advanced OR connected to professional */}
         {canAccessHydrationAllergies && (
         <div style={{
-          background: 'var(--bg-secondary, #f8fafc)',
+          background: 'var(--bg-section)',
           borderRadius: '12px',
           padding: '16px 20px',
           marginBottom: '24px'
@@ -12339,7 +12339,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
         {/* Share with Professional Section - Advanced only */}
         {isProfessional && (
         <div style={{
-          background: 'var(--bg-secondary, #f8fafc)',
+          background: 'var(--bg-section)',
           borderRadius: '12px',
           padding: '16px 20px',
           marginBottom: '24px'
