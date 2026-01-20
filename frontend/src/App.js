@@ -5540,6 +5540,7 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
                   <span>P: {queryResult.totals.protein}g</span>
                   <span>C: {queryResult.totals.carbs}g</span>
                   <span>F: {queryResult.totals.fats}g</span>
+                  <span>Fi: {queryResult.totals.fiber != null ? `${queryResult.totals.fiber}g` : '—'}</span>
                 </div>
               </div>
             )}
