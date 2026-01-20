@@ -119,6 +119,71 @@
   }
 }
 
+/* Utility classes for dark mode compatibility */
+/* Light gray backgrounds - use these instead of hardcoded #f9fafb, #f3f4f6 */
+.bg-subtle {
+  background: var(--bg-section) !important;
+}
+
+/* Force text colors for inline styles override */
+@media (prefers-color-scheme: dark) {
+  /* Override common hardcoded gray text colors */
+  [style*="color: #374151"],
+  [style*="color: #111827"],
+  [style*="color: #1f2937"] {
+    color: var(--text-primary) !important;
+  }
+  
+  [style*="color: #6b7280"],
+  [style*="color: #9ca3af"],
+  [style*="color: #666"] {
+    color: var(--text-secondary) !important;
+  }
+  
+  /* Override light gray backgrounds */
+  [style*="background: #f9fafb"],
+  [style*="background: #f3f4f6"],
+  [style*="background: #f1f5f9"],
+  [style*="background: #e5e7eb"],
+  [style*="backgroundColor: #f9fafb"],
+  [style*="backgroundColor: #f3f4f6"] {
+    background: var(--bg-section) !important;
+  }
+  
+  /* Warning/amber backgrounds */
+  [style*="background: #fef3c7"],
+  [style*="backgroundColor: #fef3c7"] {
+    background: var(--warning-light) !important;
+  }
+  
+  /* Success/green backgrounds */
+  [style*="background: #f0fdf4"],
+  [style*="backgroundColor: #f0fdf4"],
+  [style*="background: #dcfce7"] {
+    background: var(--success-light) !important;
+  }
+  
+  /* Error/red backgrounds */
+  [style*="background: #fef2f2"],
+  [style*="backgroundColor: #fef2f2"],
+  [style*="background: #fee2e2"],
+  [style*="background: #fecaca"] {
+    background: var(--error-light) !important;
+  }
+  
+  /* Blue info backgrounds */
+  [style*="background: #dbeafe"],
+  [style*="background: #e0f2fe"],
+  [style*="backgroundColor: #dbeafe"] {
+    background: var(--brand-light) !important;
+  }
+  
+  /* Purple backgrounds */
+  [style*="background: #ede9fe"] {
+    background: rgba(139, 92, 246, 0.15) !important;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
