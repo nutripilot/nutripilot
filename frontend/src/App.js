@@ -12821,7 +12821,7 @@ function ProfileEdit({ token, setUser, setCurrentView, subscription, isConnected
                   onBlur={handleInputBlur}
                   onKeyDown={handleKeyDown}
                   data-field="sugar"
-                  placeholder="50"
+                  placeholder="Auto-calculated"
                   style={macroErrors.sugar ? { borderColor: '#dc2626' } : {}}
                 />
                 {macroErrors.sugar && (
