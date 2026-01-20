@@ -1976,25 +1976,27 @@ body {
 }
 
 .btn-save-edit {
-  background: rgba(34, 197, 94, 0.1);
-  color: #22c55e;
+  background: var(--success-light);
+  color: var(--success-color);
 }
 
 .btn-save-edit:hover {
-  background: rgba(34, 197, 94, 0.2);
+  background: var(--success-light);
+  filter: brightness(0.95);
 }
 
 .btn-cancel-edit {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  background: var(--error-light);
+  color: var(--error-color);
 }
 
 .btn-cancel-edit:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: var(--error-light);
+  filter: brightness(0.95);
 }
 
 .food-card-delete {
-  background: rgba(255, 0, 0, 0.08);
+  background: var(--error-light);
   border: none;
   border-radius: 6px;
   width: 28px;
@@ -2004,13 +2006,14 @@ body {
   justify-content: center;
   cursor: pointer;
   font-size: 20px;
-  color: #ef4444;
+  color: var(--error-color);
   transition: all 0.2s ease;
   flex-shrink: 0;
 }
 
 .food-card-delete:hover {
-  background: rgba(255, 0, 0, 0.15);
+  background: var(--error-light);
+  filter: brightness(0.9);
   transform: scale(1.1);
 }
 
