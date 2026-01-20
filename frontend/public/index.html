@@ -3,8 +3,25 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#EAF4F2" />
         <meta name="description" content="Metrya - AI-Powered Meal Planning" />
+        <!-- Early theme initialization to prevent FOUC -->
+        <script>
+          (function() {
+            try {
+              var stored = localStorage.getItem('metrya_theme') || 'system';
+              var resolved = stored;
+              if (stored === 'system') {
+                resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+              }
+              document.documentElement.dataset.theme = resolved;
+              if (resolved === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0F1419');
+              }
+            } catch (e) {}
+          })();
+        </script>
         <!--
       manifest.json provides metadata used when your web app is installed on a
       user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
