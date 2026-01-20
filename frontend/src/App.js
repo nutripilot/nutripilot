@@ -5381,8 +5381,8 @@ function Dashboard({ token, user, subscription, setCurrentView, globalFavorites,
           <input
             type="text"
             placeholder={unitsSystem === 'imperial' 
-              ? "e.g., How many calories are in 5oz chicken breast?"
-              : "e.g., How many calories are in 150g chicken breast?"}
+              ? "e.g. 2 eggs + 4oz chicken + banana"
+              : "e.g. 2 eggs + 100g rice + banana"}
             value={foodQuery}
             onChange={(e) => setFoodQuery(e.target.value)}
             onKeyPress={(e) => {
