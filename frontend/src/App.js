@@ -13,6 +13,13 @@ import { DailyReportView } from './DailyReportView';
 import ProfessionalDashboard from './ProfessionalDashboard';
 import ProfessionalTrialOnboarding from './ProfessionalTrialOnboarding';
 import { hasAdvancedAccess, hasPaidAccess, isProfessionalRole, normalizePlan, logPlanSelfTest } from './utils/planUtils';
+import { 
+  getStoredTheme, 
+  onThemeChange, 
+  resolveTheme, 
+  subscribeToSystemThemeChanges,
+  initializeTheme 
+} from './utils/themeUtils';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
