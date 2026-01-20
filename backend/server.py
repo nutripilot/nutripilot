@@ -4877,6 +4877,7 @@ Return ONLY valid JSON:
         meal_protein = 0
         meal_carbs = 0
         meal_fats = 0
+        meal_fiber = 0
         
         for food_item in meal["foods"]:
             food_data = foods_db.get(food_item["name"])
@@ -4888,25 +4889,29 @@ Return ONLY valid JSON:
                 food_item["protein"] = food_data["protein_per_100g"] * ratio
                 food_item["carbs"] = food_data["carbs_per_100g"] * ratio
                 food_item["fats"] = food_data["fats_per_100g"] * ratio
+                food_item["fiber"] = food_data.get("fiber_per_100g", 0) * ratio
                 
                 # Include per_100g values for favorites functionality
                 food_item["per_100g"] = {
                     "calories": food_data["calories_per_100g"],
                     "protein": food_data["protein_per_100g"],
                     "carbs": food_data["carbs_per_100g"],
-                    "fats": food_data["fats_per_100g"]
+                    "fats": food_data["fats_per_100g"],
+                    "fiber": food_data.get("fiber_per_100g", 0)
                 }
                 
                 meal_calories += food_item["calories"]
                 meal_protein += food_item["protein"]
                 meal_carbs += food_item["carbs"]
                 meal_fats += food_item["fats"]
+                meal_fiber += food_item["fiber"]
         
         meal["totals"] = {
             "calories": round(meal_calories, 1),
             "protein": round(meal_protein, 1),
             "carbs": round(meal_carbs, 1),
-            "fats": round(meal_fats, 1)
+            "fats": round(meal_fats, 1),
+            "fiber": round(meal_fiber, 1)
         }
     
     # Calculate overall totals
