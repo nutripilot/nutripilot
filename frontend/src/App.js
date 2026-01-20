@@ -4826,7 +4826,7 @@ function Navigation({ currentView, setCurrentView, handleLogout, user, subscript
                 width: '100%',
                 padding: '10px 16px',
                 border: 'none',
-                backgroundColor: currentView === 'export' ? 'var(--bg-secondary)' : 'white',
+                backgroundColor: currentView === 'export' ? 'var(--bg-section)' : 'var(--bg-card)',
                 textAlign: 'left',
                 cursor: 'pointer',
                 fontSize: '14px'
