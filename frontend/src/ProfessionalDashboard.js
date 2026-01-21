@@ -2615,21 +2615,25 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     }
   };
 
-  // Input style for form elements
+  // Input style for form elements - dark mode compatible
   const inputStyle = {
     width: '100%',
     padding: '10px 12px',
     borderRadius: '8px',
-    border: '1px solid var(--border-color, #d1d5db)',
+    border: '1px solid var(--border-medium)',
     fontSize: '14px',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    background: 'var(--bg-input)',
+    color: 'var(--text-primary)',
+    colorScheme: 'light dark'  // Enables native dark styling for date inputs
   };
   
   const labelStyle = {
     display: 'block',
     marginBottom: '6px',
     fontWeight: '500',
-    fontSize: '13px'
+    fontSize: '13px',
+    color: 'var(--text-primary)'
   };
   
   const isDisabled = exporting || cooldownSeconds > 0;
