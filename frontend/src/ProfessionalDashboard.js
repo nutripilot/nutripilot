@@ -2652,8 +2652,8 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
     <div>
       {/* Informational text for professionals */}
       <div style={{ 
-        background: '#f0f9ff', 
-        border: '1px solid #bae6fd', 
+        background: 'var(--brand-light)', 
+        border: '1px solid var(--brand-primary)', 
         borderRadius: '8px', 
         padding: '12px 16px', 
         marginBottom: '16px',
@@ -2662,7 +2662,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
         gap: '10px'
       }}>
         <span style={{ fontSize: '16px' }}>ℹ️</span>
-        <p style={{ fontSize: '13px', color: '#0369a1', margin: 0, lineHeight: '1.5' }}>
+        <p style={{ fontSize: '13px', color: 'var(--brand-primary)', margin: 0, lineHeight: '1.5' }}>
           All exports use live client data. Select the report type and date range below.
         </p>
       </div>
@@ -2670,8 +2670,8 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
       {/* Cooldown indicator - for all exports */}
       {cooldownSeconds > 0 && (
         <div style={{ 
-          background: '#fef3c7', 
-          border: '1px solid #f59e0b', 
+          background: 'var(--warning-light)', 
+          border: '1px solid var(--warning-color)', 
           borderRadius: '8px', 
           padding: '10px 16px', 
           marginBottom: '16px',
@@ -2680,7 +2680,7 @@ const ExportTab = ({ token, clientId, clientName, userId }) => {
           gap: '8px'
         }}>
           <span style={{ fontSize: '14px' }}>⏳</span>
-          <span style={{ fontSize: '13px', color: '#92400e' }}>
+          <span style={{ fontSize: '13px', color: 'var(--warning-color)' }}>
             Export available in {cooldownSeconds}s {cooldownType ? `(${formatCooldownType(cooldownType)})` : ''}
           </span>
         </div>
